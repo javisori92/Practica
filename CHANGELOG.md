@@ -1,5 +1,8 @@
 # Cambios de Práctica
 
+## 1.0.3
+- Piano táctil en horizontal: teclas centradas y proporcionadas, encabezado en una línea y controles debajo. La partitura conserva el ancho disponible y la cascada queda alineada con las teclas.
+
 ## 1.0.2
 - Solo notas sigue esperando el acierto, pero distingue los aciertos a la primera, los fallos (aunque se corrijan) y las notas no tocadas. El repaso y el detalle conservan los errores sin penalizar varias veces la misma nota.
 - Los recuentos se ven en el historial y el ranking y se guardan en la copia del perfil. Las marcas anteriores se conservan sin recalcular.
