@@ -1,5 +1,8 @@
 # Cambios de Práctica
 
+## 1.0.4
+- Piano en horizontal: solo una barra superior, la zona musical a toda anchura y el teclado abajo. La partitura encaja los dos pentagramas en altura sin deformarlos, incluso en las pantallas apaisadas más bajas.
+
 ## 1.0.3
 - Piano táctil en horizontal: teclas centradas y proporcionadas, encabezado en una línea y controles debajo. La partitura conserva el ancho disponible y la cascada queda alineada con las teclas.
 
