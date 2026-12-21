@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.0.2
+- Solo notas sigue esperando el acierto, pero distingue los aciertos a la primera, los fallos (aunque se corrijan) y las notas no tocadas. El repaso y el detalle conservan los errores sin penalizar varias veces la misma nota.
+- Los recuentos se ven en el historial y el ranking y se guardan en la copia del perfil. Las marcas anteriores se conservan sin recalcular.
+
 ## 1.0.1
 - Solo notas espera cada acierto sin mostrar tempo, metrónomo ni indicador de pulso. Ritmo a tu tempo y Práctica completa conservan el metrónomo opcional. El compás de entrada del Recital no cambia.
 
