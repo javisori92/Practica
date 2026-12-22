@@ -1,5 +1,11 @@
 # Cambios de Práctica
 
+## 1.0.7
+- Piano: selección de mano derecha, izquierda o ambas en Lección y Recital; notas de cada pentagrama y rankings por mano, sin modificar marcas anteriores. Las partituras con dos pentagramas conservan sol y fa unidos por la llave y las barras comunes; MIDI sin separación explícita conserva sus pistas.
+- Entrada de micrófono polifónico beta con [Onsets and Frames de Google](https://magenta.withgoogle.com/oaf-js), biblioteca Magenta.js 1.23.1 local (Apache 2.0) y checkpoint oficial cuantizado descargado bajo demanda. Audio transitorio en el dispositivo, sin subir grabaciones. Solo notas analiza nota/acorde por nota/acorde; Ritmo, Práctica completa y Recital analizan al final. No se garantiza respuesta en tiempo real; si falla el análisis, no guarda una marca. El reto de expresión de una sola voz conserva el detector anterior.
+- En móvil horizontal con micrófono de piano, pentagrama doble centrado, controles compactos y estado visible. Vista táctil y otros instrumentos conservados.
+- Validación: reconocimiento real de dos acordes de 2/3 notas, repetición y melodía (11/11 alturas de las muestras FluidR3; no equivale a una prueba física). Latencia de inferencia en navegador de pruebas de varios segundos; pruebas de captura simulada, cancelación, guardado y transcripción al final. No probado en iPhone físico.
+
 ## 1.0.6
 - Jingle Bells (estrofa y estribillo, do mayor, nivel fácil) y Carol of the Bells / Shchedryk (melodía de Leontovych, sol menor, nivel intermedio): arreglos monofónicos sin letra, disponibles en Partituras, Lección, Recital y Ranking.
 - Fuentes: [Jingle Bells, melodía de dominio público](https://www.mobilehymns.org/PDF/Jingle_Bells.pdf) y [Shchedryk, partitura original de Leontovych](https://imslp.org/wiki/Carol_of_the_Bells_(Leontovych,_Mykola)). La versión didáctica de Práctica usa una sola pasada y la línea melódica del compositor; no utiliza el arreglo ni las letras inglesas de Wilhousky.
