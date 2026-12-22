@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.0.6
+- Jingle Bells (estrofa y estribillo, do mayor, nivel fácil) y Carol of the Bells / Shchedryk (melodía de Leontovych, sol menor, nivel intermedio): arreglos monofónicos sin letra, disponibles en Partituras, Lección, Recital y Ranking.
+- Fuentes: [Jingle Bells, melodía de dominio público](https://www.mobilehymns.org/PDF/Jingle_Bells.pdf) y [Shchedryk, partitura original de Leontovych](https://imslp.org/wiki/Carol_of_the_Bells_(Leontovych,_Mykola)). La versión didáctica de Práctica usa una sola pasada y la línea melódica del compositor; no utiliza el arreglo ni las letras inglesas de Wilhousky.
+
 ## 1.0.5
 - Instrumentos distintos del piano en móvil horizontal: partitura centrada verticalmente, a toda anchura, con una única barra inferior de controles y afinación compacta.
 - Una nota corregida aparece naranja con ✓ durante la práctica y en el repaso. El fallo inicial sigue contando; verde ✓ identifica el acierto a la primera y rojo × el fallo sin corregir u omisión. En ritmo se conserva su criterio de puntuación.
