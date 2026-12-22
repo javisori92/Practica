@@ -1,5 +1,11 @@
 # Cambios de Práctica
 
+## 1.0.8
+- Ajustes de sensibilidad del micrófono (0–100 %, predeterminado 50 %) por usuario e instrumento, con prueba local del nivel y umbral visual. Guardar o cancelar; restauración del valor predeterminado y copia de seguridad.
+- Umbral de detección adaptable en instrumentos monofónicos y afinador; en piano Onsets and Frames, umbral de ataque y liberación guiados y ajuste de nivel de entrada sin saturación, también en análisis diferido. El 50 % conserva el comportamiento anterior. No modifica la ganancia física ni garantiza el reconocimiento de todos los acordes.
+- Ajuste automático en dos pasos: mide el silencio ambiental durante 2 s y notas suaves durante 4 s; recomienda un valor revisable antes de Guardar. No cambia la sensibilidad si las señales no se separan de forma fiable.
+- La prueba no registra puntuaciones ni guarda audio; se detiene al cerrar o cambiar de pestaña.
+
 ## 1.0.7
 - Piano: selección de mano derecha, izquierda o ambas en Lección y Recital; notas de cada pentagrama y rankings por mano, sin modificar marcas anteriores. Las partituras con dos pentagramas conservan sol y fa unidos por la llave y las barras comunes; MIDI sin separación explícita conserva sus pistas.
 - Entrada de micrófono polifónico beta con [Onsets and Frames de Google](https://magenta.withgoogle.com/oaf-js), biblioteca Magenta.js 1.23.1 local (Apache 2.0) y checkpoint oficial cuantizado descargado bajo demanda. Audio transitorio en el dispositivo, sin subir grabaciones. Solo notas analiza nota/acorde por nota/acorde; Ritmo, Práctica completa y Recital analizan al final. No se garantiza respuesta en tiempo real; si falla el análisis, no guarda una marca. El reto de expresión de una sola voz conserva el detector anterior.
