@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.0.5
+- Instrumentos distintos del piano en móvil horizontal: partitura centrada verticalmente, a toda anchura, con una única barra inferior de controles y afinación compacta.
+- Una nota corregida aparece naranja con ✓ durante la práctica y en el repaso. El fallo inicial sigue contando; verde ✓ identifica el acierto a la primera y rojo × el fallo sin corregir u omisión. En ritmo se conserva su criterio de puntuación.
+
 ## 1.0.4
 - Piano en horizontal: solo una barra superior, la zona musical a toda anchura y el teclado abajo. La partitura encaja los dos pentagramas en altura sin deformarlos, incluso en las pantallas apaisadas más bajas.
 
