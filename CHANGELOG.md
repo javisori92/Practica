@@ -1,5 +1,13 @@
 # Cambios de Práctica
 
+## 1.0.13
+- Calibración del piano táctil: diferencia explícita entre valor guardado y pendiente; comprobación independiente del ajuste guardado, con desfase observado, residual estimado y dispersión. Los resultados muestran la corrección realmente aplicada, la desviación media y su sentido. Se conservan las marcas anteriores.
+- Práctica completa y Recital táctiles: margen adicional de ±20 ms al criterio de pulso, sin modificar tiempos registrados ni la precisión de las duraciones o de otras entradas. El margen total sigue adaptándose al tempo.
+- Cascada: la última barra termina de recorrer la pantalla antes de mostrar resultados, tanto en modos de espera como en pulso. La cola visual no amplía artificialmente la duración registrada de la última nota.
+- Durante la práctica con piano táctil, la selección, el menú contextual y el gesto de pellizco se bloquean en el área de interpretación, sin bloquear los acordes multitáctiles ni la navegación de menús.
+- Zona de clave fija: franja blanca limpia antes del fundido de las notas, con líneas del pentagrama continuas y un margen adicional para las alteraciones.
+- Pruebas: 16 suites; simulación con corrección guardada −10 ms, resultado 100% en pulso y ritmo, 0 ms residuales en la pieza y ±95 ms de tolerancia total a 84 ppm; cola de la última barra verificada y seis eventos táctiles cancelados únicamente durante la práctica. Falta prueba en el iPhone físico.
+
 ## 1.0.12
 - Partitura: un solo indicador de compás en la vista vertical. Triángulo superior más grande; la línea vertical se activa en Ajustes y está apagada inicialmente. En Solo notas, las cabezas de las notas pendientes se colorean en azul si su correspondencia con el grabado es fiable; la opción es configurable. Las marcas de evaluación conservan sus propios colores.
 - Fundido progresivo al entrar las notas en el área fija de clave, armadura y compás. Las líneas del pentagrama se reproducen sin huecos en la zona del fundido, usando la geometría y escala originales del grabado.
