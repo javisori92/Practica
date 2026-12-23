@@ -1,5 +1,11 @@
 # Cambios de Práctica
 
+## 1.0.20
+- Al importar una partitura, se pueden revisar y editar el título, subtítulo y autor/compositor (se proponen los metadatos de MusicXML/MuseScore si existen). Una importación cancelada no modifica el repertorio ni borra puntuaciones.
+- Las fichas de Partituras permiten Editar datos de una pieza existente. Cambiar solamente sus datos de presentación conserva su identificador, música, ranking e intentos. El catálogo incorporado presenta autor y subtítulo a partir de sus atribuciones; las ediciones antiguas recuperan metadatos disponibles de la notación original, sin inventar autor.
+- Presentación centrada al comienzo de todas las modalidades de lección o recital: título grande, subtítulo y autor destacado en coral. Permanece brevemente antes de comenzar la detección de notas o la cuenta de entrada; el reloj musical no empieza hasta después. Diseño adaptable, incluida orientación horizontal.
+- Verificación: 29 suites; importación MusicXML con campos de origen, personalización, prueba de cuatro notas con 1.000 puntos, cambio de metadatos manteniendo el ranking al 100%, recarga y prueba de recital de Jingle Bells con presentación anterior a la cuenta de entrada. No se modifican las notas de las partituras por editar sus datos.
+
 ## 1.0.19
 - Piano: si un pentagrama del archivo MuseScore o MusicXML solo contiene silencios, se practica únicamente la mano que contiene notas. La partitura original conserva su sistema de dos pentagramas; no se ofrecen una mano vacía, Ambas manos ni acompañamiento inexistente. En partituras con las dos manos sonoras se mantienen las tres modalidades.
 - Importación: detección de coincidencias por contenido, nombre de archivo o título. El diálogo permite cancelar, conservar ambas ediciones (identificadores y marcas independientes) o reemplazar una edición concreta. Solo tras confirmar el reemplazo se retiran los récords, intentos, expresiones y lecciones recientes asociados a esa edición de todos los usuarios locales, incluidas marcas antiguas. No se toca el PDF/MuseScore original del dispositivo. La nueva edición queda sin resultados; si falla el guardado se conserva la anterior.
