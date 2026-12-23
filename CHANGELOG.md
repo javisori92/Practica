@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.0.38
+- Corregida la capa de firma fija en vista previa y repaso: las líneas de unión tienen fondo transparente, sin sombra ni superposición sobre la clave. En el primer compás se mantiene la firma original de MuseScore, sin duplicarla.
+- El repaso arranca con la partitura desde su comienzo (o el tramo correspondiente), sin cursor de ejecución ni margen de centrado de notas. Al desplazar horizontalmente se conserva el contexto de clave, armadura y compás; las flechas respetan los extremos del desplazamiento. Se mantienen los colores y marcas de evaluación.
+- Reproducción del defecto y comprobación con el vals 3/4 en viewport de iPhone 11, en vista continua y cuatro compases.
+
 ## 1.0.37
 - Recreación visual del contacto de barras de MuseScore.com: núcleo blanco compacto justo antes de la línea, halo tenue del color de la mano y nube ascendente de partículas diminutas, dispersas y con brillo variable; persisten brevemente después de soltar. Implementación original, sin recursos ni código de terceros.
 - Emisión temporal constante por tecla, límite de 180 partículas en vistas pequeñas y 420 en amplias, y comprobación de ocho notas simultáneas. Conserva los ajustes de colores, desactivación de efectos y reducción de movimiento, sin alterar reloj ni criterio de puntuación.
