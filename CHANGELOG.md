@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.0.11
+- Teclado continuo de borde a borde, pegado al límite inferior de la ventana, tanto con registro automático como manual. Se mantiene la altura ampliada y el mínimo de notas de la pieza. En iPhone, la superficie del teclado se extiende a las zonas seguras laterales e inferior, los controles conservan sus márgenes de seguridad y las barras de la cascada siguen alineadas.
+- Partitura continua en móvil vertical: escala de lectura más equilibrada, clave/armadura/compás fijos con separación, indicador de compás, cursor con punta superior y desplazamiento suave entre columnas reales. Reserva espacio delante de la nota objetivo y al final de la pieza; en archivos con anclaje aproximado se conserva el seguimiento por compás. Oculta nombres de teclas si el registro manual es demasiado estrecho para leerlos.
+
 ## 1.0.10
 - Teclado de piano centrado horizontalmente tanto en automático como en manual, con teclas proporcionadas y mayor altura en móvil horizontal. Cascada alineada con el registro.
 - El ancho manual no permite excluir ninguna nota de la pieza o del tramo elegido; el mínimo se calcula a partir de las alturas extremas y las octavas adicionales se reparten alrededor de ese registro. Si el registro es muy amplio, se ajusta al ancho disponible sin recortar teclas.
