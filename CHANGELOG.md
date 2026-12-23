@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.0.18
+- Práctica se puede instalar como aplicación web en Android y navegadores compatibles, con nombre, icono original en tamaños 192/512, icono adaptable Android y acceso a pantalla de inicio de iOS. Se conserva la orientación libre y la interfaz existente.
+- Botón Instalar aplicación en el menú principal cuando procede, diálogo nativo si el navegador lo admite y guía desde su menú en caso contrario. En una aplicación ya instalada se oculta. La versión pública conserva una copia de los recursos básicos para fallos de conexión; no promete uso offline de todos los modelos y sonidos. No se cachean datos personales ni se altera el almacenamiento local.
+
 ## 1.0.17
 - Solo notas conserva el avance guiado y la espera hasta el siguiente ataque. Ritmo ahora avanza automáticamente al tempo elegido; evalúa intervalos y duraciones a ese tempo sin puntuar el desfase absoluto. Práctica completa y Recital siguen evaluando también el pulso absoluto; Recital respeta el tempo original.
 - Los modos con reloj empiezan con una cuenta atrás audible de un compás completo, a la unidad de su denominador: dos negras en 2/4, tres en 3/4, seis corcheas en 6/8, etc. La cuenta de entrada suena incluso si se desactiva el metrónomo durante la interpretación.
