@@ -1,5 +1,12 @@
 # Cambios de Práctica
 
+## 1.0.34
+- Sensibilidad ampliada a 150 %, hasta cuatro veces menor umbral que el máximo anterior. Se conserva el rango 0–100 % y la calibración automática; el umbral se muestra en dBFS.
+- El detector monofónico utiliza transiciones acústicas observadas para fechar ataques y finales y distinguir reataques con silencios breves. En el conjunto sintético de 13 notas (incluye pianissimo, legato, trémolo y repetidas a 25 ms), se detectaron los 13 ataques y finales con error medio 10,9/4,2 ms. No implica medición de latencia física.
+- Se distinguen finales acústicos estimados, finales no medibles y liberaciones físicas. En micrófono los finales no medibles no se penalizan ni se inventan; intentos parciales de duración quedan en historial sin nuevo récord completo. El adaptador polifónico conserva reataques confirmados próximos y marca el final truncado como incierto.
+- Nuevo ajuste Exigencia rítmica (Flexible, Equilibrada, Experta) en ritmo, práctica completa y recital; ventanas de ataque/intervalo/duración, coordinación de acordes y feedback live/final adaptados. El nivel se guarda por usuario/instrumento y separa rankings; Solo notas no cambia. Una cancelación táctil externa no se interpreta como una liberación voluntaria.
+- Revisión 3 únicamente para micrófono temporizado. Táctil/MIDI equilibrados conservan su criterio, todos preservan los resultados anteriores. Copias de seguridad y evolución incluyen nivel y cobertura de duración. Comparativa y evidencia: [tests/audio-precision-review-v34.md](tests/audio-precision-review-v34.md).
+
 ## 1.0.33
 - Cascada con fondo azul noche más limpio, guías tenues, barras de cristal con brillo y un teclado de altura equilibrada. Las teclas no utilizadas en el tramo se atenúan de forma opcional, sin impedir tocarlas ni modificar la evaluación. Entrada táctil, MIDI y micrófono conservan sus controles y modos.
 - Los nombres y digitaciones en las barras muestran la indicación escrita en MusicXML (bemoles, sostenidos, dedos), incluso en importaciones antiguas con su fuente original disponible. Las digitaciones de cascada se pueden ocultar de forma independiente de las de partitura. No se inventan digitaciones en MIDI.
