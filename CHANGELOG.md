@@ -1,5 +1,8 @@
 # Cambios de Práctica
 
+## 1.0.22
+- Corrección exclusiva del selector de archivos de iPhone/iPad: se elimina el filtro nativo de extensiones al abrir Importar partitura, para permitir seleccionar MSCZ y MSCX incluso si iOS no reconoce sus tipos. El navegador sigue pasando el archivo al mismo importador y conversor; escritorio y Android conservan el filtro de siempre.
+
 ## 1.0.21
 - La presentación de la partitura permanece visible hasta pulsar Toca para comenzar. Puede cancelarse, y no transcurre tiempo musical ni se activa el micrófono mientras se lee la ficha. La práctica guiada espera la primera nota; los modos con pulso comienzan su compás de entrada solo después de la pulsación y de preparar la entrada correspondiente.
 - Comprobadas 29 baterías de pruebas y navegación real en navegador: espera sin cuenta atrás, cancelación, inicio de la lección de cuatro notas con 1.000 puntos y recital con cuenta de entrada tras la pulsación.
