@@ -1,5 +1,11 @@
 # Cambios de Práctica
 
+## 1.0.28
+- Ritmo, Práctica completa y Recital: información provisional de aciertos, desvíos de ataque, fallos y omisiones, con color en las notas originales o contorno de las barras. Se comprueba duración al soltar, y se conserva la evaluación completa al terminar. El micrófono polifónico diferido informa de que evalúa al finalizar, sin simular respuesta en directo.
+- Línea vertical fina y centrada en modos con pulso, ajuste Automática/Siempre/Nunca. Sin acompañamiento Solo notas acepta y avanza inmediatamente a la siguiente nota; con acompañamiento respeta el intervalo escrito al tempo elegido. Entrada MIDI y micrófono comparten el reloj de salida de audio; prueba sintética con latencia de salida de 110 ms: ataques corregidos dentro de 6–14 ms, sin afirmar latencia física del dispositivo.
+- Cascada: escala vertical independiente de las teclas, barras más altas y cuadrícula de pulsos con subdivisiones de compás.
+- Micrófono automático de piano, Solo notas: ruta neuronal Onsets and Frames de ataques, con ventana breve adaptativa y respaldo del motor completo. 11 casos de audio de piano, 26 ataques idénticos al modelo completo; mediana CPU de inferencia 3,74 a 1,14 s, sin aumento de memoria tras 12 pruebas, no medición en iPhone. Modos rítmicos conservan el modelo completo.
+
 ## 1.0.27
 - El color de evaluación modifica directamente cada cabeza de nota de la partitura original de MuseScore, sin duplicar ni superponer otro dibujo; se conserva su posición y geometría exactas.
 - En Solo notas y móvil vertical continuo, la nota y el cursor permanecen centrados horizontalmente desde el primer ataque hasta el último. La clave, armadura y compás conservan su posición, con las líneas del pentagrama unidas y el fundido de las notas anteriores.
