@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.0.29
+- Nombres de notas de piano: cada uno debajo de su propio pentagrama, alineado con el centro de su cabeza original. Los acordes tienen nombres separados y ordenados por altura; el espaciado evita solapamientos con notas, líneas adicionales y otros símbolos.
+- Las digitaciones escritas en MusicXML/MuseScore aparecen encima del pentagrama correspondiente, sin duplicados. Control 1–5 y ajuste opcional cuando el archivo las incluye, guardado por perfil e instrumento y en las copias de seguridad. El triángulo se coloca por encima de las digitaciones y la línea opcional comienza debajo de ellas. El original y sus metadatos no se modifican. Posiciones ambiguas o sin espacio seguro no se adivinan.
+- 37 suites superadas; comprobación en navegador con partitura de dos pentagramas, acordes, sostenidos, bemoles y digitaciones, en dimensiones de iPhone 11 vertical y horizontal.
+
 ## 1.0.28
 - Ritmo, Práctica completa y Recital: información provisional de aciertos, desvíos de ataque, fallos y omisiones, con color en las notas originales o contorno de las barras. Se comprueba duración al soltar, y se conserva la evaluación completa al terminar. El micrófono polifónico diferido informa de que evalúa al finalizar, sin simular respuesta en directo.
 - Línea vertical fina y centrada en modos con pulso, ajuste Automática/Siempre/Nunca. Sin acompañamiento Solo notas acepta y avanza inmediatamente a la siguiente nota; con acompañamiento respeta el intervalo escrito al tempo elegido. Entrada MIDI y micrófono comparten el reloj de salida de audio; prueba sintética con latencia de salida de 110 ms: ataques corregidos dentro de 6–14 ms, sin afirmar latencia física del dispositivo.
