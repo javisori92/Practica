@@ -1,5 +1,12 @@
 # Cambios de Práctica
 
+## 1.0.15
+- Ritmo a tu tempo, Práctica completa y Recital evalúan la duración de acuerdo con la articulación escrita: staccato, staccatissimo, legato y tenuto. La conexión del legato se mide entre el final y el siguiente ataque en la misma voz; se conservan los silencios y no se confunden las ligaduras de unión con reataques.
+- Las notas repetidas consecutivas admiten 25 ms adicionales de liberación y reataque sin penalizar el pulso ni inventar un ataque. Se aplica a las entradas táctil, MIDI y micrófono (estimación acústica, dependiente del dispositivo).
+- El detalle de resultados incluye la nota articulada, su puntuación específica y la separación/solape. Una articulación insuficiente se señala en la partitura de revisión.
+- El detector monofónico conserva pausas breves confirmadas entre alturas distintas y puede reconocer un reataque tras un silencio de 25 ms, si la resolución de audio lo permite.
+- Verificación: 23 suites, incluyendo interpretación sintetizada con tres tipos de entrada en ritmo y pulso; señal de micrófono simulada con silencio de 32 ms, nota repetida y cambio ligado. Falta validar con instrumentos y dispositivos físicos.
+
 ## 1.0.14
 - Acompañamiento opcional: al practicar una mano de piano, se escucha la otra. En Solo notas y ritmo libre avanza hasta el siguiente ataque al tempo elegido; en pulso y recital sigue la interpretación continua. Con micrófono se requiere confirmar auriculares; el modo de ritmo polifónico diferido no ofrece acompañamiento sincronizado. Al importar MusicXML/MuseScore con varias voces, las voces monofónicas válidas se pueden seleccionar como principal y el resto como acompañamiento. Se conserva la notación escrita de la voz seleccionada; en MIDI multipista se reconstruye la notación.
 - Pantalla motivadora de finalización con una puntuación de 0 a 1.000, mensajes según la marca y botón Ver resultados. El informe detallado mantiene sus porcentajes y registros anteriores.
