@@ -1,5 +1,8 @@
 # Cambios de Práctica
 
+## 1.0.25
+- Piano: el selector Entrada ofrece Micrófono automático (detecta la configuración apropiada) y Micrófono normal (solo una nota cada vez), además de teclado táctil y MIDI. Se guarda la preferencia del usuario y se conserva en sus copias. Si la parte seleccionada contiene acordes o notas superpuestas, el modo normal avisa antes de empezar y permite elegir una mano melódica o el automático; no genera una puntuación engañosa. Otros instrumentos conservan exclusivamente el micrófono normal.
+
 ## 1.0.24
 - El selector de entrada se denomina Micrófono; debajo se indica automáticamente si la parte usa el detector melódico directo o el polifónico. Evita presentar como beta un ejercicio de una sola voz.
 
