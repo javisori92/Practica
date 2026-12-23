@@ -1,5 +1,11 @@
 # Cambios de Práctica
 
+## 1.0.10
+- Teclado de piano centrado horizontalmente tanto en automático como en manual, con teclas proporcionadas y mayor altura en móvil horizontal. Cascada alineada con el registro.
+- El ancho manual no permite excluir ninguna nota de la pieza o del tramo elegido; el mínimo se calcula a partir de las alturas extremas y las octavas adicionales se reparten alrededor de ese registro. Si el registro es muy amplio, se ajusta al ancho disponible sin recortar teclas.
+- Ajustes de práctica: casilla opcional para mostrar nombres de notas, sincronizada con el botón Do de la partitura y guardada por usuario. Reconoce las alteraciones originales en MusicXML cuando la asociación con el grabado es fiable.
+- Verificación: doce suites, 57.792 combinaciones de registro y pruebas visuales simuladas de iPhone 11, iPad y vertical; MusicXML real de prueba mostró Do♯, Re♭, Re♯ y Mi♭.
+
 ## 1.0.9
 - Piano: nueva vista de interpretación con barra superior compacta y desplazable, partitura centrada verticalmente en el espacio disponible, teclado a ras del borde inferior. Al ocultar el teclado guía la partitura se reajusta. En iPad aumenta la escala de la notación.
 - Ayudas opcionales: nombres escritos Do–Si y alteraciones bajo la partitura cuando existe correspondencia fiable; marcas de evaluación en una franja propia, sin cubrir las notas (verde, rojo o naranja cuando se rectifica). Conserva la lectura de sol y fa unidos.
