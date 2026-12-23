@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.0.21
+- La presentación de la partitura permanece visible hasta pulsar Toca para comenzar. Puede cancelarse, y no transcurre tiempo musical ni se activa el micrófono mientras se lee la ficha. La práctica guiada espera la primera nota; los modos con pulso comienzan su compás de entrada solo después de la pulsación y de preparar la entrada correspondiente.
+- Comprobadas 29 baterías de pruebas y navegación real en navegador: espera sin cuenta atrás, cancelación, inicio de la lección de cuatro notas con 1.000 puntos y recital con cuenta de entrada tras la pulsación.
+
 ## 1.0.20
 - Al importar una partitura, se pueden revisar y editar el título, subtítulo y autor/compositor (se proponen los metadatos de MusicXML/MuseScore si existen). Una importación cancelada no modifica el repertorio ni borra puntuaciones.
 - Las fichas de Partituras permiten Editar datos de una pieza existente. Cambiar solamente sus datos de presentación conserva su identificador, música, ranking e intentos. El catálogo incorporado presenta autor y subtítulo a partir de sus atribuciones; las ediciones antiguas recuperan metadatos disponibles de la notación original, sin inventar autor.
