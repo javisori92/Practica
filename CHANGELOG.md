@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.0.26
+- Piano: cursor, nombres europeos y marcas de evaluación comparten las coordenadas del centro de las cabezas de nota de MuseScore, incluso en acordes y en ambas manos. Se interpola la posición entre ataques y entre compases con el mismo reloj de audio que el metrónomo, sin desplazamientos artificiales de las etiquetas.
+- Las cabezas de las notas del piano se colorean como en una sola voz: verde, rojo y naranja al rectificar. Los acordes admiten feedback de las teclas individuales y el repaso final conserva los resultados por nota; al practicar una sola mano no se colorea el acompañamiento. Las posiciones ambiguas no se asignan por suposición.
+
 ## 1.0.25
 - Piano: el selector Entrada ofrece Micrófono automático (detecta la configuración apropiada) y Micrófono normal (solo una nota cada vez), además de teclado táctil y MIDI. Se guarda la preferencia del usuario y se conserva en sus copias. Si la parte seleccionada contiene acordes o notas superpuestas, el modo normal avisa antes de empezar y permite elegir una mano melódica o el automático; no genera una puntuación engañosa. Otros instrumentos conservan exclusivamente el micrófono normal.
 
