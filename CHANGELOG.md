@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.0.23
+- La partitura vuelve a mostrar las notas originales sin la nota azul superpuesta; se mantiene el triángulo, la línea opcional y las marcas de evaluación. En piano, usando el micrófono se oculta el teclado y se aprovecha su espacio en partitura y cascada. El teclado táctil y el modo MIDI conservan sus controles correspondientes.
+- El micrófono del piano utiliza la detección monofónica en tiempo real para una sola línea, y Onsets and Frames únicamente con acordes o notas simultáneas de la parte o tramo seleccionado. Se actualizan las indicaciones del modo.
+
 ## 1.0.22
 - Corrección exclusiva del selector de archivos de iPhone/iPad: se elimina el filtro nativo de extensiones al abrir Importar partitura, para permitir seleccionar MSCZ y MSCX incluso si iOS no reconoce sus tipos. El navegador sigue pasando el archivo al mismo importador y conversor; escritorio y Android conservan el filtro de siempre.
 
