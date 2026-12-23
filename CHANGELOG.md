@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.0.30
+- En notas dobles y acordes, todos los nombres y digitaciones forman una única columna vertical por pentagrama y ataque, ordenada por altura. Incluso las cabezas desplazadas en intervalos de segunda comparten el eje de la cabeza más próxima al cursor. Para notas aisladas se mantiene la alineación con la cabeza original.
+- Filas adaptativas para no perder la digitación de la otra mano cuando coinciden varios nombres y dedos; se comprueba que las ayudas no se solapen con la notación. 37 suites verificadas y partitura MusicXML de prueba con segundas simultáneas.
+
 ## 1.0.29
 - Nombres de notas de piano: cada uno debajo de su propio pentagrama, alineado con el centro de su cabeza original. Los acordes tienen nombres separados y ordenados por altura; el espaciado evita solapamientos con notas, líneas adicionales y otros símbolos.
 - Las digitaciones escritas en MusicXML/MuseScore aparecen encima del pentagrama correspondiente, sin duplicados. Control 1–5 y ajuste opcional cuando el archivo las incluye, guardado por perfil e instrumento y en las copias de seguridad. El triángulo se coloca por encima de las digitaciones y la línea opcional comienza debajo de ellas. El original y sus metadatos no se modifican. Posiciones ambiguas o sin espacio seguro no se adivinan.
