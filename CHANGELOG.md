@@ -1,5 +1,13 @@
 # Cambios de Práctica
 
+## 1.0.9
+- Piano: nueva vista de interpretación con barra superior compacta y desplazable, partitura centrada verticalmente en el espacio disponible, teclado a ras del borde inferior. Al ocultar el teclado guía la partitura se reajusta. En iPad aumenta la escala de la notación.
+- Ayudas opcionales: nombres escritos Do–Si y alteraciones bajo la partitura cuando existe correspondencia fiable; marcas de evaluación en una franja propia, sin cubrir las notas (verde, rojo o naranja cuando se rectifica). Conserva la lectura de sol y fa unidos.
+- Piano guía para micrófono o MIDI: ilumina las teclas de la siguiente nota o acorde; verde mano derecha y azul mano izquierda (convención de Synthesia, https://www.synthesiagame.com/support/Guide/songSetup). No se inventa una mano en archivos sin separación fiable. En ritmo polifónico diferido, navegación de guía manual y análisis al finalizar.
+- Cascada alineada con las teclas, ancho automático según el registro de la pieza/tramo (mínimo una octava) o deslizador manual de 1–7 octavas. Las preferencias se conservan por usuario.
+- Entrada USB MIDI exclusiva de piano, con selector de dispositivo, acordes, pulsación/liberación y desconexión segura. Compatible en navegadores que exponen Web MIDI y con permiso; no envía MIDI de salida al instrumento. En Safari sin Web MIDI permanecen táctil y micrófono. Instrumentos de una voz siguen con micrófono y partitura.
+- Pruebas: 12 suites automáticas; tamaños iPhone 11 e iPad simulados, guía, rango, cascada, ocultación, perfil de violín; MIDI simulado completa la pieza de dos manos con 14 aciertos/100 %, marca naranja tras rectificación y cancela al desconectar. No sustituye una prueba con dispositivos físicos.
+
 ## 1.0.8
 - Ajustes de sensibilidad del micrófono (0–100 %, predeterminado 50 %) por usuario e instrumento, con prueba local del nivel y umbral visual. Guardar o cancelar; restauración del valor predeterminado y copia de seguridad.
 - Umbral de detección adaptable en instrumentos monofónicos y afinador; en piano Onsets and Frames, umbral de ataque y liberación guiados y ajuste de nivel de entrada sin saturación, también en análisis diferido. El 50 % conserva el comportamiento anterior. No modifica la ganancia física ni garantiza el reconocimiento de todos los acordes.
