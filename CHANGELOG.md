@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.0.19
+- Piano: si un pentagrama del archivo MuseScore o MusicXML solo contiene silencios, se practica únicamente la mano que contiene notas. La partitura original conserva su sistema de dos pentagramas; no se ofrecen una mano vacía, Ambas manos ni acompañamiento inexistente. En partituras con las dos manos sonoras se mantienen las tres modalidades.
+- Importación: detección de coincidencias por contenido, nombre de archivo o título. El diálogo permite cancelar, conservar ambas ediciones (identificadores y marcas independientes) o reemplazar una edición concreta. Solo tras confirmar el reemplazo se retiran los récords, intentos, expresiones y lecciones recientes asociados a esa edición de todos los usuarios locales, incluidas marcas antiguas. No se toca el PDF/MuseScore original del dispositivo. La nueva edición queda sin resultados; si falla el guardado se conserva la anterior.
+- Verificación: 27 baterías; prueba real en navegador de MusicXML y archivo nativo MSCX con un pentagrama en silencio, cuatro notas acertadas (1.000 puntos), detección de coincidencia, cancelación, conservación de dos ediciones independientes y reemplazo de la edición con dos registros, con ranking vacío para la nueva y la copia. Se conservó el resto del repertorio y sus marcas.
+
 ## 1.0.18
 - Práctica se puede instalar como aplicación web en Android y navegadores compatibles, con nombre, icono original en tamaños 192/512, icono adaptable Android y acceso a pantalla de inicio de iOS. Se conserva la orientación libre y la interfaz existente.
 - Botón Instalar aplicación en el menú principal cuando procede, diálogo nativo si el navegador lo admite y guía desde su menú en caso contrario. En una aplicación ya instalada se oculta. La versión pública conserva una copia de los recursos básicos para fallos de conexión; no promete uso offline de todos los modelos y sonidos. No se cachean datos personales ni se altera el almacenamiento local.
