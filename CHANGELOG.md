@@ -1,5 +1,8 @@
 # Cambios de Práctica
 
+## 1.0.24
+- El selector de entrada se denomina Micrófono; debajo se indica automáticamente si la parte usa el detector melódico directo o el polifónico. Evita presentar como beta un ejercicio de una sola voz.
+
 ## 1.0.23
 - La partitura vuelve a mostrar las notas originales sin la nota azul superpuesta; se mantiene el triángulo, la línea opcional y las marcas de evaluación. En piano, usando el micrófono se oculta el teclado y se aprovecha su espacio en partitura y cascada. El teclado táctil y el modo MIDI conservan sus controles correspondientes.
 - El micrófono del piano utiliza la detección monofónica en tiempo real para una sola línea, y Onsets and Frames únicamente con acordes o notas simultáneas de la parte o tramo seleccionado. Se actualizan las indicaciones del modo.
