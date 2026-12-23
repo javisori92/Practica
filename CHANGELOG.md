@@ -1,5 +1,14 @@
 # Cambios de Práctica
 
+## 1.0.14
+- Acompañamiento opcional: al practicar una mano de piano, se escucha la otra. En Solo notas y ritmo libre avanza hasta el siguiente ataque al tempo elegido; en pulso y recital sigue la interpretación continua. Con micrófono se requiere confirmar auriculares; el modo de ritmo polifónico diferido no ofrece acompañamiento sincronizado. Al importar MusicXML/MuseScore con varias voces, las voces monofónicas válidas se pueden seleccionar como principal y el resto como acompañamiento. Se conserva la notación escrita de la voz seleccionada; en MIDI multipista se reconstruye la notación.
+- Pantalla motivadora de finalización con una puntuación de 0 a 1.000, mensajes según la marca y botón Ver resultados. El informe detallado mantiene sus porcentajes y registros anteriores.
+- Ajustes por instrumento: color de la nota resaltada; piano con colores independientes de mano derecha, izquierda y melodía sin mano asignada, compartidos entre cascada y teclas. Valores originales y restablecimiento disponibles.
+- La clave fija mantiene su posición inicial y el margen izquierdo. La transición repinta únicamente las líneas del pentagrama, con franja opaca que oculta las líneas adicionales y fundido progresivo.
+- Ritmo táctil: 20 ms de margen adicional en intervalos entre ataques, manteniendo la duración de las notas y el desfase real. El informe de ritmo libre separa intervalos y duración; la calibración explica su alcance y cómo verificarla. Los controles de menús bloquean el zoom por doble toque.
+- Protección táctil del teclado, también antes de empezar: inhibe la selección, lupa y menú contextual nativos en la superficie de las teclas; conserva el multitáctil y la navegación del resto de la aplicación.
+- Verificación: pruebas automatizadas de acompañamiento, puntuación, colores, clave, sincronización y regresiones. Prueba en navegador de una melodía de nueve notas, práctica de una mano con acompañamiento (1.000 puntos), e importación real de MusicXML con melodía y piano separado. Pendiente comprobar la lupa y el comportamiento acústico en iPhone/iPad físicos.
+
 ## 1.0.13
 - Calibración del piano táctil: diferencia explícita entre valor guardado y pendiente; comprobación independiente del ajuste guardado, con desfase observado, residual estimado y dispersión. Los resultados muestran la corrección realmente aplicada, la desviación media y su sentido. Se conservan las marcas anteriores.
 - Práctica completa y Recital táctiles: margen adicional de ±20 ms al criterio de pulso, sin modificar tiempos registrados ni la precisión de las duraciones o de otras entradas. El margen total sigue adaptándose al tempo.
