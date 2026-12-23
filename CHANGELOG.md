@@ -1,5 +1,14 @@
 # Cambios de Práctica
 
+## 1.0.32
+- Nuevo criterio de evaluación (revisión 2): emparejamiento uno a uno de alturas con el ataque escrito más cercano coherente; notas repetidas y subdivisiones rápidas conservan su independencia. Ventanas temporales adaptadas a la separación real entre ataques y resolución del método de entrada.
+- Ritmo fijo y práctica completa/recital comparten asignación temporal para evitar aciertos fuera de la pieza o dobles aciertos. La coordinación dentro de acordes se evalúa respecto a su centro. Se distinguen omisiones, extras, adelanto/retraso, duración y articulación; los indicadores en directo son provisionales y el informe final alinea los ataques.
+- Se añade ajuste residual manual del micrófono de −250 a +250 ms, por perfil e instrumento, por defecto 0 ms; únicamente modos temporizados. La corrección afecta a marca temporal, no al tempo, y el análisis diferido de Google conserva sus timestamps de captura. No equivale a medir físicamente la latencia del dispositivo.
+- Resultados con precisión por compás, separando alturas, ventana temporal, duración y sincronización de acordes. La información por nota incluye margen adaptativo, desviación y coordinación. Las marcas de evaluación anterior se conservan; nuevo criterio separado de histórico y rankings/series por configuración y tempo (Ritmo y Completa). Puntos sobre 1.000, intentos interrumpidos en historial pero no en récord de pieza completa. Exportación/backup conserva nuevos datos.
+- Mantiene WebMscore: centrado continuo horizontal y vertical (primera a última nota), mismo factor de posición para cursor y partitura y clave fija con puente sin reconstrucciones repetidas. Preserva opción de cuatro compases, nombres/digitaciones, ticks y gran pentagrama de piano.
+- [Comparativa y método de puntuación](tests/score-precision-review.md): Synthesia histórico, Neothesia, BetterThesia, PianoBooster, Pianly y documentación Sightread. Implementación original.
+- 45 suites automatizadas y comprobación de navegador con dimensiones de iPhone 11, incluyendo resultados, filtro de marcas antiguas, partitura y corrección manual de micrófono. La latencia física de dispositivo y piano sigue pendiente de prueba real.
+
 ## 1.0.31
 - Cascada con fondo azul noche, carriles y teclado renovados, línea de contacto al borde de la tecla, barra superior fina y progreso discreto. Inspiración visual y técnica: Synthesia histórico, Neothesia y BetterThesia; implementación y recursos originales de Práctica.
 - Ajustes de cascada: escala vertical 60–150 % independiente del tempo, guías de teclas y de pulso/compás configurables, acceso a tramos. El teclado guía puede mostrarse u ocultarse con micrófono o MIDI en cascada, por perfil, también en la vista previa; la entrada táctil conserva el teclado. La partitura tradicional y los instrumentos monofónicos no cambian.
