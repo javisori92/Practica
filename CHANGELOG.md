@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.0.27
+- El color de evaluación modifica directamente cada cabeza de nota de la partitura original de MuseScore, sin duplicar ni superponer otro dibujo; se conserva su posición y geometría exactas.
+- En Solo notas y móvil vertical continuo, la nota y el cursor permanecen centrados horizontalmente desde el primer ataque hasta el último. La clave, armadura y compás conservan su posición, con las líneas del pentagrama unidas y el fundido de las notas anteriores.
+
 ## 1.0.26
 - Piano: cursor, nombres europeos y marcas de evaluación comparten las coordenadas del centro de las cabezas de nota de MuseScore, incluso en acordes y en ambas manos. Se interpola la posición entre ataques y entre compases con el mismo reloj de audio que el metrónomo, sin desplazamientos artificiales de las etiquetas.
 - Las cabezas de las notas del piano se colorean como en una sola voz: verde, rojo y naranja al rectificar. Los acordes admiten feedback de las teclas individuales y el repaso final conserva los resultados por nota; al practicar una sola mano no se colorea el acompañamiento. Las posiciones ambiguas no se asignan por suposición.
