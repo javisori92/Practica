@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.0.35
+- En tablet, el piano táctil ocupa por defecto el 46 % de la altura. Un tirador independiente permite ajustar entre el 22 y el 56 %; la partitura se centra en el hueco restante y la cascada mantiene la alineación con las teclas. Preferencia por usuario, sin alterar iPhone.
+- Efectos de cascada inspirados en el visor de MuseScore.com: núcleo luminoso, pequeñas partículas que ascienden durante cada nota mantenida y destello al liberar. Funciona también en la escucha de referencia, con límite de partículas, reducción de movimiento y ajuste para desactivarlo. Sin cambios en la evaluación.
+
 ## 1.0.34
 - Sensibilidad ampliada a 150 %, hasta cuatro veces menor umbral que el máximo anterior. Se conserva el rango 0–100 % y la calibración automática; el umbral se muestra en dBFS.
 - El detector monofónico utiliza transiciones acústicas observadas para fechar ataques y finales y distinguir reataques con silencios breves. En el conjunto sintético de 13 notas (incluye pianissimo, legato, trémolo y repetidas a 25 ms), se detectaron los 13 ataques y finales con error medio 10,9/4,2 ms. No implica medición de latencia física.
