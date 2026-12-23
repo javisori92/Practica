@@ -1,5 +1,11 @@
 # Cambios de Práctica
 
+## 1.0.36
+- Simulaciones de iPad, iPhone 11, Android (vertical y horizontal) y PC. El tirador tiene su propia franja y deja visibles las marcas de acierto y las notas; mantiene el teclado abajo y la partitura se reajusta al espacio superior.
+- Cabecera compacta sin solapes en móviles estrechos; resultados recientes y mejores puntuaciones en una columna a menos de 480 px.
+- Conserva las marcas de acierto, error y corrección al alternar Cascada y Partitura durante la interpretación. Un nuevo ejercicio sigue borrando su propio feedback.
+- Verificación de navegador con perfil sintético: acorde, error y rectificación, arrastre, siete formatos, interrupción, recital con compás de entrada y final automático, escucha de referencia, selector de micrófono sin activarlo. No es una prueba de Safari/Android nativo ni de hardware real.
+
 ## 1.0.35
 - En tablet, el piano táctil ocupa por defecto el 46 % de la altura. Un tirador independiente permite ajustar entre el 22 y el 56 %; la partitura se centra en el hueco restante y la cascada mantiene la alineación con las teclas. Preferencia por usuario, sin alterar iPhone.
 - Efectos de cascada inspirados en el visor de MuseScore.com: núcleo luminoso, pequeñas partículas que ascienden durante cada nota mantenida y destello al liberar. Funciona también en la escucha de referencia, con límite de partículas, reducción de movimiento y ajuste para desactivarlo. Sin cambios en la evaluación.
