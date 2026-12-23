@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.0.37
+- Recreación visual del contacto de barras de MuseScore.com: núcleo blanco compacto justo antes de la línea, halo tenue del color de la mano y nube ascendente de partículas diminutas, dispersas y con brillo variable; persisten brevemente después de soltar. Implementación original, sin recursos ni código de terceros.
+- Emisión temporal constante por tecla, límite de 180 partículas en vistas pequeñas y 420 en amplias, y comprobación de ocho notas simultáneas. Conserva los ajustes de colores, desactivación de efectos y reducción de movimiento, sin alterar reloj ni criterio de puntuación.
+
 ## 1.0.36
 - Simulaciones de iPad, iPhone 11, Android (vertical y horizontal) y PC. El tirador tiene su propia franja y deja visibles las marcas de acierto y las notas; mantiene el teclado abajo y la partitura se reajusta al espacio superior.
 - Cabecera compacta sin solapes en móviles estrechos; resultados recientes y mejores puntuaciones en una columna a menos de 480 px.
