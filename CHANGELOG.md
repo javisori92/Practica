@@ -1,5 +1,12 @@
 # Cambios de Práctica
 
+## 1.0.33
+- Cascada con fondo azul noche más limpio, guías tenues, barras de cristal con brillo y un teclado de altura equilibrada. Las teclas no utilizadas en el tramo se atenúan de forma opcional, sin impedir tocarlas ni modificar la evaluación. Entrada táctil, MIDI y micrófono conservan sus controles y modos.
+- Los nombres y digitaciones en las barras muestran la indicación escrita en MusicXML (bemoles, sostenidos, dedos), incluso en importaciones antiguas con su fuente original disponible. Las digitaciones de cascada se pueden ocultar de forma independiente de las de partitura. No se inventan digitaciones en MIDI.
+- Barra fina superior y regla de progreso por compases en su propio espacio: refleja el tramo elegido y permite seleccionar compases antes de comenzar, sin saltos durante una interpretación ni en recital. Conserva los compases escritos y los cambios de compás MIDI en recital.
+- Inspiración visual: Synthesia, Neothesia, Sightread, BetterThesia y PianoBooster. Conserva el motor MuseScore, la evaluación revisión 2 y los récords.
+- Pruebas de navegador en escritorio y tamaños simulados de iPhone 11 (vertical/horizontal) e iPad; comprobadas las barras con alteraciones y digitaciones reales, el selector de tramo, las teclas atenuadas, el avance al acertar y la vista de partitura. Sin medición de hardware físico.
+
 ## 1.0.32
 - Nuevo criterio de evaluación (revisión 2): emparejamiento uno a uno de alturas con el ataque escrito más cercano coherente; notas repetidas y subdivisiones rápidas conservan su independencia. Ventanas temporales adaptadas a la separación real entre ataques y resolución del método de entrada.
 - Ritmo fijo y práctica completa/recital comparten asignación temporal para evitar aciertos fuera de la pieza o dobles aciertos. La coordinación dentro de acordes se evalúa respecto a su centro. Se distinguen omisiones, extras, adelanto/retraso, duración y articulación; los indicadores en directo son provisionales y el informe final alinea los ataques.
