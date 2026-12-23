@@ -1,5 +1,11 @@
 # Cambios de Práctica
 
+## 1.0.17
+- Solo notas conserva el avance guiado y la espera hasta el siguiente ataque. Ritmo ahora avanza automáticamente al tempo elegido; evalúa intervalos y duraciones a ese tempo sin puntuar el desfase absoluto. Práctica completa y Recital siguen evaluando también el pulso absoluto; Recital respeta el tempo original.
+- Los modos con reloj empiezan con una cuenta atrás audible de un compás completo, a la unidad de su denominador: dos negras en 2/4, tres en 3/4, seis corcheas en 6/8, etc. La cuenta de entrada suena incluso si se desactiva el metrónomo durante la interpretación.
+- En partitura y cascada, el cursor y las barras avanzan a velocidad musical y terminan automáticamente aunque se omitan notas. El acompañamiento es continuo en Ritmo; el piano por micrófono mantiene el análisis posterior de Onsets and Frames.
+- Verificación: 25 suites, compases 2/4, 3/4, 4/4, 6/8, 9/8, 12/8 y 2/2; prueba en navegador con MusicXML 6/8 a 45 negras/min (90 corcheas/min), cuenta visible, desplazamiento y seis omisiones sin pulsar, en Ritmo/partitura y Recital/cascada. Los resultados sin notas no se guardan; falta prueba física de audio.
+
 ## 1.0.16
 - Desplazamiento musical a velocidad proporcional al pulso: en Solo notas y Ritmo a tu tempo, cada ataque correcto pone en marcha un tramo hasta el siguiente ataque, con duración exacta según el tempo elegido, y la vista espera allí. Las barras y la partitura usan la misma posición musical. Práctica completa, Recital y escucha de guía se sincronizan con el reloj de salida de audio.
 - La partitura continua y la vista de cuatro compases interpolan las posiciones musicales entre notas, también en móvil vertical. Se mantienen la clave fija, el margen y el fundido; la nota pendiente se resalta con su propia posición, no con la del cursor durante el desplazamiento.
