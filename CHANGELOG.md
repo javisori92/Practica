@@ -1,5 +1,11 @@
 # Cambios de Práctica
 
+## 1.0.16
+- Desplazamiento musical a velocidad proporcional al pulso: en Solo notas y Ritmo a tu tempo, cada ataque correcto pone en marcha un tramo hasta el siguiente ataque, con duración exacta según el tempo elegido, y la vista espera allí. Las barras y la partitura usan la misma posición musical. Práctica completa, Recital y escucha de guía se sincronizan con el reloj de salida de audio.
+- La partitura continua y la vista de cuatro compases interpolan las posiciones musicales entre notas, también en móvil vertical. Se mantienen la clave fija, el margen y el fundido; la nota pendiente se resalta con su propia posición, no con la del cursor durante el desplazamiento.
+- El final de la última nota respeta su duración musical y la cola visual en las dos vistas. El modo de ritmo libre del piano con análisis polifónico diferido ofrece una guía a tempo (también en barras), ajustable con navegación, pero sigue evaluando la interpretación al terminar, no pretende esperar en tiempo real.
+- Verificación: 24 suites; duraciones de semicorchea a ocho pulsos, cinco tempos, espera, fin, interpolación y reanclaje comprobados. En navegador, avance continuo, parada en la nota siguiente y cambio de partitura a cascada durante una lección de nueve notas (1.000 puntos). Falta prueba física en iPhone/iPad.
+
 ## 1.0.15
 - Ritmo a tu tempo, Práctica completa y Recital evalúan la duración de acuerdo con la articulación escrita: staccato, staccatissimo, legato y tenuto. La conexión del legato se mide entre el final y el siguiente ataque en la misma voz; se conservan los silencios y no se confunden las ligaduras de unión con reataques.
 - Las notas repetidas consecutivas admiten 25 ms adicionales de liberación y reataque sin penalizar el pulso ni inventar un ataque. Se aplica a las entradas táctil, MIDI y micrófono (estimación acústica, dependiente del dispositivo).
