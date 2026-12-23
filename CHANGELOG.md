@@ -1,5 +1,8 @@
 # Cambios de Práctica
 
+## 1.0.39
+- Nombres Do–Si del teclado opcionales e independientes de los nombres de partitura y cascada, ocultos por defecto; centrados en la zona libre de la tecla blanca y adaptados a su anchura. Preferencia por usuario y en las copias de seguridad.
+
 ## 1.0.38
 - Corregida la capa de firma fija en vista previa y repaso: las líneas de unión tienen fondo transparente, sin sombra ni superposición sobre la clave. En el primer compás se mantiene la firma original de MuseScore, sin duplicarla.
 - El repaso arranca con la partitura desde su comienzo (o el tramo correspondiente), sin cursor de ejecución ni margen de centrado de notas. Al desplazar horizontalmente se conserva el contexto de clave, armadura y compás; las flechas respetan los extremos del desplazamiento. Se mantienen los colores y marcas de evaluación.
