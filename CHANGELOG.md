@@ -1,5 +1,8 @@
 # Cambios de Práctica
 
+## 1.0.45
+- En móviles horizontales, los controles de instrumentos monofónicos se sitúan en una barra superior compacta, como en piano. La partitura se centra en el área restante y las posiciones permanecen a la izquierda; los controles pueden desplazarse horizontalmente si no caben.
+
 ## 1.0.44
 - Centrado vertical de los pentagramas en el espacio real de lectura del móvil en vertical, con o sin posiciones, teclado o afinador. Las vistas continua, cuatro compases y por sistemas se recolocan cuando cambia la altura disponible, sin desplazar innecesariamente la nota activa.
 
