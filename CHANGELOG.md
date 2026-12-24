@@ -1,5 +1,8 @@
 # Cambios de Práctica
 
+## 1.0.48
+- En el reproductor, los controles de reproducción se sitúan encima de la cascada y de su regla de compases, sin interponerse entre las barras y el teclado. Se conserva el acceso a los controles en pantalla completa y la opción de ocultar el teclado.
+
 ## 1.0.47
 - Corrige una excepción al reaparecer la clave fija cuando la partitura comienza a desplazarse en continuo. El seguimiento sigue funcionando al cruzar el centro y reduce las actualizaciones innecesarias de la cabecera.
 
