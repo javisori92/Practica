@@ -1,5 +1,11 @@
 # Cambios de Práctica
 
+## 1.1.0
+- Rediseño Ruta de inicio, biblioteca, preparación, reproductor, ranking/resultados, perfiles, ajustes, visor/editor y Práctica Lab. Controles esenciales agrupados y ajustes avanzados separados, con vistas adaptadas a móvil, tablet y escritorio.
+- Teclado proporcional compartido entre partitura, cascada y reproductor, con registro adaptado a la orientación y altura disponible; conserva todas las notas y la posición de las teclas negras.
+- Reproductor con bucle A–B, progreso, saltos y pantalla enfocada. Biblioteca con favoritas, recientes, selector único de importación y visor ampliable. Editor de una voz con modo de barras editable.
+- Preserva perfiles, archivos, puntuaciones y motores de reconocimiento existentes.
+
 ## 1.0.48
 - En el reproductor, los controles de reproducción se sitúan encima de la cascada y de su regla de compases, sin interponerse entre las barras y el teclado. Se conserva el acceso a los controles en pantalla completa y la opción de ocultar el teclado.
 
