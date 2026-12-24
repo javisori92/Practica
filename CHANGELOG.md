@@ -1,5 +1,8 @@
 # Cambios de Práctica
 
+## 1.0.46
+- En continuo, la partitura empieza en su posición natural a la izquierda. El cursor avanza hasta el centro, donde permanece mientras el papel se desplaza suavemente. La posición ya no cambia al pulsar Play y se recupera al reiniciar.
+
 ## 1.0.45
 - En móviles horizontales, los controles de instrumentos monofónicos se sitúan en una barra superior compacta, como en piano. La partitura se centra en el área restante y las posiciones permanecen a la izquierda; los controles pueden desplazarse horizontalmente si no caben.
 
