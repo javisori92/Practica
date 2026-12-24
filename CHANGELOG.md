@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.0.42
+- Recupera el tamaño de lectura en móviles verticales con una separación objetivo de 9 px entre líneas (10 px en piano), sin comprimir los compases densos. Si un sistema no cabe, permite desplazamiento horizontal y sigue la nota activa.
+- Las posiciones y el teclado conservan su propio espacio; la partitura dispone de una fila flexible y mantiene las ayudas de lectura y marcas. Las vistas continua y de cuatro compases mantienen su seguimiento. La vista por sistemas respeta la preferencia del cursor (triángulo en Solo notas por defecto, línea opcional).
+
 ## 1.0.41
 - Reproductor independiente con seguimiento de partitura, reproducción, pausa, detener, inicio, búsqueda, ajuste del tempo original y teclado iluminado opcional en piano. No guarda puntuaciones.
 - Posiciones sincronizadas opcionales para los instrumentos de catálogo: gráficas de viento (referencia por modelo y registro), cuerda y traste, posiciones básicas de violín/violonchelo y láminas de xilófono/marimba. Edición local por nota y partitura. Se muestran únicamente posiciones documentadas o sugerencias compatibles. Flauta dulce soprano barroca. Créditos en fingering-guide/SOURCES.md.
