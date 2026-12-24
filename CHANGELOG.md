@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.0.40
+- Lector Audiveris opcional de PDF o fotos (hasta 12 páginas y 32 MB). Motor externo privado instalable en PC/Mac, compatible con servidor HTTPS autenticado; GitHub Pages y Sites estáticos no ejecutan Java. Conserva el lector local básico.
+- Revisión previa en WebMscore, avisos de reconocimiento, edición de melodías compatibles, exportación MusicXML/MSCZ e incorporación por el flujo de biblioteca existente. Nunca se envían archivos hasta pulsar Reconocer; la clave queda solo en memoria, los temporales del motor se eliminan.
+- Motor descargable desde la app con instrucciones. iPhone/iPad requieren un motor HTTPS accesible o transferir el MusicXML. No hay un servidor público de reconocimiento incorporado.
+
 ## 1.0.39
 - Nombres Do–Si del teclado opcionales e independientes de los nombres de partitura y cascada, ocultos por defecto; centrados en la zona libre de la tecla blanca y adaptados a su anchura. Preferencia por usuario y en las copias de seguridad.
 
