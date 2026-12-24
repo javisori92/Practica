@@ -1,5 +1,8 @@
 # Cambios de Práctica
 
+## 1.0.44
+- Centrado vertical de los pentagramas en el espacio real de lectura del móvil en vertical, con o sin posiciones, teclado o afinador. Las vistas continua, cuatro compases y por sistemas se recolocan cuando cambia la altura disponible, sin desplazar innecesariamente la nota activa.
+
 ## 1.0.43
 - El borde degradado de la clave fija se detiene antes del primer ataque. Se calculan los límites reales de la cabeza de nota (incluidos acordes) y se limita el guardado blanco y el fundido para no ocultar la nota inicial. El fundido de las notas ya recorridas se conserva.
 
