@@ -1,5 +1,12 @@
 # Cambios de Práctica
 
+## 1.1.2
+- Editor de barras para piano de dos pentagramas: manos independientes, acordes y voces, subida/bajada de alturas, desplazamiento y duración cuando hay espacio en la voz.
+- Claves de sol o fa por pentagrama, tonalidad mayor/menor, compás y tempo desde el compás seleccionado; escritura enarmónica y alteraciones accidentales adaptadas a la armadura.
+- Guardado como copia independiente del MusicXML importado. Las estructuras ligadas o rítmicas complejas se conservan protegidas; los cambios incompatibles no recortan eventos.
+- Editor gráfico de digitaciones: fragmento real de la partitura, selección de nota, gráficos de viento pulsables y posiciones de cuerda; aplicar a una ocurrencia o a todas las iguales de la partitura, restauración independiente del archivo original.
+- Distribución adaptable del editor, navegación directa de manos y controles avanzados agrupados.
+
 ## 1.1.1
 - Tamaño de pentagramas ajustable por gesto de pellizco o deslizador en Vista y ayudas, con límites relativos al área útil, centrado y preferencia guardada por usuario e instrumento.
 - Nombres de notas con separación horizontal calculada por el motor de notación; las etiquetas se ajustan a su columna y la partitura se desplaza si necesita más anchura.
