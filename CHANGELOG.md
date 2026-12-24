@@ -1,5 +1,8 @@
 # Cambios de Práctica
 
+## 1.0.43
+- El borde degradado de la clave fija se detiene antes del primer ataque. Se calculan los límites reales de la cabeza de nota (incluidos acordes) y se limita el guardado blanco y el fundido para no ocultar la nota inicial. El fundido de las notas ya recorridas se conserva.
+
 ## 1.0.42
 - Recupera el tamaño de lectura en móviles verticales con una separación objetivo de 9 px entre líneas (10 px en piano), sin comprimir los compases densos. Si un sistema no cabe, permite desplazamiento horizontal y sigue la nota activa.
 - Las posiciones y el teclado conservan su propio espacio; la partitura dispone de una fila flexible y mantiene las ayudas de lectura y marcas. Las vistas continua y de cuatro compases mantienen su seguimiento. La vista por sistemas respeta la preferencia del cursor (triángulo en Solo notas por defecto, línea opcional).
