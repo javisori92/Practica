@@ -1,5 +1,8 @@
 # Cambios de Práctica
 
+## 1.0.47
+- Corrige una excepción al reaparecer la clave fija cuando la partitura comienza a desplazarse en continuo. El seguimiento sigue funcionando al cruzar el centro y reduce las actualizaciones innecesarias de la cabecera.
+
 ## 1.0.46
 - En continuo, la partitura empieza en su posición natural a la izquierda. El cursor avanza hasta el centro, donde permanece mientras el papel se desplaza suavemente. La posición ya no cambia al pulsar Play y se recupera al reiniciar.
 
