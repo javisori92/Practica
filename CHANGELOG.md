@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.1.1
+- Tamaño de pentagramas ajustable por gesto de pellizco o deslizador en Vista y ayudas, con límites relativos al área útil, centrado y preferencia guardada por usuario e instrumento.
+- Nombres de notas con separación horizontal calculada por el motor de notación; las etiquetas se ajustan a su columna y la partitura se desplaza si necesita más anchura.
+- Restablecimiento inmediato y conservación de la posición musical al ajustar el tamaño.
+
 ## 1.1.0
 - Rediseño Ruta de inicio, biblioteca, preparación, reproductor, ranking/resultados, perfiles, ajustes, visor/editor y Práctica Lab. Controles esenciales agrupados y ajustes avanzados separados, con vistas adaptadas a móvil, tablet y escritorio.
 - Teclado proporcional compartido entre partitura, cascada y reproductor, con registro adaptado a la orientación y altura disponible; conserva todas las notas y la posición de las teclas negras.
