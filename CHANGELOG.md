@@ -1,5 +1,12 @@
 # Cambios de Práctica
 
+## 1.0.41
+- Reproductor independiente con seguimiento de partitura, reproducción, pausa, detener, inicio, búsqueda, ajuste del tempo original y teclado iluminado opcional en piano. No guarda puntuaciones.
+- Posiciones sincronizadas opcionales para los instrumentos de catálogo: gráficas de viento (referencia por modelo y registro), cuerda y traste, posiciones básicas de violín/violonchelo y láminas de xilófono/marimba. Edición local por nota y partitura. Se muestran únicamente posiciones documentadas o sugerencias compatibles. Flauta dulce soprano barroca. Créditos en fingering-guide/SOURCES.md.
+- Tablatura continua de guitarra, con seis cuerdas y trastes, línea de ataque y evaluación de notas/ritmo sin afirmar que el micrófono distingue digitaciones. Lee cuerda/traste de nuevos MusicXML cuando coinciden con la altura.
+- Partitura por sistemas en WebMscore, con desplazamiento vertical, cursor, marcas y ayudas de lectura, además de las vistas anteriores.
+- Sensibilidad adaptativa opcional, activada por defecto: umbral de detección limitado según ruido y notas suaves; entrada del modelo de piano normalizada sin cambiar tiempos. Requiere validación con instrumentos físicos.
+
 ## 1.0.40
 - Lector Audiveris opcional de PDF o fotos (hasta 12 páginas y 32 MB). Motor externo privado instalable en PC/Mac, compatible con servidor HTTPS autenticado; GitHub Pages y Sites estáticos no ejecutan Java. Conserva el lector local básico.
 - Revisión previa en WebMscore, avisos de reconocimiento, edición de melodías compatibles, exportación MusicXML/MSCZ e incorporación por el flujo de biblioteca existente. Nunca se envían archivos hasta pulsar Reconocer; la clave queda solo en memoria, los temporales del motor se eliminan.

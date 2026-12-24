@@ -19,4 +19,11 @@ Para una nueva versión, actualiza el código, ejecuta `node scripts/version.mjs
 - [WebMscore](dist/engraving/v1.2.1/SOURCE.txt), grabado de partituras. Incluye la licencia GPL y los datos de la fuente correspondiente.
 - [Créditos de los sonidos](dist/sounds/ATTRIBUTION.txt), FluidR3 GM. La melodía de prueba se incluye como MIDI.
 
-Este repositorio conserva el código, pruebas y activos de distribución en [practica-source.zip](./practica-source.zip). El flujo de Pages extrae y publica solo `dist/`. Para trabajar con el código, extrae el ZIP, realiza el cambio y recrea el paquete completo (sin incluir datos de usuario). El archivo VERSION del repositorio y el del paquete deben coincidir.
+- [Práctica Lab](dist/lab/README.md): laboratorio experimental de reconocimiento polifónico local con tres motores y perfiles acústicos. Se abre desde Ajustes de piano o `/lab/`. Las firmas y las evaluaciones pertenecen al navegador del usuario; no se incluyen en el repositorio.
+
+## Audiveris (PDF y fotos)
+
+El lector avanzado utiliza un motor externo privado. El paquete instalable está en `dist/omr/audiveris-practica.zip` y su código en `omr-service/`. Consulta `omr-service/README.md` para conectar un ordenador o servidor HTTPS, revisar MusicXML y exportar MSCZ.
+
+### Reproductor y posiciones (1.0.41)
+Reproductor sin puntuación, tablatura de guitarra, seguimiento vertical por sistemas y guías opcionales de posiciones. Las digitaciones no son universales: consulta [fuentes y créditos](dist/fingering-guide/SOURCES.md). La adaptación del micrófono es experimental y no reemplaza las pruebas físicas de latencia y reconocimiento.
