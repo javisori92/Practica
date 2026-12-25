@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.1.20
+- Cursor de partitura: conserva la altura habitual y se separa de las notas agudas y su tinta nativa; se reconocen las cabezas con líneas adicionales por sistema, sin perder el alineado horizontal al superar el pentagrama.
+- Vista por sistemas: ajuste automático a anchura disponible, escala de referencia común sin agrandar el último compás corto, recorte del gráfico original para no duplicar elementos de otros sistemas; zoom manual proporcional.
+- Sistema activo centrado en el área vertical real del visor de partitura, recalculado al cambiar orientación, teclado, zoom o navegación. En alturas reducidas ajusta proporcionalmente el sistema para que no quede debajo del piano.
+
 ## 1.1.19
 - Piano: botón Letra en la vista de partitura (opciones de Vista y ayudas durante la práctica y el reproductor). Permite ocultar letras y recalcular la notación horizontal con MuseScore, sin modificar la partitura original, sus notas, los nombres de notas ni la exportación. Guarda la elección por usuario.
 - Reproductor expresivo: dinámica explícita, reguladores, acentos, staccato/staccatissimo, tenuto, legato, ligaduras de unión y pedal explícito (sustain binario). Conserva velocidades y duraciones MIDI y utiliza los cambios de tempo escritos, con reproducción de fuentes anteriores cuando el original sigue disponible. El nivel relativo de volumen y las articulaciones son una interpretación digital, no una garantía de igualdad acústica; sin medio pedal. La puntuación no cambia.

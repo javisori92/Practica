@@ -7,7 +7,7 @@
 .instrument-guide-visible #engravedScore,.instrument-guide-visible #engravedVertical,.instrument-guide-visible #guitarTab{margin-left:calc(clamp(94px,18vw,156px) + 16px);width:calc(100% - clamp(94px,18vw,156px) - 16px)}
 #guideEditDialog{max-width:min(440px,93vw);max-height:85dvh;border:0;border-radius:14px;padding:20px;box-shadow:0 12px 60px #13213750;color:#17283f}
 #guideEditFields{max-height:49dvh;overflow:auto;display:grid;gap:10px}.guide-edit-keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.guide-edit-keys label{font-size:13px;display:flex;align-items:center;gap:6px;min-height:32px}
-#engravedVertical{height:clamp(220px,43vh,520px);overflow-y:auto;overflow-x:hidden;background:white;overscroll-behavior:contain;position:relative;scrollbar-width:thin}
+#engravedVertical{height:clamp(220px,43vh,520px);overflow-y:auto;overflow-x:auto;background:white;overscroll-behavior:contain;position:relative;scrollbar-width:thin}
 #engravedVertical .engraved-vsystem{position:relative;width:100%;padding:0 10px;box-sizing:border-box}
 #engravedVertical svg{width:100%;height:auto;display:block}
 #engravedVertical .vertical-cursor{position:absolute;background:#3978bd;width:1px;pointer-events:none;opacity:.85}
@@ -58,12 +58,12 @@ body.focus-mode[data-flow="player"][data-instrument="piano"].player-keyboard-hid
  .focus-mode .engraved-score:not([hidden]),.focus-mode #engravedVertical:not([hidden]),.focus-mode #guitarTab:not([hidden]){flex:1 1 0;height:auto;min-height:0;max-height:none;align-self:stretch;width:100%}
  .focus-mode .engraved-score.portrait-score-overflow{overflow-y:auto!important}
  #engravedVertical{overflow-x:auto;overscroll-behavior:contain}
- #engravedVertical .engraved-vsystem{flex:none;min-width:100%}
+ #engravedVertical .engraved-vsystem{flex:none;min-width:0}
  #engravedVertical .engraved-vsystem>svg{max-width:none}
 }
 /* The systems view follows the same cursor preference as continuous reading. */
 #engravedVertical .vertical-cursor{background:transparent;opacity:1}
-#engravedVertical .vertical-cursor::before{left:50%;top:-11px;transform:translateX(-50%);border:7px solid transparent;border-top:11px solid #ac3d25;border-bottom:0}
+#engravedVertical .vertical-cursor::before{left:50%;top:var(--cursor-triangle-top,-11px);transform:translateX(-50%);border:7px solid transparent;border-top:11px solid #ac3d25;border-bottom:0}
 body[data-score-line="true"] #engravedVertical .vertical-cursor{background:#ac3d25;opacity:.82}
 @media (orientation:portrait) and (max-width:600px){
  .focus-mode #engravedVertical{scrollbar-width:none}
