@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.1.16
+- Reconocimiento de precisión: dos lecturas independientes de PDF/fotos con Audiveris, original y preparado sin eliminar símbolos; elección según cobertura y consistencia rítmica, comparación y aviso de diferencias, miniaturas privadas del original y borrador.
+- Piano: reunificación conservadora de fragmentos de pentagramas falsamente separados y verificados, sin inferir notas, conservando la lectura sin unir. Validación MusicXML 4.0 local y exportación MuseScore.
+- El motor local de PC/Mac debe actualizarse; GitHub Pages no ejecuta Audiveris. No se incluyen partituras de usuarios ni se almacenan en el servidor.
+
 ## 1.1.15
 - Reproductor: progreso fino bajo la barra de controles, ampliado al manipularlo; tiempo real proporcional a cambios de tempo, botones de compás anterior/siguiente y acceso directo a metrónomo y velocidad.
 - En pausa, navegación de partitura y selección de notas con teclado sincronizado. Se iluminan todas las notas sostenidas de ambas manos, no solo el ataque seleccionado.
