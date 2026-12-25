@@ -118,3 +118,5 @@
  #library .library-heading-row .library-heading-action:not([hidden]){width:44px;height:44px;min-width:44px;min-height:44px;padding:0}
  #library .library-heading-row .library-heading-action>span{display:none}
 }
+/* Adding belongs only to the actual repertoire, not selection catalogues. */
+body:not([data-page=library]) #library .library-heading-row .catalog-import-actions{display:none!important}

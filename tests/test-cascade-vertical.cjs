@@ -5,7 +5,7 @@ const read=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 const timeline=html.split('/* Pulso · tiempo original expresado en negras MusicXML/MIDI. */\n')[1].split('</script>')[0];
 const bars=[],paths=[];
 const ctx={
- instrumentId:'piano',pianoViewport:null,hearing:null,session:null,timeBeat:0,cascadeZoom:100,cascadeVerticalGuides:true,cascadeHorizontalGuides:true,layout:[],notes:[],piece:{bpm:75,meter:[4,4]},part:0,flowMode:'practice',segment:'all',
+ instrumentId:'piano',pianoViewport:null,hearing:null,guidePausedBeat:null,session:null,timeBeat:0,cascadeZoom:100,cascadeVerticalGuides:true,cascadeHorizontalGuides:true,layout:[],notes:[],piece:{bpm:75,meter:[4,4]},part:0,flowMode:'practice',segment:'all',
  canvas:{getBoundingClientRect:()=>({left:11})}, $:()=>({getBoundingClientRect:()=>({left:11,width:896})}),
  ctx:{createLinearGradient(){return {addColorStop(){}}},fillRect(){},beginPath(){},moveTo(x,y){paths.push(['move',x,y])},lineTo(x,y){paths.push(['line',x,y])},stroke(){},fillText(){}},
  paintCascadeRuler(){},rollAnnotations:new Map(),rollNamesEnabled:false,rollFingeringsEnabled:false,cascadeNoteLabels:()=>({name:'',fingers:''}),glassNote(_ctx,x,y,w,h,hand,active){bars.push({x,y,w,h,hand,active})},

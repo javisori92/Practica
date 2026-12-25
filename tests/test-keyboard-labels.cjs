@@ -1,0 +1,18 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const html=fs.readFileSync('dist/index.html','utf8'),css=fs.readFileSync('dist/piano-focus.css','utf8'),read=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
+const elements=new Map(),$=id=>{if(!elements.has(id))elements.set(id,{classList:{toggle(name,v){this[name]=v}},querySelector(){return this.label??(this.label={})},setAttribute(){}});return elements.get(id)};
+const prefs={},state={instrumentId:'piano',input:'touch',view:'staff',document:{body:{dataset:{}}},$,window:{},safeGet:(k,f)=>prefs[k]??f,syncPianoHeight(){}};
+vm.runInNewContext(read('function syncPianoReading(','function syncPianoFocus('),state);
+state.syncPianoReading();assert.equal($('keyboard').classList['show-key-names'],false);assert.equal($('pianoKeyNames').checked,false);
+prefs.showNoteNames=true;state.syncPianoReading();assert.equal($('keyboard').classList['show-key-names'],false,'independent of notation labels');
+prefs.showKeyNames=true;state.syncPianoReading();assert.equal($('keyboard').classList['show-key-names'],true);assert.equal($('rangeKeyNames').checked,true);assert.equal($('pianoKeyNames').checked,true);
+state.instrumentId='violin';state.syncPianoReading();assert.equal($('keyboard').classList['show-key-names'],false);assert.equal($('pianoReadingSettings').hidden,true);
+assert.match(html,/if\(k==='showNoteNames'\|\|k==='showKeyNames'\)return profileInstrument==='piano'&&p\[k\]===true/);
+assert.match(html,/if\(!dark\)\{const label=item\('span',N\[m%12\],'key-name'\)/);
+assert.match(css,/#keyboard \.pkey\.white \.key-name\{display:none;position:absolute;inset:var\(--black-key-depth\) 0 0;align-items:center;justify-content:center;pointer-events:none/);
+assert.match(css,/#keyboard\.show-key-names \.pkey\.white \.key-name\{display:flex\}/);
+const backup=require('../dist/practica-backup.js'),profile={id:'a',name:'Ana',instrument:'piano',createdAt:'2026-03-01T10:00:00Z'},data={scores:[],attempts:[],expression:[],prefs:{piano:{showKeyNames:true,showNoteNames:false}}};
+const copy=backup.make(profile,data,['piano','violin']);assert.deepEqual(copy.data.prefs.piano,{showKeyNames:true,showNoteNames:false});assert.deepEqual(backup.parse(JSON.stringify(copy),['piano','violin']),copy);
+assert.throws(()=>backup.make(profile,{...data,prefs:{violin:{showKeyNames:true}}},['piano','violin']));
+console.log('Keyboard labels: default off, separate notation option, two synced switches, exposed key area, backup isolation.');

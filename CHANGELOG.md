@@ -1,5 +1,11 @@
 # Cambios de Práctica
 
+## 1.1.45
+
+- Preparación de práctica: un único botón de inicio de ancho completo bajo Entrada; ajustes adicionales plegables sin repetir modos, guía junto a nombres de notas con pausa y reanudación. Etiquetas adaptables al espacio.
+- Biblioteca: añadir solo en la sección Partituras; Editor en Tu espacio (crear, importar o editar del repertorio). Se retira el desplegable Cómo funciona la ruta.
+- Importar para editar abre un borrador MusicXML/MuseScore o MIDI reconstruido; no se incorpora al repertorio hasta guardar con confirmación de duplicados.
+
 ## 1.1.44
 
 - Resultados: detalle por nota sobre la partitura continua independiente, colores de acierto, fallo y corrección según el intento real. Precisión por compás con barras y porcentaje alineados a la notación. Para grabaciones o notación no verificable se conserva el detalle textual.

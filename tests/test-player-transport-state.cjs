@@ -51,6 +51,6 @@ console.log('Player transport silent state: skip, seek, time, loop validation, t
 // Freeze at the last displayed position, not beat zero, for both score and roll.
 env.draw=()=>{env.renderedBeat=env.timeBeat};env.hearing={nodes:[]};env.timeBeat=7.25;get('playerPlay').onclick();
 assert.equal(go('playerBeat'),7.25);assert.equal(env.timeBeat,7.25);assert.equal(env.renderedBeat,7.25);assert.equal(env.hearing,null);
-assert.match(source,/const anchor=hearing\|\|flowMode==='player'\?timeBeat:cascadeVisualAnchor/);
+assert.match(source,/const anchor=hearing\|\|guidePausedBeat!==null\|\|flowMode==='player'\?timeBeat:cascadeVisualAnchor/);
 get('playerStop').onclick();assert.equal(env.renderedBeat,0);
 console.log('Player pause preserves the score and cascade beat; explicit stop resets.');

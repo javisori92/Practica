@@ -60,3 +60,26 @@ body.live-session .setup-quick-start,body.listening .setup-quick-start{display:n
  #settingsDialog #levels{grid-template-columns:minmax(0,1fr)}
  #settingsDialog #levels .level{width:100%;min-height:48px}
 }
+
+/* A single setup start action immediately follows the selected input.
+   The original transport action remains available only in the stage. */
+body[data-page="practice"]:not(.focus-mode):not([data-flow="player"]) .setup-quick-start:not([hidden]){position:static;inset:auto;z-index:auto;background:transparent;border:0;padding:0}
+body[data-page="practice"]:not(.focus-mode):not([data-flow="player"]) .work{padding-bottom:0}
+body[data-page="practice"]:not(.focus-mode):not([data-flow="player"]) .transport #start{display:none!important}
+#lessonAdvanced .practice-range,#lessonAdvanced .setting-row{min-width:0}
+#lessonAdvanced #settingsHint{margin:8px 0}
+#lessonAdvanced select{max-width:100%;min-width:0}
+#stage .stage-top{flex-wrap:wrap}
+.stage-top #noteNamesToggle,.stage-top .reading-guide,.stage-top .reading-guide-stop{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;width:auto;white-space:nowrap;line-height:1.1;flex:none;padding:6px 9px}
+.stage-top #noteNamesToggle[hidden],.stage-top .reading-guide[hidden],.stage-top .reading-guide-stop[hidden]{display:none!important}
+.stage-top #noteNamesToggle .reading-name-short{display:none}
+.stage-top .reading-guide::before{content:none!important}
+.stage-top .reading-guide .guide-icon{display:inline-block;font-size:17px;line-height:1}
+.stage-top .reading-guide-stop{padding:0;width:44px;font-size:16px}
+@media(max-width:600px),(orientation:landscape) and (max-height:500px){
+ .stage-top #noteNamesToggle,.stage-top .reading-guide{width:44px;padding:0;min-width:44px}
+ .stage-top #noteNamesToggle .reading-name-short{display:inline}
+ .stage-top #noteNamesToggle .reading-name-full,.stage-top .reading-guide .guide-label{display:none}
+}
+
+body[data-page="home"] #homePage #scoreFilesOpen{display:grid}

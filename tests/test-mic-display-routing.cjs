@@ -25,7 +25,7 @@ assert.match(html,/const polyphonic=usePolyphonicMic\(input,instrumentId,express
 assert.match(html,/mic=\(polyphonic\?window\.PianoPolyphonic:PulsoAudio\)\.createMic/);
 assert.match(html,/<select id="recitalInput">[^<]*<option value="touch">Piano táctil<\/option><option value="mic">Micrófono automático<\/option><option value="mic-normal">Micrófono normal<\/option>/);
 assert.match(html,/const pianoMic=instrumentId==='piano'&&input==='mic',polyPiano=usePolyphonicMic/);
-const els=new Map(),$=id=>{if(!els.has(id))els.set(id,{classList:{toggle(){}},setAttribute(k,v){this[k]=v}});return els.get(id)};
+const els=new Map(),$=id=>{if(!els.has(id))els.set(id,{classList:{toggle(){}},querySelector(){return this.label??(this.label={})},setAttribute(k,v){this[k]=v}});return els.get(id)};
 const state={flowMode:'practice',instrumentId:'piano',input:'mic',view:'staff',document:{body:{dataset:{}}},$,window:{PulsoEngrave:{setNoteNames(){}}},safeGet:(_k,f)=>f};
 state.PulsoEngrave=state.window.PulsoEngrave;
 state.syncPianoHeight=()=>{};
@@ -48,7 +48,7 @@ state.instrumentId='violin';state.input='mic';state.syncPianoReading();
 assert.equal(state.document.body.dataset.pianoKeyboard,'false');
 const calls=[];
 const drawCtx={flowMode:'practice',page:'practice',view:'staff',level:'notes',session:{level:'notes',done:false,pending:false},$,
- targetGroup:()=>({beat:2,notes:[n(2,1,60)]}),notes:melody,segment:'all',hearing:false,timeBeat:2,
+ targetGroup:()=>({beat:2,notes:[n(2,1,60)]}),notes:melody,segment:'all',hearing:false,guidePausedBeat:null,timeBeat:2,
  PulsoEngrave:{show(...args){calls.push(args)}}};
 vm.runInNewContext(read('function draw(){','let rollContacts='),drawCtx);
 drawCtx.draw();

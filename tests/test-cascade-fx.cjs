@@ -36,6 +36,6 @@ input.captureOn(60,10.06,'first');input.captureOn(60,10.07,'duplicate');
 assert.equal(session.rollSparkQueue.length,1);assert.equal(session.step,0);
 input.captureOn(64,10.09,'second');assert.equal(session.step,1);assert.equal(input.timeBeat,1);
 input.captureOn(62,10.10,'third');assert.equal(session.step,2);assert.equal(input.timeBeat,2);assert.equal(session.rollSparkQueue.length,3);
-assert.match(h,/const anchor=hearing\|\|flowMode==='player'\?timeBeat:cascadeVisualAnchor\(session,session\?timeBeat:0,effectTime,reduce\)/);
+assert.match(h,/const anchor=hearing\|\|guidePausedBeat!==null\|\|flowMode==='player'\?timeBeat:cascadeVisualAnchor\(session,session\?timeBeat:0,effectTime,reduce\)/);
 assert.match(h,/if\(!reduce\)\{[\s\S]*drawCascadeSparks/);
 console.log('Cascade effects: bounded visual easing, rapid correct attacks without gate, no timer or scoring changes, reduced motion, tail, particles on success only, density capped, expire and resize safely.');

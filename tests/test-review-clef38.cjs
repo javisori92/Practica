@@ -1,0 +1,18 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const h=fs.readFileSync('dist/index.html','utf8'),css=fs.readFileSync('dist/piano-focus.css','utf8'),read=(a,b)=>h.slice(h.indexOf(a),h.indexOf(b,h.indexOf(a)));
+const ctx={};vm.createContext(ctx);vm.runInContext(read('function reviewMeasureAtX(','$(\'engravedScore\').addEventListener(\'scroll\',()=>{\n if(!state?.signature'),ctx);
+const m=[{x:50,sx:300},{x:350,sx:250},{x:600,sx:450}];
+assert.equal(ctx.reviewMeasureAtX(m,0,2,0),0);
+assert.equal(ctx.reviewMeasureAtX(m,0,2,349),0);
+assert.equal(ctx.reviewMeasureAtX(m,0,2,350),1);
+assert.equal(ctx.reviewMeasureAtX(m,0,2,599),1);
+assert.equal(ctx.reviewMeasureAtX(m,0,2,600),2);
+assert.equal(ctx.reviewMeasureAtX(m,0,2,1200),2);
+assert.match(css,/(?:^|\n)#engravedFixed\.flow-signature svg\.staff-bridge\{\s*left:var\(--fixed-bridge-left,[^\n]*background:transparent!important;box-shadow:none/);
+assert.match(css,/(?:^|\n)#engravedFixed\.flow-signature:not\(\[hidden\]\)::before\{/);
+assert.match(css,/body\[data-page="results"\] #engravedCursor\{display:none!important\}/);
+assert.match(h,/review\?0:clock\?Math\.max\(0,timeBeat\)/);
+assert.match(h,/clock,null,!hearing&&guidePausedBeat===null&&!review/);
+assert.match(h,/if\(review\)\{\s*\$\('engravedCursor'\)\.hidden=true;clearTarget\(\)/);
+console.log('Result review: normal leading signature, transparent separate staff bridge, no performance cursor, fixed context follows measures while scrolling.');
