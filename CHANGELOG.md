@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.35
+
+- Caché local de partituras ya procesadas por MuseScore (vista de práctica, recital, reproductor y biblioteca). Caduca siete días después del último uso; máximo 24 MiB y 32 variantes, con eliminación de las menos recientes. Nunca elimina los originales ni puntuaciones. Las ediciones y ajustes de diseño tienen claves independientes. El motor versionado también se conserva entre actualizaciones.
+
 ## 1.1.34
 
 - Legato de reproducción: enlace de notas distintas y contiguas de una misma voz dentro de una ligadura, con ataques suaves para vientos y cuerdas sostenidas y final breve sin dobles ataques; el piano conserva el ataque del martillo. Respeta silencios, notas repetidas, articulaciones, ligaduras de unión y duración escrita.

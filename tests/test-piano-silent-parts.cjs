@@ -37,6 +37,8 @@ assert.equal(ctx.compatibility(piece([piano]),'piano'),'');
 // on a silent part, and the original library preview has no practice-only
 // projection. The WebKit UI regression exercises these paths on a real file.
 assert.match(html,/practicePiano&&o\.format==='musicxml'&&track\?\.pianoHand/);
-assert.match(html,/sourceFor\(piece,part,o\),E=await getEngine\(\)/);
+const preview=read('async function preview(', 'let motion=');
+assert.match(preview,/sourceFor\(piece,part,o\);/);
+assert.match(preview,/E\.load\(src\.format,src\.bytes\.slice\(\)\)/);
 assert.match(html,/function soundingScoreParts\(root\)/);
 console.log('Piano: silent parts ignored only when provably empty, hands and accompaniment retained, active/unknown additional instruments rejected; practice-only notation projection.');
