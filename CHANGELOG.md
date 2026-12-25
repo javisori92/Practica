@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.1.36
+
+- Volumen general por dispositivo, 150% de referencia y rango 0–200%, accesible en Ajustes y durante la interpretación. Limitador suave para picos de mezcla sin añadir latencia de búfer; la captura y exportación conservan sus niveles.
+- Opción de reproducción en modo silencio mediante Audio Session cuando el navegador lo permite; conserva la sesión de grabación durante el uso del micrófono.
+
 ## 1.1.35
 
 - Caché local de partituras ya procesadas por MuseScore (vista de práctica, recital, reproductor y biblioteca). Caduca siete días después del último uso; máximo 24 MiB y 32 variantes, con eliminación de las menos recientes. Nunca elimina los originales ni puntuaciones. Las ediciones y ajustes de diseño tienen claves independientes. El motor versionado también se conserva entre actualizaciones.

@@ -27,5 +27,5 @@ assert(score(notes,[...notes,{id:'x',midi:80,start:2.2,end:2.5,evidence:'acousti
 const mem=new Map(),storage={getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,v)},r=repository(storage,'student-a','alto-sax'),other=repository(storage,'student-b','alto-sax');
 r.save(data);assert.deepEqual(r.load(),[data]);assert.deepEqual(other.load(),[]);assert.throws(()=>repository(storage,'student-a','flute').save(data),/perfil/);
 r.save(changed);assert.deepEqual(r.load(),[changed]);r.deleteRecord(data.id);assert.deepEqual(r.load(),[]);
-const html=fs.readFileSync('dist/index.html','utf8');assert(html.includes('winds.has(profileInstrument)&&window.PracticaWindFree'));assert(html.includes('id="windFreeOpen" hidden'));assert(html.includes('src="wind-free.js"'));assert(fs.readFileSync('dist/sw.js','utf8').includes("'wind-free.js','wind-free.css'"));
+const html=fs.readFileSync('dist/index.html','utf8');assert(html.includes('winds.has(profileInstrument)&&window.PracticaWindFree'));assert(html.includes('id="windFreeOpen" hidden'));assert.match(html,/src="wind-free\.js(?:\?v=[0-9.]+)?"/);assert(fs.readFileSync('dist/sw.js','utf8').includes("'wind-free.js','wind-free.css'"));
 console.log('PASS: capture, full-precision times, written pitch, uncertain note ends, edits, matching, per-profile storage, file round-trip and entry wiring.');
