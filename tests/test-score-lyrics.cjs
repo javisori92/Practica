@@ -4,7 +4,7 @@ const html=fs.readFileSync('dist/index.html','utf8');
 assert.match(html,/function practiceLyricSource\(bytes,hide=false\)/);
 assert.match(html,/querySelectorAll\('note > lyric'\)/);
 assert.match(html,/for\(const lyric of lyrics\)lyric\.remove\(\)/);
-assert(html.indexOf('practiceLyricSource(bytes,hideLyrics)')<html.indexOf('layout=nativeLayout(bytes,responsiveWidth,wideNames)'));
+assert(html.indexOf('practiceLyricSource(bytes,hideLyrics)')<html.indexOf('layout=nativeLayout(bytes,responsiveWidth,wideNames,wideSafety)'));
 assert.match(html,/hideLyrics=pianoView&&!lyricsEnabled/);
 assert.match(html,/function setLyrics\(enabled\)[\s\S]*?open\(\.\.\.lastOpen,true,true\)/);
 const backup=require('../dist/practica-backup.js'),profile={id:'a',name:'Ana',instrument:'piano',createdAt:'2026-03-01T10:00:00Z'};

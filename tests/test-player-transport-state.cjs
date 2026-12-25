@@ -8,7 +8,7 @@ const env={
  document:{createComment:()=>({after(){}}),body:{classList:{toggle(){}}},querySelector:()=>({prepend(){}}),activeElement:null},
  originalClock:()=>({bpm:120,secAt:b=>b/2,beatAt:t=>t*2}),currentBpm:()=>Number(get('bpm').value),
  cap:(x,a,b)=>Math.max(a,Math.min(x,b)),showTarget(){},draw(){},tell(msg){env.notice=msg},session:null,
- syncPianoReading(){},requestAnimationFrame(){},getAudio(){throw Error('No audio should be activated in silent state test')}
+ syncPianoReading(){},requestAnimationFrame(){},silence(){},resetRollEffects(){},updateTransport(){},getAudio(){throw Error('No audio should be activated in silent state test')}
 };
 const context=vm.createContext(env);
 vm.runInContext(block,context);
@@ -47,3 +47,10 @@ const c=timing.PulsoTimeline.timeline({bpm:120,meter:[4,4],tempi:[{beat:0,value:
 const hearing={tempoMap:c,nextClick:c.firstPulse,from:0,to:8,start:0,secAt:c.secAt,nodes:[]};for(let t=0;t<6;t+=.025)timing.advancePlayerClicks(hearing,t);
 assert.deepEqual(clicks,[ [0,0],[1,.5],[0,1],[0,1.5],[0,2],[1,2.5],[0,3.5],[0,4.5] ]);
 console.log('Player transport silent state: skip, seek, time, loop validation, tempo, reset, non-piano keyboard gating.');
+
+// Freeze at the last displayed position, not beat zero, for both score and roll.
+env.draw=()=>{env.renderedBeat=env.timeBeat};env.hearing={nodes:[]};env.timeBeat=7.25;get('playerPlay').onclick();
+assert.equal(go('playerBeat'),7.25);assert.equal(env.timeBeat,7.25);assert.equal(env.renderedBeat,7.25);assert.equal(env.hearing,null);
+assert.match(source,/const anchor=hearing\|\|flowMode==='player'\?timeBeat:cascadeVisualAnchor/);
+get('playerStop').onclick();assert.equal(env.renderedBeat,0);
+console.log('Player pause preserves the score and cascade beat; explicit stop resets.');

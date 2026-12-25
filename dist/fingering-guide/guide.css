@@ -248,3 +248,8 @@ body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) #engravedVert
  .guide-key-list-grid{grid-template-columns:repeat(auto-fit,minmax(min(100px,100%),1fr))}
  .guide-editor-actions{align-self:end}
 }
+/* The first system's title and composer scroll with the written page. */
+#engravedVertical .engraved-vheading{box-sizing:border-box;width:100%;padding:8px 10px 4px;color:#17283b;text-align:center;overflow-wrap:anywhere;line-height:1.25}
+#engravedVertical .engraved-vheading h2{margin:0 0 3px;font-size:clamp(1rem,3vw,1.35rem);font-weight:650}
+#engravedVertical .engraved-vheading p{margin:2px 0;font-size:clamp(.75rem,2.1vw,.95rem)}
+#engravedVertical .engraved-vheading .engraved-vcomposer{text-align:right}

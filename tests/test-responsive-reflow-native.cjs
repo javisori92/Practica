@@ -56,7 +56,7 @@ if(!process.argv[2]){
 const width=+process.argv[2],piano=process.argv[3]==='piano',originalScale=process.argv[3]==='scaled';
 const root=synthetic(piano,originalScale),doc={documentElement:root,createElementNS:(_,tag)=>el(tag)};
 const c={DOMParser:class{parseFromString(){return doc}},XMLSerializer:class{serializeToString(){return serialize(root)}},TextDecoder,enc:new TextEncoder()};
-vm.createContext(c);vm.runInContext(read('function soundingScoreParts(','function hideSilentPianoParts(')+read('function nativeLayout(','function signatureTimeline('),c);
+vm.createContext(c);vm.runInContext(read('function soundingScoreParts(','function hideSilentPianoParts(')+read('function continuousPageBudget(','function signatureTimeline('),c);
 const layout=c.nativeLayout(new TextEncoder().encode('fixture'),width,false),xml=new TextDecoder().decode(layout.bytes);
 assert.match(xml,/<scaling><millimeters>7<\/millimeters><tenths>40<\/tenths><\/scaling>/);
 assert.doesNotMatch(xml,/<system-layout>|width="1000"/);

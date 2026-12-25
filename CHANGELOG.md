@@ -1,5 +1,14 @@
 # Cambios de Práctica
 
+## 1.1.26
+
+- El reproductor mantiene la posición del transporte y de las barras al pausar, buscar y continuar.
+- El cursor de la partitura interpola su altura entre columnas de notas y conserva separación de la tinta real.
+- Vista Partitura: título, subtítulo y autor desplazables; las dobles barras del piano conectan ambos pentagramas sin alterar las repeticiones.
+- Hasta cuatro compases por grupo según el tamaño de lectura; ajuste de tamaño del pentagrama con remaquetación nativa; distribución horizontal más compacta basada en notas y sílabas reales.
+- Proyección de visualización conservadora de partes de piano totalmente silenciosas, manteniendo las indicaciones globales de tempo compatibles y el original intacto.
+
+
 ## 1.1.25
 - Voz: eje de altura centrado en el registro completo e inmóvil durante la canción, punto grande de afinación instantánea y zona de tolerancia visual en Solo notas.
 - Partituras con letra: introducciones y pasajes instrumentales no se exigen como notas cantadas, se conservan melismas explícitos y acompañamiento. El reloj rítmico sigue durante la introducción e indica la próxima entrada vocal.

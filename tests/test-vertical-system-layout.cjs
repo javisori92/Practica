@@ -34,6 +34,6 @@ assert.equal(clip.attributes.clipPathUnits,'userSpaceOnUse');assert.equal(ink.at
 assert.deepEqual(rect.attributes,{x:'10',y:'20',width:'100',height:'200'});
 const next=new El('svg');ctx.clipVerticalSystemInk(next,{x:0,y:0,w:1,h:2});assert.notEqual(next.children[0].children[0].attributes.id,clip.attributes.id);
 assert.match(h,/clipVerticalSystemInk\(node,b\);[\s\S]*?node.append\(t\)/);
-assert.match(h,/const bounds=sharedVerticalZoomBounds\(blocks,bases,outer\),factor=scoreZoomFactor\(bounds,scoreZoomValue\);/);
-assert.match(h,/scoreZoomValue\?b\.w\*scale\+20:Math.min\(width,b\.w\*scale\+20\)/);
+assert.match(h,/const bounds=sharedVerticalZoomBounds\(blocks,bases,outer\)/);assert.match(h,/desiredZoom\/baseZoom/);
+assert.match(h,/const sectionWidth=b\.w\*scale\+20/);assert.match(h,/outer.style.overflowX='auto'/);
 console.log('Vertical layout: common scale, fit width by default, short last system stays small, shared manual zoom bounds, original ink clipped separately from added lanes.');

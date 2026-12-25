@@ -1,5 +1,5 @@
 // Network-first for the public app; never intercept requests outside this app.
-const CACHE = 'practica-static-v1.1.25';
+const CACHE = 'practica-static-v1.1.26';
 const BASE = new URL(self.registration.scope);
 const SHELL = [
   'index.html','manifest.webmanifest','practica.svg','icon-192.png','icon-512.png','icon-maskable-512.png','icon-180.png',
