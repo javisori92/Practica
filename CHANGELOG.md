@@ -1,5 +1,11 @@
 # Cambios de Práctica
 
+## 1.1.10
+- Reproductor de viento en móvil vertical: partitura y diagrama en mitades iguales, con diagrama centrado aprovechando ancho y alto, desde antes de Play. Añadir partitura ofrece Crear en el editor (nuevo piano).
+- Piano táctil y MIDI: Fácil (25%), Intermedio (50%) y Avanzado (75%) de duración mínima para notas ordinarias en Ritmo, Práctica completa y Recital. Mantiene exigencia de ataques, ritmo y duración excesiva; las marcas de criterios previos se conservan separadas.
+- Staccato: admite ataques breves, penaliza sostenimiento excesivo. Legato: margen de unión adaptativo con referencias de 60 ms táctil y 25 ms MIDI; conserva evaluación de tenuto y ligaduras de unión. Micrófono de instrumentos de viento: se mantiene el criterio acústico y articulaciones.
+- Feedback y evaluación final comparten el mismo criterio; se indica el umbral mínimo en el detalle. Las mediciones físicas del micrófono y del teclado quedan pendientes de ensayo con dispositivos reales.
+
 ## 1.1.9
 - Segunda fase del informe: la pantalla de viento en móvil vertical reparte el espacio disponible entre partitura y digitación, ambas centradas; con la digitación oculta la partitura recupera la altura. Se conserva la distribución horizontal.
 - Menús y funciones de ajustes en móvil vertical en una columna, con botones anchos; no reorganiza los controles de interpretación en una columna. Controles de transporte y edición accesibles con tamaños útiles.
