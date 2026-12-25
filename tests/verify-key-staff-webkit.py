@@ -36,7 +36,7 @@ with sync_playwright() as p:
         if not pg.locator('#pianoRangeOpen').is_visible(): pg.locator('#studioMore').click()
         pg.locator('#pianoRangeOpen').click()
         def info():
-            return pg.evaluate("""()=>{const q=s=>document.querySelector(s),box=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}},k=q('#keyboard'),white=q('#keyboard .white[data-midi="60"]')||q('#keyboard .white'),s=white?.querySelector('.key-study-staff'),n=white?.querySelector('.key-name'),black=q('#keyboard .black');return {option:!q('#rangeKeyStaffWrap').hidden,checked:q('#rangeKeyStaff').checked,shown:k.classList.contains('show-key-staff'),names:k.classList.contains('show-key-names'),white:box(white),black:box(black),staff:s?box(s):null,name:n?box(n):null,svgs:s?.querySelectorAll('svg').length||0,whiteMidi:white.dataset.midi,styles:s?getComputedStyle(s).pointerEvents:null}}""")
+            return pg.evaluate("""()=>{const q=s=>document.querySelector(s),box=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}},k=q('#keyboard'),white=q('#keyboard .white[data-midi="60"]')||q('#keyboard .white'),s=white?.querySelector('.key-study-staff'),n=white?.querySelector('.key-name'),black=q('#keyboard .black');return {option:!q('#rangeKeyStaffWrap').hidden,checked:q('#rangeKeyStaff').checked,shown:k.classList.contains('show-key-staff'),names:k.classList.contains('show-key-names'),white:box(white),black:box(black),staff:s?box(s):null,name:n?box(n):null,svgs:s?.querySelectorAll('svg').length||0,whiteMidi:white.dataset.midi,styles:s?getComputedStyle(s).pointerEvents:null,native:s?.querySelectorAll('svg .native-key-clef').length||0,nativeNotes:s?.querySelectorAll('svg .native-key-note').length||0,staffPath:s?.querySelector('.native-key-clef')?.getAttribute('d')?.length||0,vectorBoxes:s?[...s.querySelectorAll('svg')].map(e=>({box:box(e),view:e.getAttribute('viewBox')})):[]}}""")
         a=info();print('default',w,h,a,flush=True)
         assert not a['shown'] and not a['checked'],a
         if w>=650 and h>=550:
@@ -48,9 +48,11 @@ with sync_playwright() as p:
             assert b['shown'] and b['names'] and b['svgs']==2 and b['whiteMidi']=='60',b
             assert b['staff']['y']>=b['black']['bottom']-2 and b['name']['bottom']<=b['white']['bottom'] and b['staff']['bottom']<=b['name']['y']+1,b
             assert abs((b['staff']['x']+b['staff']['w']/2)-(b['white']['x']+b['white']['w']/2))<1,b
-            assert b['styles']=='none',b
+            assert b['styles']=='none' and b['native']==2 and b['nativeNotes']==2 and b['staffPath']>1000,b
+            for v in b['vectorBoxes']:
+                _,_,vw,vh=map(float,v['view'].split());assert abs(v['box']['w']/vw-v['box']['h']/vh)<.03,v
             pg.locator('#pianoRangeDialog').evaluate('d=>d.close()')
-            pg.screenshot(path='/tmp/key-staff-%sx%s.png'%(w,h))
+            pg.screenshot(path='/tmp/native-key-staff-%sx%s.png'%(w,h));pg.locator('#keyboard').screenshot(path='/tmp/native-key-staff-keyboard-%sx%s.png'%(w,h))
             # preference stays on when resized to narrow keys/small screen, but display vanishes
             pg.set_viewport_size({'width':414,'height':896});pg.wait_for_timeout(400)
             c=info();assert not c['option'] and not c['shown'] and c['checked'] and c['names'],c

@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.57
+
+- Pentagramas de teclas: emplean los glifos vectoriales originales del motor MuseScore integrado para claves, redondas y proporciones. Se mide el espacio real de cada miniatura y conserva el centrado sin deformar la notación. Do central mantiene ambas claves, junto con nombres opcionales y ocultación automática cuando no son legibles.
+
 ## 1.1.56
 
 - Editor piano: grabación cuantizada mediante MIDI USB o teclado táctil, una mano por toma, inicio de pieza o posición seleccionada, compás previo y metrónomo al tempo de grabación independiente del tempo escrito. Rejilla de negras, corcheas, semicorcheas, fusas y tresillos; evita microhuecos involuntarios, conserva silencios intencionados y acordes. Incorpora barras editables con confirmación de voz adicional, deshacer único y exportación MusicXML/MuseScore.
