@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.60
+
+- Inicio: cuadrícula de ancho común con márgenes de cabecera, contenido y pie alineados, tarjetas de práctica y recital equivalentes, continuación a ancho completo y grupos de herramientas alineados por filas. Dos grupos por fila en pantallas amplias con accesos internos adaptables, y una columna en móvil vertical. Cabecera y presentación compactas en horizontal de poca altura. Sin cambios en los flujos.
+
 ## 1.1.59
 
 - Piano: las miniaturas usan la clave escrita y la mano seleccionada, con un plan precargado desde la notación original. Con una mano muestran una sola clave y respetan cambios de clave; con ambas manos el límite se ajusta solo cuando una nota escrita lo necesita. Unísonos escritos en ambas claves pueden mostrar las dos, manteniendo el dibujo nativo y la legibilidad.

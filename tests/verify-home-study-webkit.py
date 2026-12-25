@@ -27,7 +27,7 @@ with sync_playwright() as pw:
    assert dims['lane']['bottom']<=dims['space']['y']+1,dims
    assert all(abs(g['x']-dims['groups'][0]['x'])<=1 for g in dims['groups']),dims
   else:
-   if w>=900 or w>=720 and w>h:assert dims['lane']['right']<=dims['space']['x']+1,dims
+   assert dims['lane']['bottom']<=dims['space']['y']+1 and abs(dims['lane']['x']-dims['space']['x'])<=1,dims
   if w in [390,1366]:
    pg.screenshot(path=f'/tmp/practica151-home-{w}.png',full_page=True)
    pg.locator('#scoreFilesOpen').click();pg.locator('#scoreFilesDialog').wait_for();pg.locator('#scoreFilesLibrary').click();assert pg.locator('#libraryTitleText').inner_text()=='Partituras';pg.locator('#catalogBack').click()
