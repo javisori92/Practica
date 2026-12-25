@@ -39,16 +39,16 @@ with sync_playwright() as p:
                 if key=='sync':assert page.locator('#touchCalStart').is_visible()==(instrument=='piano')
             if phone: page.locator('#settingsBack').click()
             page.locator('#settingsTab-sound').click()
-            page.locator('#masterVolume').fill('175')
-            assert page.locator('#masterVolumeValue').inner_text()=='175%'
+            page.locator('#masterVolume').fill('85')
+            assert page.locator('#masterVolumeValue').inner_text()=='85%'
             if phone:page.locator('#settingsBack').click();page.locator('#settingsTab-sound').click()
-            assert page.locator('#masterVolume').input_value()=='175'
+            assert page.locator('#masterVolume').input_value()=='85'
             page.locator('#micSettingsCancel').click()
             page.locator('#micSettingsOpen').click();page.locator('#settingsTab-sound').click()
-            assert page.locator('#masterVolume').input_value()=='150'
-            page.locator('#masterVolume').fill('175');page.locator('#micSettingsSave').click()
+            assert page.locator('#masterVolume').input_value()=='75'
+            page.locator('#masterVolume').fill('85');page.locator('#micSettingsSave').click()
             page.reload(wait_until='domcontentloaded');page.locator('#micSettingsOpen').click();page.locator('#settingsTab-sound').click()
-            assert page.locator('#masterVolume').input_value()=='175'
+            assert page.locator('#masterVolume').input_value()=='85'
             assert not errors,errors
             print(f'PASS {w}x{h} {instrument} categories, footer, no overflow, volume save/cancel',flush=True)
             page.close()

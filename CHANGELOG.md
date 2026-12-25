@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.39
+
+- Volumen interno 0–100%, con migración de la escala anterior. Ajuste automático opcional hacia −5 dBFS y limitador de seguridad justo por debajo de 0 dBFS. Medición real de señal estéreo y reducción de ganancia, sin utilizar el micrófono ni modificar la grabación o el volumen físico del dispositivo.
+
 ## 1.1.38
 
 - Resumen: actividad de hoy por fecha local y últimos intentos cronológicos si no hay prácticas hoy. Incluye intentos que no son récord; Ranking conserva mejores marcas y comparaciones por configuración. Historial y evolución se mantienen.
