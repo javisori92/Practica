@@ -1,0 +1,39 @@
+// Network-first for the public app; never intercept requests outside this app.
+const CACHE = 'practica-static-v1.1.6';
+const BASE = new URL(self.registration.scope);
+const SHELL = [
+  'index.html','manifest.webmanifest','practica.svg','icon-192.png','icon-512.png','icon-maskable-512.png','icon-180.png',
+  'adaptive-mic.js','navigation-ux.css','library-ux.css','library-ux.js','studio-ux.css','adaptive-toolbar.js','lab/wizard.mjs','fingering-guide/guide.css','fingering-guide/bundle.js','fingering-guide/guide.js','fingering-guide/data.js','fingering-guide/vendor/src/render.js','fingering-guide/vendor/src/layout.js','fingering-guide/vendor/src/keys.js','install-app.js','score-editor.css','ruta-theme.css','result-summary.css','users-ui.css','piano-landscape.css',
+  'staff-landscape.css','piano-focus.css','piano-polyphonic.js','piano-accompaniment.js','principal-score.js',
+  'piano-timing.js','piano-midi.js','score-nav.js','piano-score-editor.js','score-editor.js','score-files.js','photo-omr.js','scan-flow.js','audiveris-scan.js','users-store.js',
+  'practica-backup.js','users-ui.js','import-revisions.js','score-metadata.js','score-intro.css','Pulso-demo.mid'
+];
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL.map(file => new Request(new URL(file,BASE),{cache:'reload'})))));
+});
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('practica-static-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', event => {
+  const request = event.request, url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== BASE.origin || !url.pathname.startsWith(BASE.pathname) || request.headers.has('range')) return;
+  const relative = url.pathname.slice(BASE.pathname.length);
+  const navigation = request.mode === 'navigate' && (relative === '' || relative === 'index.html');
+  const labNavigation = request.mode === 'navigate' && (relative === 'lab/' || relative === 'lab/index.html');
+  if (!navigation && !labNavigation && !SHELL.includes(relative) && !/^(?:sounds|engraving|piano-model|lab)\/[\w./-]+$/.test(relative)) return;
+  const key = new URL(navigation ? 'index.html' : labNavigation ? 'lab/index.html' : relative, BASE).href;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      const response = await fetch(request);
+      if (response.ok && response.type === 'basic') {
+        try { await cache.put(key,response.clone()); } catch (_) { /* storage may be full */ }
+      }
+      return response;
+    } catch (error) {
+      const saved = await cache.match(key);
+      if (saved) return saved;
+      throw error;
+    }
+  })());
+});

@@ -1,5 +1,12 @@
 # Cambios de Práctica
 
+## 1.1.6
+- Fiabilidad (fase 1): detector monofónico multirregistro, ventana rápida para la mayor parte del registro y ventana larga decimada para graves, comprobación de energía fundamental ante armónicos; conserva marcas acústicas de ataque/final. Umbral adaptativo independiente de la frecuencia de frames.
+- Afinación experta en instrumentos de viento y cuerda frotada: desviación mediana, margen de 8 cents, hasta un 10% de diferencia en puntos; sin puntuación negativa por datos no medidos, y récord comparable solo con cobertura suficiente. Criterio nuevo y separado del anterior. El detalle distingue entrada correcta de duración/articulación insuficiente.
+- Copias: incluye el estado de sensibilidad automática, admite hasta 12 MiB, mayor límite de registros y aviso en caso de cuota, sin truncamiento silencioso. El intento y la mejor marca se guardan juntos a partir del estado reciente, con Web Locks si están disponibles; clasificación general local optativa y evolución separada por perfil.
+- MIDI: cierre del puerto propio al cancelar o finalizar, incluido al cancelar mientras todavía se abre. No se altera un puerto abierto por otro consumidor.
+- Sin cambios de repertorio, interfaz de partitura, editor, cascada ni grabación MIDI avanzada. La precisión física del micrófono y del teclado conectado requiere prueba de dispositivo.
+
 ## 1.1.5
 - Anacrusas: el metrónomo cuenta los tiempos que faltan hasta completar el compás de entrada, mantiene el acento en los límites escritos y respeta anacrusas fraccionarias. Las guías de cascada y las luces de pulso muestran la misma fase métrica; recital conserva solo la entrada.
 
