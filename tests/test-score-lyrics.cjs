@@ -1,0 +1,16 @@
+'use strict';
+const fs=require('fs'),assert=require('assert/strict');
+const html=fs.readFileSync('dist/index.html','utf8');
+assert.match(html,/function practiceLyricSource\(bytes,hide=false\)/);
+assert.match(html,/querySelectorAll\('note > lyric'\)/);
+assert.match(html,/for\(const lyric of lyrics\)lyric\.remove\(\)/);
+assert(html.indexOf('practiceLyricSource(bytes,hideLyrics)')<html.indexOf('layout=nativeLayout(bytes,responsiveWidth,wideNames)'));
+assert.match(html,/hideLyrics=pianoView&&!lyricsEnabled/);
+assert.match(html,/function setLyrics\(enabled\)[\s\S]*?open\(\.\.\.lastOpen,true,true\)/);
+const backup=require('../dist/practica-backup.js'),profile={id:'a',name:'Ana',instrument:'piano',createdAt:'2026-03-01T10:00:00Z'};
+const data={scores:[],attempts:[],expression:[],prefs:{piano:{showScoreLyrics:false}}};
+assert.equal(backup.make(profile,data,['piano']).data.prefs.piano.showScoreLyrics,false);
+assert.throws(()=>backup.make(profile,{...data,prefs:{piano:{showScoreLyrics:'no'}}},['piano']));
+const preview=html.slice(html.indexOf('async function preview(piece'),html.indexOf("let motion='flow'"));
+assert(!preview.includes('practiceLyricSource'));
+console.log('Toggle and source isolation, native reflow before engraving, persisted piano preference; original preview/export untouched.');

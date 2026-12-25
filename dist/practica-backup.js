@@ -107,7 +107,7 @@
       }
       for(const field of ['showScoreLine','showBlueNote','showFingerings'])if(has(p,field)){if(typeof p[field]!=='boolean')fail('Ajustes de partitura no válidos.');c[field]=p[field];}
       if(has(p,'scoreLineMode')){if(!['auto','always','never'].includes(p.scoreLineMode))fail('Modo de línea no válido.');c.scoreLineMode=p.scoreLineMode;}
-      for(const field of ['showNoteNames','showKeyNames','showKeyboardGuide','showCascadeMicGuide','showCascadeMidiGuide','cascadeVerticalGuides','cascadeHorizontalGuides','cascadeDimUnused','cascadeShowFingerings','cascadeEffects'])if(has(p,field)){if(inst!=='piano'||typeof p[field]!=='boolean')fail('Ayudas de piano no válidas.');c[field]=p[field];}
+      for(const field of ['showScoreLyrics','showNoteNames','showKeyNames','showKeyboardGuide','showCascadeMicGuide','showCascadeMidiGuide','cascadeVerticalGuides','cascadeHorizontalGuides','cascadeDimUnused','cascadeShowFingerings','cascadeEffects'])if(has(p,field)){if(inst!=='piano'||typeof p[field]!=='boolean')fail('Ayudas de piano no válidas.');c[field]=p[field];}
       const validColor=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
       if(has(p,'nextNoteColor')){if(!validColor(p.nextNoteColor))fail('Color de nota no válido.');c.nextNoteColor=p.nextNoteColor.toLowerCase();}
       if(has(p,'cascadeColors')){const v=p.cascadeColors;if(inst!=='piano'||!object(v)||!['left','right','other'].every(k=>validColor(v[k])))fail('Colores de cascada no válidos.');c.cascadeColors={left:v.left.toLowerCase(),right:v.right.toLowerCase(),other:v.other.toLowerCase()};}

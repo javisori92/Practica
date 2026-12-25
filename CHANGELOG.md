@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.19
+- Piano: botón Letra en la vista de partitura (opciones de Vista y ayudas durante la práctica y el reproductor). Permite ocultar letras y recalcular la notación horizontal con MuseScore, sin modificar la partitura original, sus notas, los nombres de notas ni la exportación. Guarda la elección por usuario.
+- Reproductor expresivo: dinámica explícita, reguladores, acentos, staccato/staccatissimo, tenuto, legato, ligaduras de unión y pedal explícito (sustain binario). Conserva velocidades y duraciones MIDI y utiliza los cambios de tempo escritos, con reproducción de fuentes anteriores cuando el original sigue disponible. El nivel relativo de volumen y las articulaciones son una interpretación digital, no una garantía de igualdad acústica; sin medio pedal. La puntuación no cambia.
+
 ## 1.1.18
 - Importación y práctica de piano: se ignoran exclusivamente las partes de plantilla sin notas (incluidas las ocultas). El original queda intacto, con sus indicaciones globales; las partituras ya importadas funcionan sin volver a importarlas.
 - Piano táctil: legato Arcade con duración mínima del 25% sin exigencia de enlace en Fácil; margen hasta 100 ms en Intermedio y 60 ms en Avanzado, limitado según la duración de la nota. Los ataques, omisiones, notas extra, ligaduras de unión y tenuto siguen evaluándose. MIDI y micrófono conservan sus criterios. Los nuevos récords táctiles se separan de los anteriores.
