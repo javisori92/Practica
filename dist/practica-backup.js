@@ -48,6 +48,8 @@
       if(has(r,'intonation')){const t=r.intonation,count=v=>Number.isSafeInteger(v)&&num(v,0,1000000);if(r.input!=='mic'||r.mode==='notes'||!object(t)||!count(t.measured)||!count(t.unavailable)||!(t.score===null||num(t.score,0,100))||kind==='scores'&&t.unavailable>0)fail('Medición de afinación no válida.');row.intonation={measured:t.measured,unavailable:t.unavailable,score:t.score};}
       if(has(r,'micDuration')){const t=r.micDuration, count=v=>Number.isSafeInteger(v)&&num(v,0,1000000);if(r.mode==='notes'||r.input!=='mic'||!object(t)||!count(t.measured)||!count(t.unavailable)||kind==='scores'&&t.unavailable>0)fail('Medición de duración no válida.');row.micDuration={measured:t.measured,unavailable:t.unavailable};}
       if(has(r,'pulseTiming')){const t=r.pulseTiming;if(r.mode!=='pulse'||r.input!=='touch'||r.inst!=='piano'||!object(t)||!Number.isInteger(t.correctionMs)||!num(t.correctionMs,-250,250)||!Number.isInteger(t.toleranceMs)||!num(t.toleranceMs,20,200))fail('Información de pulso no válida.');row.pulseTiming={correctionMs:t.correctionMs,toleranceMs:t.toleranceMs};}
+      if(has(r,'voice')){const v=r.voice;if(r.inst!=='voice'||r.input!=='mic'||!object(v)||!['easy','medium','advanced'].includes(v.difficulty)||typeof v.exact!=='boolean')fail('Criterio vocal no válido.');row.voice={difficulty:v.difficulty,exact:v.exact};}
+      if(has(r,'voiceTuning')){const v=r.voiceTuning,count=n=>Number.isSafeInteger(n)&&num(n,0,1000000);if(!row.voice||!object(v)||v.difficulty!==row.voice.difficulty||!count(v.measured)||!count(v.unavailable)||!(v.score===null||num(v.score,0,100))||kind==='scores'&&v.unavailable>0)fail('Afinación vocal no válida.');row.voiceTuning={score:v.score,measured:v.measured,unavailable:v.unavailable,difficulty:v.difficulty};}
       if(has(r,'notesResult')){
         const n=r.notesResult, count=v=>Number.isSafeInteger(v)&&v>=0&&v<=1000000;
         if(r.mode!=='notes'||r.recital||!object(n)||![n.correct,n.wrong,n.omitted].every(count)||
@@ -64,6 +66,10 @@
       const p=prefs[inst];
       if(!allowed(inst)||!object(p)) fail('Preferencias para un instrumento desconocido.');
       const c={};
+      for(const field of ['voiceExactOctave','voiceLabels'])if(has(p,field)){if(inst!=='voice'||typeof p[field]!=='boolean')fail('Ajuste vocal no válido.');c[field]=p[field];}
+      if(has(p,'voiceDifficulty')){if(inst!=='voice'||!['easy','medium','advanced'].includes(p.voiceDifficulty))fail('Nivel vocal no válido.');c.voiceDifficulty=p.voiceDifficulty;}
+      for(const [field,min,max] of [['voiceZoom',70,150],['voiceThreshold',0,40]])if(has(p,field)){if(inst!=='voice'||!Number.isInteger(p[field])||!num(p[field],min,max))fail('Ajuste vocal no válido.');c[field]=p[field];}
+      if(has(p,'voiceVerse')){if(inst!=='voice'||!text(p.voiceVerse,64))fail('Estrofa no válida.');c.voiceVerse=p.voiceVerse;}
       if(has(p,'generalFingerings')){
         const map=p.generalFingerings, strings=['guitar','violin','cello'].includes(inst), winds=['flute','recorder','ocarina','clarinet','alto-sax','tenor-sax','oboe','trumpet','trombone','french-horn','tuba'].includes(inst);
         if(!object(map)||Object.keys(map).length>128||!strings&&!winds) fail('Digitaciones habituales no válidas.');

@@ -1,5 +1,8 @@
 # Cambios de Práctica
 
+## 1.1.23
+- Nuevo instrumento Voz: canto y solfeo por micrófono, barras horizontales y altura vocal en directo, letra MusicXML y selección de la melodía con acompañamiento opcional. Tres exigencias de afinación, octava libre o exacta, zoom y umbral ajustables, preferencias y puntuaciones separadas.
+
 ## 1.1.22
 - Vista Partitura: maquetación nativa por sistemas adaptada al ancho real del visor aunque la fuente no contenga escala ni saltos de sistema. Se normalizan únicamente las unidades y los datos de maquetación de la vista, no la partitura original; la distribución se recalcula al cambiar orientación o ancho disponible.
 

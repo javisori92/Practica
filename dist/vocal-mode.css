@@ -1,0 +1,61 @@
+/* Voice is a dedicated horizontal timeline, not a reskinned piano waterfall. */
+#voicePanel[hidden],#voiceControls[hidden],#voiceLyrics[hidden]{display:none!important}
+#voicePanel{border:1px solid #e0e5ee;background:#fff;border-radius:14px;padding:12px;margin:9px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#voicePanel h3,#voicePanel p{grid-column:1/-1;margin:0}
+#voicePanel label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;font-weight:650}
+#voicePanel select{width:100%;min-height:42px}
+#voicePanel .voice-check{flex-direction:row;align-items:center;min-height:42px}
+#voicePanel input[type=range]{width:100%}
+#voiceControls{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:5px 9px;background:#17283e;color:#b8cce1;flex:0 0 auto;min-height:36px;border-bottom:1px solid #30445e}
+#voiceControls span{font-size:.76rem;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#voiceControls button{border:1px solid #405672;background:#223a53;color:#f1f6fc;border-radius:8px;min-height:32px;padding:4px 9px;white-space:nowrap;font-size:.76rem}
+#voiceControls button[aria-pressed=true]{background:#2f665f;border-color:#57988e}
+#voiceLyrics{min-height:64px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:8px 12px;color:#f2f7fc;background:#17283e;border-top:1px solid #30445e;flex:0 0 auto;gap:4px;box-sizing:border-box}
+#voiceLyricLine{font-size:clamp(17px,3.8vw,30px);font-weight:750;line-height:1.26;overflow-wrap:anywhere;max-width:100%;min-height:1.25em}
+#voiceLyricLine .sung{color:#7eeac8}
+#voiceLyricLine .current{color:#fff;text-decoration:underline;text-decoration-color:#8cebd1;text-underline-offset:4px}
+#voiceLyricNext{font-size:clamp(12px,2.4vw,16px);color:#aac0d7;line-height:1.25;min-height:1.2em;overflow-wrap:anywhere;max-width:100%}
+body[data-instrument=voice] #canvasBox{touch-action:none;min-height:155px;height:clamp(190px,32vh,390px);background:#111f32}
+body[data-instrument=voice] #nextPill,body[data-instrument=voice] #livePitch,body[data-instrument=voice] #compactScoreChoice,body[data-instrument=voice] #instrumentPositionsToggle{display:none!important}
+body[data-instrument=voice].focus-mode #canvasBox{height:auto;min-height:70px;flex:1}
+body[data-instrument=voice].focus-mode #voiceLyrics{min-height:65px}
+@media(max-width:600px){#voicePanel{grid-template-columns:minmax(0,1fr)}}
+@media(orientation:landscape) and (max-height:500px){
+ body[data-instrument=voice].focus-mode #canvasBox{grid-area:score;width:100%;height:100%;min-height:70px}
+ body[data-instrument=voice][data-voice-view=true].focus-mode .play-deck{grid-template-rows:auto auto 1fr auto!important;grid-template-columns:48px minmax(0,1fr) max-content!important;grid-template-areas:"exit transport transport" "voice voice voice" "score score score" "lyrics lyrics lyrics"!important}
+ body[data-instrument=voice].focus-mode #voiceControls{grid-area:voice;min-height:30px;padding:2px 8px}
+ body[data-instrument=voice].focus-mode #voiceLyrics{grid-area:lyrics;min-height:48px;padding:3px 8px;gap:2px}
+ body[data-instrument=voice].focus-mode #voiceLyricLine{font-size:18px}
+ body[data-instrument=voice].focus-mode #voiceLyricNext{font-size:12px}
+}
+
+body[data-instrument=voice].focus-mode #voicePanel{display:none!important}
+/* The shared wind layout is a two-row grid at every viewport. Assign all
+   vocal elements explicit rows so no implicit column can steal the graph. */
+body.focus-mode[data-instrument=voice][data-voice-view=true] .play-deck{
+ display:grid!important;grid-template-columns:48px minmax(0,1fr)!important;
+ grid-template-areas:"exit transport" "voice voice" "music music" "lyrics lyrics"!important;
+ grid-template-rows:48px auto minmax(0,1fr) auto!important;gap:0;min-width:0;background:#111f32;
+}
+body.focus-mode[data-instrument=voice][data-voice-view=true][data-flow=player] .play-deck{
+ grid-template-areas:"exit transport" "seek seek" "voice voice" "music music" "lyrics lyrics"!important;
+ grid-template-rows:48px 18px auto minmax(0,1fr) auto!important;
+}
+body.focus-mode[data-instrument=voice][data-voice-view=true] #canvasBox{grid-area:music;width:100%;height:100%;min-height:0;min-width:0;overflow:hidden}
+body.focus-mode[data-instrument=voice][data-voice-view=true] #canvas{width:100%;height:100%;display:block}
+body.focus-mode[data-instrument=voice][data-voice-view=true] #voiceControls{grid-area:voice;width:100%;box-sizing:border-box}
+body.focus-mode[data-instrument=voice][data-voice-view=true] #voiceLyrics{grid-area:lyrics;width:100%;box-sizing:border-box;min-height:clamp(64px,15dvh,130px)}
+body.focus-mode[data-instrument=voice][data-voice-view=true] .compact-score-tools,
+body.focus-mode[data-instrument=voice][data-voice-view=true] .compact-score,
+body[data-instrument=voice][data-voice-view=true] #studioOptionsBody .engraved-tools,
+body[data-instrument=voice][data-voice-view=true] #studioOptionsBody #scoreZoomControls{display:none!important}
+@media(max-height:500px) and (orientation:landscape){
+ body.focus-mode[data-instrument=voice][data-voice-view=true] #voiceLyrics{min-height:48px}
+}
+@media(max-width:600px) and (orientation:portrait){
+ body.focus-mode[data-instrument=voice][data-voice-view=true][data-flow=player] .play-deck{grid-template-rows:96px 18px auto minmax(0,1fr) auto!important}
+}
+body.focus-mode[data-instrument=voice][data-voice-view=true] #playerSeekBar{width:100%;max-width:none;display:flex;align-items:center;gap:8px;box-sizing:border-box;padding-inline:12px}
+body.focus-mode[data-instrument=voice][data-voice-view=true] #playerSeekBar[hidden]{display:none!important}
+body.focus-mode[data-instrument=voice][data-voice-view=true] #playerSeek{flex:1 1 auto;width:100%;min-width:0}
+body.focus-mode[data-instrument=voice][data-voice-view=true] #playerSeek{max-width:none!important}
