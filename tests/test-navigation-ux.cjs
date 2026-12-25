@@ -8,11 +8,11 @@ for(const id of ['sheetPractice','sheetListen','setupStart','lessonAdvanced','ru
 assert.ok(css.includes('body.live-session .setup-quick-start'));
 assert.ok(css.includes('min-height:44px'));
 const el=(tag,text='',cls='')=>({tag,textContent:text,cls,dataset:{},attrs:{},children:[],append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},setAttribute(k,v){this.attrs[k]=v},querySelectorAll(){return this.children.flatMap(x=>x.children?.filter(c=>c.dataset.favorite)||[])},focus(){this.focused=true}});
-const els={pieces:el('ul'),pieceCount:el('span'),search:{value:''}};
+const els={pieces:el('ul'),pieceCount:el('span'),search:{value:''},libraryFilterSummary:el('span'),libraryListWrap:el('div'),libraryListRows:el('tbody'),libraryListEmpty:el('p')};
 const profiles={piano:{},flute:{}};let who='piano';
 const folders=require('../dist/library-folders.js'),organization=folders.empty();
-const folderAdapter={entry:folders.entry,scope:()=>false,state:()=>organization,draw(){},filterFolder:folders.filterFolder,current:()=>null,idMeta:id=>folders.entry(organization,id),sortPieces:folders.sortPieces};
-const context=vm.createContext({window:{PracticaLibraryFolders:{init:()=>folderAdapter}},localStorage:{},namesByInstrument:new Map(),$:id=>els[id],item:el,
+const folderAdapter={entry:folders.entry,scope:()=>false,state:()=>organization,draw(){},filterFolder:folders.filterFolder,current:()=>null,idMeta:id=>folders.entry(organization,id),sortPieces:folders.sortPieces,sortChoice:()=> 'default',matchesCollection:folders.matchesCollection,path:folders.path,setFolder(){}};
+const context=vm.createContext({window:{PracticaLibraryFolders:{init:()=>folderAdapter}},localStorage:{},namesByInstrument:new Map(),$:id=>els[id],item:el,qa:()=>[],selected(){},document:{querySelectorAll:()=>[]},
   safeGet:(k,f)=>profiles[who][k]??f,safeSet:(k,v)=>(profiles[who][k]=v,true),catalogBestRecord:()=>null,
   page:'library',instrumentId:'piano',filter:'all',pieces:[{id:'one',title:'Àlpha',diff:'Fácil'},{id:'two',title:'Beta',diff:'Intermedio'}],piece:{id:'one'},catalogueIssue:p=>p.id==='two'?'No compatible':''});
 vm.runInContext(clip("let libraryCollection='all';","function selectPiece(id)"),context);
@@ -23,4 +23,7 @@ run("rememberLibraryPiece('one');rememberLibraryPiece('two');rememberLibraryPiec
 who='flute';run("libraryCollection='favorites';renderLibrary()");assert.deepEqual(rows(),[]);
 who='piano';run("libraryCollection='all';renderLibrary()");els.search.value='alpha';run('renderLibrary()');assert.deepEqual(rows(),['one']);
 els.search.value='';run("page='catalog';renderLibrary()");assert.deepEqual(rows(),['one']);
+run("page='library';safeSet('libraryView','list');renderLibrary()");assert.equal(els.pieces.hidden,true);assert.equal(els.libraryListWrap.hidden,false);assert.equal(els.libraryListRows.children.length,2);
+run("page='catalog';renderLibrary()");assert.equal(els.libraryListRows.children.length,1);assert.equal(els.libraryListRows.children[0].dataset.rowPiece,'one');
+who='flute';run("page='library';renderLibrary()");assert.equal(els.libraryListWrap.hidden,true);
 console.log('Navigation UX: relocated imports, accessible CTA, per-instrument favorites and recents, accented search, compatibility filtering OK.');

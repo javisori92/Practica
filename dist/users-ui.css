@@ -109,3 +109,83 @@
  #micSettingsDialog .tuner-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:8px 14px}
  #micSettingsDialog .tuner-actions .button{width:100%;min-height:44px;margin:0}
 }
+
+/* Settings: a compact category index on phones, stable sidebar on larger
+   screens, and card groups with the same controls/drafts as before. */
+#micSettingsDialog[open]{width:min(860px,calc(100vw - 24px));height:min(710px,calc(100dvh - 26px));background:#f8f6f1;border-radius:16px}
+#micSettingsDialog .settings-shell{grid-template-columns:220px minmax(0,1fr)}
+#micSettingsDialog .settings-tabs{padding:14px 10px;gap:4px;background:#f1eee8}
+.settings-nav-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:#6d7280;font-weight:750;padding:4px 11px 8px}
+#micSettingsDialog .settings-tab{display:grid;grid-template-columns:22px minmax(0,1fr) 12px;align-items:center;gap:9px;min-height:64px;padding:10px 11px;border-radius:10px;text-align:left;white-space:normal}
+.settings-tab-icon{width:21px;height:21px;align-self:start;margin-top:3px}
+.settings-tab-copy{min-width:0;display:grid;gap:3px}
+.settings-tab-copy strong{font-size:.87rem;font-weight:720;line-height:1.15}
+.settings-tab-copy small{color:#626b7a;font-size:.72rem;font-weight:500;line-height:1.28}
+.settings-tab-chevron{font-size:1.35rem;line-height:1;color:#747984}
+#micSettingsDialog .settings-tab[aria-pressed=true]{background:#e2e8ef;color:#172641;border-color:#ccd7e4}
+#micSettingsDialog .settings-tab[aria-pressed=true] small{color:#46566c}
+#micSettingsDialog .settings-tab[aria-pressed=true] .settings-tab-chevron{color:#172641}
+#micSettingsDialog .settings-tab:focus-visible,#micSettingsDialog .settings-back:focus-visible{outline:2px solid #285d9c;outline-offset:-2px}
+#micSettingsDialog .settings-panes{padding:20px 24px;background:#f8f6f1}
+#micSettingsDialog .settings-pane{min-width:0}
+#micSettingsDialog .settings-pane-header{margin:0 0 17px}
+#micSettingsDialog .settings-pane-header h3{margin:0 0 4px;font-size:1.4rem;line-height:1.2;color:#172641;font-weight:760;letter-spacing:-.025em}
+#micSettingsDialog .settings-pane-header p{margin:0 0 7px;font-size:.87rem;line-height:1.35;color:#565f70}
+.settings-scope{display:inline-block;background:#e8e4dc;color:#4f5665;border-radius:5px;font-weight:600;font-size:.71rem;padding:3px 7px;line-height:1.35}
+#micSettingsDialog .settings-card,#micSettingsDialog .settings-pane .score-reading-settings{background:#fffefa;border:1px solid #e0dcd2;border-radius:12px;padding:15px;margin:0 0 12px;min-width:0}
+#micSettingsDialog .settings-card h4,#micSettingsDialog .settings-card .settings-section-title,#micSettingsDialog .settings-pane .score-reading-settings h3{margin:0 0 10px;font-size:.97rem;font-weight:740;color:#172641;line-height:1.3}
+#micSettingsDialog .settings-pane p.small{margin:7px 0;font-size:.82rem;line-height:1.45}
+#micSettingsDialog .settings-footnote{padding:0 4px}
+#micSettingsDialog .settings-pane .metro-switch{align-items:center;gap:10px;font-size:.9rem;min-height:44px;margin:7px 0;white-space:normal}
+#micSettingsDialog .settings-pane .metro-switch input[type=checkbox]{flex:none;width:20px;height:20px}
+#micSettingsDialog .settings-pane input[type=range]{width:100%;min-height:44px;accent-color:var(--accent);box-sizing:border-box}
+#micSettingsDialog .settings-pane output{font-variant-numeric:tabular-nums;font-weight:750;color:#285d9c}
+#micSettingsDialog .settings-pane .text-button{min-height:36px}
+#micSettingsDialog .settings-pane select{min-width:0;max-width:100%;font-size:16px;min-height:44px}
+#micSettingsDialog .settings-pane .mic-test-actions button{min-height:44px}
+#micSettingsDialog .settings-pane .mic-test-actions{margin-top:12px}
+#micSettingsDialog .settings-help{margin:8px 0;padding:10px 0;border-top:1px solid #e6e1d8}
+#micSettingsDialog .settings-help summary{font-weight:650;font-size:.82rem;color:#285d9c;cursor:pointer;min-height:30px}
+#micSettingsDialog .settings-back{display:none}
+#micSettingsDialog .tuner-actions{display:grid;grid-template-columns:auto minmax(130px,190px);justify-content:end;align-items:center;gap:10px;position:static;background:#fffefa;padding:9px 18px;border-top:1px solid #e0dcd2}
+#micSettingsDialog .tuner-actions button{width:100%;min-height:44px;margin:0}
+#micSettingsDialog .tuner-actions .plain{margin:0}
+@media(min-width:601px) and (max-width:760px){#micSettingsDialog .settings-shell{grid-template-columns:182px minmax(0,1fr)}#micSettingsDialog .settings-tab{grid-template-columns:18px minmax(0,1fr);gap:8px;padding:8px}#micSettingsDialog .settings-tab-chevron{display:none}#micSettingsDialog .settings-panes{padding:12px 15px}}
+@media (orientation:landscape) and (max-height:500px){
+ #micSettingsDialog[open]{height:calc(100dvh - 14px);max-height:calc(100dvh - 14px)}
+ #micSettingsDialog .settings-shell{display:grid;grid-template-columns:190px minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden}
+ #micSettingsDialog .settings-tabs{flex-direction:column;overflow:auto;padding:6px;gap:2px;border-right:1px solid #d8d5cc}
+ #micSettingsDialog .settings-nav-label{display:none}
+ #micSettingsDialog .settings-tab{min-height:40px;padding:6px 7px;grid-template-columns:18px minmax(0,1fr)}
+ #micSettingsDialog .settings-tab-icon{width:17px;height:17px;margin:0;align-self:center}
+ #micSettingsDialog .settings-tab-copy small,#micSettingsDialog .settings-tab-chevron{display:none}
+ #micSettingsDialog .settings-panes{padding:10px 14px}
+ #micSettingsDialog .settings-pane-header{margin-bottom:10px}
+ #micSettingsDialog .settings-pane-header h3{font-size:1.15rem}
+ #micSettingsDialog .settings-card,#micSettingsDialog .settings-pane .score-reading-settings{padding:10px;margin-bottom:8px}
+ #micSettingsDialog .mic-settings-body{display:block}
+ #micSettingsDialog .tuner-actions{padding:5px 14px}
+ #micSettingsDialog .tuner-actions button{min-height:40px}
+}
+@media (orientation:portrait) and (max-width:600px){
+ #micSettingsDialog[open]{width:calc(100vw - 20px);height:min(760px,calc(100dvh - 20px));max-height:calc(100dvh - 20px)}
+ #micSettingsDialog .settings-shell{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden}
+ #micSettingsDialog[data-settings-screen=overview] .settings-panes{display:none}
+ #micSettingsDialog[data-settings-screen=detail] .settings-tabs{display:none}
+ #micSettingsDialog .settings-tabs{overflow-y:auto;overflow-x:hidden;background:#f8f6f1;padding:13px 14px;gap:7px}
+ #micSettingsDialog .settings-tab:not([hidden]){display:grid;grid-template-columns:25px minmax(0,1fr) 14px;gap:12px;text-align:left;background:#fffefa;border-color:#dedbd3;border-radius:11px;width:100%;min-height:68px;padding:11px 13px}
+ #micSettingsDialog .settings-tab[aria-pressed=true]{background:#fffefa;color:#172641;border-color:#dedbd3}
+ #micSettingsDialog .settings-tab-icon{width:24px;height:24px;align-self:center;margin:0}
+ #micSettingsDialog .settings-tab-copy strong{font-size:.94rem}
+ #micSettingsDialog .settings-tab-copy small{font-size:.76rem}
+ #micSettingsDialog .settings-panes{overflow:auto;padding:12px 14px;width:100%;min-height:0;box-sizing:border-box}
+ #micSettingsDialog .settings-back{display:block;min-height:38px;text-align:left;font-size:.83rem;color:#285d9c;margin:0 0 8px}
+ #micSettingsDialog .settings-pane-header{margin:0 0 13px}
+ #micSettingsDialog .settings-pane-header h3{font-size:1.3rem}
+ #micSettingsDialog .settings-card,#micSettingsDialog .settings-pane .score-reading-settings{padding:13px}
+ #micSettingsDialog .tuner-actions{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:8px;padding:8px 14px}
+ #micSettingsDialog .tuner-actions button{width:100%;min-height:44px}
+}
+/* Retain a stable footer in the much smaller, in-session settings dialog. */
+#studioOptionsDialog #studioOptionsBody{gap:10px}
+#studioOptionsDialog #studioOptionsDone{position:sticky;bottom:0;z-index:2;min-height:44px}

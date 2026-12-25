@@ -13,6 +13,7 @@ with sync_playwright() as pw:
  pg.goto(sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:8793/',wait_until='domcontentloaded')
  pg.locator('input[name=name]').fill('QA Libros');pg.locator('select[name=instrument]').select_option('flute');pg.get_by_role('button',name='Crear usuario').click()
  pg.locator('[data-page="library"]').click()
+ pg.locator('#libraryManagement summary').click()
  pg.get_by_role('button',name='Importar libro').wait_for(timeout=10000)
  pg.evaluate("""()=>localStorage.setItem('pulso.v1.scores',JSON.stringify([{pieceId:'old',title:'Keep',total:42}]))""")
  before=pg.evaluate("()=>localStorage.getItem('pulso.v1.scores')")

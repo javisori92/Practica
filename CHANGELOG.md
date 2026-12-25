@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.1.37
+
+- Biblioteca de Partituras reorganizada: acciones, búsqueda, colecciones, carpetas, filtros y selector de vista. Vista Lista alternativa con cabecera fija y columnas adaptables de título, autor, carpeta/libro, nivel y favoritas. Tarjetas o lista en Partituras, práctica, recital y reproductor; preferencia por perfil. Navegación independiente de Todas, Carpetas, Libros, Favoritas y Recientes, con filtros y gestión desplegables.
+- Ajustes reorganizados por categorías: menú de secciones en móvil y panel lateral en pantallas amplias, controles agrupados y guardado accesible.
+
 ## 1.1.36
 
 - Volumen general por dispositivo, 150% de referencia y rango 0–200%, accesible en Ajustes y durante la interpretación. Limitador suave para picos de mezcla sin añadir latencia de búfer; la captura y exportación conservan sus niveles.

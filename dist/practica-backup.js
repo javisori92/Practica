@@ -132,6 +132,7 @@
       if(has(p,'micSensitivity')) {if(!Number.isInteger(p.micSensitivity)||!num(p.micSensitivity,0,150)) fail('Sensibilidad de micrófono no válida.');c.micSensitivity=p.micSensitivity;}
       if(has(p,'micLatencyMs')){if(!Number.isInteger(p.micLatencyMs)||!num(p.micLatencyMs,-250,250))fail('Corrección de desfase del micrófono no válida.');c.micLatencyMs=p.micLatencyMs;}
       if(has(p,'pianoMicMode')){if(inst!=='piano'||!['auto','normal'].includes(p.pianoMicMode))fail('Modo de micrófono no válido.');c.pianoMicMode=p.pianoMicMode;}
+      if(has(p,'libraryView')){if(!['cards','list'].includes(p.libraryView))fail('Vista de repertorio no válida.');c.libraryView=p.libraryView;}
       for(const field of ['libraryFavorites','libraryRecents'])if(has(p,field)){
         if(!Array.isArray(p[field])||p[field].length>500||!p[field].every(id))fail('Selección de repertorio no válida.');
         c[field]=[...new Set(p[field])].slice(0,field==='libraryRecents'?30:500);

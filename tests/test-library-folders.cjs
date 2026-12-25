@@ -3,6 +3,17 @@ const id=s.add('Libro',null,'book','Autor','Descripcion'),child=s.add('Lección'
 s.setPiece('score',{folder:child,instruments:['flute'],description:'Tema',order:1});
 assert.equal(api.eligible(s.read(),'score','piano'),false);assert.equal(api.eligible(s.read(),'score','flute'),true);assert(api.descendants(s.read(),id).has(child));assert(api.descendants(s.read(),id).has(id));
 assert.throws(()=>s.change(id,'Libro',child,'book'));assert.throws(()=>s.add('Libro'));
+const org=s.read(),filed={id:'score'},loose={id:'loose'};
+assert(api.matchesCollection(org,filed,'all',null));
+assert(api.matchesCollection(org,loose,'all',null));
+assert(!api.matchesCollection(org,filed,'folders',null));
+assert(api.matchesCollection(org,loose,'folders',null));
+assert(!api.matchesCollection(org,filed,'books',null));
+assert(api.matchesCollection(org,filed,'books',null,true));
+assert(!api.matchesCollection(org,loose,'books',null,true));
+assert(!api.matchesCollection(org,filed,'books',id));
+assert(api.matchesCollection(org,filed,'books',id,true));
+assert(api.matchesCollection(org,filed,'books',child));
 s.remove(child);assert.equal(api.entry(s.read(),'score').folder,id);s.remove(id);assert.equal(api.entry(s.read(),'score').folder,null);assert.equal(api.entry(s.read(),'score').description,'Tema');
 s.restore({version:1,folders:[{id:'folder-x',name:'Libro',kind:'book',parent:''}],pieces:{}});assert.equal(s.read().folders[0].parent,null);
 assert.throws(()=>api.validate({version:1,folders:[],pieces:{bad:{folder:'missing',instruments:null,order:1}}}));
