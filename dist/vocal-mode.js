@@ -111,6 +111,59 @@ function displayPitch(raw,target,offset=null,exact=false){
  if(Math.abs(actual-target)>9&&Math.abs(aligned-target)<=.8)return {pitch:aligned,offset:candidate};
  return {pitch:actual,offset};
 }
+// A display-only tracker. Never modify the detector, gate or event times
+// used for evaluation. Distant clusters need independent measurements;
+// on confirmation, retain the original timestamps and the genuine pitch.
+function createVisualPitchFilter(){
+ let history=[],candidate=[],lastAt=null,lastGoodAt=null,lastPitch=null,offset=null;
+ const median=values=>{const x=values.slice().sort((a,b)=>a-b),i=x.length>>1;return x.length%2?x[i]:(x[i-1]+x[i])/2};
+ function reset(){history=[];candidate=[];lastAt=lastGoodAt=lastPitch=offset=null;}
+ function point(frame,breakLine=false){
+  const mapped=displayPitch(frame.raw,frame.target,offset,frame.exact);
+  offset=mapped.offset;lastPitch=mapped.pitch;lastGoodAt=frame.time;
+  history.push(frame.raw);if(history.length>3)history.shift();
+  const narrow=history.length===3&&Math.max(...history)-Math.min(...history)<1.1;
+  // Smooth only local sub-semitone jitter; never average two actual notes.
+  const pitch=narrow?mapped.pitch+median(history)-frame.raw:mapped.pitch;
+  lastPitch=pitch;
+  return {beat:frame.beat,time:frame.time,midi:pitch,mapped:true,breakLine};
+ }
+ function push(frame){
+  const t=Number(frame?.time),beat=frame?.beat;
+  if(!Number.isFinite(t)||!Number.isFinite(beat))return {frames:[],pitch:lastPitch,pending:false};
+  if(lastAt!==null&&t<lastAt-.06){history=[];candidate=[];lastGoodAt=null;lastPitch=null;}
+  const gap=lastAt===null?Infinity:t-lastAt;
+  if(gap>.20){history=[];candidate=[];lastGoodAt=null;lastPitch=null;}
+  lastAt=t;
+  if(!Number.isFinite(frame.raw)){
+   candidate=[];
+   if(lastGoodAt===null||t-lastGoodAt>.14){history=[];lastGoodAt=null;}
+   lastPitch=null;
+   return {frames:[{beat,time:t,midi:null}],pitch:null,pending:false};
+  }
+  const center=history.length?median(history):null;
+  // Across a written leap, accept the correct new pitch class immediately
+  // only if the physical pitch follows the existing register. A different
+  // octave always needs confirmation, so a harmonic spike cannot rebase it.
+  const intended=Number.isFinite(frame.target)&&Number.isFinite(offset)&&Math.abs(frame.raw+(frame.exact?0:offset)-frame.target)<=.8;
+  const delta=center===null?Infinity:Math.abs(frame.raw-center),large=delta>=4&&!intended||delta>=9;
+  if(center===null||large){
+   const last=candidate.at(-1);
+   if(!last||t-last.time>.11||Math.abs(frame.raw-median(candidate.map(f=>f.raw)))>1.3||t<=last.time)candidate=[frame];
+   else candidate.push(frame);
+   const elapsed=t-candidate[0].time,required=center===null?.032:.055;
+   if(candidate.length<2||elapsed<required)return {frames:[],pitch:lastPitch,pending:true};
+   // The new pitch is sustained. Preserve the observed attack, then
+   // separate a leap from the previous trace rather than drawing a spike.
+   const accepted=candidate.slice();candidate=[];history=[];
+   const frames=accepted.map((f,i)=>point(f,i===0));
+   return {frames,pitch:lastPitch,pending:false};
+  }
+  candidate=[];
+  return {frames:[point(frame,delta>=7)],pitch:lastPitch,pending:false};
+ }
+ return {push,reset};
+}
 function referenceAt(notes,beat){
  if(!notes.length)return null;
  let l=0,r=notes.length;while(l<r){const i=(l+r)>>>1;if(notes[i].beat<=beat)l=i+1;else r=i}
@@ -256,18 +309,18 @@ function draw(ctx,w,h,state){
  let prev=null;ctx.lineWidth=2.7;ctx.lineCap='round';
  for(const f of trace||[]){
    if(!Number.isFinite(f.midi)){prev=null;continue}
-   const x=xAt(f.beat),target=referenceAt(notes,f.beat),m=f.mapped?f.midi:projectPitch(f.midi,target?.midi,exact),y=yAt(m);
+   const x=xAt(f.beat),target=referenceAt(notes,f.beat),m=f.mapped?f.midi:projectPitch(f.midi,target?.midi,exact),rawY=yAt(m),y=clamp(rawY,top+2,bottom-2);
    if(x<0||x>w){prev=null;continue}
    const cents=target?(m-target.midi)*100:Infinity,good=Math.abs(cents)<=tolerance(difficulty);
    ctx.strokeStyle=good?'#afffe5':'#ffd18d';ctx.fillStyle=ctx.strokeStyle;
-   if(prev&&f.time-prev.time<=.13&&Math.abs(f.beat-prev.beat)<.55){ctx.beginPath();ctx.moveTo(prev.x,prev.y);ctx.lineTo(x,y);ctx.stroke();}
+   if(prev&&!f.breakLine&&rawY>=top&&rawY<=bottom&&prev.inRange&&Math.abs(m-prev.m)<7&&f.time-prev.time<=.13&&Math.abs(f.beat-prev.beat)<.55){ctx.beginPath();ctx.moveTo(prev.x,prev.y);ctx.lineTo(x,y);ctx.stroke();}
    else {ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill();}
-   prev={x,y,time:f.time,beat:f.beat};
+   prev={x,y,m,inRange:rawY>=top&&rawY<=bottom,time:f.time,beat:f.beat};
  }
  ctx.restore();ctx.strokeStyle='#edf7fd';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(left,top);ctx.lineTo(left,bottom);ctx.stroke();
  ctx.fillStyle='#edf7fd';ctx.beginPath();ctx.moveTo(left-5,top);ctx.lineTo(left+5,top);ctx.lineTo(left,top+7);ctx.fill();
- if(guided&&Number.isFinite(livePitch)&&notes[targetIndex]){
-   const target=notes[targetIndex],mapped=state.livePitchMapped?livePitch:displayPitch(livePitch,target.midi,state.visualOffset,exact).pitch,cents=(mapped-target.midi)*100;
+ if(Number.isFinite(livePitch)&&(guided?notes[targetIndex]:ref)){
+   const target=guided?notes[targetIndex]:ref,mapped=state.livePitchMapped?livePitch:displayPitch(livePitch,target.midi,state.visualOffset,exact).pitch,cents=(mapped-target.midi)*100;
    const radius=clamp(Math.round(Math.min(w,h)*.029),9,15),rawY=yAt(mapped),y=clamp(rawY,top+radius+2,bottom-radius-2),x=left-2;
    const good=Math.abs(cents)<=tolerance(difficulty);
    ctx.save();ctx.shadowBlur=14;ctx.shadowColor=good?'#6df6c9':'#ffd18d';ctx.fillStyle=good?'#70efc5':'#ffd18d';ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.stroke();
@@ -279,6 +332,6 @@ function draw(ctx,w,h,state){
  ctx.fillText(target,8,2);
  return {reference:ref,line:left};
 }
-const api={melody,sungLine,pitchRange,activeWindow,nextVocal,upper,lyric,verses,phrases,phraseAt,name,pc,projectPitch,referenceAt,displayPitch,attackTarget,attackPitch,tolerance,quality,applyTuning,createNoteGate,draw};
+const api={melody,sungLine,pitchRange,activeWindow,nextVocal,upper,lyric,verses,phrases,phraseAt,name,pc,projectPitch,referenceAt,displayPitch,attackTarget,attackPitch,tolerance,quality,applyTuning,createNoteGate,createVisualPitchFilter,draw};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PracticaVoice=api;
 })(typeof globalThis==='object'?globalThis:this);

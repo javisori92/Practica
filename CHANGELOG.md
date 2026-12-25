@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.30
+
+- Voz: seguimiento visual estable con filtro de picos aislados sin alterar la evaluación, indicador de afinación en todos los modos temporizados y repetición que reinicia la entrada y el reloj de audio.
+
 ## 1.1.29
 
 - Adaptación automática de partituras a cualquier instrumento compatible: notas escritas y altura de concierto, registro técnico, octavas uniformes, tonalidad cercana con aviso cuando no cabe, armaduras y alteraciones correctas, exportación de la edición adaptada.
