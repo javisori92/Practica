@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.59
+
+- Piano: las miniaturas usan la clave escrita y la mano seleccionada, con un plan precargado desde la notación original. Con una mano muestran una sola clave y respetan cambios de clave; con ambas manos el límite se ajusta solo cuando una nota escrita lo necesita. Unísonos escritos en ambas claves pueden mostrar las dos, manteniendo el dibujo nativo y la legibilidad.
+
 ## 1.1.58
 
 - Voz: Grabador en Escuchar y tocar, modo libre con micrófono, barras horizontales, alturas MIDI y tiempos reales (segundos y milisegundos), traza de afinación observada y metadatos. Guardado local e importación/exportación .record sin guardar audio. Profesor puede corregir alturas dudosas y confirmar finales por separado; alumno imita con octava flexible o exacta, tres niveles de exigencia y puntuación experimental. Se conserva el flujo de viento.

@@ -45,10 +45,11 @@ with sync_playwright() as p:
             pg.locator('#rangeKeyNames').check()
             pg.wait_for_timeout(200)
             b=info();print('combined',w,h,b,flush=True)
-            assert b['shown'] and b['names'] and b['svgs']==2 and b['whiteMidi']=='60',b
+            assert b['shown'] and b['names'] and b['svgs']==1 and b['whiteMidi']=='60',b
             assert b['staff']['y']>=b['black']['bottom']-2 and b['name']['bottom']<=b['white']['bottom'] and b['staff']['bottom']<=b['name']['y']+1,b
             assert abs((b['staff']['x']+b['staff']['w']/2)-(b['white']['x']+b['white']['w']/2))<1,b
-            assert b['styles']=='none' and b['native']==2 and b['nativeNotes']==2 and b['staffPath']>1000,b
+            assert pg.evaluate("()=>[...document.querySelectorAll('#keyboard .white .key-study-staff')].every(e=>e.dataset.clefs==='treble')");
+            assert b['styles']=='none' and b['native']==1 and b['nativeNotes']==1 and b['staffPath']>1000,b
             for v in b['vectorBoxes']:
                 _,_,vw,vh=map(float,v['view'].split());assert abs(v['box']['w']/vw-v['box']['h']/vh)<.03,v
             pg.locator('#pianoRangeDialog').evaluate('d=>d.close()')

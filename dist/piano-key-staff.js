@@ -11,13 +11,13 @@
  // Bounds measured from the exact native paths, in units of staff spaces.
  // The treble clef extends outside the five lines, unlike the bass clef.
  const clefBounds={treble:[-1.449,5.665],bass:[-.004,3.469]};
- function describe(m){
+ function describe(m,requested){
   if(!Number.isInteger(m)||m<0||m>127||steps[m%12]<0)return [];
-  const clefs=m===60?['treble','bass']:[m<60?'bass':'treble'];
+  const clefs=Array.isArray(requested)&&requested.length?[...new Set(requested.filter(c=>c==='treble'||c==='bass'))]:m===60?['treble','bass']:[m<60?'bass':'treble'];
   return clefs.map(clef=>{
    let written=m,shift=0;
-   if(clef==='treble')while(written>84){written-=12;shift++}
-   else while(written<36){written+=12;shift--}
+   if(clef==='treble'){while(written>84){written-=12;shift++}while(written<55){written+=12;shift--}}
+   else {while(written<36){written+=12;shift--}while(written>72){written-=12;shift++}}
    const position=diatonic(written)-diatonic(clef==='treble'?64:43);
    const ledger=[];
    if(position<0)for(let p=-2;p>=position;p-=2)ledger.push(p);
@@ -35,12 +35,12 @@
   const max=Math.max(4.06,cb[1],at+.537,d.octave&&d.shift<0?baseline+.22:0)+.17;
   return {min,max,height:max-min,baseline,font};
  }
- const ratio=m=>describe(m).reduce((sum,d)=>sum+bounds(d).height/WIDTH,0);
- function layout(width,freeHeight,hasMiddleC,names,screenWidth,screenHeight,midis){
+ const ratio=(m,clefs)=>describe(m,clefs).reduce((sum,d)=>sum+bounds(d).height/WIDTH,0);
+ function layout(width,freeHeight,hasMiddleC,names,screenWidth,screenHeight,midis,clefsFor){
   const nameSize=names?Math.min(20,Math.max(14,width*.23)):0;
   let r=0;
-  for(const m of Array.isArray(midis)&&midis.length?midis:hasMiddleC?[60]:[21,108,76,43])r=Math.max(r,ratio(m));
-  if(hasMiddleC)r=Math.max(r,ratio(60));
+  for(const m of Array.isArray(midis)&&midis.length?midis:hasMiddleC?[60]:[21,108,76,43])r=Math.max(r,ratio(m,clefsFor?.(m)));
+  if(hasMiddleC)r=Math.max(r,ratio(60,clefsFor?.(60)));
   const staffWidth=Math.min(82,width-8,(freeHeight-nameSize-10)/Math.max(r,1));
   return {fits:Math.min(screenWidth,screenHeight)>=550&&width>=44&&staffWidth>=MIN_WIDTH,staffWidth,nameSize};
  }
@@ -53,6 +53,82 @@
   const mark=d.octave?'<text class="native-octave-mark" x="'+(g.noteX+.7459)+'" y="'+b.baseline+'" text-anchor="middle" font-family="Arial,sans-serif" font-size="'+b.font+'" font-weight="700" fill="currentColor">'+d.octave+'</text>':'';
   return '<svg class="key-mini-staff native-key-staff" viewBox="-.125 '+b.min+' '+WIDTH+' '+b.height+'" width="'+WIDTH+'" height="'+b.height+'" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g class="native-staff-lines" fill="none" stroke="currentColor" stroke-width="'+g.staffStroke+'">'+lines+'</g><g class="native-ledger-lines" fill="none" stroke="currentColor" stroke-width="'+g.ledgerStroke+'">'+ledger+'</g><path class="native-key-clef" fill="currentColor" transform="translate('+g.clefX+' '+g.clefY+') scale('+g.clefScale+')" d="'+g.clefPath+'"/><path class="native-key-note" fill="currentColor" transform="translate('+g.noteX+' '+at+') scale('+g.noteScale+')" d="'+g.notePath+'"/>'+mark+'</svg>';
  }
- function markup(m){return describe(m).map(staff).join('')}
- return {describe,fits,layout,markup,bounds};
+ function markup(m,clefs){return describe(m,clefs).map(staff).join('')}
+ // The printed clef is determined by the actual written staff, not by MIDI
+ // pitch. Extract a timeline before practice, including changes within bars.
+ function readClefTimeline(doc,measureStarts){
+  const child=(n,key)=>Array.from(n?.children||[]).find(e=>e.localName===key);
+  const children=(n,key)=>Array.from(n?.children||[]).filter(e=>e.localName===key);
+  const root=doc?.documentElement,events=new Map(),parts=new Map();
+  if(!root||!Array.isArray(measureStarts))return events;
+  if(root.localName==='score-partwise')for(const [i,p] of children(root,'part').entries())parts.set(p.getAttribute('id')||'P'+(i+1),children(p,'measure'));
+  else if(root.localName==='score-timewise')for(const [j,m] of children(root,'measure').entries())for(const [i,p] of children(m,'part').entries()){const id=p.getAttribute('id')||'P'+(i+1);if(!parts.has(id))parts.set(id,[]);parts.get(id)[j]=p;}
+  for(const [id,bars] of parts){
+   let div=1;
+   for(const [i,bar] of bars.entries()){
+    if(!bar||!Number.isFinite(measureStarts[i]))continue;
+    let at=0;
+    for(const n of bar.children){
+     if(n.localName==='attributes'){
+      const d=child(n,'divisions');if(d&&Number(d.textContent)>0)div=Number(d.textContent);
+      for(const c of children(n,'clef')){
+       const sign=child(c,'sign')?.textContent,line=Number(child(c,'line')?.textContent);
+       const clef=sign==='G'&&line===2?'treble':sign==='F'&&line===4?'bass':null;
+       const key=id+':'+(c.getAttribute('number')||'1');if(!events.has(key))events.set(key,[]);
+       events.get(key).push({beat:measureStarts[i]+at,clef});
+      }
+     }else if(['note','backup','forward'].includes(n.localName)){
+      const dur=Number(child(n,'duration')?.textContent||0)/div;
+      if(Number.isFinite(dur)&&dur>=0&&!(n.localName==='note'&&(child(n,'chord')||child(n,'grace'))))at+=(n.localName==='backup'?-1:1)*dur;
+     }
+    }
+   }
+  }
+  for(const arr of events.values())arr.sort((a,b)=>a.beat-b.beat);
+  return events;
+ }
+ function clefAt(events,voiceKey,beat){
+  const key=String(voiceKey||'').split(':').slice(0,-1).join(':'),a=events.get(key)||[];
+  let lo=0,hi=a.length;while(lo<hi){const mid=(lo+hi)>>1;if(a[mid].beat<=beat+1e-5)lo=mid+1;else hi=mid;}
+  return a[lo-1]?.clef||null;
+ }
+ function choices(state,m){return state?.overrides?.[m]|| (state?.uniform?[state.uniform]:state?.boundary!=null?(state.boundary===59&&m===60?['treble','bass']:[m<=state.boundary?'bass':'treble']):undefined)}
+ // Precompute only changes that the written notes actually require. In a
+ // two-hand overlap, move the boundary minimally; a crossing chord can
+ // carry per-key overrides (or both clefs for a written unison).
+ function plan(records,{single=false}={}){
+  const ordered=records.filter(n=>Number.isFinite(n.beat)&&Number.isInteger(n.midi)&&['treble','bass'].includes(n.clef)).sort((a,b)=>a.beat-b.beat||a.midi-b.midi);
+  if(!ordered.length)return [];
+  const all=new Set(ordered.map(n=>n.clef));
+  if(all.size===1)return [{beat:0,uniform:ordered[0].clef,overrides:{}}];
+  const groups=[];
+  for(const n of ordered){let g=groups.at(-1);if(!g||Math.abs(n.beat-g.beat)>1e-5){g={beat:n.beat,by:new Map()};groups.push(g)}if(!g.by.has(n.midi))g.by.set(n.midi,new Set());g.by.get(n.midi).add(n.clef);}
+  const out=[];let state={beat:0,boundary:59,overrides:{}};
+  for(const [index,g] of groups.entries()){
+   const c=new Set([...g.by.values()].flatMap(x=>[...x]));
+   let next=state;
+   if(single&&c.size===1){const uniform=[...c][0];if(state.uniform!==uniform)next={beat:g.beat,uniform,overrides:{}};}
+   else{
+    const exact=Array.from(g.by).every(([m,v])=>{const shown=choices(state,m)||[];return shown.length===v.size&&shown.every(s=>v.has(s))});
+    if(!exact||index===0){
+     const bass=Array.from(g.by).filter(([,v])=>v.has('bass')).map(([m])=>m),treble=Array.from(g.by).filter(([,v])=>v.has('treble')).map(([m])=>m);
+     const low=bass.length?Math.max(...bass):-1,high=treble.length?Math.min(...treble)-1:127;
+     let boundary=state.boundary??59;
+     if(low<=high)boundary=Math.max(low,Math.min(high,boundary));
+     else {
+      let best=Infinity,chosen=boundary;
+      for(let b=-1;b<=127;b++){const wrong=[...g.by].filter(([m,v])=>!v.has(m<=b?'bass':'treble')).length;const cost=wrong*200+Math.abs(b-boundary);if(cost<best){best=cost;chosen=b}}boundary=chosen;
+     }
+     const overrides=boundary===state.boundary&&!state.uniform?{...state.overrides}:{};
+     for(const [m,v] of g.by){const base=boundary===59&&m===60?['treble','bass']:[m<=boundary?'bass':'treble'];if(base.length===v.size&&base.every(x=>v.has(x)))delete overrides[m];else overrides[m]=['treble','bass'].filter(x=>v.has(x));}
+     if(state.boundary!==boundary||state.uniform||JSON.stringify(overrides)!==JSON.stringify(state.overrides))next={beat:g.beat,boundary,overrides};
+    }
+   }
+   if(index===0||next!==state){if(index===0)next={...next,beat:0};out.push(next);state=next;}
+  }
+  return out;
+ }
+ function contextAt(segments,beat){let lo=0,hi=segments.length;while(lo<hi){const mid=(lo+hi)>>1;if(segments[mid].beat<=beat+1e-5)lo=mid+1;else hi=mid}return segments[lo-1]||null;}
+
+ return {describe,fits,layout,markup,bounds,readClefTimeline,clefAt,plan,choices,contextAt};
 });

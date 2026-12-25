@@ -24,3 +24,27 @@ assert.equal(copy.data.prefs.piano.showKeyStaff,true);
 assert.deepEqual(backup.parse(JSON.stringify(copy),['piano','violin']),copy);
 assert.throws(()=>backup.make(profile,{...data,prefs:{violin:{showKeyStaff:true}}},['piano','violin']));
 console.log('Mini staff: native MuseScore SVG glyphs, actual diatonic positions, ledger lines, octave indications, readable adaptive space and backup.');
+// Contextual clefs: a low right-hand G remains written in treble; a higher
+// left-hand B moves the boundary only when required. Repeated notes do not flicker.
+const rows=[{beat:0,midi:55,clef:'treble'},{beat:1,midi:57,clef:'treble'},{beat:2,midi:59,clef:'bass'},{beat:3,midi:57,clef:'bass'},{beat:4,midi:55,clef:'treble'},{beat:5,midi:60,clef:'treble'}];
+const contexts=api.plan(rows);
+assert.deepEqual(contexts.map(x=>x.beat),[0,2,4]);
+assert.deepEqual(api.choices(api.contextAt(contexts,0),55),['treble']);
+assert.deepEqual(api.choices(api.contextAt(contexts,2),55),['bass']);
+assert.deepEqual(api.choices(api.contextAt(contexts,4),55),['treble']);
+assert.equal(api.describe(55,['treble'])[0].position,-5);
+assert.deepEqual(api.describe(60,['treble']).map(x=>x.clef),['treble']);
+assert.deepEqual(api.describe(60,['bass']).map(x=>x.clef),['bass']);
+const oneHand=api.plan([{beat:0,midi:48,clef:'bass'},{beat:1,midi:60,clef:'bass'},{beat:2,midi:55,clef:'treble'}],{single:true});
+assert.deepEqual(oneHand.map(x=>x.beat),[0,2]);
+assert.deepEqual(api.choices(oneHand[0],76),['bass']);
+assert.deepEqual(api.choices(oneHand[1],43),['treble']);
+const unison=api.plan([{beat:0,midi:60,clef:'bass'},{beat:0,midi:60,clef:'treble'},{beat:1,midi:60,clef:'treble'}]);
+assert.deepEqual(api.choices(unison[0],60),['treble','bass']);
+assert.deepEqual(api.choices(unison[1],60),['treble']);
+const crossing=api.plan([{beat:0,midi:64,clef:'bass'},{beat:0,midi:55,clef:'treble'},{beat:1,midi:64,clef:'bass'},{beat:1,midi:55,clef:'treble'}]);
+assert.equal(crossing.length,1);assert.deepEqual(api.choices(crossing[0],55),['treble']);assert.deepEqual(api.choices(crossing[0],64),['bass']);
+console.log('Context clefs: stable precomputed boundary, real lower treble notes, single-hand clef changes, crossing and unison.');
+const normal=api.plan([{beat:0,midi:48,clef:'bass'},{beat:0,midi:64,clef:'treble'},{beat:1,midi:60,clef:'bass'}]);
+assert.deepEqual(api.choices(normal[0],60),['treble','bass']);
+assert.deepEqual(api.choices(normal[1],60),['bass']);
