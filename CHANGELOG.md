@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.52
+
+- Presentación de la pieza: recuadro azul aumenta su ancho según el título y el espacio disponible. En iPad y ordenador se mantiene una línea cuando cabe, con salto de línea seguro para textos largos. Centrado vertical y horizontal, respetando límites y áreas seguras.
+
 ## 1.1.51
 
 - Inicio: Modo Práctica y Modo Recital como acciones independientes, con Seguir practicando arriba solo si hay sesión anterior; recupera pieza y configuración y abre directamente la presentación o el afinador. Tu espacio conserva Partituras, Editor, Reproductor, Ranking, Grabaciones, Ajustes e instalación, agrupados por finalidad. Elimina la ruta y sus pasos ficticios. Una columna en móvil vertical y distribución amplia adaptable. Sin cambios en datos ni puntuaciones.
