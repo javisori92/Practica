@@ -59,3 +59,56 @@ console.log('Precise zoom grid, snapped measure boundary, figure resize, selecte
 const lowResolution=api.parse(empty.replace('<divisions>480</divisions>','<divisions>1</divisions>').replace('<duration>1920</duration>','<duration>4</duration>'));
 const precise=api.normalizeEditingDivisions(lowResolution);assert.equal(precise.measure(0).div,16);assert.equal(precise.measure(0).expected,64);assert.equal(api.makeTimeline(precise).total,4);assert.equal(api.makeTimeline(lowResolution).total,4);
 const baseWithBeam=fixture.replace(/(<type>[^<]+<\/type>)/,'$1<beam number="1">begin</beam>');score=api.parse(baseWithBeam);m=score.measure(0);n=m.notes.find(a=>!a.rest&&!a.lock&&a.node.querySelector('beam'));if(n){api.relocate(m,n,n.at,n.duration/2);const again=api.parse(api.serialize(score));assert(!again.measure(0).notes[n.index].node.querySelector('beam'));}
+const monoBlank=require('../dist/score-files.js').blankMono;
+for(const [instrument,clef,chromatic,octave] of [['cello','F4',null,null],['clarinet','G2',-2,null],['alto-sax','G2',-9,null],['tenor-sax','G2',-2,-1],['guitar','G2',0,-1],['ocarina','G2',0,1]]){
+ let mx=monoBlank({instrument,name:instrument,measures:2});assert(api.monoCandidate(mx));assert(!api.candidate(mx));let s=api.parse(mx,{mono:true});assert.equal(s.kind,'mono-roll');assert.deepEqual(s.measure(0).clefs,[clef]);assert.equal(s.measure(0).notes.length,0);
+ if(chromatic!==null)assert(mx.includes('<chromatic>'+chromatic+'</chromatic>'));
+ if(octave!==null)assert(mx.includes('<octave-change>'+octave+'</octave-change>'));
+ let m=s.measure(0);api.addNote(m,{midi:60,staff:1,voice:'1',onset:0,duration:m.div/2});s=api.parse(api.serialize(s),{mono:true});m=s.measure(0);
+ assert.equal(m.notes[0].midi,60);assert.throws(()=>api.addNote(m,{midi:64,staff:1,voice:'1',onset:0,duration:m.div/2}));assert.throws(()=>api.addNote(m,{midi:64,staff:2,voice:'1',onset:m.div,duration:m.div/2}));assert.throws(()=>api.addNote(m,{midi:64,staff:1,voice:'2',onset:m.div,duration:m.div/2}));
+ api.relocate(m,m.notes[0],m.div/2,m.div/4);s=api.parse(api.serialize(s),{mono:true});assert.equal(s.measure(0).notes[0].at,s.measure(0).div/2);api.moveAcross(s,s.measure(0).notes[0],1,0);s=api.parse(api.serialize(s),{mono:true});assert.equal(s.measure(0).notes.length,0);assert.equal(s.measure(1).notes[0].duration,s.measure(1).div/4);assert(!api.monoCandidate(api.serialize(s).replace('<voice>1</voice>','<staff>2</staff><voice>1</voice>')));api.deleteNote(s.measure(1),s.measure(1).notes[0]);s=api.parse(api.serialize(s),{mono:true});assert.equal(s.measure(1).notes.length,0);
+ if(chromatic!==null)assert(api.serialize(s).includes('<chromatic>'+chromatic+'</chromatic>'));
+}
+assert(!api.monoCandidate(fixture));
+console.log('Monophonic editor: blank scores, written pitch, instrument clefs, transposition, move/resize/delete, rejection of chords, other staves or voice.');
+
+// Tuplet groups: synthetic isolated pitch/rest events (no composed excerpt).
+for(const [ratio,actual,normal] of [['3:2',3,2],['5:4',5,4],['7:4',7,4]]){
+ let tscore=api.normalizeEditingDivisions(api.parse(empty),1680), tm=tscore.measure(0),d=tm.div;
+ assert.equal(d%actual,0);
+ const written=d/2, spec=api.tupletSpec(tm,ratio,written),slots=Array(actual).fill(60);slots[1]=null;
+ assert.equal(spec.ticks*actual,written*normal);
+ api.addTuplet(tm,{staff:1,voice:'1',onset:0,ratio,written,slots});
+ tscore=reread(tscore);tm=tscore.measure(0);
+ assert.equal(tm.notes.length,actual);assert.equal(tm.total,tm.expected);
+ assert.equal(tm.notes[1].rest,true);assert(tm.notes.every((e,i)=>e.at===i*spec.ticks&&e.duration===spec.ticks&&e.lock));
+ let out=api.serialize(tscore);assert.equal((out.match(/<time-modification>/g)||[]).length,actual);
+ assert(out.includes('<actual-notes>'+actual+'</actual-notes>'));assert(out.includes('<normal-notes>'+normal+'</normal-notes>'));
+ assert(out.includes('<normal-type>eighth</normal-type>'));assert(out.includes('type="start"'));assert(out.includes('type="stop"'));
+ assert.throws(()=>api.relocate(tm,tm.notes[0],0,d));assert.throws(()=>api.deleteNote(tm,tm.notes[0]));
+ assert.throws(()=>api.addTuplet(tm,{staff:1,voice:'1',onset:0,ratio,written,slots}));
+ assert.throws(()=>api.addTuplet(tm,{staff:2,voice:'2',onset:d*4-1,ratio,written,slots}));
+ assert.throws(()=>api.addTuplet(tm,{staff:2,voice:'2',onset:0,ratio,written,slots:slots.slice(1)}));
+ assert.equal(api.serialize(reread(tscore)),out);
+ assert(Number.isSafeInteger(api.tupletGridQuantum(tm,ratio,200)));
+}
+let ts=api.normalizeEditingDivisions(api.parse(empty),1680), tm=ts.measure(0);
+for(let i=0;i<3;i++){api.addNote(tm,{staff:1,voice:'1',onset:i*tm.div/2,duration:tm.div/2,midi:60});ts=reread(ts);tm=ts.measure(0);}
+const original=tm.notes.map(n=>[n.at,n.duration,n.midi]);api.convertTuplet(tm,[0,1,2],'3:2');ts=reread(ts);tm=ts.measure(0);
+assert.deepEqual(tm.notes.map(n=>[n.at,n.duration,n.midi]),original);
+assert(api.serialize(ts).includes('<normal-dot/>')||api.serialize(ts).includes('<normal-dot></normal-dot>'));
+assert.throws(()=>api.convertTuplet(tm,[0,1,2],'3:2'));
+assert.throws(()=>api.tupletSpec(api.parse(empty).measure(0),'7:4',240));
+console.log('Exact 3:2/5:4/7:4 notes, rests, notation, full measures, locked import, overlap/out-of-range rejections, no-rounding and safe conversion passed.');
+// Additional mono route verifies the very same exact group notation.
+const monoTupletBlank=empty.replace('<part-name>Piano</part-name>','<part-name>Flauta</part-name>').replace('<staves>2</staves>','<staves>1</staves>').replace('<clef number="2"><sign>F</sign><line>4</line></clef>','');
+let mt=api.normalizeEditingDivisions(api.parse(monoTupletBlank,{mono:true}),1680),mm=mt.measure(0);
+api.addTuplet(mm,{staff:1,voice:mt.monoVoice,onset:0,ratio:'5:4',written:mm.div/4,slots:[60,null,60,60,60]});
+mt=api.parse(api.serialize(mt),{mono:true});assert.equal(mt.measure(0).notes.length,5);assert.equal(mt.measure(0).notes.reduce((a,n)=>a+n.duration,0),mt.measure(0).div);
+assert.throws(()=>api.addTuplet(mt.measure(0),{staff:2,voice:mt.monoVoice,onset:mt.measure(0).div,ratio:'3:2',written:mt.measure(0).div/2,slots:[60,60,60]}));
+if(process.env.PRACTICA_WRITE_TUPLET_FIXTURE){
+ let data=api.normalizeEditingDivisions(api.parse(empty),1680);
+ for(let i=0;i<2;i++){api.appendMeasure(data);data=reread(data);}
+ for(let i=0;i<3;i++){let m=data.measure(i),ratio=['3:2','5:4','7:4'][i],count=[3,5,7][i],written=m.div/[2,4,4][i];api.addTuplet(m,{staff:1,voice:'1',onset:0,ratio,written,slots:Array(count).fill(60)});data=reread(data);api.addNote(data.measure(i),{staff:1,voice:'1',onset:m.div,duration:3*m.div,rest:true});data=reread(data);api.addNote(data.measure(i),{staff:2,voice:'2',onset:0,duration:4*m.div,rest:true});data=reread(data);}
+ fs.writeFileSync(process.env.PRACTICA_WRITE_TUPLET_FIXTURE,api.serialize(data).replace('<score-partwise>','<score-partwise version="4.0">'));
+}

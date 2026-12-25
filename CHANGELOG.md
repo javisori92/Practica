@@ -1,5 +1,11 @@
 # Cambios de Práctica
 
+## 1.1.11
+- Editor melódico horizontal para instrumentos de una sola voz: crear y abrir partituras existentes, edición por barras sin manos, clave/transposición del perfil; la práctica sigue usando partitura. Se preserva el original y se guardan ediciones como copias.
+- Grupos irregulares 3:2, 5:4 y 7:4: rejilla exacta, notas o silencios explícitos por posición y conversión de selecciones compatibles sin alterar el tiempo total. MusicXML 4.0 conserva duración real, figura escrita, time-modification y corchete/número. Los grupos importados vinculados se protegen. Se comprobó importación y exportación nativa MSCX con WebMscore; se conserva nuestro XML exacto para evitar redondeos de conversiones.
+- Piano táctil en iPhone/iPad: margen de seguridad inferior junto al indicador de inicio, únicamente en práctica/recital con entrada táctil. MIDI, micrófono, Android y reproductor no cambian de posición. No se pueden desactivar los gestos del sistema desde la web.
+- Editar usuario: foco inicial en título accesible; el teclado aparece solo al tocar el nombre.
+
 ## 1.1.10
 - Reproductor de viento en móvil vertical: partitura y diagrama en mitades iguales, con diagrama centrado aprovechando ancho y alto, desde antes de Play. Añadir partitura ofrece Crear en el editor (nuevo piano).
 - Piano táctil y MIDI: Fácil (25%), Intermedio (50%) y Avanzado (75%) de duración mínima para notas ordinarias en Ritmo, Práctica completa y Recital. Mantiene exigencia de ataques, ritmo y duración excesiva; las marcas de criterios previos se conservan separadas.

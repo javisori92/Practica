@@ -1,0 +1,452 @@
+/* A dedicated three-zone performance studio, in either orientation.
+   One top control rail, one automatically centered score, keys at the edge. */
+.piano-toolbar{display:none}
+.reading-toggle{font-size:.77rem;font-weight:750;flex:none}
+.reading-toggle[aria-pressed="true"]{background:#e8f4ec;color:#176948;border-color:#accdb8}
+.focus-mode[data-instrument="piano"] .play-deck{
+  --piano-key-height:clamp(75px,19dvh,173px);
+  display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:44px minmax(0,1fr) auto;
+  grid-template-areas:"tools" "music" "piano";width:100%;height:auto;max-width:none;gap:0;box-shadow:none;
+  background:#fff;isolation:isolate;overflow:hidden;
+}
+.focus-mode[data-instrument="piano"][data-piano-keyboard="false"] .play-deck{grid-template-rows:44px minmax(0,1fr) 0}
+.focus-mode[data-instrument="piano"] .stage{display:contents!important;container-type:normal}
+.focus-mode[data-instrument="piano"] .piano-toolbar:not([hidden]){
+  grid-area:tools;display:flex;align-items:center;gap:5px;width:100%;height:44px;min-width:0;
+  overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;
+  padding:0 6px;background:var(--ruta-navy);color:#fff
+}
+.piano-toolbar::-webkit-scrollbar{display:none}
+.focus-mode[data-instrument="piano"] .piano-toolbar>.focus-heading,
+.focus-mode[data-instrument="piano"] .piano-toolbar>.transport,
+.focus-mode[data-instrument="piano"] .piano-toolbar>.stage-top,
+.focus-mode[data-instrument="piano"] .piano-toolbar>.engraved-tools,
+.focus-mode[data-instrument="piano"] .piano-toolbar>.stage-foot{
+  display:flex;flex:0 0 auto;flex-flow:row nowrap;justify-content:flex-start;align-items:center;
+  gap:4px;width:auto;min-width:0;min-height:0;max-height:44px;height:44px;padding:0;
+  position:static;order:0;border:0;clip-path:none;background:transparent;box-shadow:none;overflow:visible
+}
+.focus-mode[data-instrument="piano"] .piano-toolbar>.focus-heading>div{display:none}
+.focus-mode[data-instrument="piano"] .piano-toolbar>.stage-foot{max-width:145px;margin-inline:2px;white-space:normal;font-size:.73rem}
+.focus-mode[data-instrument="piano"] .piano-toolbar #status{color:#e9edf7;line-height:1.12;max-height:38px;overflow:hidden}
+.focus-mode[data-instrument="piano"] .piano-toolbar #keyHelp,.focus-mode[data-instrument="piano"] .piano-toolbar #engravedSystem,
+.focus-mode[data-instrument="piano"] .piano-toolbar .beat-lights{display:none}
+.focus-mode[data-instrument="piano"] .piano-toolbar .button,.focus-mode[data-instrument="piano"] .piano-toolbar .icon,
+.focus-mode[data-instrument="piano"] .piano-toolbar .segments button,.focus-mode[data-instrument="piano"] .piano-toolbar select{
+  min-height:36px;height:36px;padding:3px 8px;white-space:nowrap;line-height:1.1;font-size:.78rem;
+}
+.focus-mode[data-instrument="piano"] .piano-toolbar .icon{min-width:36px;width:36px;color:#fff;background:transparent;border-color:#53617c}
+.focus-mode[data-instrument="piano"] .piano-toolbar .icon[aria-pressed="true"]{background:#fbbda8;color:#172641;border-color:#fbbda8}
+.focus-mode[data-instrument="piano"] .piano-toolbar #exitFocus{font-size:20px}
+.focus-mode[data-instrument="piano"] .piano-toolbar #metroLive{font-size:0;min-width:36px;width:36px;padding:0}
+.focus-mode[data-instrument="piano"] .piano-toolbar #metroLive::before{content:"♪";font-size:19px}
+.focus-mode[data-instrument="piano"] .piano-toolbar #viewOptions{flex-wrap:nowrap}
+.focus-mode[data-instrument="piano"] .piano-toolbar #viewOptions button[aria-pressed="true"]{background:#ffc6b3;color:#172641}
+.focus-mode[data-instrument="piano"] .piano-toolbar #scoreProgress,.focus-mode[data-instrument="piano"] .piano-toolbar #octText{color:#fff}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar>.engraved-tools{display:none}
+.focus-mode[data-instrument="piano"] .engraved,
+.focus-mode[data-instrument="piano"] .canvas-wrap{grid-area:music;min-width:0;min-height:0;width:100%;height:100%;border:0;overflow:hidden}
+.focus-mode[data-instrument="piano"] .engraved{display:grid;grid-template-rows:minmax(0,1fr);background:#fff;margin:0;padding:0}
+.focus-mode[data-instrument="piano"] .engraved-score{height:100%;width:100%;min-height:0;max-height:none;overflow-y:hidden;scrollbar-width:none}
+.focus-mode[data-instrument="piano"] .engraved-score::-webkit-scrollbar{display:none}
+.focus-mode[data-instrument="piano"] #engravedRail{padding-top:var(--score-pad-top,0px)}
+.focus-mode[data-instrument="piano"] #engravedFixed svg{top:var(--score-pad-top,0px)}
+.focus-mode[data-instrument="piano"] .engraved-info{position:absolute;inset:auto 0 auto;top:50%;transform:translateY(-50%);z-index:3;justify-content:center;pointer-events:none}
+.focus-mode[data-instrument="piano"] #engravedStatus:not([hidden]){background:white;padding:6px 12px;border-radius:8px;color:#233655}
+.focus-mode[data-instrument="piano"] #engravedRetry:not([hidden]){pointer-events:auto;background:white}
+.focus-mode[data-instrument="piano"] #engravedFeedback{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.focus-mode[data-instrument="piano"] .next-pill,.focus-mode[data-instrument="piano"] #livePitch{display:none!important}
+.focus-mode[data-instrument="piano"][data-piano-keyboard="true"] #keyboard{
+  display:flex!important;grid-area:piano;min-width:0;width:100%;max-width:none;
+  height:var(--piano-key-height);min-height:0;max-height:none;align-self:end;justify-self:stretch;
+  margin:0;padding:0;border-radius:0;border-top:3px solid #293345;overflow:hidden
+}
+.focus-mode[data-instrument="piano"][data-piano-keyboard="false"] #keyboard{display:none!important}
+.focus-mode[data-instrument="piano"]:not([data-input="touch"]) #keyboard .pkey{pointer-events:none}
+.focus-mode[data-instrument="piano"]:not([data-input="touch"])[data-piano-keyboard="true"] .piano-toolbar .octave-tools{display:flex!important}
+@media (orientation:landscape) and (max-height:500px){
+ .focus-mode[data-instrument="piano"] .play-deck{--piano-key-height:clamp(66px,22dvh,105px);grid-template-rows:40px minmax(0,1fr) auto}
+ .focus-mode[data-instrument="piano"][data-piano-keyboard="false"] .play-deck{grid-template-rows:40px minmax(0,1fr) 0}
+ .focus-mode[data-instrument="piano"] .piano-toolbar:not([hidden]),.focus-mode[data-instrument="piano"] .piano-toolbar>div{height:40px;max-height:40px}
+ .focus-mode[data-instrument="piano"] .piano-toolbar .button,.focus-mode[data-instrument="piano"] .piano-toolbar .icon,.focus-mode[data-instrument="piano"] .piano-toolbar .segments button{min-height:34px;height:34px;padding-inline:5px}
+ .focus-mode[data-instrument="piano"] .piano-toolbar #scoreProgress,.focus-mode[data-instrument="piano"] .piano-toolbar #liveTempo{display:none}
+}
+@media (min-width:800px) and (min-height:550px){
+ .focus-mode[data-instrument="piano"] .play-deck{--piano-key-height:clamp(105px,19dvh,180px);grid-template-rows:50px minmax(0,1fr) auto}
+ .focus-mode[data-instrument="piano"][data-piano-keyboard="false"] .play-deck{grid-template-rows:50px minmax(0,1fr) 0}
+ .focus-mode[data-instrument="piano"] .piano-toolbar:not([hidden]),.focus-mode[data-instrument="piano"] .piano-toolbar>div{height:50px;max-height:50px}
+ .focus-mode[data-instrument="piano"] .piano-toolbar>.stage-foot{max-width:180px}
+}
+/* Keep the useful switches adjacent to exit/play controls; live advice is
+   secondary and may scroll with the other advanced controls on iPhone. */
+.focus-mode[data-instrument="piano"] .piano-toolbar>.stage-foot{order:5;inline-size:auto;block-size:auto}
+.focus-mode[data-instrument="piano"] .piano-toolbar>.stage-top{order:2}
+.focus-mode[data-instrument="piano"] .piano-toolbar>.engraved-tools{order:3}
+.focus-mode[data-instrument="piano"] .piano-toolbar>.focus-heading{position:sticky;left:0;z-index:5;background:var(--ruta-navy);box-shadow:4px 0 5px -5px #000}
+.focus-mode[data-instrument="piano"] .piano-toolbar{scrollbar-width:thin;scrollbar-color:#63718c transparent}
+.focus-mode[data-instrument="piano"] .piano-toolbar::-webkit-scrollbar{display:block;height:3px}
+.focus-mode[data-instrument="piano"] .piano-toolbar::-webkit-scrollbar-thumb{background:#63718c;border-radius:4px}
+.focus-mode[data-instrument="piano"] .pkey.white{padding-bottom:6px}
+@media (orientation:landscape) and (max-height:500px){
+ .focus-mode[data-instrument="piano"] .play-deck{
+   --piano-key-height:clamp(88px,29dvh,133px)
+ }
+}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] .play-deck{background:#172641}
+
+/* Edge-to-edge keyboard in either range mode. On notched iPhones the
+   controls and notation honor the safe area, but the piano surface extends
+   underneath the safe-area insets, including the bottom home-indicator area. */
+.focus-mode[data-instrument="piano"] .play-deck{
+  --piano-toolbar-height:44px;
+  padding:0;margin:0;
+  grid-template-rows:calc(var(--piano-toolbar-height) + env(safe-area-inset-top,0px)) minmax(0,1fr) auto
+}
+.focus-mode[data-instrument="piano"][data-piano-keyboard="false"] .play-deck{
+  grid-template-rows:calc(var(--piano-toolbar-height) + env(safe-area-inset-top,0px)) minmax(0,1fr) 0
+}
+.focus-mode[data-instrument="piano"] .piano-toolbar:not([hidden]){
+  height:calc(var(--piano-toolbar-height) + env(safe-area-inset-top,0px));
+  padding:env(safe-area-inset-top,0px) max(6px,env(safe-area-inset-right,0px)) 0 max(6px,env(safe-area-inset-left,0px))
+}
+.focus-mode[data-instrument="piano"] .engraved{
+  padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)
+}
+.focus-mode[data-instrument="piano"][data-piano-keyboard="true"] #keyboard{
+  width:100%;max-width:none;justify-self:stretch;align-self:end;
+  margin:0;padding:0;border-radius:0
+}
+.focus-mode[data-instrument="piano"] #keyboard .pkey.white{
+  padding-bottom:max(6px,env(safe-area-inset-bottom,0px));
+}
+@media (orientation:landscape) and (max-height:500px){
+  .focus-mode[data-instrument="piano"] .play-deck{--piano-toolbar-height:40px}
+}
+@media (min-width:800px) and (min-height:550px){
+  .focus-mode[data-instrument="piano"] .play-deck{--piano-toolbar-height:50px}
+}
+/* Portrait continuous score: a steady fixed signature column, masked
+   annotation area, soft transition at its edge, and an unobtrusive pointer. */
+.focus-mode .engraved-score.portrait-flow #engravedRail{padding-top:var(--score-pad-top,0px)}
+.focus-mode .engraved-score.portrait-flow #engravedFixed svg{top:var(--score-pad-top,0px);box-shadow:none}
+.focus-mode .engraved-score.portrait-flow #engravedFixed:not([hidden])::before{
+ content:"";position:absolute;left:0;top:0;width:var(--fixed-width,0px);height:var(--fixed-height,0px);background:#fff
+}
+.focus-mode .engraved-score.portrait-flow #engravedFixed:not([hidden])::after{
+ content:"";position:absolute;left:var(--fixed-width,0px);top:0;width:8px;height:var(--fixed-height,0px);background:linear-gradient(to right,#fff,transparent)
+}
+.focus-mode .engraved-score.portrait-flow #engravedCursor.exact{
+ background:#ac3d25;opacity:.87;pointer-events:none
+}
+.focus-mode .engraved-score.portrait-flow #engravedCursor.exact::before{
+ content:"";position:absolute;top:-7px;left:50%;transform:translateX(-50%);border:4px solid transparent;border-top:6px solid #ac3d25
+}
+#engravedMeasureBadge{display:none}
+.focus-mode .engraved-score.portrait-flow #engravedMeasureBadge{
+ display:block;position:sticky;top:0;left:0;width:0;height:0;z-index:4;pointer-events:none
+}
+.focus-mode .engraved-score.portrait-flow #engravedMeasureBadge span{
+ position:absolute;top:10px;left:12px;padding:4px 8px;border-radius:6px;white-space:nowrap;
+ background:#f2f4f8;color:#35415b;font-size:11px;font-weight:650;font-variant-numeric:tabular-nums
+}
+/* Optional solfège labels: centered in the exposed lower area of white keys. */
+#keyboard{--black-key-depth:61%;--key-name-size:14px}
+#keyboard .pkey.white .key-name{display:none;position:absolute;inset:var(--black-key-depth) 0 0;align-items:center;justify-content:center;pointer-events:none;white-space:nowrap;overflow:hidden;font-size:var(--key-name-size);font-weight:700;line-height:1;text-align:center}
+#keyboard.show-key-names .pkey.white .key-name{display:flex}
+@media (orientation:landscape) and (max-height:500px){
+ .focus-mode[data-input="touch"] #keyboard{--black-key-depth:62%}
+}
+/* A single measure badge in portrait; no duplicate counter in its toolbar. */
+.focus-mode.has-portrait-flow #engravedSystem{display:none!important}
+#engravedTarget{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
+#engravedCursor,#engravedCursor.exact,.focus-mode .engraved-score.portrait-flow #engravedCursor.exact{
+ background:transparent!important;outline:none!important;opacity:1;pointer-events:none
+}
+#engravedCursor::before,.focus-mode .engraved-score.portrait-flow #engravedCursor.exact::before{
+ content:"";position:absolute;top:var(--cursor-triangle-top,-11px);left:50%;transform:translateX(-50%);
+ border:7px solid transparent;border-top:11px solid #ac3d25;border-bottom:0
+}
+body[data-score-line="true"] #engravedCursor.exact,
+body[data-score-line="true"] .engraved-score.portrait-flow #engravedCursor.exact{background:#ac3d25!important;opacity:.82}
+body[data-score-line="true"] #engravedCursor:not(.exact){background:#ac3d2517!important;outline:1px solid #ac3d2550!important}
+.settings-section-title{font-size:.87rem;font-weight:750;margin:12px 0 7px;color:var(--ink)}
+.score-reading-settings{border-top:1px solid var(--soft);margin-top:12px;padding-top:5px}
+.score-reading-settings .metro-switch{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:.86rem}
+/* The gradient masks travelling notes, not the staff. Repaint the exact
+   engraved staff lines over the gradient with the same scale and offsets. */
+.focus-mode .engraved-score.portrait-flow #engravedFixed:not([hidden])::after{
+ width:var(--fixed-fade-width,14px);
+ background:linear-gradient(to right,#fff 0%,rgba(255,255,255,.92) 12%,rgba(255,255,255,.48) 55%,rgba(255,255,255,0) 100%);
+ z-index:1
+}
+.focus-mode .engraved-score.portrait-flow #engravedFixed svg.staff-bridge{
+ left:var(--fixed-bridge-left,calc(var(--fixed-width,0px) - 1px));top:var(--score-pad-top,0px);
+ background:transparent!important;box-shadow:none;z-index:2;pointer-events:none
+}
+/* A clean white guard strip before the transparent fade, crossed only by
+   the staff lines of the overlay bridge. */
+.focus-mode .engraved-score.portrait-flow #engravedFixed:not([hidden])::after{
+ background:linear-gradient(to right,#fff 0%,#fff 45%,rgba(255,255,255,.92) 55%,rgba(255,255,255,.50) 78%,rgba(255,255,255,0) 100%)
+}
+/* Gestures that would interrupt multi-touch piano playing are disabled only
+   during the focused tactile piano experience; menus remain accessible. */
+body.focus-mode[data-instrument="piano"][data-input="touch"] .play-deck,
+body.focus-mode[data-instrument="piano"][data-input="touch"] .play-deck *{
+ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+ -webkit-tap-highlight-color:transparent
+}
+body.focus-mode[data-instrument="piano"][data-input="touch"] .play-deck,
+body.focus-mode[data-instrument="piano"][data-input="touch"] #keyboard,
+body.focus-mode[data-instrument="piano"][data-input="touch"] #keyboard .pkey{
+ touch-action:none;overscroll-behavior:none
+}
+body.focus-mode[data-instrument="piano"][data-input="touch"] .engraved-score{touch-action:pan-x}
+#touchLatencySaved{font-weight:650;color:#33536b}
+#touchTimingSettings .mic-test-actions{flex-wrap:wrap}
+body.focus-mode[data-instrument="piano"][data-input="touch"] .play-deck{touch-action:pan-x}
+/* Keep iOS text selection/magnifier out of every playable keyboard, including
+   the pre-session view. Buttons remain keyboard-accessible. */
+#keyboard,#keyboard *,#keyboard .pkey::before,#keyboard .pkey::after{
+ -webkit-touch-callout:none!important;-webkit-user-select:none!important;
+ user-select:none!important;-webkit-user-drag:none;touch-action:none!important;
+ -webkit-tap-highlight-color:transparent;overscroll-behavior:none
+}
+/* In practice, preview and results alike, the fixed signature conceals all travelling glyphs and their annotations
+   over its full height, including the original left margin. Only the
+   separately painted five staff lines cross the gradient. */
+#engravedFixed.flow-signature:not([hidden])::before{
+ content:"";position:absolute;left:0;top:0;width:var(--fixed-width,0px);height:var(--fixed-height,0px);background:#fff;z-index:0
+}
+#engravedFixed.flow-signature:not([hidden])::after{
+ content:"";position:absolute;left:var(--fixed-width,0px);top:0;width:var(--fixed-fade-width,22px);height:var(--fixed-height,0px);
+ background:linear-gradient(to right,#fff 0%,#fff 35%,rgba(255,255,255,.92) 48%,rgba(255,255,255,.48) 76%,transparent 100%);z-index:1
+}
+#engravedFixed.flow-signature svg{
+ top:var(--score-pad-top,0px);box-shadow:none;z-index:2
+}
+#engravedFixed.flow-signature svg.staff-bridge{
+ left:var(--fixed-bridge-left,calc(var(--fixed-width,0px) - 1px));background:transparent!important;box-shadow:none;z-index:3;pointer-events:none
+}
+.focus-mode #accompPanel,body[data-page="results"] #accompPanel{display:none!important}
+/* Double-tapping a control (tempo +/- etc.) must not trigger browser zoom.
+   Keep pinch zoom available outside the actual piano playing surface. */
+button,a,[role="button"],input,select,label,summary{touch-action:manipulation}
+#keyboard,#keyboard *{touch-action:none!important}
+
+/* The triangle and optional 2px line share the exact note-centre anchor. */
+#engravedCursor.exact{transform:translateX(-50%)}
+/* Short real-time advice is kept separate from the scrolling music/toolbar;
+   the score and cascade retain their original hand colours and geometry. */
+.timed-feedback{position:absolute;z-index:5;right:8px;top:6px;max-width:min(66%,300px);padding:3px 8px;border-radius:8px;font-size:clamp(.65rem,2.4vw,.78rem);font-weight:680;line-height:1.28;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;background:#eef2f6;color:#24354a}
+.timed-feedback[data-result="hit"]{background:#e5f7ee;color:#075b40}
+.timed-feedback[data-result="timing"]{background:#fff0d9;color:#8e440b}
+.timed-feedback[data-result="miss"]{background:#fcebf0;color:#9c253c}
+@media (orientation:landscape) and (max-height:500px){
+ .focus-mode[data-instrument="piano"][data-piano-view="staff"] #staffLiveMark{display:none}
+ .focus-mode:not([data-instrument="piano"]) #staffLiveMark{font-size:.64rem;top:2px;right:4px;padding-block:2px;max-width:48%}
+}
+
+/* Piano roll performance skin — a compact studio for the falling-note view.
+   It deliberately does not style score mode or other instruments. */
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] .play-deck{
+ --piano-toolbar-height:40px;
+ background:#101b2c;
+}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar{
+ background:#111d2e;gap:4px;
+ box-shadow:inset 0 -1px 0 #33475e;
+}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar>.focus-heading{background:#111d2e}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar>.transport,
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar>.stage-top,
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar>.focus-heading,
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar>.stage-foot{height:40px;max-height:40px;gap:4px}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar .button,
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar .icon,
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar .segments button{min-height:34px;height:34px;padding-inline:7px;border-radius:7px}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] #pianoRangeOpen{order:-2;font-size:17px}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] .stage-details{gap:4px;flex-wrap:nowrap}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] #keyboard{
+ border-top:0!important;
+ background:#0f1825;
+}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] #keyboard .pkey.white:not(.target):not(.down){
+ border-color:#8792a0;
+ background:linear-gradient(180deg,#dce1e8 0%,#f8fafc 17%,#fff 74%,#edf0f4 100%);
+ color:#293a50;box-shadow:inset 0 -3px 0 #d4dbe3;
+}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] #keyboard .pkey.black:not(.target):not(.down){
+ background:linear-gradient(90deg,#1d2735,#313e4e 24%,#172333 80%,#09121e);
+ border-color:#0a111d;box-shadow:0 3px 4px #0a142157;
+}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] #keyboard .pkey.target{
+ box-shadow:inset 0 0 0 1px #eff7ff6b,inset 0 -3px 0 #101b2c38;
+}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] #keyboard .pkey.down{
+ filter:brightness(.91);
+}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] #canvasBox{background:#101b2c;border:0;border-radius:0}
+.cascade-settings{margin-top:15px;border-top:1px solid #dfe5ec;padding-top:12px}
+.cascade-settings h3{margin:0 0 9px;font-size:.95rem}
+.cascade-slider-caption{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:.77rem}
+.cascade-slider-caption output{color:#2e5570;font-weight:700;font-variant-numeric:tabular-nums}
+.cascade-settings #cascadeFragment{display:block;width:100%;margin:5px 0 2px;min-height:44px}
+.cascade-settings #cascadeFragmentPanel{margin-top:10px;padding-top:10px;border-top:1px solid #dfe5ec}
+#pianoRangeDialog:has(#cascadeSettingsPanel:not([hidden])){max-height:min(90dvh,640px);overflow-y:auto;overscroll-behavior:contain}
+@media (max-width:600px){
+ .focus-mode[data-instrument="piano"][data-piano-view="roll"] #scoreProgress,
+ .focus-mode[data-instrument="piano"][data-piano-view="roll"] .octave-tools{display:none!important}
+ .focus-mode[data-instrument="piano"][data-piano-view="roll"] #start,
+ .focus-mode[data-instrument="piano"][data-piano-view="roll"] #stop,
+ .focus-mode[data-instrument="piano"][data-piano-view="roll"] #restart,
+ .focus-mode[data-instrument="piano"][data-piano-view="roll"] #guide{min-width:32px;padding-inline:5px;font-size:.71rem}
+}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] #keyboard .pkey.down.target-left{background:var(--cascade-left,#54a9ff)!important;color:var(--cascade-left-text,#09273d)!important}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] #keyboard .pkey.down.target-right{background:var(--cascade-right,#50d49a)!important;color:var(--cascade-right-text,#10382a)!important}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] #keyboard .pkey.down.target-both{background:linear-gradient(90deg,var(--cascade-left,#54a9ff) 50%,var(--cascade-right,#50d49a) 50%)!important;color:#152641!important}
+/* A guide preview must actually appear when the visibility button is used
+   before beginning a lesson. Staff and every monophonic instrument stay as-is. */
+body:not(.focus-mode)[data-instrument="piano"][data-piano-view="roll"][data-piano-keyboard="true"] #keyboard:not([hidden]){
+ display:flex!important;width:100%;margin:0;border-top:0!important;
+ background:#0f1825;height:clamp(72px,12dvh,118px);border-radius:0 0 7px 7px
+}
+body:not(.focus-mode)[data-instrument="piano"][data-piano-view="roll"][data-piano-keyboard="true"] #canvasBox{border-radius:0}
+body:not(.focus-mode)[data-instrument="piano"][data-piano-view="roll"] #keyboard .pkey.white:not(.target):not(.down){
+ border-color:#8792a0;background:linear-gradient(180deg,#dce1e8 0%,#f8fafc 17%,#fff 74%,#edf0f4 100%);color:#293a50;box-shadow:inset 0 -3px 0 #d4dbe3
+}
+body:not(.focus-mode)[data-instrument="piano"][data-piano-view="roll"] #keyboard .pkey.black:not(.target):not(.down){
+ background:linear-gradient(90deg,#1d2735,#313e4e 24%,#172333 80%,#09121e);border-color:#0a111d;box-shadow:0 3px 4px #0a142157
+}
+.cascade-guides{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:5px 10px;margin-top:8px}
+.cascade-guides label{display:flex;align-items:center;gap:6px;min-height:36px;font-size:.81rem;line-height:1.2}
+.cascade-guides input{flex:none}
+
+/* Práctica 1.0.33 · one unobtrusive transport, a dedicated measure ruler,
+   authentic keys and restrained light. All changes are scoped to piano roll. */
+.cascade-timeline[hidden]{display:none!important}
+.cascade-timeline{display:flex;align-items:center;gap:12px;min-width:0;height:26px;padding:0 12px;
+ background:#101a28;color:#b8c5d5;border-bottom:1px solid #263749;
+ font:600 11px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.cascade-timeline #cascadeMeasure{flex:none;white-space:nowrap;min-width:72px}
+.cascade-ruler{display:block;position:relative;flex:1;min-width:45px;height:12px;border:0;border-radius:4px;padding:0;overflow:hidden;
+ background:#263548;appearance:none;color:inherit;cursor:pointer;isolation:isolate}
+.cascade-ruler:disabled{opacity:1;cursor:default}
+.cascade-ruler span{position:absolute;inset:0;pointer-events:none}
+#cascadeRangeShade{background:#668eb344;border-inline:1px solid #8ab3d2;right:auto;z-index:1}
+#cascadeRulerFill{background:#82c3bc55;transform-origin:left center;transform:scaleX(0);z-index:2}
+#cascadeRulerTicks{z-index:3}
+#cascadeRulerTicks i{width:1px;position:absolute;top:2px;bottom:2px;background:#b9cddd55}
+#cascadeRulerCursor{position:absolute;top:0;bottom:0;width:2px;background:#bdece1;left:0;z-index:4;pointer-events:none}
+.cascade-review{color:#d5e4ed;flex:none;padding:0 5px;height:22px;border:0;background:transparent;font:650 11px system-ui,sans-serif}
+.cascade-review:hover{color:white}.cascade-review[hidden]{display:none!important}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] .play-deck{
+ grid-template-areas:"tools" "ruler" "music" "piano";
+ grid-template-rows:calc(var(--piano-toolbar-height) + env(safe-area-inset-top,0px)) 26px minmax(0,1fr) auto;
+ background:#0b121e
+}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"][data-piano-keyboard="false"] .play-deck{
+ grid-template-rows:calc(var(--piano-toolbar-height) + env(safe-area-inset-top,0px)) 26px minmax(0,1fr) 0
+}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] #cascadeTimeline{grid-area:ruler;padding-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px))}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar,
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar>.focus-heading{background:#101a28}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar .icon,
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar .button.plain{border-color:#3a4b60;color:#dfe9f3;background:#1a293a}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar .icon[aria-pressed="true"]{background:#d7e8f4;color:#142635;border-color:#d7e8f4}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] #canvasBox{background:#0b121e}
+body[data-instrument="piano"][data-piano-view="roll"] #keyboard.dim-unused .pkey.white.unused-register:not(.target):not(.down){
+ background:linear-gradient(180deg,#7b8795,#a4acb5 16%,#c2c9d0 75%,#9da8b4);
+ color:#334253;border-color:#65717f;box-shadow:inset 0 -3px 0 #7f8a97
+}
+body[data-instrument="piano"][data-piano-view="roll"] #keyboard.dim-unused .pkey.black.unused-register:not(.target):not(.down){
+ background:linear-gradient(90deg,#111b29,#233043 25%,#101927 85%);box-shadow:none
+}
+body[data-instrument="piano"][data-piano-view="roll"] #keyboard .pkey.target:not(.down){
+ box-shadow:inset 0 2px 0 #ffffff9e,inset 0 -3px 0 #13263855
+}
+body[data-instrument="piano"][data-piano-view="roll"] #keyboard .pkey.down.target{
+ box-shadow:inset 0 0 12px #fff9,inset 0 -4px 0 #17264140!important
+}
+@media (orientation:landscape) and (max-height:500px){
+ .focus-mode[data-instrument="piano"][data-piano-view="roll"] .play-deck{
+  --piano-key-height:clamp(84px,25dvh,113px);
+  grid-template-rows:calc(var(--piano-toolbar-height) + env(safe-area-inset-top,0px)) 22px minmax(0,1fr) auto
+ }
+ .focus-mode[data-instrument="piano"][data-piano-view="roll"][data-piano-keyboard="false"] .play-deck{
+  grid-template-rows:calc(var(--piano-toolbar-height) + env(safe-area-inset-top,0px)) 22px minmax(0,1fr) 0
+ }
+ .focus-mode[data-instrument="piano"][data-piano-view="roll"] #cascadeTimeline{height:22px}
+}
+@media(max-width:600px){
+ .focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar{gap:3px}
+ .focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar>.stage-foot{display:none!important}
+ .focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar .icon{min-width:31px;width:31px;padding-inline:3px}
+ .focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar .segments button{padding-inline:6px;font-size:.73rem}
+ .focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar :is(#start,#stop,#restart,#guide){font-size:0;min-width:31px;width:31px;padding:0}
+ .focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar :is(#start,#guide)>span{display:none}
+ .focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar :is(#start,#stop,#restart,#guide)::before{font-size:17px;line-height:1;display:block}
+ .focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar #start::before{content:"▶"}
+ .focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar #guide::before{content:"♫"}
+ .focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar #stop::before{content:"■"}
+ .focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar #restart::before{content:"↻"}
+}
+
+@media(max-width:600px){.listening.focus-mode[data-instrument="piano"][data-piano-view="roll"] .piano-toolbar #guide::before{content:"■"}}
+
+/* Tablet keyboard splitter has its own row, not an overlay on notes,
+   contact marks or keys. The grip can be dragged anywhere along the rail. */
+#pianoHeightGrip{display:none}
+@media(min-width:650px) and (min-height:550px){
+ .focus-mode[data-instrument="piano"][data-piano-keyboard="true"] .play-deck{
+   grid-template-areas:"tools" "music" "resize" "piano";
+   grid-template-rows:calc(var(--piano-toolbar-height) + env(safe-area-inset-top,0px)) minmax(0,1fr) 18px auto;
+ }
+ .focus-mode[data-instrument="piano"][data-piano-view="roll"][data-piano-keyboard="true"] .play-deck{
+   grid-template-areas:"tools" "ruler" "music" "resize" "piano";
+   grid-template-rows:calc(var(--piano-toolbar-height) + env(safe-area-inset-top,0px)) 26px minmax(0,1fr) 18px auto;
+ }
+ .focus-mode[data-instrument="piano"][data-piano-keyboard="true"] #keyboard{
+   height:clamp(120px,var(--piano-height-user,46dvh),56dvh)
+ }
+ .focus-mode[data-instrument="piano"][data-piano-keyboard="true"] #pianoHeightGrip:not([hidden]){
+   grid-area:resize;display:flex;align-items:center;justify-content:center;
+   align-self:stretch;justify-self:stretch;z-index:5;
+   width:100%;height:18px;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none;
+   -webkit-touch-callout:none;outline-offset:-2px;border-top:1px solid #dfe4eb;
+   background:#edf0f4;
+ }
+ #pianoHeightGrip span{width:48px;height:4px;border-radius:4px;background:#728095;pointer-events:none}
+ .focus-mode[data-instrument="piano"][data-piano-keyboard="true"][data-piano-view="roll"] #pianoHeightGrip:not([hidden]){
+   background:#172639;border-color:#263e56
+ }
+ .focus-mode[data-piano-view="roll"] #pianoHeightGrip span{background:#a0aec0}
+ #pianoHeightGrip:focus-visible{outline:2px solid #ffb28e}
+}
+
+/* Review has no active attack, only the assessed notes and their marks. */
+body[data-page="results"] #engravedCursor{display:none!important}
+
+/* Only the blank trailing ribbon is clipped when the first note is close.
+   The scrolling original SVG remains fully opaque at its first notehead. */
+#engravedFixed.flow-signature>svg:not(.staff-bridge){
+ clip-path:inset(0 var(--fixed-svg-clip,0px) 0 0)
+}
+
+/* Every horizontal score mode uses the actual remaining portrait viewport.
+   The guide, toolbar, tuner, and piano have already taken their own space. */
+@media (orientation:portrait) and (max-width:600px){
+ .focus-mode .engraved-score #engravedRail{padding-top:var(--score-pad-top,0px)}
+ .focus-mode .engraved-score #engravedFixed svg{top:var(--score-pad-top,0px)}
+}
+
+/* iOS system Home indicator cannot be intercepted reliably by a web app.
+   Reserve a non-playable bottom strip ONLY for an active touchscreen piano
+   practice/recital. The existing grid's auto piano row includes this margin;
+   the score and cascade remain above, and all key hit areas stay aligned.
+   MIDI, mic, player guide and non-iOS layouts retain the original position. */
+body.focus-mode[data-ios-touch-device="true"][data-instrument="piano"][data-input="touch"][data-piano-keyboard="true"]:not([data-flow="player"]) #keyboard{
+ margin-bottom:max(18px,calc(env(safe-area-inset-bottom,0px) + 8px))!important;
+}
+body.focus-mode[data-ios-touch-device="true"][data-instrument="piano"][data-input="touch"][data-piano-keyboard="true"]:not([data-flow="player"]) #keyboard .pkey.white{
+ padding-bottom:6px;
+}

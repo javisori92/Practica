@@ -29,7 +29,7 @@ function boot(){
    // Existing editor workflow creates a blank piano score, with no notes.
    // Resolve the controls on click because score-files sets them up dynamically.
    const create=document.createElement('button');create.type='button';create.className='add-score-method';create.id='addScoreCreate';
-   const title=document.createElement('strong'),desc=document.createElement('small');title.textContent='Crear en el editor';desc.textContent='Nueva partitura de piano desde cero: compás, tonalidad, tempo y notas.';create.append(title,desc);
+   const title=document.createElement('strong'),desc=document.createElement('small');title.textContent='Crear en el editor';desc.textContent='Nueva partitura desde cero para tu instrumento: compás, tonalidad, tempo y notas.';create.append(title,desc);
    create.onclick=()=>{const editor=by('scoreFilesOpen'),newScore=by('scoreFilesNew');if(!editor||!newScore)return;dialog.close();editor.click();newScore.click();};
    methods.prepend(create);
    b.onclick=()=>dialog.showModal();
