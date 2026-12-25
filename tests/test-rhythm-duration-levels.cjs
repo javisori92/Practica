@@ -34,20 +34,25 @@ for(const mode of ['touch','midi'])for(const level of ['pulse','rhythm'])for(con
  assert(!('durationMinimumPercent' in ties.details[0]));assert(ties.total<100);
  const tenuto=score.grade([note(0,.5,{tenuto:true})],[note(0,.1)],opts);assert(tenuto.details[0].durationScore<75);
 }
-// Two successive isolated attacks exercise the legato gap, in both modes.
+// Touch uses an arcade transition; MIDI retains the physical key criterion.
 for(const mode of ['touch','midi'])for(const level of ['pulse','rhythm'])for(const [difficulty,scale] of [['flexible',1.30],['balanced',1],['expert',.72]])for(const dur of [.125,.5]){
  const opts={mode,level,beatSeconds:.5,fixedRhythm:true,timingDifficulty:difficulty};
  const expected=[note(0,dur,{legato:true}),note(dur,dur,undefined,62)];
- const limit=Math.min(mode==='touch'?.060:.025,dur*.30)*scale;
+ const easy=mode==='touch'&&difficulty==='flexible';
+ const limit=mode==='touch'?(easy?dur*.75:Math.min(difficulty==='expert'?.06:.10,dur*(difficulty==='expert'?.25:.48))):Math.min(.025,dur*.30)*scale;
  for(const [gap,correct] of [[limit,true],[limit+.001,false]]){
    const actual=[note(0,dur-gap),note(dur,dur,undefined,62)];
    const r=score.grade(expected,actual,opts);
-   assert.equal(r.details[0].connectionToleranceMs,Math.round(limit*1000));
-   assert.equal(r.details[0].articulationScore>=75,correct);
+   if(easy){assert.equal(r.details[0].connectionToleranceMs,undefined);assert.equal(r.details[0].durationMinimumMet,correct)}
+   else assert.equal(r.details[0].connectionToleranceMs,Math.round(limit*1000));
+   assert.equal(r.details[0].articulationScore>=75,correct,[mode,level,difficulty,dur,gap]);
    const live=score.createLive(expected,opts);live.attack(actual[0]);live.release(actual[0]);live.attack(actual[1]);live.release(actual[1]);
    assert.equal(live.state(0).value,correct?'hit':'timing');
  }
 }
+// Unplayed next note cannot be pardoned by easy legato.
+const easy={mode:'touch',level:'pulse',beatSeconds:.5,timingDifficulty:'flexible'};
+assert.equal(score.grade([note(0,.5,{legato:true}),note(.5,.5,undefined,62)],[note(0,.125)],easy).missed,1);
 // Wind mic and strict acoustic/expression paths preserve original criteria.
 for(const timingDifficulty of ['flexible','balanced','expert'])for(const mode of ['mic','touch','midi']){
  const opts={mode,level:'pulse',beatSeconds:.5,timingDifficulty,strictDuration:mode!=='mic'};
@@ -64,11 +69,11 @@ const read=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 vm.runInNewContext(read('function scoringRevision(','function persistResult('),c);
 for(const input of ['touch','midi'])for(const mode of ['pulse','rhythm'])for(const timingDifficulty of ['flexible','balanced','expert']){
  const row={input,mode,timingDifficulty,inst:'piano',pieceId:'qa',part:'Piano',bpm:120,segment:'all'};
- assert.equal(c.scoringRevision(row),6);assert.equal(c.scoringRevision({...row,recital:true}),6);
- for(const evaluationVersion of [2,4,6]){
+ const revision=input==='touch'?7:6;assert.equal(c.scoringRevision(row),revision);assert.equal(c.scoringRevision({...row,recital:true}),revision);
+ for(const evaluationVersion of [2,4,6,7]){
   const a={...row,evaluationVersion};
-  assert.equal(c.rankCriterionMatches(a,'current'),evaluationVersion===6);
-  assert.equal(c.sameRankConfiguration(a,{...row,evaluationVersion:6}),evaluationVersion===6);
+  assert.equal(c.rankCriterionMatches(a,'current'),evaluationVersion===revision);
+  assert.equal(c.sameRankConfiguration(a,{...row,evaluationVersion:revision}),evaluationVersion===revision);
  }
  assert.equal(c.scoringRevision({...row,mode:'notes'}),2);
 }
@@ -84,4 +89,4 @@ for(const input of ['touch','midi','mic'])for(const [selected,percent] of [['fle
  if(input==='mic')assert(!hint.textContent.includes('%'));
  else{assert(hint.textContent.includes(percent+'%'));assert(setting.options.some(o=>o.textContent.includes(percent+'%')));}
 }
-console.log('Piano: límites 25/50/75% inclusive, staccato breve, sobre-sostén y ataques, legato 60/25ms adaptativo, feedback live/final, criterios antiguos y ajustes por entrada comprobados.');
+console.log('Piano: límites 25/50/75% inclusive, staccato breve, sobre-sostén y ataques, legato arcade 100/60ms y MIDI 25ms adaptativo, feedback live/final, criterios antiguos y ajustes por entrada comprobados.');

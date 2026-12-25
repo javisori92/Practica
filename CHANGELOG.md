@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.1.18
+- Importación y práctica de piano: se ignoran exclusivamente las partes de plantilla sin notas (incluidas las ocultas). El original queda intacto, con sus indicaciones globales; las partituras ya importadas funcionan sin volver a importarlas.
+- Piano táctil: legato Arcade con duración mínima del 25% sin exigencia de enlace en Fácil; margen hasta 100 ms en Intermedio y 60 ms en Avanzado, limitado según la duración de la nota. Los ataques, omisiones, notas extra, ligaduras de unión y tenuto siguen evaluándose. MIDI y micrófono conservan sus criterios. Los nuevos récords táctiles se separan de los anteriores.
+- Teclado táctil: ancho mínimo preferente de 32 píxeles en registro automático, centrado y sin desplazamiento durante la partida. En pantallas amplias, calibración visual de la tecla blanca a 23,5 mm, con aproximación al número de teclas que cabe sin ocultar notas. Preferencia guardada en el perfil; se puede desactivar.
+
 ## 1.1.17
 - Revisión asistida OMR: las notas y ritmos discrepantes se señalan en rojo en el editor; los compases con eventos no concordantes se marcan sin añadir notas automáticamente. Navegación a avisos, confirmación por nota y compás, bloqueo de importación hasta completar la revisión.
 - Revisión conservadora de partituras complejas con edición de alturas compatibles cuando el editor de barras no admite su estructura; no modifica ritmos ni notas ligadas. Las marcas no se guardan en MusicXML.
