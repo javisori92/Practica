@@ -207,6 +207,20 @@ function phrases(notes,verse,hasLyrics){
  flush();return out;
 }
 function phraseAt(list,beat){return list.find(p=>beat>=p.start-0.18&&beat<p.end+1e-6)||null;}
+// Preview the next actual words throughout instrumental waiting measures.
+// A textless sounding melisma still has no lyric, and after the last sung
+// phrase there is no invented next line.
+function lyricPresentation(list,notes,beat,hasLyrics){
+ const phrase=phraseAt(list,beat),idx=list.indexOf(phrase),active=phrase?.items.findIndex(i=>i.beat<=beat+1e-5&&beat<i.end-1e-5)??-1;
+ if(phrase&&(!hasLyrics||active>=0))return {idx,active,start:0,waiting:false,next:idx+1<list.length?idx+1:-1};
+ if(hasLyrics&&!activeWindow(notes,beat,0)){
+  let i=Math.max(0,idx);if(idx<0){i=list.findIndex(p=>p.end>beat);if(i<0)return {idx:-1,active:-1,start:0,waiting:false,next:-1};}
+  for(;i<list.length;i++){const start=list[i].items.findIndex(n=>n.beat>beat+1e-5);
+   if(start>=0)return {idx:i,active:-1,start,waiting:true,next:-1};
+  }
+ }
+ return {idx:-1,active:-1,start:0,waiting:false,next:-1};
+}
 function quality(cents,d){const t=tolerance(d);return clamp(1-Math.max(0,Math.abs(cents)-t)/(t*.75+15),0,1)}
 // Score only measured, matched attacks. Confidence-weighted median of a held
 // note is robust to isolated vocal vibrato and does not invent a duration.
@@ -417,6 +431,6 @@ function draw(ctx,w,h,state){
  ctx.fillText(target,8,2);
  return {reference:ref,line:left};
 }
-const api={melody,sungLine,pitchRange,activeWindow,nextVocal,upper,lyric,verses,phrases,phraseAt,name,pc,projectPitch,referenceAt,displayPitch,attackTarget,attackPitch,tolerance,quality,applyTuning,createNoteGate,createVisualPitchFilter,canJoinTrace,sungBars,draw};
+const api={melody,sungLine,pitchRange,activeWindow,nextVocal,upper,lyric,verses,phrases,phraseAt,lyricPresentation,name,pc,projectPitch,referenceAt,displayPitch,attackTarget,attackPitch,tolerance,quality,applyTuning,createNoteGate,createVisualPitchFilter,canJoinTrace,sungBars,draw};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PracticaVoice=api;
 })(typeof globalThis==='object'?globalThis:this);

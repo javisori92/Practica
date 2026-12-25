@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict'),V=require('../dist/vocal-mode.js');
+const n=(beat,duration,text,syllabic='single')=>({midi:60,beat,duration,...(text?{lyrics:[{text,verse:'1',syllabic}]}:{})});
+const notes=[n(4,1,'la'),n(5,1,'lu'),n(6,1,null),n(10,1,'ta','begin'),n(11,1,'na','end')];
+const list=V.phrases(notes,'1',true);
+const at=beat=>V.lyricPresentation(list,notes,beat,true);
+assert(at(0).waiting&&at(0).idx===0);assert(at(3).waiting&&at(3).active===-1);
+assert(at(4).active===0&&!at(4).waiting);assert(at(5.5).active===1);
+assert.equal(at(6.5).idx,-1,'textless sounding melisma remains blank');
+assert(at(7.5).waiting&&at(7.5).idx===1);
+assert(at(9.9).waiting&&at(9.9).idx===1);
+assert(at(10).active===0&&!at(10).waiting);
+assert.equal(at(12.1).idx,-1,'no preview after last text');
+const sparse=[n(0,.1,'la'),n(.35,.2,'le')];const sl=V.phrases(sparse,'1',true);
+const gap=V.lyricPresentation(sl,sparse,.2,true);assert(gap.waiting&&gap.start===1,'short rest previews only remaining actual syllables');
+const sol=V.phrases(notes,'1',false);assert.equal(V.lyricPresentation(sol,notes,0,false).idx,-1,'no sung text is fabricated in solfeo');
+console.log('Vocal lyric preview: instrumental intro, between-phrase rests and short rests, exact sung activation, melisma blank, final blank and solfeo unchanged.');

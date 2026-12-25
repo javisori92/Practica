@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.49
+
+- Voz: durante introducciones y compases de espera anticipa la siguiente letra real con estilo discreto y aviso Próxima entrada. Al cantar vuelve el resaltado sincronizado; los melismas sin texto y el final instrumental quedan sin letra inventada.
+
 ## 1.1.48
 
 - Recital: vuelve a verse Escuchar guía en la preparación, con pausa, continuación y parada. Sigue oculto durante la interpretación.

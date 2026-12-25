@@ -12,6 +12,7 @@
 #voiceControls button[aria-pressed=true]{background:#2f665f;border-color:#57988e}
 #voiceLyrics{min-height:64px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:8px 12px;color:#f2f7fc;background:#17283e;border-top:1px solid #30445e;flex:0 0 auto;gap:4px;box-sizing:border-box}
 #voiceLyricLine{font-size:clamp(17px,3.8vw,30px);font-weight:750;line-height:1.26;overflow-wrap:anywhere;max-width:100%;min-height:1.25em}
+#voiceLyricLine.waiting{color:#aac0d7;font-weight:650}
 #voiceLyricLine .sung{color:#7eeac8}
 #voiceLyricLine .current{color:#fff;text-decoration:underline;text-decoration-color:#8cebd1;text-underline-offset:4px}
 #voiceLyricNext{font-size:clamp(12px,2.4vw,16px);color:#aac0d7;line-height:1.25;min-height:1.2em;overflow-wrap:anywhere;max-width:100%}
