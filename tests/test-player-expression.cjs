@@ -49,6 +49,29 @@ const file=(bytes,name)=>({name,size:bytes.length,arrayBuffer:async()=>bytes.buf
  eq(score.plan(short,b=>b/2,.7)[0].end,.25); // clip only after articulation is calculated
  eq(score.plan(short,b=>b/2,.2)[0].end,.10);
  assert(score.plan([{midi:60,beat:0,duration:1,expr:{dyn:'p'}},{midi:62,beat:1,duration:1,expr:{dyn:'f'}}],b=>b/2,2)[1].gain>1.5*score.plan([{midi:60,beat:0,duration:1,expr:{dyn:'p'}}],b=>b/2,1)[0].gain);
+ // Slur continuity is distinct from ties, independent voices and repeated notes.
+ const raw=[{midi:60,beat:0,duration:1,voiceKey:'right',expr:{legato:true}},{midi:62,beat:1,duration:1,voiceKey:'right',expr:{legato:true}},{midi:64,beat:2,duration:1,voiceKey:'right'},{midi:65,beat:0,duration:1,voiceKey:'left'}].sort((a,b)=>a.beat-b.beat);
+ const snapshot=JSON.stringify(raw),linked=score.plan(raw,b=>b/2,4);
+ assert.deepEqual(Array.from(linked.filter(e=>e.note.voiceKey==='right'),e=>[e.legatoIn,e.legatoOut]),[[false,true],[true,true],[true,false]]);
+ assert.equal(JSON.stringify(raw),snapshot);eq(linked[0].keyEnd,.5);eq(linked[2].on,.5);eq(linked[3].keyEnd,1.46);
+ const flute=score.connection(linked[2],'flute',true,.5),piano=score.connection(linked[2],'piano',false,.5);
+ eq(flute.offset,.075);eq(flute.attack,.005);eq(flute.release,.005);eq(piano.offset,0);eq(piano.release,.008);
+ eq(score.connection(linked[3],'flute',true,.46).release,.045);
+ assert(!score.plan(raw,b=>b/2,1)[0].legatoOut,'No connection beyond a playback fragment');
+ const first={midi:60,beat:0,duration:1,voiceKey:'x',expr:{legato:true}};
+ for(const other of [{midi:60,beat:1},{midi:62,beat:1.5},{midi:62,beat:1,voiceKey:'y'},{midi:62,beat:1,expr:{staccato:true}},{midi:62,beat:1,expr:{accent:true}},{midi:62,beat:1,playback:{measuredVelocity:true}}]){
+   const no=score.plan([first,{voiceKey:'x',duration:1,...other}],b=>b/2,4);
+   assert(no.every(e=>!e.legatoIn&&!e.legatoOut));
+ }
+ const previousTie={midi:60,beat:0,duration:2,expr:{tied:true,legato:true},playback:{legatoOut:false}};
+ assert(!score.plan([previousTie,{midi:62,beat:2,duration:1}],b=>b/2,4)[0].legatoOut);
+ const slurXML=synthetic.replace(key('C','<staccato/>'),key('C').replace('</note>','<notations><slur type="start" number="1"/></notations></note>')).replace(key('D'),key('D').replace('</note>','<notations><slur type="stop" number="1"/></notations></note>'));
+ const slurred=await ctx.PulsoImport.read(file(new TextEncoder().encode(slurXML),'slur.musicxml'));
+ assert.equal(slurred.tracks[0].notes[0].playback.legatoOut,true);
+ assert.equal(slurred.tracks[0].notes[1].playback.legatoOut,false);
+ const slurEvents=score.plan(slurred.tracks[0].notes,b=>b/2,6);
+ assert(slurEvents[0].legatoOut&&slurEvents[1].legatoIn&&!slurEvents[1].legatoOut);
+ eq(slurEvents[0].keyEnd,.5);eq(slurEvents[0].end,1); // explicit pedal remains authoritative
  // Synthetic SMF: explicit note velocities and CC64. Note-off times remain
  // unchanged for scoring, while pedal controls the separate sounding end.
  const track=[0,0xb0,64,127,0,0x90,60,30, 0x60,0x80,60,0,0,0x90,62,100,0x60,0x80,62,0,0x60,0xb0,64,0,0,0xff,0x2f,0];

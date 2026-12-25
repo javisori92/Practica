@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.1.34
+
+- Legato de reproducción: enlace de notas distintas y contiguas de una misma voz dentro de una ligadura, con ataques suaves para vientos y cuerdas sostenidas y final breve sin dobles ataques; el piano conserva el ataque del martillo. Respeta silencios, notas repetidas, articulaciones, ligaduras de unión y duración escrita.
+- El reproductor prepara audio con mayor antelación para evitar retrasos ocasionales; pausa, búsqueda, tempo y bucles cancelan los eventos pendientes.
+
 ## 1.1.33
 
 - Vista Partitura: distribución automática o cantidad fija de compases por sistema, únicamente cuando la partitura importada no contiene saltos explícitos. Respeta las indicaciones originales y guarda la preferencia por perfil.
