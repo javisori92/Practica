@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.1.17
+- Revisión asistida OMR: las notas y ritmos discrepantes se señalan en rojo en el editor; los compases con eventos no concordantes se marcan sin añadir notas automáticamente. Navegación a avisos, confirmación por nota y compás, bloqueo de importación hasta completar la revisión.
+- Revisión conservadora de partituras complejas con edición de alturas compatibles cuando el editor de barras no admite su estructura; no modifica ritmos ni notas ligadas. Las marcas no se guardan en MusicXML.
+- El motor de reconocimiento admite también la aplicación local en Mac/PC servida en el puerto 8780.
+
 ## 1.1.16
 - Reconocimiento de precisión: dos lecturas independientes de PDF/fotos con Audiveris, original y preparado sin eliminar símbolos; elección según cobertura y consistencia rítmica, comparación y aviso de diferencias, miniaturas privadas del original y borrador.
 - Piano: reunificación conservadora de fragmentos de pentagramas falsamente separados y verificados, sin inferir notas, conservando la lectura sin unir. Validación MusicXML 4.0 local y exportación MuseScore.

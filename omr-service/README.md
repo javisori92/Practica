@@ -39,3 +39,8 @@ Si el resultado advierte que no se inicializó el OCR de texto, comprueba los da
 
 ## Validación MusicXML
 El motor valida localmente contra el esquema MusicXML 4.0 de W3C (archivos bajo `schema/`), sin acceder a Internet para leer un PDF. La validez del esquema no certifica que las notas coincidan con el papel. El esquema se distribuye con su aviso de autoría; procede de https://github.com/w3c/musicxml/tree/v4.0/schema, con rutas de importación locales.
+
+## Revisión de notas e instalación local de Práctica
+En la lectura de precisión, las notas que discrepan entre las dos lecturas se señalan en rojo en el editor. Los compases donde la otra lectura propone eventos ausentes se indican para revisión, sin añadirlos automáticamente. Confirma los compases y notas antes de incorporar. Las marcas son temporales y no se escriben en MusicXML. Si una partitura compleja no puede abrirse en el editor de barras, se ofrece una revisión por notas y compases con edición conservadora de altura; las duraciones, voces complejas y ligaduras deben corregirse en MuseScore si es necesario.
+
+La edición local de Práctica en `http://127.0.0.1:8780` también se puede conectar a este motor usando su código. Para evitar problemas del Python del sistema en macOS, usa `python3 -m venv .venv`, después `.venv/bin/python -m pip install -r requirements.txt` y ejecuta `.venv/bin/python server.py --audiveris "/Applications/Audiveris.app/Contents/MacOS/Audiveris"` (ajusta la ruta si es distinta).

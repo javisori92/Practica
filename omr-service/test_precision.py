@@ -2,7 +2,7 @@ import io, tempfile, unittest, zipfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
 import fitz
-from precision import prepared_pdf, source_previews, compare_scores, choose_candidate, page_audit, repair_piano_parts, schema_check
+from precision import prepared_pdf, source_previews, compare_scores, choose_candidate, page_audit, repair_piano_parts, schema_check, note_review_plan
 from server import Scanner
 
 # Isolated test tones/rests for XML validation; no song or user file is stored.
@@ -55,6 +55,13 @@ class PrecisionTests(unittest.TestCase):
     def test_schema_offline(self):
         good='<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Test</part-name></score-part></part-list><part id="P1"><measure number="1"><note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration></note></measure></part></score-partwise>'
         self.assertTrue(schema_check(good)['valid']);self.assertFalse(schema_check(good.replace('<step>C</step>','<step>Z</step>'))['valid'])
+    def test_note_review_points_to_retained_xml_indices(self):
+        a=score(step='C');b=score(step='D');plan=note_review_plan(a,b);self.assertEqual(plan['noteCount'],1);self.assertEqual(plan['missingCount'],1);self.assertEqual(plan['measures'][0]['noteIndices'],[0]);self.assertEqual(plan['measures'][0]['measureIndex'],0)
+        plan=note_review_plan(a,score(div=8,step='C'));self.assertEqual(plan['noteCount'],0)
+        b=score(step='C');m=b.find('part/measure');extra=ET.fromstring('<note><chord/><pitch><step>E</step><octave>4</octave></pitch><duration>16</duration><voice>1</voice></note>');m.append(extra)
+        plan=note_review_plan(a,b);self.assertEqual(plan['noteCount'],0);self.assertEqual(plan['missingCount'],1);self.assertEqual(plan['measures'][0]['noteIndices'],[])
+        plan=note_review_plan(a,score(step='D',number='2'));self.assertFalse(plan['aligned']);self.assertEqual(plan['noteCount'],0)
+        plan=note_review_plan(a,None,['Compás 1: comprobar ritmo']);self.assertEqual(len(plan['measures']),1);self.assertEqual(plan['noteCount'],0)
     def test_select_by_strong_structural_evidence(self):
         a={'stats':{'recognizedPages':6,'inputPages':6,'parts':1,'measures':113,'systems':36,'detectedMeasures':113,'notes':2625,'rhythmWarnings':15}};b={'stats':{**a['stats'],'notes':2630,'rhythmWarnings':3}};self.assertIs(choose_candidate(a,b),b)
         b['stats']['notes']=2800;self.assertIs(choose_candidate(a,b),a)

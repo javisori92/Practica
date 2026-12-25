@@ -8,7 +8,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from xml.etree import ElementTree as ET
 import fitz
-from precision import prepared_pdf, source_previews, page_audit, compare_scores, choose_candidate, repair_piano_parts, schema_check
+from precision import prepared_pdf, source_previews, page_audit, compare_scores, choose_candidate, repair_piano_parts, schema_check, note_review_plan
 from PIL import Image, ImageOps
 
 MAX_BYTES = 32 * 1024 * 1024
@@ -16,7 +16,7 @@ MAX_XML = 8 * 1024 * 1024
 MAX_PAGES = 12
 MAX_PIXELS = 25_000_000
 Image.MAX_IMAGE_PIXELS = MAX_PIXELS
-DEFAULT_ORIGINS = {'https://javisori92.github.io', 'https://pulso-estudio-musical.ornateapron2.chatgpt.site'}
+DEFAULT_ORIGINS = {'https://javisori92.github.io', 'https://pulso-estudio-musical.ornateapron2.chatgpt.site','http://127.0.0.1:8780','http://localhost:8780'}
 
 class ScanError(Exception):
     pass
@@ -187,7 +187,9 @@ class Scanner:
                 if schema['valid'] is not True:response['warnings'].insert(0,'La validación de MusicXML no está confirmada. Revisa antes de importar. '+(' '.join(schema['errors']))[:350])
                 if precise or selected.get('rawXml'):
                     comparison=compare_scores(original['root'],alternate['root']) if original and alternate else None
-                    review={'mode':'precise' if precise else 'quick','repairedMeasures':selected.get('repairedMeasures',[]),'rawXml':selected.get('rawXml'), 'selected':selected['variant'],'passes':int(original is not None)+int(alternate is not None),'pages':selected['pages'],'comparison':comparison,'errors':errors,'candidates':[{'variant':c['variant'],'stats':c['stats']} for c in (original,alternate) if c is not None]}
+                    other=alternate if selected is original else original
+                    plan=note_review_plan(selected['root'],other['root'] if other else None,selected['warnings'])
+                    review={'noteReview':plan,'mode':'precise' if precise else 'quick','repairedMeasures':selected.get('repairedMeasures',[]),'rawXml':selected.get('rawXml'), 'selected':selected['variant'],'passes':int(original is not None)+int(alternate is not None),'pages':selected['pages'],'comparison':comparison,'errors':errors,'candidates':[{'variant':c['variant'],'stats':c['stats']} for c in (original,alternate) if c is not None]}
                     try:review['sourcePreviews']=source_previews(pdf)
                     except Exception:errors.append('No se pudieron crear las miniaturas del original.')
                     response['review']=review

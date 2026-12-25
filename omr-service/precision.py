@@ -99,7 +99,7 @@ def measure_signatures(root):
                 if x.tag in ('direction','barline','harmony','sound'):
                     at=cursor+Fraction(_int(x,'offset',0),div)
                     marks.append((at,canonical(x)))
-            result.append({'part':p_index,'index':index,'number':m.get('number',str(index)),'notes':tuple(sorted(notes,key=repr)),'attrs':tuple(attrs),'marks':tuple(marks)})
+            result.append({'part':p_index,'index':index,'number':m.get('number',str(index)),'notes':tuple(sorted(notes,key=repr)),'events':tuple(notes),'attrs':tuple(attrs),'marks':tuple(marks)})
     return result
 
 
@@ -120,6 +120,32 @@ def compare_scores(left,right):
     diff.sort(key=lambda d: ('notas y ritmos' not in d['fields'], 'clave, armadura o compás' not in d['fields'], int(d['part']),str(d['measure'])))
     return {'comparable':True,'agree':len(a)-len(diff),'measures':len(a),'differences':diff[:150],'differenceCount':len(diff),'noteDifferenceCount':sum('notas y ritmos' in d['fields'] for d in diff)}
 
+
+def note_review_plan(selected,other=None,rhythm_warnings=()):
+    """Point to actual XML note indices in the retained reading, never guessed pitches.
+    If another pass finds something absent, mark the measure instead of inserting a note.
+    Equal-event multisets handle chords and repeated unisons deterministically.
+    """
+    from collections import Counter
+    a=measure_signatures(selected);b=measure_signatures(other) if other is not None else []
+    aligned=bool(b) and [(m['part'],m['number']) for m in a]==[(m['part'],m['number']) for m in b]
+    result=[]
+    rhythm_numbers={m.group(1) for w in rhythm_warnings if (m:=re.match(r'^Compás (.*?):',w))}
+    core=lambda n:n[:3]+n[4:7]
+    for i,x in enumerate(a):
+        indices=[];missing=0;reasons=[]
+        if aligned:
+            y=b[i];remaining=Counter(core(n) for n in y['events'])
+            for j,n in enumerate(x['events']):
+                k=core(n)
+                if remaining[k]>0:remaining[k]-=1
+                else:indices.append(j)
+            missing=sum(remaining.values())
+            if indices or missing:reasons.append('Notas o ritmos discrepantes entre lecturas.')
+            if x['attrs']!=y['attrs']:reasons.append('Comprueba clave, armadura o compás.')
+        if x['number'] in rhythm_numbers:reasons.append('Los tiempos o silencios del compás requieren revisión.')
+        if reasons:result.append({'partIndex':x['part']-1,'measureIndex':x['index']-1,'measure':x['number'],'noteIndices':indices,'missingCount':missing,'reasons':reasons})
+    return {'aligned':aligned,'measures':result,'noteCount':sum(len(r['noteIndices']) for r in result),'missingCount':sum(r['missingCount'] for r in result)}
 
 def choose_candidate(original,alternate):
     """Prefer the original unless the alternate has better page coverage or demonstrably fewer structural rhythm warnings with comparable inventory.
