@@ -213,10 +213,16 @@ function initialGuideZoom(instrument){
  if(!windMap[instrument]||instrument==='trombone')return 100;
  return matchMedia('(orientation:landscape) and (max-height:540px)').matches?150:100;
 }
+function centerGuideZoom(diagram){
+ // Positive overflow is scrollable on both sides of the initial centre.
+ // When one axis fits, auto margins in CSS keep that axis centered.
+ diagram.scrollLeft=Math.max(0,(diagram.scrollWidth-diagram.clientWidth)/2);
+ diagram.scrollTop=Math.max(0,(diagram.scrollHeight-diagram.clientHeight)/2);
+}
 function guideZoomControls(diagram){
  const row=control('div','','guide-editor-zoom'), caption=control('span','Zoom'),minus=control('button','−','button plain'),plus=control('button','+','button plain'),slider=control('input'),fit=control('button','Ajustar','button plain'),out=control('output');
  minus.setAttribute('aria-label','Reducir diagrama');plus.setAttribute('aria-label','Ampliar diagrama');fit.setAttribute('aria-label','Restablecer zoom del diagrama');slider.type='range';slider.min='100';slider.max='300';slider.step='10';slider.setAttribute('aria-label','Zoom del diagrama');
- function set(value){const v=Math.round(Math.max(100,Math.min(300,Number(value)||100))/10)*10;editSession.zoom=v;slider.value=String(v);out.textContent=v+'%';diagram.style.setProperty('--guide-zoom',v+'%');diagram.classList.toggle('guide-zoomed',v>100);minus.disabled=v===100;plus.disabled=v===300;if(v===100){diagram.scrollLeft=0;diagram.scrollTop=0;}}
+ function set(value){const v=Math.round(Math.max(100,Math.min(300,Number(value)||100))/10)*10;editSession.zoom=v;slider.value=String(v);out.textContent=v+'%';diagram.style.setProperty('--guide-zoom',v+'%');diagram.classList.toggle('guide-zoomed',v>100);minus.disabled=v===100;plus.disabled=v===300;centerGuideZoom(diagram);if(!diagram.isConnected||!diagram.querySelector('svg'))requestAnimationFrame(()=>{if(diagram.isConnected)centerGuideZoom(diagram)});}
  row.append(caption,minus,slider,plus,out,fit);minus.onclick=()=>set(editSession.zoom-20);plus.onclick=()=>set(editSession.zoom+20);slider.oninput=()=>set(slider.value);fit.onclick=()=>set(100);set(editSession.zoom||100);
  let pinch=null;const distance=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
  diagram.addEventListener('touchstart',e=>{if(e.touches.length!==2)return;pinch={d:distance(e.touches),zoom:editSession.zoom};if(e.cancelable)e.preventDefault()},{passive:false});

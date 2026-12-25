@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.1.21
+- Instrumentos melódicos: las partituras de piano compatibles se ofrecen como reducción provisional a una voz (mano derecha, nota más aguda de cada acorde; mano izquierda si la derecha está vacía). Desplazamiento por octavas centrado en el registro escrito del instrumento; si la extensión es excesiva, ajuste adicional por octava con aviso explícito. Se conservan el archivo original, el catálogo y las sesiones de piano; la notación de práctica se genera a partir de las notas seleccionadas y conserva el mapa métrico y de tempo.
+- Solo notas (micrófono normal): ataque distinto estable en legato, nuevo ataque acústico para notas repetidas; los transitorios posteriores a un acierto se descartan o se confirman si persisten. No cambia la evaluación de Ritmo, Recital ni del MIDI.
+- Editor de digitaciones: el zoom mantiene el centro del gráfico y permite desplazarlo después; se elimina el salto lateral por la barra de desplazamiento.
+
 ## 1.1.20
 - Cursor de partitura: conserva la altura habitual y se separa de las notas agudas y su tinta nativa; se reconocen las cabezas con líneas adicionales por sistema, sin perder el alineado horizontal al superar el pentagrama.
 - Vista por sistemas: ajuste automático a anchura disponible, escala de referencia común sin agrandar el último compás corto, recorte del gráfico original para no duplicar elementos de otros sistemas; zoom manual proporcional.

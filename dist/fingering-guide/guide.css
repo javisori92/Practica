@@ -214,8 +214,9 @@ body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) #engravedVert
 .guide-editor-zoom .button{min-width:34px;min-height:34px;padding:4px 8px;white-space:nowrap;touch-action:manipulation;flex:0 0 auto}
 .guide-editor-zoom input[type="range"]{min-width:30px;flex:1;margin:0;accent-color:#286ab0}
 .guide-editor-zoom output{min-width:37px;text-align:right;font-variant-numeric:tabular-nums}
-.guide-editor-diagram.guide-zoomed{align-items:flex-start;justify-content:flex-start;overscroll-behavior:contain;touch-action:pan-x pan-y}
-.guide-editor-diagram.guide-zoomed svg{min-height:var(--guide-zoom,100%);height:var(--guide-zoom,100%);max-height:none;max-width:none;width:auto;flex:none;touch-action:pan-x pan-y}
+.guide-editor-diagram.guide-zoomed{scrollbar-width:none;align-items:flex-start;justify-content:flex-start;overscroll-behavior:contain;touch-action:pan-x pan-y}
+.guide-editor-diagram.guide-zoomed::-webkit-scrollbar{display:none}
+.guide-editor-diagram.guide-zoomed svg{margin:auto;min-height:var(--guide-zoom,100%);height:var(--guide-zoom,100%);max-height:none;max-width:none;width:auto;flex:none;touch-action:pan-x pan-y}
 .guide-editor-diagram.guide-editor-strings.guide-zoomed svg{height:auto;min-height:0;width:var(--guide-zoom,100%);max-width:none}
 .guide-editor-diagram.guide-zoomed .guide-editable-key{touch-action:pan-x pan-y}
 @media (orientation:portrait){.guide-default-editor .guide-editor-diagram{height:clamp(240px,44dvh,460px)}.guide-default-editor #guideEditScore>svg{max-height:84px}}
