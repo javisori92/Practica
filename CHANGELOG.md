@@ -1,5 +1,8 @@
 # Cambios de Práctica
 
+## 1.1.3
+- Solo notas con acompañamiento: cada nota de la otra mano conserva su duración completa y su ataque original aunque haya varias pulsaciones del alumno durante ella; no se reinician las voces al avanzar. Se mantienen los silencios, las repeticiones escritas y la espera hasta el siguiente ataque.
+
 ## 1.1.2
 - Editor de barras para piano de dos pentagramas: manos independientes, acordes y voces, subida/bajada de alturas, desplazamiento y duración cuando hay espacio en la voz.
 - Claves de sol o fa por pentagrama, tonalidad mayor/menor, compás y tempo desde el compás seleccionado; escritura enarmónica y alteraciones accidentales adaptadas a la armadura.
