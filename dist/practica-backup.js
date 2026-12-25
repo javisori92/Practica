@@ -65,7 +65,7 @@
       if(!allowed(inst)||!object(p)) fail('Preferencias para un instrumento desconocido.');
       const c={};
       if(has(p,'generalFingerings')){
-        const map=p.generalFingerings, strings=['guitar','violin','cello'].includes(inst), winds=['flute','recorder','clarinet','alto-sax','tenor-sax','oboe','trumpet','trombone'].includes(inst);
+        const map=p.generalFingerings, strings=['guitar','violin','cello'].includes(inst), winds=['flute','recorder','ocarina','clarinet','alto-sax','tenor-sax','oboe','trumpet','trombone'].includes(inst);
         if(!object(map)||Object.keys(map).length>128||!strings&&!winds) fail('Digitaciones habituales no válidas.');
         c.generalFingerings={};
         const key=v=>typeof v==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_:.()-]{0,80}$/.test(v)&&!['constructor','prototype'].includes(v);

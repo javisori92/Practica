@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.1.8
+- Ocarina alto en Do de 12 agujeros: registro acústico La4–Fa6, tabla de 21 posiciones cromáticas contrastadas con el fabricante STL, gráfico editable, afinador, calentamiento y timbre individual. Se distingue altura escrita de real.
+- Grabaciones libres (experimental) en perfiles de viento: registra notas monofónicas y tiempos reales por micrófono, conserva finales inciertos como tales, barras horizontales con nombres de notas y teclado vertical. Escuchar, practicar imitación, corregir, guardar, importar y exportar el archivo libre propio. Sin partitura convencional ni audio almacenado; puntuación experimental independiente del ranking y exportación de seguridad propia.
+- No se cambia el repertorio ni los datos existentes. Se necesitan pruebas físicas para medir precisión de micrófono en instrumentos reales.
+
 ## 1.1.7
 - Editor continuo de piano: rejilla ajustada al zoom hasta semifusas cuando la resolución MusicXML lo admite; avance por subdivisiones exactas, previsualización ajustada a la misma rejilla de la edición, ampliación hasta 500 % sin estirar indefinidamente las alturas. Los bordes de la barra seleccionada permiten acortar y alargar.
 - Botones Derecha/Izquierda asignan la nota seleccionada a la mano elegida, manteniendo altura, duración y ataque, incluso al separar un acorde. Se busca una voz compatible y no se sobrescriben notas existentes. Las ligaduras/grupos irregulares protegidos exigen revisión.

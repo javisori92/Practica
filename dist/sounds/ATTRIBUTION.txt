@@ -1,0 +1,17 @@
+PULSO · Avisos del banco instrumental
+
+Banco: FluidR3 GM de Frank Wen y sus colaboradores.
+Copyright (c) 2000–2002, 2008 Frank Wen.
+Conversión a MP3: Gleitz y colaboradores, MIDI.js Soundfonts.
+Proyecto y atribución: https://gleitz.github.io/midi-js-soundfonts/
+Fuente: https://github.com/gleitz/midi-js-soundfonts/tree/gh-pages/FluidR3_GM
+Licencia de la distribución MP3: Creative Commons Attribution 3.0
+https://creativecommons.org/licenses/by/3.0/
+Licencia de origen FluidR3 GM: MIT (véase FLUIDR3-COPYING.txt).
+
+Cambios en Pulso: selección de puntos de muestreo, empaquetado como JSON
+por timbre, transposición y envolventes en tiempo de reproducción.
+No se incluyen código de MIDI.js ni una dependencia remota de reproducción.
+
+Ocarina: muestras aisladas de FluidR3_GM/ocarina-mp3.js, de la misma
+distribución CC BY 3.0 indicada arriba (no se incluyen canciones).
