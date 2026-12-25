@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.1.38
+
+- Resumen: actividad de hoy por fecha local y últimos intentos cronológicos si no hay prácticas hoy. Incluye intentos que no son récord; Ranking conserva mejores marcas y comparaciones por configuración. Historial y evolución se mantienen.
+- Filtros de ranking plegables con indicación del contexto activo; pestañas y resultados priorizados.
+
 ## 1.1.37
 
 - Biblioteca de Partituras reorganizada: acciones, búsqueda, colecciones, carpetas, filtros y selector de vista. Vista Lista alternativa con cabecera fija y columnas adaptables de título, autor, carpeta/libro, nivel y favoritas. Tarjetas o lista en Partituras, práctica, recital y reproductor; preferencia por perfil. Navegación independiente de Todas, Carpetas, Libros, Favoritas y Recientes, con filtros y gestión desplegables.

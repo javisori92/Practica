@@ -8,5 +8,6 @@ const marks=[base,{...base,profileId:'b',total:90},{...base,bpm:120,total:80},{.
 const history=[...marks,{...base,total:84},{...base,total:0,complete:false},{...base,total:0,segment:'1'},{...base,total:0,micDuration:{unavailable:1}},{...base,total:0,voiceTuning:{unavailable:1}}];
 const summary=ctx.rankSummaryRows(marks,history);assert.equal(summary.length,5);assert.equal(summary[0].mean,90);assert.equal(summary[0].count,2);assert.equal(summary[1].mean,90);assert.equal(summary[2].mean,80);assert.equal(summary[3].mean,100);assert.equal(summary[4].mean,70);
 assert.equal(ctx.rankSummaryRows([base],[])[0].mean,null,'missing history has no invented average');
-assert.match(html,/id="rankTabSummary"/);assert.match(html,/limit:5,target:'rankTopList'/);assert.match(html,/rank-table-scroll/);
-console.log('Ranking: strict domination threshold, normalized points, complete-only averages, separate users/instruments/revisions/tempos, unknown history, Top 5.');
+assert.match(html,/id="rankTabSummary"/);assert.match(html,/renderRankActivity\(activity,\{pieceSelected:p.value!=='all',hasMarks:list.length>0\}\)/);
+assert.doesNotMatch(html,/limit:5,target:'rankTopList'/);assert.match(html,/rank-table-scroll/);
+console.log('Ranking: strict domination threshold, normalized points, complete-only averages, separate users/instruments/revisions/tempos, unknown history, chronological activity separate from marks.');

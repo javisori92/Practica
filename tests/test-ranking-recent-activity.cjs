@@ -1,0 +1,31 @@
+'use strict';
+process.env.TZ='Europe/Madrid';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const h=fs.readFileSync('dist/index.html','utf8'),read=(a,b)=>h.slice(h.indexOf(a),h.indexOf(b,h.indexOf(a)));
+const ctx={instrumentForRank:r=>r.inst};vm.createContext(ctx);
+vm.runInContext(read('function rankTotal(','function rankMastered(')+read('function recentRankActivity(','function rankingTable(')+read('function rankPredicate(','function evolutionSeries('),ctx);
+const base={profileId:'a',pieceId:'p1',inst:'piano',mode:'pulse',input:'touch',part:'Ambas manos',segment:'all',recital:false,total:90};
+const now=new Date(2026,11,25,12).getTime(),start=new Date(2026,11,25).getTime(),end=new Date(2026,11,26).getTime();
+const rows=[{...base,id:'latest-low',when:start+3000,total:20},{...base,id:'tie-1',when:start+2000,total:70},{...base,id:'tie-2',when:start+2000,total:70,complete:false},{...base,id:'first-high',when:start,total:99},{...base,id:'yesterday-high',when:start-1,total:100},{...base,id:'other-user',when:start+4000,profileId:'b'},{...base,id:'other-inst',when:start+6000,inst:'flute',input:'mic'},{...base,id:'other-mode',when:start+5000,mode:'notes'},{...base,id:'other-piece',when:start+7000,pieceId:'p2'},{...base,id:'tomorrow',when:end},{...base,id:'invalid',when:NaN},{...base,id:'invalid-points',when:start+9000,total:101}];
+const predicate=ctx.rankPredicate('p1','pulse','touch','lesson','piano');
+const filtered=rows.filter(r=>r.profileId==='a'&&predicate(r));
+const selected=ctx.recentRankActivity(filtered,now);
+const ids=x=>Array.from(x.rows,r=>r.id);
+assert.deepEqual(ids(selected),['latest-low','tie-1','tie-2','first-high']);
+assert.equal(selected.todayCount,4);assert.equal(selected.start,start);assert.equal(selected.end,end);
+assert.equal(rows[0].id,'latest-low','source untouched');assert.equal(filtered[2].complete,false,'partial attempts preserved');
+const fallback=ctx.recentRankActivity(filtered.filter(r=>r.id==='yesterday-high'),now);
+assert.deepEqual(ids(fallback),['yesterday-high']);assert.equal(fallback.todayCount,0);
+assert.deepEqual(ids(ctx.recentRankActivity([],now)),[]);
+assert.deepEqual(ids(ctx.recentRankActivity(filtered,now,2,1)),['latest-low','tie-1']);
+for(const [month,day,hours] of [[2,29,23],[9,25,25]]){
+ const now=new Date(2026,month,day,12).getTime(),s=new Date(2026,month,day).getTime(),e=new Date(2026,month,day+1).getTime();
+ const actual=ctx.recentRankActivity([{...base,id:'start',when:s},{...base,id:'end-minus-one',when:e-1},{...base,id:'next-day',when:e}],now);
+ assert.equal(actual.end-actual.start,hours*3600000);
+ assert.deepEqual(ids(actual),['end-minus-one','start']);
+}
+assert.match(h,/const activity=attemptRows\.filter\(query\)/);
+assert.match(h,/scoreRows\.filter\(query\)\.sort\(\(a,b\)=>\(rankTotal\(b\)\?\?-1\)-\(rankTotal\(a\)\?\?-1\)\|\|b.when-a.when\)/);
+assert.match(h,/rankFilterPanel.*rankActiveFilters/);
+assert.match(h,/rankFilterDone'\)\.onclick=.*rankFilterPanel'\)\.open=false/);
+console.log('Actividad local: no récords duplicados, intentos interrumpidos y empates, filtros, ayer/hoy, cambio de día de 23/25 h, fallback y orden.');
