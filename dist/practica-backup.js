@@ -123,6 +123,8 @@
       if(has(p,'scoreZoom')){if(!Number.isInteger(p.scoreZoom)||!num(p.scoreZoom,0,100))fail('Zoom de partitura no válido.');c.scoreZoom=p.scoreZoom;}
       if(has(p,'touchKeyCalibration')){if(inst!=='piano'||!Number.isInteger(p.touchKeyCalibration)||!(p.touchKeyCalibration===0||num(p.touchKeyCalibration,40,180)))fail('Calibración táctil no válida.');c.touchKeyCalibration=p.touchKeyCalibration;}
       if(has(p,'pianoHeightPercent')){if(inst!=='piano'||!Number.isInteger(p.pianoHeightPercent)||!num(p.pianoHeightPercent,22,56))fail('Altura de teclado no válida.');c.pianoHeightPercent=p.pianoHeightPercent;}
+      if(has(p,'pianoManualHeightPercent')){if(inst!=='piano'||!Number.isInteger(p.pianoManualHeightPercent)||!num(p.pianoManualHeightPercent,22,50))fail('Altura manual no válida.');c.pianoManualHeightPercent=p.pianoManualHeightPercent;}
+      if(has(p,'pianoManualPan')){if(inst!=='piano'||!Number.isInteger(p.pianoManualPan)||!num(p.pianoManualPan,0,1000))fail('Posición manual no válida.');c.pianoManualPan=p.pianoManualPan;}
       if(has(p,'pianoRange')) {const r=p.pianoRange;if(inst!=='piano'||!object(r)||typeof r.auto!=='boolean'||!Number.isInteger(r.octaves)||!num(r.octaves,1,7)) fail('Registro de piano no válido.');c.pianoRange={auto:r.auto,octaves:r.octaves};}
       if(has(p,'timingDifficulty')){if(!['flexible','balanced','expert'].includes(p.timingDifficulty))fail('Exigencia rítmica no válida.');c.timingDifficulty=p.timingDifficulty;}
       if(has(p,'micAdaptive')) {if(typeof p.micAdaptive!=='boolean')fail('Ajuste automático de micrófono no válido.');c.micAdaptive=p.micAdaptive;}

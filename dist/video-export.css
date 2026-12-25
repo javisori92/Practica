@@ -1,0 +1,23 @@
+#videoExportDialog{width:min(650px,calc(100vw - 24px));max-height:calc(100dvh - 26px);padding:clamp(14px,3vw,24px);overflow-y:auto;overscroll-behavior:contain}
+.video-export-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.video-export-header h2{margin:.35em 0}
+.video-export-piece{font-weight:750;margin:0 0 15px}
+#videoExportDialog fieldset{margin:0 0 14px;padding:12px;border:1px solid #d5dfe6;border-radius:12px}
+#videoExportDialog legend{padding:0 5px;font-weight:700;font-size:.88rem}
+#videoExportDialog label{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:.85rem;font-weight:600}
+#videoExportDialog input:not([type=checkbox]),#videoExportDialog select{width:100%;min-height:43px;max-width:100%;box-sizing:border-box}
+.video-checks,.video-export-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.video-checks label{display:flex!important;flex-direction:row!important;align-items:center;gap:7px;min-height:30px}
+.video-aids{padding-top:10px;border-top:1px solid #d5dfe6;margin-bottom:0}
+.video-export-note{font-size:.82rem;line-height:1.55;border-left:3px solid #4f87ab;padding-left:11px;opacity:.85}
+.video-export-estimate{font-size:.9rem;font-weight:700}
+.video-export-error{color:#a22d36;font-weight:650;font-size:.85rem;line-height:1.4}
+.video-progress-label{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:10px;font-size:.88rem}
+#videoProgress{width:100%;height:13px;border:0;margin-bottom:12px;accent-color:#287caa}
+#videoCanvas{display:block;width:100%;max-height:36dvh;object-fit:contain;background:#0b1524;border-radius:10px;margin-bottom:12px}
+#videoCanvas[hidden]{display:none}
+#videoResult button,#videoCancel,#playerExportVideo{margin-top:7px}
+#playerExportVideo{width:100%}
+#videoWarnings:empty{display:none}
+#videoExportDialog [hidden]{display:none!important}
+@media(max-width:450px){.video-export-grid{grid-template-columns:minmax(0,1fr)}.video-checks{grid-template-columns:minmax(0,1fr);gap:4px}#videoExportDialog{padding:14px;max-height:calc(100dvh - 16px)}}

@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.1.27
+
+- Piano manual: barra táctil de altura y desplazamiento lateral, proporciones constantes, sincronía de carriles y teclado, rango persistente. El tamaño calibrado en automático deriva del ancho y respeta el espacio disponible.
+- Exportación local de vídeo y MIDI: partitura, cascada y teclado configurables, 720p/1080p vertical/horizontal, título y fundido de cinco segundos, música sincronizada, MP4 compatible o WebM con verificación de formato.
+
 ## 1.1.26
 
 - El reproductor mantiene la posición del transporte y de las barras al pausar, buscar y continuar.

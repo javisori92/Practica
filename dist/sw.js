@@ -1,9 +1,9 @@
 // Network-first for the public app; never intercept requests outside this app.
-const CACHE = 'practica-static-v1.1.26';
+const CACHE = 'practica-static-v1.1.27';
 const BASE = new URL(self.registration.scope);
 const SHELL = [
   'index.html','manifest.webmanifest','practica.svg','icon-192.png','icon-512.png','icon-maskable-512.png','icon-180.png',
-  'adaptive-mic.js','vocal-mode.js','vocal-mode.css','wind-free.js','wind-free.css','navigation-ux.css','library-ux.css','library-ux.js','studio-ux.css','adaptive-toolbar.js','lab/wizard.mjs','fingering-guide/guide.css','fingering-guide/bundle.js','fingering-guide/guide.js','fingering-guide/data.js','fingering-guide/vendor/src/render.js','fingering-guide/vendor/src/layout.js','fingering-guide/vendor/src/keys.js','install-app.js','score-editor.css','ruta-theme.css','result-summary.css','users-ui.css','piano-landscape.css',
+  'adaptive-mic.js','video-export.js','video-export.css','vocal-mode.js','vocal-mode.css','wind-free.js','wind-free.css','navigation-ux.css','library-ux.css','library-ux.js','studio-ux.css','adaptive-toolbar.js','lab/wizard.mjs','fingering-guide/guide.css','fingering-guide/bundle.js','fingering-guide/guide.js','fingering-guide/data.js','fingering-guide/vendor/src/render.js','fingering-guide/vendor/src/layout.js','fingering-guide/vendor/src/keys.js','install-app.js','score-editor.css','ruta-theme.css','result-summary.css','users-ui.css','piano-landscape.css',
   'staff-landscape.css','piano-focus.css','piano-polyphonic.js','piano-accompaniment.js','principal-score.js',
   'piano-timing.js','piano-midi.js','score-nav.js','omr-review.js','piano-score-editor.js','score-editor.js','score-files.js','photo-omr.js','scan-flow.js','audiveris-scan.js','users-store.js',
   'practica-backup.js','users-ui.js','import-revisions.js','score-metadata.js','score-intro.css','Pulso-demo.mid'
