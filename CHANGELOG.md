@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.50
+
+- Preparación de práctica en móvil: el único botón Empezar práctica permanece fijo abajo con margen de área segura, y los ajustes/visor se desplazan sin quedar tapados. En pantallas amplias Opciones adicionales queda antes del botón de inicio. No afecta al recital activo ni práctica activa.
+
 ## 1.1.49
 
 - Voz: durante introducciones y compases de espera anticipa la siguiente letra real con estilo discreto y aviso Próxima entrada. Al cantar vuelve el resaltado sincronizado; los melismas sin texto y el final instrumental quedan sin letra inventada.

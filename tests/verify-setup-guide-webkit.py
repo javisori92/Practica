@@ -34,7 +34,10 @@ with sync_playwright() as p:
         page.locator('#lessonAdvanced summary').click()
         box=page.evaluate("""()=>{const q=s=>document.querySelector(s),b=s=>{const r=q(s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}},visible=s=>getComputedStyle(q(s)).display!=='none';return {start:b('#setupStart'),entry:b('#entryPanel'),guide:b('#guide'),names:b('#noteNamesToggle'),guideLabel:visible('.guide-label'),namesLabel:visible('.reading-name-full'),viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}}""")
         print(w,h,box,flush=True)
-        assert box['start']['y']>=box['entry']['bottom']-1
+        if w<=600 or w<=950 and h<=500 and w>h:
+            assert page.locator('#setupQuickStart').evaluate("n=>getComputedStyle(n).position")=='fixed'
+        else:
+            assert box['start']['y']>=box['entry']['bottom']-1
         assert box['scroll']<=box['viewport']+2
         assert page.locator('#noteNamesToggle').evaluate("n=>n.nextElementSibling.id")=='guide'
         assert box['guide']['w']>=44 and box['guide']['h']>=44
