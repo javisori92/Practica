@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.46
+
+- Voz: continuidad visual entre alturas medidas cuando falta una lectura breve y hay señal acústica, hasta 180 ms. Los silencios, pausas largas y los picos aislados no se unen; la puntuación y las muestras originales se conservan. Se aplica también a la revisión final.
+
 ## 1.1.45
 
 - Preparación de práctica: un único botón de inicio de ancho completo bajo Entrada; ajustes adicionales plegables sin repetir modos, guía junto a nombres de notas con pausa y reanudación. Etiquetas adaptables al espacio.

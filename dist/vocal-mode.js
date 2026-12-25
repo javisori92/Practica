@@ -114,6 +114,13 @@ function displayPitch(raw,target,offset=null,exact=false){
 // A display-only tracker. Never modify the detector, gate or event times
 // used for evaluation. Distant clusters need independent measurements;
 // on confirmation, retain the original timestamps and the genuine pitch.
+// Only bridge detector dropouts between two measured pitches. Acoustic silence
+// and extended gaps always break the trace; never extrapolate a pitch.
+const TRACE_GAP_SECONDS=.18;
+function canJoinTrace(previous,current){
+ const dt=current.time-previous.time;
+ return !current.breakLine&&dt>=0&&dt<=TRACE_GAP_SECONDS+1e-8;
+}
 function createVisualPitchFilter(){
  let history=[],candidate=[],lastAt=null,lastGoodAt=null,lastPitch=null,offset=null;
  const median=values=>{const x=values.slice().sort((a,b)=>a-b),i=x.length>>1;return x.length%2?x[i]:(x[i-1]+x[i])/2};
@@ -139,7 +146,7 @@ function createVisualPitchFilter(){
    candidate=[];
    if(lastGoodAt===null||t-lastGoodAt>.14){history=[];lastGoodAt=null;}
    lastPitch=null;
-   return {frames:[{beat,time:t,midi:null}],pitch:null,pending:false};
+   return {frames:[{beat,time:t,midi:null,bridgeable:frame.bridgeable===true}],pitch:null,pending:false};
   }
   const center=history.length?median(history):null;
   // Across a written leap, accept the correct new pitch class immediately
@@ -308,12 +315,12 @@ function draw(ctx,w,h,state){
  }
  let prev=null;ctx.lineWidth=2.7;ctx.lineCap='round';
  for(const f of trace||[]){
-   if(!Number.isFinite(f.midi)){prev=null;continue}
+   if(!Number.isFinite(f.midi)){if(!f.bridgeable)prev=null;continue}
    const x=xAt(f.beat),target=referenceAt(notes,f.beat),m=f.mapped?f.midi:projectPitch(f.midi,target?.midi,exact),rawY=yAt(m),y=clamp(rawY,top+2,bottom-2);
    if(x<0||x>w){prev=null;continue}
    const cents=target?(m-target.midi)*100:Infinity,good=Math.abs(cents)<=tolerance(difficulty);
    ctx.strokeStyle=good?'#afffe5':'#ffd18d';ctx.fillStyle=ctx.strokeStyle;
-   if(prev&&!f.breakLine&&rawY>=top&&rawY<=bottom&&prev.inRange&&Math.abs(m-prev.m)<7&&f.time-prev.time<=.13&&Math.abs(f.beat-prev.beat)<.55){ctx.beginPath();ctx.moveTo(prev.x,prev.y);ctx.lineTo(x,y);ctx.stroke();}
+   if(prev&&canJoinTrace(prev,f)&&rawY>=top&&rawY<=bottom&&prev.inRange&&Math.abs(m-prev.m)<7&&f.beat>=prev.beat-.001&&f.beat-prev.beat<=1){ctx.beginPath();ctx.moveTo(prev.x,prev.y);ctx.lineTo(x,y);ctx.stroke();}
    else {ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill();}
    prev={x,y,m,inRange:rawY>=top&&rawY<=bottom,time:f.time,beat:f.beat};
  }
@@ -332,6 +339,6 @@ function draw(ctx,w,h,state){
  ctx.fillText(target,8,2);
  return {reference:ref,line:left};
 }
-const api={melody,sungLine,pitchRange,activeWindow,nextVocal,upper,lyric,verses,phrases,phraseAt,name,pc,projectPitch,referenceAt,displayPitch,attackTarget,attackPitch,tolerance,quality,applyTuning,createNoteGate,createVisualPitchFilter,draw};
+const api={melody,sungLine,pitchRange,activeWindow,nextVocal,upper,lyric,verses,phrases,phraseAt,name,pc,projectPitch,referenceAt,displayPitch,attackTarget,attackPitch,tolerance,quality,applyTuning,createNoteGate,createVisualPitchFilter,canJoinTrace,draw};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PracticaVoice=api;
 })(typeof globalThis==='object'?globalThis:this);

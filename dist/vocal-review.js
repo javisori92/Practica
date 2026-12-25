@@ -16,11 +16,20 @@ function createTrace({difficulty='medium',exact=false,mode='pulse'}={}){
   const raw=finite(frame.raw)&&frame.raw>=0&&frame.raw<=127?frame.raw:null;
   const target=finite(frame.target)?frame.target:null,reference=finite(frame.reference)?frame.reference:null;
   const corrected=raw===null?null:relativePitch(raw,target,exact),cents=raw!==null&&target!==null?(corrected-target)*100:null;
-  const row={time:frame.time,x:frame.x,raw,corrected,target,reference,cents,confidence:finite(frame.confidence)?clamp(frame.confidence,0,1):null};
+  const row={time:frame.time,x:frame.x,raw,corrected,target,reference,cents,confidence:finite(frame.confidence)?clamp(frame.confidence,0,1):null,bridgeable:raw===null&&frame.bridgeable===true};
   // Keep note/silence transitions even if the frame sampler is decimated.
-  if(last&&row.time-last.time<step&&row.reference===last.reference&&(row.raw===null)===(last.raw===null)&&(!finite(row.raw)||Math.abs(row.raw-last.raw)<2))return;
+  if(last&&row.time-last.time<step&&row.reference===last.reference&&(row.raw===null)===(last.raw===null)&&row.bridgeable===last.bridgeable&&(!finite(row.raw)||Math.abs(row.raw-last.raw)<2))return;
   points.push(row);last=row;
-  if(points.length>=maxPoints){points=points.filter((_,i)=>i%2===0||i===points.length-1);step*=2;decimated=true}
+  if(points.length>=maxPoints){
+   const kept=[];let crossedSilence=false;
+   for(let i=0;i<points.length;i++){
+    const p=points[i];if(p.breakLine||p.raw===null&&!p.bridgeable)crossedSilence=true;
+    if(i%2!==0&&i!==points.length-1)continue;
+    kept.push(crossedSilence&&finite(p.raw)?{...p,breakLine:true}:crossedSilence?{...p,bridgeable:false}:p);
+    crossedSilence=false;
+   }
+   points=kept;step*=2;decimated=true
+  }
  }
  function finish(notes,elapsed){
   const valid=Array.isArray(notes)?notes.filter(n=>finite(n.midi)&&finite(n.beat)&&finite(n.duration)&&n.duration>0):[];
@@ -46,10 +55,10 @@ function visualPoints(model,all,real=false){
  const result=[],lookup=new Map();
  for(const p of model.points){
   lookup.set(p.time+'|'+p.x,p);
-  const out=f.push({raw:p.raw,target:p.target,time:p.time,beat:p.x,exact:model.exact});
+  const out=f.push({raw:p.raw,target:p.target,time:p.time,beat:p.x,exact:model.exact,bridgeable:p.bridgeable});
   for(const frame of out.frames){
    const measured=lookup.get(frame.time+'|'+frame.beat);
-   if(measured)result.push({...measured,midi:frame.midi===null?null:real?measured.raw:measured.corrected,breakLine:frame.breakLine===true});
+   if(measured)result.push({...measured,midi:frame.midi===null?null:real?measured.raw:measured.corrected,breakLine:frame.breakLine===true||measured.breakLine===true});
   }
  }
  return result;
@@ -88,11 +97,11 @@ function draw(ctx,w,h,state){
  }
  let previous=null;ctx.lineWidth=2.6;ctx.lineCap='round';
  for(const p of points){
-  if(!finite(p.midi)){previous=null;continue}
+  if(!finite(p.midi)){if(!p.bridgeable)previous=null;continue}
   if(p.x<pan-.1||p.x>pan+span+.1){previous=null;continue}
   const x=xx(p.x),rawY=yy(p.midi),y=clamp(rawY,top+2,bottom-2),q=quality(p.cents,model.difficulty),color=colors[q],inside=rawY>=top&&rawY<=bottom;
   ctx.strokeStyle=color;ctx.fillStyle=color;
-  if(previous&&!p.breakLine&&inside&&previous.inside&&p.time-previous.time>=0&&p.time-previous.time<=.16&&Math.abs(p.midi-previous.midi)<7){
+  if(previous&&(root.PracticaVoice?.canJoinTrace?.(previous,p)??(!p.breakLine&&p.time-previous.time>=0&&p.time-previous.time<=.18))&&inside&&previous.inside&&Math.abs(p.midi-previous.midi)<7){
    ctx.beginPath();ctx.moveTo(previous.x,previous.y);ctx.lineTo(x,y);ctx.stroke();
   }else{ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill();}
   previous={x,y,inside,time:p.time,midi:p.midi};
