@@ -24,7 +24,19 @@ const end=ctx.pianoScrollToPitches(keys,1000,300,350,[72,84]);assert(end>=700&&e
 assert.equal(ctx.pianoScrollToPitches(keys,1000,300,end,[48]),0);
 assert.equal(ctx.pianoManualHeightFromDrag(36,-1000,400),50);
 assert.equal(ctx.pianoManualHeightFromDrag(36,1000,400),22);
-assert.match(h,/showKeys&&!calibrated&&\(manual\|\|pianoHeightMedia.matches\)/);
+assert.match(h,/showKeys&&!both&&\(!calibrated\|\|tablet\)&&\(manual\|\|pianoHeightMedia.matches\)/);
+assert.match(h,/auto:bothPianoHandsSelected\(\)\|\|p\?\.auto!==false/);
+assert.match(h,/pianoRangeReset'\)\.hidden=!\(manual&&showKeys&&!both\)/);
+assert.equal(ctx.pianoManualHeightFromDrag(36,-1000,400,66),66);
+assert.equal(ctx.manualPianoHeightBudget(750,66,1000,7,66,180),495);
+assert(ctx.manualPianoHeightBudget(480,66,800,7,66,180)<=300);
+const calibrated=ctx.calibratedTabletGeometry(768,8,350,90,4,false);
+assert.equal(calibrated.whiteWidth,90);assert.equal(calibrated.height,350);
+assert(calibrated.contentWidth<=768,'automatic calibrated range fits');
+const tall=ctx.calibratedTabletGeometry(768,8,600,90,4,false);
+assert.equal(tall.height,90*6.2,'full proportions when enough room');
+const wideChord=ctx.calibratedTabletGeometry(768,30,450,90,15,true);
+assert(wideChord.whiteWidth*15<=764+1e-8,'manual calibrated width keeps chord reachable');
 assert.match(fs.readFileSync('dist/studio-ux.css','utf8'),/data-piano-calibrated="true"\].*\.play-deck/);
 assert.match(h,/d.axis=Math.abs\(dx\)>Math.abs\(dy\)\?'x':'y'/);
 assert.match(h,/if\(d.axis==='x'\)\{setManualPianoOffset\(d.offset-dx\);return\}/);
@@ -33,5 +45,5 @@ assert.match(h,/x=g\?\(e.clientX-r.left-\(k.clientLeft\|\|0\)-g.center\+g.offset
 const backup=require('../dist/practica-backup.js'),profile={id:'a',name:'Ana',instrument:'piano',createdAt:'2026-03-01T10:00:00Z'},instruments=['piano','flauta'];
 function save(prefs){return backup.make(profile,{scores:[],attempts:[],expression:[],prefs},instruments)}
 assert.deepEqual(save({piano:{pianoManualHeightPercent:50,pianoManualPan:827}}).data.prefs.piano,{pianoManualHeightPercent:50,pianoManualPan:827});
-assert.throws(()=>save({piano:{pianoManualHeightPercent:51}}));assert.throws(()=>save({piano:{pianoManualPan:1001}}));assert.throws(()=>save({flauta:{pianoManualHeightPercent:40}}));
-console.log('Manual keyboard: physical proportions, half-screen limit, chord span, target pan, matching canvas/hit geometry, separate preferences and backup.');
+assert.equal(save({piano:{pianoManualHeightPercent:66}}).data.prefs.piano.pianoManualHeightPercent,66);assert.throws(()=>save({piano:{pianoManualHeightPercent:67}}));assert.throws(()=>save({piano:{pianoManualPan:1001}}));assert.throws(()=>save({flauta:{pianoManualHeightPercent:40}}));
+console.log('Manual keyboard: physical proportions, tablet size with score reserve, calibrated width, chord span, target pan, matching canvas/hit geometry, separate preferences and backup.');

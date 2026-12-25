@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.53
+
+- Piano: registro centrado en mano seleccionada; ambas manos siempre en automático, sin perder el tamaño manual de una mano. En tablet con partitura, arrastrar separador activa modo manual, con altura de hasta 66% del espacio útil y reserva para el sistema de piano. Restablecer devuelve ajuste automático. Calibración prioriza ancho de las teclas si el alto debe reducirse. Separador negro con fieltro rojo.
+
 ## 1.1.52
 
 - Presentación de la pieza: recuadro azul aumenta su ancho según el título y el espacio disponible. En iPad y ordenador se mantiene una línea cuando cabe, con salto de línea seguro para textos largos. Centrado vertical y horizontal, respetando límites y áreas seguras.

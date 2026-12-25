@@ -279,3 +279,41 @@ body.focus-mode[data-instrument="piano"][data-piano-keyboard="true"][data-piano-
  grid-template-areas:"tools" "ruler" "music" "piano";
  grid-template-rows:calc(var(--piano-toolbar-height) + env(safe-area-inset-top,0px)) 26px minmax(0,1fr) auto;
 }
+
+/* One-hand tablet score: show the rail even with physical calibration.
+   Both hands lock the automatic register and need no resize control/row. */
+body.focus-mode[data-instrument="piano"][data-piano-keyboard="true"][data-piano-tablet-size="true"][data-piano-calibrated="true"]:not([data-piano-both-hands="true"]):not([data-flow="player"]) .play-deck{
+ grid-template-areas:"tools" "music" "resize" "piano";
+ grid-template-rows:calc(var(--piano-toolbar-height) + env(safe-area-inset-top,0px)) minmax(0,1fr) 18px auto;
+}
+@media(min-width:650px) and (min-height:550px){
+ body.focus-mode[data-instrument="piano"][data-piano-keyboard="true"][data-piano-both-hands="true"]:not([data-flow="player"]) .play-deck{
+  grid-template-areas:"tools" "music" "piano";
+  grid-template-rows:calc(var(--piano-toolbar-height) + env(safe-area-inset-top,0px)) minmax(0,1fr) auto;
+ }
+ body.focus-mode[data-instrument="piano"][data-piano-keyboard="true"][data-piano-both-hands="true"][data-piano-view="roll"]:not([data-flow="player"]) .play-deck{
+  grid-template-areas:"tools" "ruler" "music" "piano";
+  grid-template-rows:calc(var(--piano-toolbar-height) + env(safe-area-inset-top,0px)) 26px minmax(0,1fr) auto;
+ }
+ body.focus-mode[data-instrument="piano"][data-piano-keyboard="true"][data-piano-both-hands="true"][data-flow="player"] .play-deck{
+  grid-template-areas:"tools" "seek" "music" "piano";
+  grid-template-rows:calc(var(--piano-toolbar-height) + env(safe-area-inset-top,0px)) 18px minmax(0,1fr) auto;
+ }
+}
+body.focus-mode[data-instrument="piano"] #pianoHeightGrip:not([hidden]){
+ background:#151515!important;border-color:#202020!important;border-bottom:0!important;color:#d4d4d4;
+}
+body.focus-mode[data-instrument="piano"] #pianoHeightGrip:not([hidden])>span{background:#a6a6a6}
+body.focus-mode[data-instrument="piano"][data-piano-keyboard="true"] #keyboard{
+ border-top:2px solid #bf263e!important;
+}
+body.focus-mode[data-instrument="piano"][data-piano-both-hands="true"] #keyboard{box-shadow:0 -4px 0 #151515}
+body.focus-mode[data-instrument="piano"] #pianoToolbar #pianoRangeReset:not([hidden]){
+ display:inline-flex;align-items:center;justify-content:center;flex:none;min-height:36px;padding:4px 9px;white-space:nowrap;order:-1;
+}
+#pianoRangeReset[hidden]{display:none!important}
+
+body.focus-mode[data-instrument="piano"][data-piano-keyboard="true"][data-piano-tablet-size="true"][data-piano-calibrated="true"][data-piano-view="roll"]:not([data-piano-both-hands="true"]):not([data-flow="player"]) .play-deck{
+ grid-template-areas:"tools" "ruler" "music" "resize" "piano";
+ grid-template-rows:calc(var(--piano-toolbar-height) + env(safe-area-inset-top,0px)) 26px minmax(0,1fr) 18px auto;
+}
