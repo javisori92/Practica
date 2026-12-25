@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.48
+
+- Recital: vuelve a verse Escuchar guía en la preparación, con pausa, continuación y parada. Sigue oculto durante la interpretación.
+
 ## 1.1.47
 
 - Voz: nueva vista de barras glass predeterminada, con la altura cantada sobre la referencia, relleno progresivo solo en intervalos medidos y destellos discretos de afinación; los fallos permanecen en su altura. Ajuste Curva de afinación disponible por perfil en preparación y Vista y ayudas; revisión final mantiene la curva. Sin cambios de evaluación. Inspiración visual: UltraStar Deluxe, implementación original.
