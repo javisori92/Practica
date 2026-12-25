@@ -177,6 +177,12 @@ function control(tag,text,cls=''){
 }
 const keyLabel=k=>(k.label||k.id).replace(/Register key/g,'Llave de registro').replace(/Thumb hole/g,'Orificio del pulgar').replace(/thumb/g,'pulgar').replace(/Left/g,'Izquierda').replace(/Right/g,'Derecha').replace(/LH/g,'MI').replace(/RH/g,'MD').replace(/Trill/g,'Trino').replace(/Valve/g,'Pistón').replace(/key/g,'llave').replace(/Slide position/g,'Posición de vara');
 let editSession=null;
+function initialGuideZoom(instrument){
+ // Preserve a whole-diagram view on tablets and for string instruments.
+ // In the short phone layout the drawing starts larger, with separate pan.
+ if(!windMap[instrument]||instrument==='trombone')return 100;
+ return matchMedia('(orientation:landscape) and (max-height:540px)').matches?150:100;
+}
 function guideZoomControls(diagram){
  const row=control('div','','guide-editor-zoom'), caption=control('span','Zoom'),minus=control('button','−','button plain'),plus=control('button','+','button plain'),slider=control('input'),fit=control('button','Ajustar','button plain'),out=control('output');
  minus.setAttribute('aria-label','Reducir diagrama');plus.setAttribute('aria-label','Ampliar diagrama');fit.setAttribute('aria-label','Restablecer zoom del diagrama');slider.type='range';slider.min='100';slider.max='300';slider.step='10';slider.setAttribute('aria-label','Zoom del diagrama');
@@ -274,8 +280,13 @@ function renderEditor(){
   const legend=control('p','Azul: mano izquierda · Verde: mano derecha','guide-editor-legend');
   field.append(variant,hint,zoom,diagram);if(s.instrument!=='trombone')field.append(legend);
   const slides=control('div','','guide-editor-slides');if(s.instrument==='trombone')field.append(slides);
+  const keyList=control('details','','guide-key-list'), keyListGrid=control('div','','guide-key-list-grid');
+  keyList.append(control('summary','Llaves y agujeros · botones grandes'),keyListGrid);
+  keyList.open=!!editSession.listOpen;keyList.ontoggle=()=>{if(editSession)editSession.listOpen=keyList.open};
+  if(s.instrument!=='trombone')field.append(keyList);
   function paintWind(focusId){
    const f=editSession.draft,slide=s.instrument==='trombone';
+   keyListGrid.replaceChildren();
    // Show all slide positions while editing, even if the original renderer
    // draws absent positions only faintly. A single slide position is active.
    const layout=p.layout;
@@ -290,7 +301,12 @@ function renderEditor(){
     try{const b=g.getBBox();if(b.width>0&&b.height>0){const box=document.createElementNS('http://www.w3.org/2000/svg','rect');box.setAttribute('x',String(b.x));box.setAttribute('y',String(b.y));box.setAttribute('width',String(b.width));box.setAttribute('height',String(b.height));box.setAttribute('fill','transparent');box.setAttribute('pointer-events','all');box.setAttribute('aria-hidden','true');g.append(box)}}catch{}
     g.setAttribute('aria-label',keyLabel(k));g.setAttribute('aria-pressed',String(g.dataset.state==='closed'||g.dataset.state==='highlight'));
     const touch=()=>{editSession.draft=toggleWindKey(layout,f,k.id,{slide});variant.value='custom';updateDirty();paintWind(k.id)};
-    g.addEventListener('click',touch);g.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();touch();diagram.querySelectorAll('.guide-editable-key').forEach(x=>{if(x.dataset.key===k.id)x.focus({preventScroll:true})})}});
+    g.addEventListener('click',touch);
+    const listButton=control('button',keyLabel(k),'button plain');listButton.dataset.key=k.id;
+    listButton.setAttribute('aria-pressed',g.getAttribute('aria-pressed'));
+    listButton.onclick=()=>{editSession.draft=toggleWindKey(layout,f,k.id,{slide});variant.value='custom';updateDirty();paintWind();[...keyListGrid.querySelectorAll('button')].find(x=>x.dataset.key===k.id)?.focus({preventScroll:true})};
+    keyListGrid.append(listButton);
+    g.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();touch();diagram.querySelectorAll('.guide-editable-key').forEach(x=>{if(x.dataset.key===k.id)x.focus({preventScroll:true})})}});
    }
    if(slide){
     slides.replaceChildren();for(const k of layout.keys.filter(k=>/^pos\d+$/.test(k.id))){
@@ -342,7 +358,7 @@ function edit(choice){
  const s=current;if(!s||s.editingLocked||!s.pieceId||['xylophone','marimba','piano'].includes(s.instrument))return;
  const notes=editorNotes(s),n=choice?.midi!=null?choice:s.notes[0]||notes[0];if(!n||!notes.length)return;
  const index=notes.findIndex(v=>Math.abs(v.beat-n.beat)<1e-5&&v.midi===n.midi);
- editSession={s,notes,index:Math.max(0,index),saved:read(s),general:generalRead(s),draft:null,dirty:false,zoom:100};
+ editSession={s,notes,index:Math.max(0,index),saved:read(s),general:generalRead(s),draft:null,dirty:false,zoom:initialGuideZoom(s.instrument)};
  $('guideEditOne').checked=true;
  renderEditor();if(!$('guideEditDialog').open)$('guideEditDialog').showModal();
  requestAnimationFrame(editPreview);
@@ -351,7 +367,7 @@ function openDefaults(){
  const context=window.PracticaFingeringBridge?.generalContext?.();if(!context||!context.profileId||context.editingLocked||!supportsDefaults(context.instrument))return;
  const s={...context,general:true,offset:0},notes=generalNotes(s);if(!notes.length)return;
  const target=notes.findIndex(n=>n.midi===60);
- editSession={s,notes,index:Math.max(0,target),saved:{},general:generalRead(s),draft:null,dirty:false,zoom:100};
+ editSession={s,notes,index:Math.max(0,target),saved:{},general:generalRead(s),draft:null,dirty:false,zoom:initialGuideZoom(s.instrument)};
  renderEditor();if(!$('guideEditDialog').open)$('guideEditDialog').showModal();
 }
 function syncGeneralSettings(){const s=window.PracticaFingeringBridge?.generalContext?.();$('settingsGeneralPositions').hidden=!s?.profileId||!supportsDefaults(s.instrument);}

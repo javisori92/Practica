@@ -1,5 +1,11 @@
 # Cambios de Práctica
 
+## 1.1.9
+- Segunda fase del informe: la pantalla de viento en móvil vertical reparte el espacio disponible entre partitura y digitación, ambas centradas; con la digitación oculta la partitura recupera la altura. Se conserva la distribución horizontal.
+- Menús y funciones de ajustes en móvil vertical en una columna, con botones anchos; no reorganiza los controles de interpretación en una columna. Controles de transporte y edición accesibles con tamaños útiles.
+- Piano táctil: ajuste automático evita ampliar el registro innecesariamente si empequeñece las teclas; conserva el rango de la pieza centrado y respeta el orden visual de teclas negras/blancas. Mejora el tratamiento de bordes y resaltado durante pulsaciones simultáneas. En registros excepcionalmente anchos el ancho depende del dispositivo; no se eliminan notas.
+- Editor de digitación con lista de teclas de tamaño accesible, zoom, guardado visible, y mejor uso del espacio. Presentación espera a que la partitura esté lista y permite reintentar; avisos, ayuda y cierre de ajustes más claros.
+
 ## 1.1.8
 - Ocarina alto en Do de 12 agujeros: registro acústico La4–Fa6, tabla de 21 posiciones cromáticas contrastadas con el fabricante STL, gráfico editable, afinador, calentamiento y timbre individual. Se distingue altura escrita de real.
 - Grabaciones libres (experimental) en perfiles de viento: registra notas monofónicas y tiempos reales por micrófono, conserva finales inciertos como tales, barras horizontales con nombres de notas y teclado vertical. Escuchar, practicar imitación, corregir, guardar, importar y exportar el archivo libre propio. Sin partitura convencional ni audio almacenado; puntuación experimental independiente del ranking y exportación de seguridad propia.

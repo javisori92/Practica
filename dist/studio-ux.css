@@ -1,0 +1,177 @@
+/* One proportional keyboard for the score, waterfall and player.
+   The resolved height is calculated from rendered key width, never from view type. */
+body[data-instrument="piano"] #keyboard:not([hidden]){
+ --black-key-depth:62%;
+ height:var(--piano-height-resolved,clamp(72px,24dvh,180px))!important;
+ max-height:none!important;
+ min-height:0!important;
+}
+body[data-instrument="piano"] #keyboard .pkey.white{height:100%}
+body[data-instrument="piano"] #keyboard .pkey.black{height:var(--black-key-depth)!important}
+body[data-instrument="piano"].focus-mode #keyboard{border-radius:0!important}
+#studioOptionsDialog{border:0;border-radius:20px;background:#fff;color:#172641;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:16px;box-shadow:0 12px 45px #18264144;overflow:auto}
+#studioOptionsDialog::backdrop{background:#17264180}
+#studioOptionsDialog>header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+#studioOptionsDialog h2{margin:0;font-size:22px}
+#studioOptionsBody{display:grid;gap:12px;margin-bottom:12px}
+#studioOptionsBody .stage-top,#studioOptionsBody .engraved-tools{display:flex!important;position:static!important;flex-wrap:wrap;gap:8px;align-items:center;padding:8px;background:#f2f5f8!important;color:#172641!important;border:1px solid #dfe5ec;border-radius:12px;width:100%;min-height:44px}
+#studioOptionsBody .stage-top>*{max-width:100%}
+#studioOptionsBody .stage-top .segments{background:#e5eaf1}
+#studioOptionsBody .stage-top .segments button{color:#172641;min-height:42px}
+#studioOptionsBody button:not([hidden]){min-height:40px;color:#172641;background:white;border-color:#d6dfe8}
+#studioOptionsBody #scoreProgress{color:#172641}
+#studioOptionsBody select{min-height:40px;max-width:100%}
+#studioOptionsBody #engravedSystem{display:none!important}
+#studioOptionsBody #viewOptions[hidden],#studioOptionsBody button[hidden]{display:none!important}
+.focus-mode .studio-more{flex:none!important;min-width:40px!important;width:40px!important;height:40px!important;border-radius:10px;font-size:18px!important;order:0}
+.focus-mode .studio-view{flex:none;min-height:36px;font-size:12px!important;order:2}
+.focus-mode[data-instrument="piano"] .piano-toolbar>.focus-heading{order:-2}
+.focus-mode[data-instrument="piano"] .piano-toolbar>.transport{order:-1}
+.focus-mode[data-instrument="piano"] .piano-toolbar{gap:4px}
+.focus-mode[data-instrument="piano"] .piano-toolbar>.stage-foot{max-width:160px;order:5}
+@media(max-width:600px){
+ .focus-mode[data-instrument="piano"] .piano-toolbar>.stage-foot{display:none!important}
+ .focus-mode[data-instrument="piano"] .piano-toolbar #start,.focus-mode[data-instrument="piano"] .piano-toolbar #guide{font-size:0!important;min-width:38px!important;width:38px!important;padding:0!important}
+ .focus-mode[data-instrument="piano"] .piano-toolbar #start::before,.focus-mode[data-instrument="piano"] .piano-toolbar #guide::before{content:"▶";font-size:16px}
+ .focus-mode[data-instrument="piano"] .piano-toolbar #start>span,.focus-mode[data-instrument="piano"] .piano-toolbar #guide>span{display:none}
+}
+/* Unified monophonic fullscreen across phone, tablet and desktop. The music
+   region always receives the entire remaining height, regardless of guide. */
+.focus-mode:not([data-instrument="piano"]) .play-deck{
+ display:grid!important;grid-template-columns:48px minmax(0,1fr) max-content;
+ grid-template-areas:"exit transport pitch" "music music music";
+ grid-template-rows:48px minmax(0,1fr);gap:0;max-width:none!important;background:#fff;overflow:hidden;
+}
+.focus-mode:not([data-instrument="piano"]) .stage{display:contents!important}
+.focus-mode:not([data-instrument="piano"]) .focus-heading{grid-area:exit;display:flex;justify-content:center;align-items:center;background:var(--ruta-navy);height:48px;padding:0;min-width:0;border:0}
+.focus-mode:not([data-instrument="piano"]) .focus-heading>div{display:none}
+.focus-mode:not([data-instrument="piano"]) .transport{grid-area:transport;height:48px;display:flex;flex-flow:row nowrap;justify-content:safe center;gap:4px;align-items:center;overflow-x:auto;overflow-y:hidden;min-width:0;width:100%;padding:0 4px;min-height:0;box-shadow:none;background:var(--ruta-navy)}
+.focus-mode:not([data-instrument="piano"]) .transport button{min-height:38px;font-size:12px;flex:none}
+.focus-mode:not([data-instrument="piano"]) #compactScoreChoice{display:none!important}
+.focus-mode:not([data-instrument="piano"]) .engraved{grid-area:music;display:flex;flex-direction:column;position:relative;min-width:0;min-height:0;height:100%;width:100%;padding:0;background:#fff;overflow:hidden}
+.focus-mode:not([data-instrument="piano"]) .engraved-score:not([hidden]),.focus-mode:not([data-instrument="piano"]) #engravedVertical:not([hidden]),.focus-mode:not([data-instrument="piano"]) #guitarTab:not([hidden]){flex:1 1 0;height:auto;min-height:0;max-height:none;align-self:stretch}
+.focus-mode:not([data-instrument="piano"]) #engravedRail{padding-top:var(--score-pad-top,0px)}
+.focus-mode:not([data-instrument="piano"]) #engravedFixed svg{top:var(--score-pad-top,0px)}
+.focus-mode:not([data-instrument="piano"]) .stage-foot{position:absolute;inline-size:1px;block-size:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;min-height:0}
+.focus-mode:not([data-instrument="piano"]) .live-pitch{grid-area:pitch;margin:0;min-width:100px;max-width:160px;height:48px;align-self:stretch}
+.focus-mode:not([data-instrument="piano"]) .engraved-info{flex:0 0 auto;position:absolute;bottom:0;left:0;right:0;pointer-events:none}
+@media(orientation:portrait){
+ .focus-mode:not([data-instrument="piano"]) .play-deck{grid-template-columns:48px minmax(0,1fr);grid-template-areas:"exit transport" "music music" "pitch pitch";grid-template-rows:48px minmax(0,1fr) auto}
+ .focus-mode:not([data-instrument="piano"]) .live-pitch:not([hidden]){width:100%;max-width:none;height:48px}
+ .focus-mode:not([data-instrument="piano"]) #instrumentGuide:not([hidden]){position:relative;left:0;top:0;bottom:auto;flex:0 0 clamp(80px,13dvh,132px);height:clamp(80px,13dvh,132px);width:100%;min-height:0;border-radius:0}
+ .focus-mode:not([data-instrument="piano"]) .engraved-score:not([hidden]){margin-left:0!important;width:100%!important}
+}
+body[data-piano-view="roll"] #studioOptionsBody .engraved-tools{display:none!important}
+/* A narrow player needs a dedicated transport row, not off-screen buttons. */
+@media(max-width:600px) and (orientation:portrait){
+ body.focus-mode[data-flow="player"][data-instrument="piano"] .play-deck{--piano-toolbar-height:82px}
+ body.focus-mode[data-flow="player"][data-instrument="piano"] .piano-toolbar{
+  flex-wrap:wrap;justify-content:flex-start;align-content:center;overflow:hidden;padding-inline:4px;gap:2px
+ }
+ body.focus-mode[data-flow="player"][data-instrument="piano"] .piano-toolbar>.transport{display:none!important}
+ body.focus-mode[data-flow="player"][data-instrument="piano"] .piano-toolbar>#studioView{margin-left:auto}
+ body.focus-mode[data-flow="player"][data-instrument="piano"] .piano-toolbar>#playerTransport:not([hidden]){
+  order:3;flex:0 0 100%;min-width:0;width:100%;height:38px;flex-wrap:nowrap;justify-content:space-between;padding:0;gap:3px
+ }
+ body.focus-mode[data-flow="player"][data-instrument="piano"] #playerTransport .player-main-controls{gap:2px}
+ body.focus-mode[data-flow="player"][data-instrument="piano"] #playerTransport button{min-width:30px;padding:0 4px;font-size:12px}
+ body.focus-mode[data-flow="player"][data-instrument="piano"] #playerTransport .player-seek-group{flex:1 1 36px}
+ body.focus-mode[data-flow="player"][data-instrument="piano"] #playerPosition{display:none}
+}
+body.focus-mode[data-flow="player"] #playerPosition{color:#e9eef8}
+body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) .play-deck{
+ grid-template-columns:48px minmax(0,1fr);grid-template-areas:"exit transport" "music music";grid-template-rows:48px minmax(0,1fr)
+}
+body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) .transport{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;justify-content:flex-start}
+body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) #playerTransport{flex:1 0 auto;min-width:max-content;flex-wrap:nowrap;justify-content:flex-start;order:1}
+@media(max-width:600px) and (orientation:portrait){
+ body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) .play-deck{grid-template-rows:82px minmax(0,1fr)}
+ body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) .transport{height:82px;flex-wrap:wrap;overflow:hidden;align-content:center}
+ body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) #playerTransport{min-width:0;width:100%;flex:0 0 100%;gap:3px;justify-content:space-between}
+ body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) #playerTransport button{min-width:29px;padding-inline:3px}
+ body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) #playerTransport .player-main-controls{gap:2px}
+ body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) #playerTransport .player-seek-group{flex:1 1 36px}
+ body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) #playerPosition{display:none}
+}
+/* Pinch gestures are scoped to the sheet, never to the keyboard/page. */
+#engravedScore,#engravedVertical{touch-action:pan-x pan-y;overscroll-behavior:contain}
+.score-zoom-controls{display:grid;gap:8px;padding:12px;background:#f2f5f8;border:1px solid #dfe5ec;border-radius:12px}
+.score-zoom-controls>label{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:700;gap:8px}
+.score-zoom-controls>div{display:flex;align-items:center;gap:12px}
+.score-zoom-controls input{flex:1;min-width:60px;accent-color:#305e9c;touch-action:pan-x}
+.score-zoom-controls small{font-size:12px;color:#516276}
+body[data-piano-view="roll"] #scoreZoomControls{display:none!important}
+
+/* Optional direct controls never expand the height of the score toolbar.
+   JS budgets each shortcut against the actually occupied space. */
+.adaptive-shortcuts[hidden],.adaptive-shortcuts [hidden]{display:none!important}
+.focus-mode .adaptive-shortcuts:not([hidden]){display:flex;flex:0 0 auto;align-items:center;gap:4px;order:4;white-space:nowrap;min-width:0;max-height:100%}
+.focus-mode .adaptive-shortcuts .adaptive-quick{min-width:34px;width:auto;min-height:34px;height:34px;padding:2px 6px;flex:none;white-space:nowrap;color:#f5f8ff;background:#ffffff12;border:1px solid #ffffff3d;border-radius:8px;font-size:12px;font-weight:650;line-height:1.15;cursor:pointer}
+.focus-mode .adaptive-shortcuts .adaptive-quick[aria-pressed="true"]{background:#ffcfbf;color:#172641;border-color:#ffcfbf}
+.focus-mode .adaptive-shortcuts .adaptive-quick:disabled{opacity:.42;cursor:default}
+.focus-mode .adaptive-shortcuts select.adaptive-quick{max-width:130px;min-width:72px;color-scheme:dark;padding-right:3px}
+.focus-mode .adaptive-shortcuts select.adaptive-quick option{background:#172641;color:#fff}
+@media(min-width:1050px){
+ .focus-mode[data-instrument="piano"] .piano-toolbar #metroLive,.focus-mode:not([data-instrument="piano"]) #metroLive{font-size:12px!important;width:auto!important;min-width:38px!important;padding-inline:8px!important}
+ .focus-mode[data-instrument] #metroLive::before{content:none!important}
+ .focus-mode[data-instrument="piano"] .piano-toolbar #metroLive[aria-pressed="true"]{background:#ffcfbf;color:#172641;border-color:#ffcfbf}
+}
+/* Do not let the seek group claim every free pixel on a roomy toolbar.
+   Its ordinary narrow layout remains unchanged. */
+@media (min-width:601px){
+ body.focus-mode[data-flow="player"][data-instrument="piano"] .piano-toolbar>#playerTransport:not([hidden]),body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) #playerTransport{flex:0 1 auto}
+}
+.adaptive-fallback{display:grid;gap:8px;padding:12px;background:#f2f5f8;border:1px solid #dfe5ec;border-radius:12px}
+.adaptive-fallback[hidden],.adaptive-fallback [hidden]{display:none!important}
+.adaptive-fallback>div{display:flex;flex-wrap:wrap;gap:8px}
+#studioOptionsBody .adaptive-fallback button[aria-pressed="true"]{background:#ffcfbf;color:#172641;border-color:#efb39e}
+
+/* Phase 2 · portrait studio for instruments with wind diagrams.
+   Only a visible wind guide divides the available music pane in two equal
+   parts. The pitch gauge and toolbar keep their own rows outside the split.
+   The score uses its existing height-aware renderer to centre the staff. */
+@media (orientation:portrait) and (max-width:600px){
+ body.focus-mode:is([data-instrument="flute"],[data-instrument="recorder"],[data-instrument="clarinet"],[data-instrument="alto-sax"],[data-instrument="tenor-sax"],[data-instrument="oboe"],[data-instrument="trumpet"],[data-instrument="trombone"],[data-instrument^="ocarina"]) .engraved-score:not([hidden]),
+ body.focus-mode:is([data-instrument="flute"],[data-instrument="recorder"],[data-instrument="clarinet"],[data-instrument="alto-sax"],[data-instrument="tenor-sax"],[data-instrument="oboe"],[data-instrument="trumpet"],[data-instrument="trombone"],[data-instrument^="ocarina"]) #engravedVertical:not([hidden]){
+  order:1;flex:1 1 0;align-self:stretch;width:100%!important;height:0;min-height:0;max-height:none;margin:0!important
+ }
+ body.focus-mode.instrument-guide-visible:is([data-instrument="flute"],[data-instrument="recorder"],[data-instrument="clarinet"],[data-instrument="alto-sax"],[data-instrument="tenor-sax"],[data-instrument="oboe"],[data-instrument="trumpet"],[data-instrument="trombone"],[data-instrument^="ocarina"]) #instrumentGuide:not([hidden]){
+  order:2;flex:1 1 0;align-self:stretch;width:100%;height:0;min-height:0;max-height:none;
+  margin:0;padding:0;box-sizing:border-box;border:0;border-top:1px solid #dfe5ec;border-radius:0;
+  display:grid;grid-template-columns:clamp(54px,18vw,82px) minmax(0,1fr) clamp(54px,18vw,82px);
+  grid-template-rows:44px minmax(0,1fr) 44px;gap:0;overflow:hidden;background:#f7f9fc;
+ }
+ body.focus-mode.instrument-guide-visible:is([data-instrument="flute"],[data-instrument="recorder"],[data-instrument="clarinet"],[data-instrument="alto-sax"],[data-instrument="tenor-sax"],[data-instrument="oboe"],[data-instrument="trumpet"],[data-instrument="trombone"],[data-instrument^="ocarina"]) #guideDiagram{
+  grid-column:2;grid-row:1/4;min-height:0;height:100%;width:100%;padding:5px 0;box-sizing:border-box;overflow:hidden
+ }
+ body.focus-mode.instrument-guide-visible:is([data-instrument="flute"],[data-instrument="recorder"],[data-instrument="clarinet"],[data-instrument="alto-sax"],[data-instrument="tenor-sax"],[data-instrument="oboe"],[data-instrument="trumpet"],[data-instrument="trombone"],[data-instrument^="ocarina"]) #guideDiagram svg{display:block;width:auto;height:100%;max-width:100%;max-height:100%}
+ body.focus-mode.instrument-guide-visible:is([data-instrument="flute"],[data-instrument="recorder"],[data-instrument="clarinet"],[data-instrument="alto-sax"],[data-instrument="tenor-sax"],[data-instrument="oboe"],[data-instrument="trumpet"],[data-instrument="trombone"],[data-instrument^="ocarina"]) #guidePitch{align-self:center;text-align:center;padding:0 4px;font-size:clamp(14px,4vw,18px);overflow-wrap:anywhere}
+ body.focus-mode.instrument-guide-visible:is([data-instrument="flute"],[data-instrument="recorder"],[data-instrument="clarinet"],[data-instrument="alto-sax"],[data-instrument="tenor-sax"],[data-instrument="oboe"],[data-instrument="trumpet"],[data-instrument="trombone"],[data-instrument^="ocarina"]) #guideHint{align-self:center;font-size:11px;line-height:1.35;padding:0 4px;overflow-wrap:anywhere}
+ body.focus-mode.instrument-guide-visible:is([data-instrument="flute"],[data-instrument="recorder"],[data-instrument="clarinet"],[data-instrument="alto-sax"],[data-instrument="tenor-sax"],[data-instrument="oboe"],[data-instrument="trumpet"],[data-instrument="trombone"],[data-instrument^="ocarina"]) :is(#guideEdit,#guideClose){min-width:44px;min-height:44px;margin-inline:3px;align-self:center;justify-self:center;touch-action:manipulation}
+ /* The guide must not paint over the score status or its count-in. */
+ body.focus-mode.instrument-guide-visible:is([data-instrument="flute"],[data-instrument="recorder"],[data-instrument="clarinet"],[data-instrument="alto-sax"],[data-instrument="tenor-sax"],[data-instrument="oboe"],[data-instrument="trumpet"],[data-instrument="trombone"],[data-instrument^="ocarina"]) .engraved-info{bottom:50%;z-index:7}
+}
+
+/* Larger controls, still budgeted by adaptive-toolbar.js. Allow a compact
+   transport strip to scroll rather than shrinking its touch targets. */
+.focus-mode[data-instrument="piano"] .play-deck{--piano-toolbar-height:48px}
+.focus-mode[data-instrument="piano"] .piano-toolbar:not([hidden]) :is(button,select){min-height:44px!important;height:44px!important}
+.focus-mode[data-instrument="piano"] .piano-toolbar:not([hidden]) :is(.icon,.studio-more){min-width:44px!important;width:44px!important}
+.focus-mode[data-instrument="piano"] .piano-toolbar:not([hidden]) :is(#start,#guide){min-width:44px!important}
+.focus-mode[data-instrument="piano"] #playerTransport button{min-width:42px!important;min-height:44px!important}
+.focus-mode[data-instrument="piano"] #playerTransport .player-main-controls{gap:3px}
+.focus-mode[data-instrument="piano"] .adaptive-shortcuts .adaptive-quick{min-width:44px!important;height:44px!important;min-height:44px!important}
+@media (max-width:600px) and (orientation:portrait){
+ body.focus-mode[data-flow="player"][data-instrument="piano"] .play-deck{--piano-toolbar-height:96px}
+ body.focus-mode[data-flow="player"][data-instrument="piano"] .piano-toolbar>#playerTransport:not([hidden]){height:46px;overflow-x:auto;overflow-y:hidden;justify-content:flex-start;scrollbar-width:thin;align-items:center}
+ body.focus-mode[data-flow="player"][data-instrument="piano"] #playerTransport .player-seek-group{flex:1 0 42px;min-width:42px}
+ .focus-mode:not([data-instrument="piano"]) .transport button{min-height:44px;touch-action:manipulation}
+ .focus-mode:not([data-instrument="piano"]) #exitFocus{min-height:44px;width:44px}
+ .focus-mode:not([data-instrument="piano"]) .adaptive-shortcuts .adaptive-quick{min-height:44px;height:44px;min-width:40px}
+}
+@media (max-width:600px) and (orientation:portrait) and (max-width:380px){
+ body.focus-mode[data-flow="player"][data-instrument="piano"] #playerTransport button{padding-inline:3px;font-size:11px;min-width:40px!important}
+}
+/* Keep keyboard-accessible controls visible after tab navigation. */
+.focus-mode button:focus-visible,.focus-mode select:focus-visible{outline:2px solid #ffcfbf;outline-offset:-3px}
+@media (prefers-reduced-motion:reduce){.focus-mode .play-deck *,#guideEditDialog *{scroll-behavior:auto!important}}

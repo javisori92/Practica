@@ -1,0 +1,111 @@
+/* Práctica / Ruta: native responsive Usuarios dialog. */
+.users-top{grid-template-columns:minmax(0,1fr) repeat(3,auto)!important}
+.users-trigger{min-width:0;max-width:min(36vw,230px);min-height:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;background:transparent;color:inherit;border:1px solid #53617c;border-radius:6px;padding:4px 10px;font:inherit;font-size:.875rem;font-weight:700}
+.top .users-trigger{color:#fff}.users-trigger:hover{background:#324463;color:#fff}.focus-mode .users-trigger{display:none!important}
+.users-dialog{box-sizing:border-box;width:min( calc(100vw - 24px), 540px);max-width:100%;max-height:min( calc(100dvh - 26px), 710px);margin:auto;padding:0;overflow:auto;overscroll-behavior:contain;color:#172641;background:#fffefa;border:1px solid #d8d5cc;border-radius:12px;box-shadow:0 12px 50px #10203644;font:400 1rem/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.users-dialog::backdrop{background:#101b32a8}
+.users-head{background:#172641;color:#fff;padding:1rem clamp(.8rem,5vw,1.35rem);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.users-head h2{color:#fff;font-size:clamp(1.45rem,6vw,1.9rem);line-height:1.04;letter-spacing:-.045em;margin:.2rem 0 0}
+.users-kicker{color:#ffb19b;font-size:.75rem;letter-spacing:.13em;font-weight:750}
+.users-close{min-height:44px;padding:.4rem .7rem;border:1px solid #64748e;border-radius:5px;background:transparent;color:#fff;font:inherit;font-weight:650;cursor:pointer}
+.users-body{padding:1rem clamp(.8rem,5vw,1.35rem);display:grid;gap:.8rem}
+.users-hint,.users-message{margin:0;color:#46526a;font-size:.94rem}.users-message{color:#172641}
+.users-button{min-height:44px;border:1px solid #b5b8bf;border-radius:5px;padding:.35rem .7rem;font:inherit;font-size:.875rem;font-weight:720;color:#162640;background:#fffefa;cursor:pointer;text-align:center;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.users-button:hover{background:#ede9df}.users-button:disabled{opacity:.55;cursor:default}
+.users-primary{background:#ff805f;border-color:#e9785e}.users-primary:hover{background:#ff997d}.users-danger{background:#a83222;color:#fff;border-color:#a83222}.users-danger:hover{background:#8c2c20}.users-remove{color:#9e3320;border-color:transparent;background:transparent}.users-secondary{background:#f5f2eb}
+.users-close:focus-visible,.users-trigger:focus-visible{outline:2px solid #fff;outline-offset:2px}.users-body :focus-visible{outline:2px solid #245eaa;outline-offset:2px}
+.users-form{display:grid;gap:.8rem;min-width:0}.users-label{font-size:.875rem;font-weight:750;display:grid;gap:.3rem}
+.users-label input,.users-label select{box-sizing:border-box;width:100%;min-height:46px;color:#172641;background:#fffefa;border:1px solid #aeb1b9;border-radius:5px;padding:8px;font:inherit;font-size:16px}
+.users-list{margin:0;padding:0;list-style:none;border-top:1px solid #d8d5cc}
+.users-row{padding:.75rem 0;border-bottom:1px solid #d8d5cc;display:grid;gap:.35rem}.users-info{display:flex;align-items:center;gap:.35rem .6rem;flex-wrap:wrap;min-width:0}.users-info strong{overflow-wrap:anywhere}.users-info small{color:#565f74;font-size:.875rem}.users-active{background:#e2eee8;color:#00674e;border-radius:5px;font-weight:750;font-size:.75rem;padding:.15rem .4rem}
+.users-row-actions,.users-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem}
+.users-status{margin:0 1rem 1rem;padding:.55rem .7rem;color:#842a1d;background:#fff0e8;border:1px solid #ebc2b5;border-radius:5px;font-size:.875rem;overflow-wrap:anywhere}
+.users-dialog [hidden]{display:none!important}
+@media(max-width:425px){.users-top{column-gap:5px!important}.users-top #navHome{font-size:.75rem;padding-inline:.35rem}.users-trigger{font-size:.8125rem;padding-inline:.45rem}.users-top #help{min-width:40px}}
+@media(max-height:500px) and (orientation:landscape){.users-dialog{max-height:calc(100dvh - 16px)}.users-head{padding-block:.6rem}}
+.users-backup-download{display:inline-block;font-weight:700;color:inherit;text-underline-offset:.18em}
+
+/* Four-button header must fit small portrait mobile screens without text overlap. */
+.nav-home-short{display:none}
+@media(max-width:460px){
+ .top .users-top{grid-template-columns:minmax(0,1fr) auto minmax(0,.88fr) auto!important;column-gap:4px!important;padding-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right))}
+ body[data-page="home"] .top .users-top{grid-template-columns:minmax(0,1fr) minmax(0,.88fr) auto!important}
+ .top .users-top .brand{min-width:0;max-width:100%;overflow:hidden;white-space:nowrap;gap:3px;font-size:clamp(15px,4.5vw,19px)}
+ .top .users-top .brand>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+ .top .users-top .brand .mark{flex:0 0 23px;width:23px}
+ .top .users-top .brand small{display:none}
+ .top .users-top #navHome{padding-inline:7px;min-height:40px;font-size:.78rem}
+ .nav-home-full{display:none}.nav-home-short{display:inline}
+ .top .users-top .users-trigger{max-width:100%;width:100%;min-width:0;padding-inline:5px;font-size:.75rem}
+ .top .users-top #help{width:36px;min-width:36px}
+}
+
+/* Settings and profiles: use a bounded, single-pane layout on phones, sidebar on tablets/desktops. */
+#micSettingsDialog[open]{box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:0;padding:0;width:min(760px,calc(100vw - 24px));height:min(660px,calc(100dvh - 26px));max-height:calc(100dvh - 26px);max-width:100%;overflow:hidden;color:#172641;background:#fffefa;border:1px solid #d8d5cc;border-radius:12px}
+#micSettingsDialog .tuner-head,#tunerDialog .tuner-head{padding:14px 18px;background:#172641;color:#fff;align-items:center}
+#micSettingsDialog .tuner-head h2,#tunerDialog .tuner-head h2{color:#fff;margin:3px 0 0}
+#micSettingsDialog .tuner-head .overline,#tunerDialog .tuner-head .overline{color:#ffb19b}
+#micSettingsDialog .tuner-head .icon,#tunerDialog .tuner-head .icon{color:#fff;background:transparent;border-color:#53617c}
+#micSettingsDialog .settings-shell{display:grid;grid-template-columns:190px minmax(0,1fr);overflow:hidden;min-height:0}
+#micSettingsDialog .settings-tabs{padding:12px 8px;display:flex;flex-direction:column;gap:5px;border-right:1px solid #d8d5cc;background:#f5f2eb;overflow:auto}
+#micSettingsDialog .settings-tab{flex:none;padding:10px 12px;min-height:44px;text-align:left;background:transparent;border:1px solid transparent;border-radius:7px;line-height:1.2;color:#172641;font:inherit;font-size:.86rem;font-weight:650;cursor:pointer}
+#micSettingsDialog .settings-tab[aria-pressed=true]{background:#172641;color:white}
+#micSettingsDialog .settings-panes{overflow-y:auto;min-width:0;min-height:0;padding:16px 18px;overscroll-behavior:contain}
+#micSettingsDialog .settings-pane>h3:first-child,#micSettingsDialog .settings-pane section:first-child>h3:first-child{margin-top:0}
+#micSettingsDialog .tuner-actions{position:static;background:#fffefa;border-top:1px solid #d8d5cc;padding:10px 18px;z-index:2}
+#micSettingsDialog .tuner-actions .primary{flex:0 1 180px}
+#micSettingsDialog .tuner-actions .plain{margin-left:auto}
+#micSettingsDialog .mic-settings-body{display:block}
+#micSettingsDialog .settings-tab[hidden],#micSettingsDialog .settings-pane[hidden]{display:none!important}
+#micSettingsDialog .settings-pane .score-reading-settings:first-child{padding-top:0;border-top:0}
+#tunerDialog[open]{padding:0 16px 14px;width:min(470px,calc(100vw - 24px));background:#fffefa;border:1px solid #d8d5cc;border-radius:12px}
+#tunerDialog .tuner-head{margin:0 -16px 12px}
+#tunerTarget{padding:14px 15px 16px;border:1px solid #d8d5cc;border-radius:12px;background:#fff;min-width:0}
+#tunerDialog .tuner-readout{margin:2px 0 14px;min-height:84px;gap:4px}
+#tunerDialog .tuner-readout strong{font-size:clamp(34px,10vw,52px);line-height:1.1;color:#172641}
+#tunerDialog .tuner-scale{height:30px;background:linear-gradient(90deg,#f6d5ca,#f8eae1 30%,#d1ebd9 30%,#d1ebd9 70%,#f8eae1 70%,#f6d5ca);border:1px solid #cecac1}
+#tunerDialog .tuner-scale i{background:#66897d;width:2px}
+#tunerDialog .tuner-scale b{top:-5px;height:40px;width:4px;background:#172641}
+#tunerDialog .tuner-scale[data-aligned=true] b{background:#087849}
+#tunerDialog #tunerMessage{font-weight:680;min-height:1.5em;text-align:center;margin:10px 0;color:#172641}
+#tunerDialog .tuner-ticks{font-size:.77rem}
+.users-row{grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px}
+.users-info{min-height:44px;align-content:center}
+.users-row-actions{justify-content:flex-end}
+.users-more{position:relative}
+.users-more-toggle{display:grid;place-items:center;list-style:none;padding:0;width:44px;height:44px;border:1px solid #b5b8bf;border-radius:6px;cursor:pointer;font-size:1.5rem;font-weight:750;color:#172641;background:#fffefa}
+.users-more-toggle::-webkit-details-marker{display:none}
+.users-more-options{display:grid;gap:4px;padding-top:5px}
+.users-more-options .users-button{min-width:105px}
+@media(max-width:600px){
+ #micSettingsDialog .settings-shell{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+ #micSettingsDialog .settings-tabs{flex-direction:row;padding:6px 8px;gap:5px;border-right:0;border-bottom:1px solid #d8d5cc;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+ #micSettingsDialog .settings-tab{white-space:nowrap;min-height:40px;font-size:.8rem;padding:8px}
+ #micSettingsDialog .settings-panes{padding:12px 14px}
+ #micSettingsDialog .tuner-actions{padding:8px 14px}
+}
+@media(orientation:landscape) and (max-height:500px){
+ #micSettingsDialog[open]{height:calc(100dvh - 15px);max-height:calc(100dvh - 15px)}
+ #micSettingsDialog .tuner-head,#tunerDialog .tuner-head{padding:6px 14px}
+ #micSettingsDialog .tuner-head h2,#tunerDialog .tuner-head h2{font-size:1.2rem}
+ #micSettingsDialog .settings-panes{padding:10px 14px}
+ #micSettingsDialog .tuner-actions{padding:6px 14px}
+ #micSettingsDialog .mic-settings-body{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+ #tunerDialog[open]{width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 15px)}
+ #tunerDialog .tuner-readout{min-height:60px;margin-bottom:8px}
+ #tunerDialog .tuner-readout strong{font-size:35px}
+ #tunerTarget{padding:8px 15px}
+}
+
+@media (orientation:portrait) and (max-width:600px){
+ /* One scroll surface for categories AND their options on a short phone. */
+ #micSettingsDialog .settings-shell{display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain}
+ #micSettingsDialog .settings-tabs{flex-direction:column;align-items:stretch;flex:none;overflow:visible;padding:10px 12px;gap:6px}
+ #micSettingsDialog .settings-tab:not([hidden]){width:100%;min-height:46px;white-space:normal;text-align:center;border-color:#d8d5cc;background:#fffefa}
+ #micSettingsDialog .settings-tab[aria-pressed=true]{background:#172641;color:white;border-color:#172641}
+ #micSettingsDialog .settings-panes{flex:0 0 auto;overflow:visible;width:100%;padding:12px 14px}
+ #micSettingsDialog .settings-pane .mic-test-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ #micSettingsDialog .settings-pane .button:not([hidden]){min-height:44px;width:100%;white-space:normal;text-align:center}
+ #micSettingsDialog .tuner-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:8px 14px}
+ #micSettingsDialog .tuner-actions .button{width:100%;min-height:44px;margin:0}
+}

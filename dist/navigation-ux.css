@@ -1,0 +1,62 @@
+/* Ruta navigation: presentation outside the performance workspace. */
+#homePage .ruta-hero.studio-welcome{min-height:0;padding:clamp(20px,4vw,36px);border-radius:12px}
+#homePage .ruta-hero h1{font-size:clamp(1.95rem,5vw,3.35rem);letter-spacing:-.055em;line-height:1.04;margin:6px 0 12px}
+#rutaProfile{font-size:.875rem;font-weight:650;margin-bottom:0}
+#homePage .ruta-home-grid{padding:clamp(14px,3vw,24px) 0;gap:clamp(14px,3vw,28px);grid-template-columns:repeat(2,minmax(0,1fr))}
+#homePage .ruta-lane,#homePage .ruta-utility{background:var(--paper);border:1px solid var(--ruta-line);border-radius:12px;padding:15px;min-width:0}
+#homePage .ruta-steps{margin-top:11px}
+#homePage .ruta-steps .ruta-explainer{display:none}
+#homePage .ruta-steps li:first-child{border-color:transparent;padding-bottom:0}
+#homePage .ruta-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:0;gap:6px;margin-top:8px}
+#homePage .ruta-nav-row{min-height:64px;gap:6px;border:1px solid var(--ruta-line);border-radius:8px;padding:8px;grid-template-columns:24px minmax(0,1fr)}
+#homePage .ruta-nav-row strong{font-size:.9rem}
+#homePage .ruta-nav-row small{font-size:.75rem;line-height:1.25}
+#homePage .ruta-mobile-guide{display:block;grid-column:1/-1;color:var(--muted);font-size:.875rem}
+@media(max-width:680px){#homePage .ruta-home-grid{grid-template-columns:1fr}#homePage .ruta-hero.studio-welcome{padding:18px}#homePage .ruta-home-grid h2{font-size:1.2rem}#homePage .ruta-utility .overline{display:none}#homePage .ruta-lane,#homePage .ruta-utility{padding:12px}#homePage .ruta-nav-row{min-height:54px}.ruta-nav-row small{display:none!important}}
+@media(max-width:340px){#homePage .ruta-nav{grid-template-columns:1fr}}
+.catalog-controls{padding:0 0 10px;background:var(--paper);display:grid;gap:8px}
+.catalog-import-actions{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:2px;align-items:center}
+.catalog-import-actions>.button{width:auto;min-width:0;flex:0 1 auto;margin:0}
+.catalog-controls .library-search{margin:0}
+.catalog-controls #filters{margin:0}
+.catalog-controls .library-title{margin:0}
+.catalog-scope{display:flex;gap:6px;flex-wrap:wrap}
+.catalog-scope button{border:1px solid var(--ruta-line);background:var(--paper);color:var(--ink);font:inherit;font-size:.81rem;padding:8px 12px;border-radius:20px;min-height:38px;cursor:pointer}
+.catalog-scope button.selected{background:#ffe5d9;color:#7b2c1e;border-color:#c5684e;font-weight:700}
+body[data-page="catalog"] #pieces,body[data-page="library"] #pieces{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:7px;margin:6px 0 12px}
+#pieces>li:not(.catalog-empty){display:grid;grid-template-columns:minmax(0,1fr) 44px;border:1px solid var(--ruta-line);border-radius:9px;min-width:0;align-items:stretch;overflow:hidden}
+#pieces>li>.piece{min-width:0;width:100%;margin:0;border:0;border-radius:0;text-align:left;padding:9px 7px}
+#pieces .piece-data{min-width:0;overflow-wrap:anywhere}
+#pieces .piece-favorite{border:0;background:transparent;color:var(--muted);font:inherit;font-size:1.3rem;cursor:pointer;min-height:44px;min-width:44px;border-left:1px solid var(--ruta-line)}
+#pieces .piece-favorite[aria-pressed=true]{color:#a23622}
+#pieces .piece-favorite:focus-visible,#pieces .piece:focus-visible{outline:2px solid #245eaa;outline-offset:-3px}
+#pieces .catalog-empty{padding:14px}
+@media(min-height:680px){body[data-page="catalog"] #catalogControls,body[data-page="library"] #catalogControls{position:sticky;top:0;z-index:3;box-shadow:0 5px 8px #1726410a}}
+.lesson-advanced{background:var(--paper);border:1px solid var(--ruta-line);border-radius:8px;padding:7px 12px}
+.lesson-advanced summary{font-weight:700;cursor:pointer;min-height:32px;padding:6px 0}
+.lesson-advanced[open]>*:not(summary){margin:7px 0}
+.setup-quick-start{display:none}
+body[data-page="practice"]:not(.focus-mode):not([data-flow="player"]) .setup-quick-start:not([hidden]){display:flex}
+body[data-page="practice"]:not(.focus-mode):not([data-flow="player"]) #setupStart{width:100%;min-height:44px}
+body[data-page="practice"]:not(.focus-mode):not([data-flow="player"]) #practiceChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:6px}
+body[data-page="practice"]:not(.focus-mode):not([data-flow="player"]) #practiceChoices .pract-choice{padding:9px}
+.focus-mode .lesson-advanced,body[data-page="results"] .lesson-advanced{display:none!important}
+@media(max-width:800px){body[data-page="practice"]:not(.focus-mode):not([data-flow="player"]) .setup-quick-start:not([hidden]){position:fixed;z-index:20;inset:auto 0 0;background:var(--paper);border-top:1px solid var(--ruta-line);padding:7px 12px calc(7px + env(safe-area-inset-bottom))}body[data-page="practice"]:not(.focus-mode):not([data-flow="player"]) .work{padding-bottom:66px}}
+body.live-session .setup-quick-start,body.listening .setup-quick-start{display:none!important}
+
+/* Phone portrait only: the menu and configuration functions are large,
+   consecutive rows; score views and transport/toolbars are not touched. */
+@media (orientation:portrait) and (max-width:600px){
+ #homePage .ruta-nav{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;justify-items:stretch}
+ #homePage .ruta-nav-row:not([hidden]){width:100%;min-height:54px;padding-inline:12px;box-sizing:border-box}
+ #homePage .ruta-actions{display:flex;flex-direction:column;align-items:stretch;gap:8px;max-width:100%}
+ #homePage .ruta-actions>.button:not([hidden]){width:100%;min-height:48px;white-space:normal}
+ body[data-page="practice"]:not(.focus-mode):not([data-flow="player"]) #practiceChoices{grid-template-columns:minmax(0,1fr);gap:8px}
+ body[data-page="practice"]:not(.focus-mode):not([data-flow="player"]) #practiceChoices .pract-choice{width:100%;min-height:54px}
+ .catalog-import-actions{flex-direction:column;align-items:stretch;gap:8px}
+ .catalog-import-actions>.button:not([hidden]){width:100%;min-height:44px;white-space:normal;flex:none}
+ #instrumentList .instrument-grid{grid-template-columns:minmax(0,1fr)}
+ #instrumentList .instrument{width:100%;min-height:48px}
+ #settingsDialog #levels{grid-template-columns:minmax(0,1fr)}
+ #settingsDialog #levels .level{width:100%;min-height:48px}
+}

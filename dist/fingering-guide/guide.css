@@ -1,0 +1,249 @@
+#instrumentGuide{--fc-ink:#286ab0;--fc-ink-2:#218357;--fc-key:#fafbfc;position:absolute;z-index:6;left:8px;top:44px;bottom:10px;width:clamp(94px,18vw,156px);display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;background:#f7f9fc;border:1px solid #e0e6ef;border-radius:12px;color:#21324a;overflow:hidden}
+#instrumentGuide[hidden],#guitarTab[hidden],#engravedVertical[hidden],#instrumentPositionsToggle[hidden],#playerTransport[hidden]{display:none!important}
+#guideDiagram{flex:1;min-height:0;width:100%;display:flex;justify-content:center;align-items:center}
+#guideDiagram svg{max-width:100%;max-height:100%;width:auto;height:100%}
+#guidePitch{font-size:15px;font-weight:700}#guideHint{font-size:10px;line-height:1.2;text-align:center}#guideEdit,#guideClose{font-size:12px;min-height:28px;padding:3px 6px}
+#instrumentPositionsToggle{font-size:12px;min-height:34px;padding:5px 10px}
+.instrument-guide-visible #engravedScore,.instrument-guide-visible #engravedVertical,.instrument-guide-visible #guitarTab{margin-left:calc(clamp(94px,18vw,156px) + 16px);width:calc(100% - clamp(94px,18vw,156px) - 16px)}
+#guideEditDialog{max-width:min(440px,93vw);max-height:85dvh;border:0;border-radius:14px;padding:20px;box-shadow:0 12px 60px #13213750;color:#17283f}
+#guideEditFields{max-height:49dvh;overflow:auto;display:grid;gap:10px}.guide-edit-keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.guide-edit-keys label{font-size:13px;display:flex;align-items:center;gap:6px;min-height:32px}
+#engravedVertical{height:clamp(220px,43vh,520px);overflow-y:auto;overflow-x:hidden;background:white;overscroll-behavior:contain;position:relative;scrollbar-width:thin}
+#engravedVertical .engraved-vsystem{position:relative;width:100%;padding:0 10px;box-sizing:border-box}
+#engravedVertical svg{width:100%;height:auto;display:block}
+#engravedVertical .vertical-cursor{position:absolute;background:#3978bd;width:1px;pointer-events:none;opacity:.85}
+#engravedVertical .vertical-cursor::before{content:'';position:absolute;left:-4px;top:-7px;border:5px solid transparent;border-top-color:#3978bd}
+.focus-mode #engravedVertical{height:100%;min-height:0;max-height:100%}
+#guitarTab{width:100%;height:clamp(160px,35vh,300px);overflow:hidden;background:white}
+.focus-mode #guitarTab{height:100%;max-height:100%;min-height:0}
+.guitar-tab-visible #engravedScore,.guitar-tab-visible #engravedVertical{display:none!important}
+#playerTransport{display:flex;gap:6px;align-items:center;justify-content:center;padding:6px;background:#f7f9fc;color:#24354a;flex-wrap:wrap}
+#playerTransport button{min-width:40px;min-height:36px;border:1px solid #dfe5ec;border-radius:8px;background:white;color:#24354a;font-weight:600}
+#playerTransport input{max-width:150px;min-width:60px}
+body[data-flow="player"] #modePanel,body[data-flow="player"] #recitalPanel,body[data-flow="player"] #micRequest,body[data-flow="player"] #micConfig,body[data-flow="player"] #practiceSettingsBar,body[data-flow="player"] #entryPanel,body[data-flow="player"] #start,body[data-flow="player"] #stop,body[data-flow="player"] #restart,body[data-flow="player"] #guide,body[data-flow="player"] #accompPanel,body[data-flow="player"] #metroLive,body[data-flow="player"] #metroSwitch{display:none!important}
+@media (orientation:landscape) and (max-height:500px){
+ .focus-mode #instrumentGuide{top:4px;bottom:4px;left:5px;width:clamp(95px,17vw,136px)}
+ .focus-mode.instrument-guide-visible #engravedScore,.focus-mode.instrument-guide-visible #engravedVertical,.focus-mode.instrument-guide-visible #guitarTab{margin-left:calc(clamp(95px,17vw,136px) + 10px);width:calc(100% - clamp(95px,17vw,136px) - 10px)}
+ .focus-mode:not([data-instrument="piano"]) #instrumentPositionsToggle:not([hidden]){display:inline-flex!important;min-height:36px}
+}
+@media (orientation:portrait){
+ #instrumentGuide{position:relative;left:auto;top:auto;bottom:auto;width:100%;height:132px;border-radius:0;display:grid;grid-template-columns:70px minmax(0,1fr) 70px;grid-template-rows:24px minmax(0,1fr) 25px;gap:2px;box-sizing:border-box}
+ #guidePitch{grid-column:1;grid-row:1}#guideDiagram{grid-column:2;grid-row:1/4;height:100%;align-items:center}#guideHint{grid-column:1;grid-row:2/4}#guideEdit{grid-column:3;grid-row:2}#guideClose{grid-column:3;grid-row:1}
+ .instrument-guide-visible #engravedScore,.instrument-guide-visible #engravedVertical,.instrument-guide-visible #guitarTab{margin-left:0;width:100%}
+}
+body:not(.focus-mode)[data-flow="player"][data-instrument="piano"] #keyboard{display:block!important;height:clamp(110px,22vh,205px);pointer-events:none}
+body[data-flow="player"] #keyboard .target{filter:brightness(.93);background:#88cfae}
+body[data-flow="player"] #keyboard .target-left{background:#70aef7}
+body[data-flow="player"] #keyboard .target-right{background:#7ddbb1}
+body[data-flow="player"] #keyboard .target-both{background:#9e87dd}
+body[data-flow="player"] #instrumentPositionsToggle,body[data-flow="player"] #guitarTabToggle{display:inline-flex}
+body[data-flow="player"] #instrumentPositionsToggle[hidden],body[data-flow="player"] #guitarTabToggle[hidden]{display:none}
+#instrumentGuide svg text{font-family:system-ui,sans-serif}
+#compactScoreChoice{display:none}
+body[data-flow="player"][data-instrument="piano"].player-keyboard-hidden #keyboard{display:none!important}
+body:not(.focus-mode)[data-flow="player"][data-instrument="piano"][data-piano-view].player-keyboard-hidden #keyboard{display:none!important}
+body.focus-mode[data-flow="player"][data-instrument="piano"].player-keyboard-hidden #keyboard,body.focus-mode[data-flow="player"][data-instrument="piano"].player-keyboard-hidden #pianoHeightGrip{display:none!important}
+@media (orientation:landscape) and (max-height:500px){
+ .focus-mode:not([data-instrument="piano"]) #compactScoreChoice:not([hidden]){display:inline-block;max-width:96px;font-size:11px;min-height:32px}
+ .focus-mode:not([data-instrument="piano"]) #instrumentPositionsToggle:not([hidden]),.focus-mode:not([data-instrument="piano"]) #guitarTabToggle:not([hidden]){font-size:11px;padding-inline:5px}
+}
+.guitar-tab-visible .score-motion,.guitar-tab-visible #engravedPrev,.guitar-tab-visible #engravedNext{visibility:hidden}
+.guitar-tab-visible #engravedSystem{font-size:0}.guitar-tab-visible #engravedSystem::after{content:"Tablatura · 6 cuerdas";font-size:12px}
+
+/* Portrait phone: give the score its own flexible row. A visible instrument
+   guide never forces it into a tiny auto-sized implicit grid row. */
+@media (orientation:portrait) and (max-width:600px){
+ .engraved{display:flex;flex-direction:column;min-width:0}
+ .engraved-tools,.engraved-info{flex:none}
+ #instrumentGuide:not([hidden]){flex:0 0 clamp(80px,13dvh,108px);height:clamp(80px,13dvh,108px);min-height:0;padding:4px;box-sizing:border-box}
+ .focus-mode .engraved-score:not([hidden]),.focus-mode #engravedVertical:not([hidden]),.focus-mode #guitarTab:not([hidden]){flex:1 1 0;height:auto;min-height:0;max-height:none;align-self:stretch;width:100%}
+ .focus-mode .engraved-score.portrait-score-overflow{overflow-y:auto!important}
+ #engravedVertical{overflow-x:auto;overscroll-behavior:contain}
+ #engravedVertical .engraved-vsystem{flex:none;min-width:100%}
+ #engravedVertical .engraved-vsystem>svg{max-width:none}
+}
+/* The systems view follows the same cursor preference as continuous reading. */
+#engravedVertical .vertical-cursor{background:transparent;opacity:1}
+#engravedVertical .vertical-cursor::before{left:50%;top:-11px;transform:translateX(-50%);border:7px solid transparent;border-top:11px solid #ac3d25;border-bottom:0}
+body[data-score-line="true"] #engravedVertical .vertical-cursor{background:#ac3d25;opacity:.82}
+@media (orientation:portrait) and (max-width:600px){
+ .focus-mode #engravedVertical{scrollbar-width:none}
+ .focus-mode #engravedVertical::-webkit-scrollbar{display:none}
+}
+
+
+/* Reproductor: los mandos pertenecen a la cabecera, no a las notas ni al teclado. */
+body[data-flow="player"][data-piano-view="roll"] #playerTransport:not([hidden]){
+ background:#142236;color:#e3edf8;border-bottom:1px solid #33475e;
+ padding:5px 8px;gap:4px;
+}
+body[data-flow="player"][data-piano-view="roll"] #playerTransport button{
+ color:#e3edf8;background:#22344b;border-color:#43566d;min-height:34px;
+}
+body[data-flow="player"][data-piano-view="roll"] #playerPlay{
+ background:#f7d0bc;color:#142236;border-color:#f7d0bc;
+}
+body[data-flow="player"][data-piano-view="roll"] #playerSeek{accent-color:#f7d0bc;flex:1 1 92px;max-width:160px;min-width:60px}
+body[data-flow="player"] #playerTempo,body[data-flow="player"] #playerPosition{white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
+.focus-mode[data-instrument="piano"][data-flow="player"] .piano-toolbar>#playerTransport:not([hidden]){
+ order:1;flex:0 0 auto;flex-wrap:nowrap;min-width:0;width:auto;height:100%;
+ padding:0 4px;background:transparent;border:0;gap:4px;
+}
+.focus-mode[data-instrument="piano"][data-flow="player"] .piano-toolbar>#playerTransport button{min-height:33px}
+.focus-mode[data-instrument="piano"][data-flow="player"] .piano-toolbar>#playerTransport input{width:85px;flex:none}
+
+/* Playback uses the same music surfaces as practice, with independent playback controls. */
+body[data-flow="player"] #tunerCard,
+body[data-flow="player"] #catalogMic,
+body[data-flow="player"] #livePitch,
+body[data-flow="player"] #cascadeTimeline,
+body[data-flow="player"] .stage-foot {display:none!important}
+body[data-flow="player"] #playerTransport:not([hidden]){
+ display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:center;min-width:0;
+}
+body[data-flow="player"] .player-main-controls,.player-seek-group{display:flex;align-items:center;gap:4px;min-width:0}
+body[data-flow="player"] .player-main-controls{flex:none}
+body[data-flow="player"] #playerTransport .player-seek-group{flex:1 1 98px}
+body[data-flow="player"] #playerTransport button{padding-inline:6px;min-width:34px;flex:none;white-space:nowrap;touch-action:manipulation}
+body[data-flow="player"] #playerTransport #playerOptions.loop-active{outline:2px solid #65bb99;outline-offset:-3px}
+body[data-flow="player"] #playerTransport #playerSeek{flex:1 1 50px;min-width:30px;width:auto;max-width:180px}
+body[data-flow="player"] #playerPosition{white-space:nowrap;font-size:11px}
+body[data-flow="player"] #playerOptionsDialog{
+ box-sizing:border-box;max-width:min(460px,94vw);width:100%;margin:auto;border:0;border-radius:16px;
+ padding:18px;color:#21324a;background:#fff;box-shadow:0 12px 60px #13213750;max-height:90dvh;overflow:auto
+}
+#playerOptionsDialog::backdrop{background:#10233b90}
+#playerOptionsDialog h2{margin:0;font-size:1.2rem}
+.player-options-heading,.player-option-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.player-options-heading{justify-content:space-between}
+.player-option-row button{border:1px solid #dfe5ec;background:#f7f9fc;padding:8px 10px;min-height:40px;border-radius:8px;color:#21324a;font-weight:600}
+.player-option-row span{font-size:.85rem}
+.player-loop-options{border-top:1px solid #e1e6ec;padding-top:12px;margin-bottom:12px}
+.player-loop-options label{display:flex;gap:8px;align-items:center;font-weight:600}
+.player-loop-options p{margin-block:8px}
+body.focus-mode[data-flow="player"][data-instrument="piano"] .piano-toolbar>#playerTransport:not([hidden]){
+ flex:1 1 auto;min-width:max-content;max-width:none;gap:4px;justify-content:flex-start
+}
+body.focus-mode[data-flow="player"][data-instrument="piano"] #playerTransport .player-seek-group{flex:0 1 150px}
+body.focus-mode[data-flow="player"][data-instrument="piano"] #playerTransport #playerSeek{width:64px;min-width:36px}
+body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) .play-deck{flex-direction:column;display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"exit transport" "music music";background:#fff;max-width:none}
+body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) .stage{display:contents;container-type:normal}
+body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) .focus-heading{grid-area:exit;border:0;padding:2px;min-height:48px;display:flex;justify-content:center;background:var(--ruta-navy)}
+body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) .focus-heading>div{display:none}
+body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) #exitFocus{min-width:38px;width:38px;min-height:42px;height:42px}
+body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) .transport{grid-area:transport;display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-start;gap:3px;padding:3px;width:100%;min-width:0;min-height:48px;background:var(--ruta-navy)}
+body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) #playerTransport{order:-1;flex:1 1 100%;background:transparent;color:#fff;padding:0;justify-content:flex-start}
+body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) #playerTransport button{min-height:36px}
+body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) .stage-top{display:none}
+body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) .engraved{grid-area:music;min-width:0;min-height:0;height:100%;overflow:hidden;display:flex;flex-direction:column;background:#fff}
+body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) .engraved-tools{display:none}
+body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) .engraved-score:not([hidden]),
+body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) #engravedVertical:not([hidden]){flex:1 1 0;min-height:0;height:100%;max-height:none;align-self:stretch}
+@media(min-width:650px){
+ body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) #playerTransport{flex:1 1 400px}
+}
+
+/* Fingering editor: real score above a large, touchable instrument diagram. */
+#guideEditDialog{box-sizing:border-box;width:min(620px,96vw);max-width:96vw;max-height:94dvh;padding:14px 18px;border-radius:20px;overflow:auto;overscroll-behavior:contain}
+#guideEditDialog::backdrop{background:#10233b90}
+.guide-editor-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 10px}.guide-editor-header h2{margin:2px 0 0;font-size:23px}
+.guide-editor-score{display:grid;gap:6px;border:1px solid #dfe5ec;padding:8px;border-radius:14px;background:#fff}
+.guide-score-navigation{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;gap:5px;align-items:center;text-align:center}.guide-score-navigation button{min-width:42px;height:42px;font-size:27px}
+.guide-score-navigation small{display:block;color:#526174;font-size:12px;margin-top:3px}
+#guideEditScore{max-width:100%;min-height:84px;display:block;overflow-x:auto;overflow-y:hidden;text-align:center;background:#fff;border-radius:8px;touch-action:pan-x;color:#526174;font-size:13px}
+#guideEditScore>svg{display:block;margin:auto;max-width:none;min-height:84px;max-height:160px;vertical-align:middle}
+#guideEditScore>svg:has(.guide-note-hit){cursor:default}
+.guide-note-hit{cursor:pointer;pointer-events:all}
+.guide-note-hit:focus-visible{stroke:#0874ca;stroke-width:3}
+#guideEditOccurrence{width:100%;min-height:40px}
+#guideEditFields{max-height:none;overflow:visible;display:grid;gap:6px;justify-items:center;margin-top:10px}
+#guideEditFields select{width:100%;min-height:40px}
+#guideEditFields p{margin:0;text-align:center;line-height:1.35}
+.guide-editor-instruction{font-weight:620;font-size:13px}
+.guide-editor-legend{font-size:11px!important;color:#526174}
+.guide-editor-diagram{--fc-ink:#286ab0;--fc-ink-2:#218357;--fc-key:#fafbfc;display:flex;justify-content:center;align-items:center;width:100%;height:clamp(210px,42dvh,460px);min-height:210px;background:#f7f9fc;border:1px solid #e0e6ef;border-radius:14px;box-sizing:border-box;padding:10px;overflow:auto}
+.guide-editor-diagram svg{width:auto;height:100%;max-width:100%;max-height:100%;display:block;overflow:visible;touch-action:manipulation}
+.guide-editor-diagram:has([data-position]){height:clamp(210px,38dvh,400px);overflow:auto;align-items:flex-start}
+.guide-editable-key{cursor:pointer;touch-action:manipulation;pointer-events:bounding-box}
+.guide-editable-key:focus-visible{outline:2px solid #286ab0;outline-offset:3px}
+.guide-editable-key:hover,.guide-editable-key:active{filter:drop-shadow(0 0 1.5px #286ab0)}
+.guide-editor-scope{border:1px solid #dfe5ec;border-radius:12px;margin:12px 0 4px;display:grid;gap:5px;padding:8px 12px}
+.guide-editor-scope legend{font-weight:700;font-size:12px}.guide-editor-scope label{display:flex;gap:7px;align-items:center;min-height:34px;font-size:13px;cursor:pointer}
+.guide-editor-scope input{width:19px;height:19px;accent-color:#286ab0}
+.guide-editor-actions{display:flex;justify-content:flex-end;align-items:center;gap:6px;flex-wrap:wrap}
+.guide-editor-actions .button{min-height:42px;flex:1}
+#guideEditMessage{min-height:1.3em;margin:4px 0;color:#315875;font-weight:650}
+.guide-editor-note{margin:8px 0 0!important;font-size:11px!important}
+@media (max-width:380px){#guideEditDialog{padding:10px}.guide-editor-diagram{height:clamp(210px,39dvh,360px)}.guide-editor-actions .button{white-space:normal}}
+@media (orientation:landscape) and (max-height:540px){#guideEditDialog{max-height:96dvh}.guide-editor-diagram{height:280px}.guide-editor-diagram:has([data-position]){height:250px}}
+.guide-editor-slides{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;width:100%}.guide-editor-slides button{padding:4px;min-width:0;min-height:42px}
+.guide-editor-diagram.guide-editor-strings{height:clamp(210px,38dvh,400px);overflow:auto;align-items:flex-start}
+.guide-editor-diagram.guide-editor-strings svg{width:min(100%,300px);height:auto;max-height:none;flex:none}
+/* Enable selection of real glyphs only while the instrument guide is editable.
+   The rest of the engraving keeps its existing noninteractive behavior. */
+.instrument-guide-editable #engravedImage [data-practica-head],.instrument-guide-editable #engravedVertical [data-practica-head]{pointer-events:visiblePainted;cursor:pointer}
+/* Compact phone portrait retains the selected note above the full diagram. */
+@media(max-width:600px) and (orientation:portrait){
+ #guideEditDialog{width:100vw;max-width:100vw;max-height:100dvh;margin:auto 0;padding:10px 12px;border-radius:14px}
+ .guide-editor-header{margin-bottom:6px;align-items:center}.guide-editor-header h2{font-size:20px}
+ .guide-editor-score{padding:5px 8px;gap:4px}.guide-score-navigation{grid-template-columns:38px minmax(0,1fr) 38px}.guide-score-navigation button{height:36px;min-width:36px}
+ #guideEditScore{min-height:75px}#guideEditScore>svg{min-height:75px;max-height:108px}
+ #guideEditOccurrence,#guideEditFields select{min-height:36px;font-size:13px}
+ #guideEditFields{margin-top:7px;gap:5px}.guide-editor-diagram{height:clamp(220px,32dvh,330px);min-height:220px;padding:8px}
+ .guide-editor-scope{margin-top:7px;padding:5px 9px;gap:3px}.guide-editor-scope label{min-height:29px;font-size:12px}
+ .guide-editor-actions .button{min-height:40px;padding:7px}
+}
+/* Landscape keeps the selected score above the editor, using lateral space
+   for the scope/actions instead of forcing the pupil to scroll down. */
+@media(orientation:landscape) and (min-width:650px){
+ #guideEditDialog[open]{width:min(920px,98vw);max-width:98vw;max-height:98dvh;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);grid-template-areas:"head head" "score score" "fields scope" "fields message" "fields actions" "fields note";align-content:start;align-items:start;gap:4px 12px;padding:8px 12px}
+ .guide-editor-header{grid-area:head;margin:0;align-items:center}.guide-editor-header h2{font-size:20px}.guide-editor-header .overline{display:none}
+ .guide-editor-score{grid-area:score;grid-template-columns:minmax(124px,.65fr) minmax(0,1.5fr) minmax(140px,.85fr);align-items:center;padding:4px 6px}
+ .guide-score-navigation{grid-template-columns:30px minmax(0,1fr) 30px}.guide-score-navigation button{min-width:30px;height:34px;font-size:23px}
+ #guideEditScore{min-height:64px}#guideEditScore>svg{min-height:64px;max-height:90px}
+ #guideEditOccurrence{min-height:34px;font-size:12px}
+ #guideEditFields{grid-area:fields;margin-top:0;gap:4px}#guideEditFields select{min-height:33px;font-size:13px}
+ .guide-editor-diagram,.guide-editor-diagram.guide-editor-strings,.guide-editor-diagram:has([data-position]){height:clamp(124px,43dvh,370px);min-height:124px;padding:5px}
+ .guide-editor-scope{grid-area:scope;margin:0;padding:5px 8px;gap:3px}.guide-editor-scope label{min-height:28px;font-size:12px}
+ #guideEditMessage{grid-area:message;margin:0;font-size:12px}.guide-editor-actions{grid-area:actions;gap:4px}.guide-editor-actions .button{min-height:36px;font-size:12px;white-space:normal}
+ .guide-editor-note{grid-area:note;margin:0!important}
+}
+/* Habitual fingering editor uses the same interactive chart as per-piece edits. */
+#guideEditScope[hidden],#settingsGeneralPositions[hidden]{display:none!important}
+.guide-default-editor #guideEditScore>svg{width:min(100%,180px);height:auto;max-height:105px;min-height:84px}
+.guide-editor-zoom{display:flex;align-items:center;gap:6px;width:100%;font-size:12px;min-width:0}
+.guide-editor-zoom .button{min-width:34px;min-height:34px;padding:4px 8px;white-space:nowrap;touch-action:manipulation;flex:0 0 auto}
+.guide-editor-zoom input[type="range"]{min-width:30px;flex:1;margin:0;accent-color:#286ab0}
+.guide-editor-zoom output{min-width:37px;text-align:right;font-variant-numeric:tabular-nums}
+.guide-editor-diagram.guide-zoomed{align-items:flex-start;justify-content:flex-start;overscroll-behavior:contain;touch-action:pan-x pan-y}
+.guide-editor-diagram.guide-zoomed svg{min-height:var(--guide-zoom,100%);height:var(--guide-zoom,100%);max-height:none;max-width:none;width:auto;flex:none;touch-action:pan-x pan-y}
+.guide-editor-diagram.guide-editor-strings.guide-zoomed svg{height:auto;min-height:0;width:var(--guide-zoom,100%);max-width:none}
+.guide-editor-diagram.guide-zoomed .guide-editable-key{touch-action:pan-x pan-y}
+@media (orientation:portrait){.guide-default-editor .guide-editor-diagram{height:clamp(240px,44dvh,460px)}.guide-default-editor #guideEditScore>svg{max-height:84px}}
+@media (orientation:landscape) and (min-width:650px){.guide-default-editor#guideEditDialog[open]{grid-template-areas:"head head" "score score" "fields message" "fields actions" "fields note";grid-template-rows:auto auto auto auto 1fr}.guide-default-editor .guide-editor-diagram,.guide-default-editor .guide-editor-diagram.guide-editor-strings{height:clamp(128px,38dvh,440px)}.guide-default-editor #guideEditScore>svg{max-height:72px;min-height:60px}.guide-editor-zoom .button{min-height:30px}}
+
+/* Phase 2 · editable diagrams: a full-width list offers generous targets
+   when intricate adjacent holes are hard to tap; it uses the same SVG keys.
+   The native diagram remains the primary interface, with independent zoom. */
+.guide-key-list{width:100%;border:1px solid #dfe5ec;border-radius:10px;padding:4px 8px;background:#fff;box-sizing:border-box}
+.guide-key-list summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-size:13px;font-weight:700;color:#35485d}
+.guide-key-list summary::before{content:'›';font-size:19px;margin-right:6px;line-height:1}
+.guide-key-list[open] summary::before{transform:rotate(90deg)}
+.guide-key-list-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:5px;padding:3px 0 6px}
+.guide-key-list-grid button{min-height:44px;min-width:44px;padding:5px 8px;white-space:normal;line-height:1.2;font-size:12px;touch-action:manipulation}
+.guide-key-list-grid button[aria-pressed=true]{color:#fff;background:#285e94;border-color:#285e94}
+.guide-key-list-grid button[aria-pressed=false]{background:#fff;color:#35485d;border-color:#d6dfe8}
+.guide-editor-zoom .button{min-width:44px;min-height:44px}
+.guide-editor-actions{position:sticky;bottom:0;background:#fff;z-index:4;padding:5px 0 2px;box-shadow:0 -4px 8px #fff}
+.guide-editor-actions .button{min-height:44px}
+@media (orientation:portrait) and (max-width:600px){
+ #guideEditDialog{max-height:100dvh}
+ .guide-editor-diagram{height:clamp(260px,39dvh,410px)}
+ .guide-score-navigation button{min-width:44px;height:44px}
+ .guide-score-navigation{grid-template-columns:44px minmax(0,1fr) 44px}
+}
+@media (orientation:landscape) and (max-height:540px){
+ #guideEditDialog[open]{width:min(980px,98vw);grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);padding:6px 12px;gap:2px 12px}
+ .guide-editor-diagram,.guide-default-editor .guide-editor-diagram{height:clamp(164px,50dvh,300px)}
+ .guide-key-list-grid{grid-template-columns:repeat(auto-fit,minmax(min(100px,100%),1fr))}
+ .guide-editor-actions{align-self:end}
+}
