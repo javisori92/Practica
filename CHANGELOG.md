@@ -1,5 +1,11 @@
 # Cambios de Práctica
 
+## 1.1.7
+- Editor continuo de piano: rejilla ajustada al zoom hasta semifusas cuando la resolución MusicXML lo admite; avance por subdivisiones exactas, previsualización ajustada a la misma rejilla de la edición, ampliación hasta 500 % sin estirar indefinidamente las alturas. Los bordes de la barra seleccionada permiten acortar y alargar.
+- Botones Derecha/Izquierda asignan la nota seleccionada a la mano elegida, manteniendo altura, duración y ataque, incluso al separar un acorde. Se busca una voz compatible y no se sobrescriben notas existentes. Las ligaduras/grupos irregulares protegidos exigen revisión.
+- Borrar, Deshacer y Rehacer accesibles en la barra superior; atajos de teclado en ordenador, historial de cambios y selección resaltada.
+- Conserva originales y demás modos. La aplicación publicada utiliza el archivo base más las actualizaciones de código versionadas en GitHub.
+
 ## 1.1.6
 - Fiabilidad (fase 1): detector monofónico multirregistro, ventana rápida para la mayor parte del registro y ventana larga decimada para graves, comprobación de energía fundamental ante armónicos; conserva marcas acústicas de ataque/final. Umbral adaptativo independiente de la frecuencia de frames.
 - Afinación experta en instrumentos de viento y cuerda frotada: desviación mediana, margen de 8 cents, hasta un 10% de diferencia en puntos; sin puntuación negativa por datos no medidos, y récord comparable solo con cobertura suficiente. Criterio nuevo y separado del anterior. El detalle distingue entrada correcta de duración/articulación insuficiente.
