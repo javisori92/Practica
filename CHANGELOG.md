@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.13
+- Editor de barras: doble toque en hueco para añadir figura seleccionada (negra por defecto), pulsación prolongada para abrir el menú, clic derecho para borrar directamente en ordenador y deshacer disponible; protegidos los eventos con vínculos.
+- Zoom direccional: pellizco horizontal para tiempo, vertical para altura, diagonal para ambos, con anclaje al punto medio, selector de eje y restablecimiento.
+
 ## 1.1.12
 - Trompa simple en Fa de tres cilindros y tuba Si♭ de cuatro válvulas sin compensación. Diagramas vectoriales propios basados en las tablas oficiales Yamaha, alternativas identificadas, afinador, grabación experimental, editor y posiciones personalizables. Trompa suena una quinta justa inferior; tuba usa notación en clave de fa a altura real.
 - Se preservan las preferencias y perfiles existentes. Las digitaciones de otras variantes de trompa/tuba pueden diferir y deben ajustarse; la frecuencia más grave por debajo de aproximadamente 26 Hz queda fuera del detector actual.

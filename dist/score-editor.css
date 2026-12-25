@@ -100,3 +100,13 @@
 .pse-piano-dialog .pse-edit-undo,.pse-piano-dialog .pse-edit-redo{min-width:36px;font-size:1.15rem!important;font-weight:800;line-height:1}
 .pse-piano-dialog .pse-edit-delete{color:#9e3b40;border-color:#edcdd0}
 .pse-piano-dialog .pse-edit-delete:disabled{opacity:.42}
+/* Editor-only gestures: suppress native callout/selection on the roll, not form inputs. */
+.pse-piano-dialog .pse-piano-grid,.pse-piano-dialog .pse-piano-grid *{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.pse-piano-dialog .pse-roll-zoom{flex:0 1 auto;flex-wrap:wrap}
+.pse-piano-dialog .pse-zoom-axis{min-width:0;flex:0 0 auto}
+.pse-piano-dialog .pse-zoom-axis span{display:none}
+.pse-piano-dialog .pse-zoom-axis select{width:auto;padding-inline:5px}
+.pse-piano-dialog .pse-roll-context{position:absolute;z-index:20;display:flex;flex-direction:column;gap:6px;min-width:150px;padding:8px;background:#fff;border:1px solid #d2e0d5;border-radius:12px;box-shadow:0 7px 25px #203b304d;touch-action:manipulation;-webkit-touch-callout:none}
+.pse-piano-dialog .pse-roll-context .pse-button{min-height:44px}
+.pse-piano-dialog .pse-roll-context .pse-context-delete:not(:disabled){color:#9e2939}
+.pse-piano-dialog .pse-roll-context small{max-width:180px;color:#62756e;font-size:.75rem}
