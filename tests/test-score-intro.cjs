@@ -30,7 +30,7 @@ readyState='error';context.refreshScoreIntroReadiness();assert.equal($('scoreInt
 $('scoreIntroRetry').handlers.click();assert.equal(readyState,'pending');
 readyState='ready';assert.equal(context.refreshScoreIntroReadiness(),true);assert.equal($('scoreIntroStart').disabled,false);context.continueFromScoreIntro();assert.equal(starts.length,1);
 context.view='roll';readyState='pending';context.presentScoreIntro(false);assert.equal($('scoreIntroStart').disabled,false,'waterfall does not depend on engraving');context.hideScoreIntro();
-assert.match(h,/function cancelSession\([^)]*\)\{\s*hideScoreIntro\(\)/);
+assert.match(h,/function cancelSession\([^)]*\)\{\s*hideScoreIntro\(\);clearPendingResult\(\)/);
 assert.match(h,/if\(!options\.introAccepted\)\{presentScoreIntro\(recital\);return\}[\s\S]*?const a=getAudio/);
 assert.match(h,/runSession\(s,track,met\);\s*\}\s*function expressionPhase/);
 assert.match(h,/s\.calAt=null;\s*runSession\(s,piece\.tracks\[part\],s\.met\)/);

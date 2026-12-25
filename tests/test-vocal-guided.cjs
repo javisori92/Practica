@@ -36,7 +36,7 @@ const expected=[{midi:60,time:0,duration:.5},{midi:60,time:.5,duration:.5}];
 const done=c.PulsoScore.grade(expected,[{midi:60,time:.2,group:0,voiceAttemptMiss:true},{midi:60,time:.7,group:0},{midi:60,time:1.6,group:1}],{level:'notes',mode:'mic',firstAttempt:true});
 assert.equal(done.notesResult.correct,1);assert.equal(done.notesResult.wrong,1);assert.equal(done.details[0].corrected,true);
 const omitted=c.PulsoScore.grade(expected,[{midi:60,time:.2,group:0,voiceAttemptMiss:true}],{level:'notes',mode:'mic',firstAttempt:true});assert.equal(omitted.notesResult.wrong,1);assert.equal(omitted.notesResult.omitted,1);
-assert.match(h,/onFrame:s\.voiceGate\?f=>/);assert.match(h,/onNoteOn:\(m,t,meta\)=>\{if\(session===s&&!s\.voiceGate\)/);
+assert.match(h,/onFrame:s\.voiceGate\?f=>/);assert.match(h,/onNoteOn:\(m,t,meta\)=>\{if\(session===s&&!s\.resultPending&&!s\.voiceGate\)/);
 assert.match(h,/voiceRefUntil=now\(\)\+\.70/);
 assert.match(h,/row\.mode==='notes'\?10:11/);
 console.log('Afinación guiada: octavas, niveles, 350 ms, silencio real, anticipaciones/ruido, referencia y primera tentativa verificados.');

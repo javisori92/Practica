@@ -1,0 +1,91 @@
+/* Result introduction: compact, accessible and consistent with the Ruta design. */
+.result-intro{
+  width:min(100%,36rem);margin-inline:auto;padding:clamp(1.25rem,4vw,2.4rem) 0;
+  display:flex;flex-direction:column;align-items:center;text-align:center;gap:.8rem
+}
+.result-intro[hidden],.result-detail[hidden]{display:none!important}
+.result-intro-label{
+  color:var(--ruta-dark-coral);font-size:.72rem;font-weight:800;letter-spacing:.13em
+}
+.result-intro h2{
+  margin:0;color:var(--ink);font-size:clamp(1.7rem,5vw,2.65rem);letter-spacing:-.045em;line-height:1.13;
+  overflow-wrap:anywhere
+}
+.result-intro-context{
+  margin:0;color:var(--muted);font-size:.94rem;line-height:1.4;overflow-wrap:anywhere
+}
+.result-intro-score{
+  width:min(13.25rem,54vw);aspect-ratio:1;position:relative;isolation:isolate;
+  display:grid;place-content:center;gap:.15rem;
+  color:var(--ruta-navy);border-radius:50%;margin:.5rem 0;
+  background:conic-gradient(var(--ruta-coral) var(--result-progress,0%),var(--soft) 0);
+}
+.result-intro-score:before{
+  content:"";position:absolute;inset:.48rem;border-radius:inherit;background:var(--paper);z-index:-1
+}
+.result-intro-score.result-intro-unscored{background:var(--soft)}
+.result-intro-points{
+  font-size:clamp(2rem,10vw,3.8rem);letter-spacing:-.07em;font-weight:800;line-height:1;
+  font-variant-numeric:tabular-nums
+}
+.result-intro-score span{font-size:.82rem;font-weight:650;color:var(--muted)}
+.result-intro-message{margin:0;max-width:28rem;color:var(--muted);font-size:1rem;line-height:1.5}
+.result-intro-record{margin:0;color:var(--ruta-green);font-size:.84rem;font-weight:750}
+.result-intro-action{width:min(100%,20rem);min-height:48px;margin-top:.65rem}
+@media (orientation:landscape) and (max-height:510px){
+  .result-intro{padding:.3rem 0;gap:.38rem}
+  .result-intro h2{font-size:1.6rem}
+  .result-intro-context,.result-intro-message{font-size:.85rem}
+  .result-intro-score{width:7.5rem;margin:.15rem 0}
+  .result-intro-score:before{inset:.35rem}
+  .result-intro-points{font-size:2.2rem}
+  .result-intro-score span{font-size:.72rem}
+  .result-intro-action{margin-top:.25rem;min-height:44px}
+}
+
+/* A compact actionable review, separate from the full-piece ranking. */
+.result-practice-coach{display:grid;gap:8px;margin:18px 0;padding:16px;border:1px solid var(--line,#e1e6ef);border-radius:16px;background:var(--card,#fff)}
+.result-practice-coach h3,.result-practice-coach p{margin:0}
+.result-practice-coach .button{text-align:left;white-space:normal;min-height:44px}
+
+.measure-review{margin:14px 0;padding:12px;border:1px solid var(--line,#e1e6ef);border-radius:14px;background:var(--paper,#fff)}
+.measure-review summary{font-weight:700;min-height:44px;display:list-item;padding:10px 0;cursor:pointer}
+.measure-review-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px;margin:9px 0}
+.measure-review-row{padding:10px;border:1px solid var(--line,#e1e6ef);border-radius:10px;display:grid;gap:5px}
+.measure-review-heading{display:flex;justify-content:space-between;align-items:center;gap:5px;font-size:.84rem}
+.measure-review-row small{color:var(--muted);font-size:.77rem;line-height:1.35}
+.measure-review-track{height:5px;background:var(--soft,#e7ebf0);border-radius:3px;overflow:hidden}
+.measure-review-fill{height:100%;border-radius:3px}
+
+/* Preserve a readable summary rather than two tiny text columns on phones. */
+@media(max-width:480px){.result-stats{grid-template-columns:1fr}.result-stats .result-brief{padding:12px;min-width:0}}
+
+/* Immediately accessible next steps, with uninterrupted score and report data. */
+.result-actions-primary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:8px;margin:12px 0 16px}
+.result-actions-primary .button{min-height:44px;white-space:normal;line-height:1.15}
+.result-metric-track{height:5px;margin:8px auto 0;width:100%;max-width:9rem;background:var(--soft,#e7ebf0);border-radius:8px;overflow:hidden}
+.result-metric-fill{height:100%;border-radius:inherit;background:var(--ruta-green,#209361)}
+.result-disclosure{margin:12px 0;padding:0 12px;border:1px solid var(--line,#e1e6ef);border-radius:12px;background:var(--paper,#fff)}
+.result-disclosure>summary{cursor:pointer;min-height:44px;padding:12px 0;font-weight:650;line-height:1.3}
+.result-disclosure[open]{padding-bottom:12px}
+.result-extra-actions .result-actions{margin-top:0}
+.rank-tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line,#e1e6ef);background:var(--soft,#e7ebf0);padding:4px;border-radius:12px;gap:4px;margin:12px 0}
+.rank-tabs button{border:0;background:transparent;color:var(--muted);font:inherit;font-weight:700;min-height:44px;padding:6px;border-radius:9px;white-space:normal}
+.rank-tabs button[aria-selected="true"]{color:var(--ink);background:var(--paper,#fff);box-shadow:0 1px 5px #0001}
+.rank-tabs button:focus-visible{outline:2px solid var(--ruta-coral,#d85f48);outline-offset:1px}
+.rank-advanced{padding:0 12px;border:1px solid var(--line,#e1e6ef);border-radius:12px;margin:10px 0}
+.rank-advanced>summary{font-weight:650;cursor:pointer;min-height:44px;padding:12px 0;line-height:1.3}
+.rank-advanced .rank-filters{margin-top:0;padding:0 0 10px}
+#rankMarksPanel[hidden],#rankHistoryPanel[hidden]{display:none!important}
+#rankHistoryPanel{margin-top:12px;padding-top:0;border-top:0}
+#rankHistoryPanel #rankGraph{min-width:0;overflow-wrap:anywhere}
+@media(max-width:480px){
+ .result-actions-primary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .result-actions-primary .primary{grid-column:1/-1}
+ .rank-advanced .rank-filters,.ranking>.rank-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rank-filters label,.rank-filters select{min-width:0;max-width:100%;width:100%}
+}
+
+/* A short completion hold; never obscures the centre of the score. */
+.result-hold-banner{position:fixed;z-index:1200;left:50%;top:calc(env(safe-area-inset-top,0px) + 52px);transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 24px);padding:8px 10px 8px 14px;border:1px solid var(--soft,#dedce5);border-radius:14px;background:var(--paper,#fff);color:var(--ink,#24334b);box-shadow:0 6px 20px #0002;font-size:.81rem;font-weight:700;pointer-events:auto}.result-hold-banner[hidden]{display:none!important}.result-hold-banner .button{min-height:36px;font-size:.78rem;padding:6px 10px}.result-advice{width:100%;max-width:490px;text-align:left;border:1px solid var(--soft,#e4e6ed);border-radius:14px;padding:12px 14px;background:var(--paper,#fff);color:var(--ink,#24334b);margin:2px 0 6px}.result-advice h3{margin:0 0 8px;font-size:.95rem}.result-advice-row+ .result-advice-row{border-top:1px solid var(--soft,#e4e6ed);padding-top:7px;margin-top:7px}.result-advice-row strong{display:block;color:var(--accent-dark,#473099);font-size:.82rem}.result-advice-row p{margin:4px 0;font-size:.8rem;line-height:1.38;color:var(--muted,#5e6070)}
+@media (orientation:landscape) and (max-height:500px){.result-hold-banner{top:calc(env(safe-area-inset-top,0px) + 38px)}}

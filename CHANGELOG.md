@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.1.31
+
+- Resumen automático de todos los instrumentos tras una breve pausa; mensajes motivadores y recomendaciones según las métricas realmente evaluadas. Los finales naturales cuentan como interpretación completa.
+- Voz: revisión interactiva de la interpretación con alturas y afinación medidas, colores y zoom táctil o por ratón; sin guardar audio ni alterar la puntuación.
+
 ## 1.1.30
 
 - Voz: seguimiento visual estable con filtro de picos aislados sin alterar la evaluación, indicador de afinación en todos los modos temporizados y repetición que reinicia la entrada y el reloj de audio.
