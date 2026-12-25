@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.42
+
+- Nombres de notas de partitura: tamaño proporcional al pentagrama y comparable a la letra cantada. Se reserva espacio para acordes, alteraciones y digitaciones incluso con letra visible; se amplía la separación únicamente en la vista con ayudas y se mantiene intacta la partitura original.
+
 ## 1.1.41
 
 - Vista continua y cuatro compases: la llave del gran pentagrama de piano reutiliza el trazado y las proporciones nativas de MuseScore, también al mantener fija la clave. Sin duplicados ni recortes iniciales.
