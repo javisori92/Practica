@@ -147,7 +147,7 @@ function applyMeter(score,index,numer,denom){if(!int(numer,1,32)||![1,2,4,8,16,3
 function applyPitch(n,p){if(!n||n.rest||n.ties.length||!STEPS.includes(p.step)||!int(p.alter,-2,2)||!int(p.octave,0,9)||!int(midiOf(p),21,108))throw Error('Esta nota no se puede cambiar sin revisar sus vínculos en MuseScore.');const x=one(n.node,'pitch'),oct=one(x,'octave');put(x,'step',p.step);let a=one(x,'alter');if(p.alter){if(!a){a=make(x,'alter',p.alter);x.insertBefore(a,oct);}else a.textContent=String(p.alter);}else a?.remove();oct.textContent=String(p.octave);one(n.node,'accidental')?.remove();}
 function accidentalPlan(m){const out=[],seen=new Map(),notes=m.notes.filter(n=>!n.rest).sort((a,b)=>a.at-b.at||a.index-b.index);for(let i=0;i<notes.length;){const at=notes[i].at,group=[];while(i<notes.length&&notes[i].at===at)group.push(notes[i++]);const by=new Map();for(const n of group){const p=n.pitch,id=n.staff+':'+p.step+':'+p.octave;const a=by.get(id)||[];a.push(n);by.set(id,a);}for(const [id,ns] of by){const p=ns[0].pitch,prev=seen.has(id)?seen.get(id):altOf(m.fifths,p.step),attacks=ns.filter(n=>!n.ties.includes('stop')),conflict=new Set(ns.map(n=>n.pitch.alter)).size>1,shown=new Set();for(const n of ns){const a=n.pitch.alter,needed=attacks.includes(n)&&(conflict||a!==prev)&&!shown.has(a);if(needed)shown.add(a);out.push({n,acc:needed?ACC[a+2]:null});}if(attacks.length)seen.set(id,conflict?null:attacks[0].pitch.alter);}}
  return out;}
-function fixAccidentals(s,from,to=from){for(let i=from;i<=to&&i<s.measures.length;i++)for(const {n,acc} of accidentalPlan(s.measures[i])){const prev=one(n.node,'accidental'),courtesy=prev&&['cautionary','editorial','parentheses','bracket'].some(a=>prev.getAttribute(a)==='yes');if(acc){if(!prev)put(n.node,'accidental',acc);else if(prev.textContent.trim()!==acc)prev.textContent=acc;}else if(prev&&!courtesy)prev.remove();}}
+function fixAccidentals(s,from,to=from,onlyStaff=null){for(let i=from;i<=to&&i<s.measures.length;i++)for(const {n,acc} of accidentalPlan(s.measures[i])){if(onlyStaff!==null&&n.staff!==onlyStaff)continue;const prev=one(n.node,'accidental'),courtesy=prev&&['cautionary','editorial','parentheses','bracket'].some(a=>prev.getAttribute(a)==='yes');if(acc){if(!prev)put(n.node,'accidental',acc);else if(prev.textContent.trim()!==acc)prev.textContent=acc;}else if(prev&&!courtesy)prev.remove();}}
 function tickShift(m,amount,before){if(!amount)return;const x=make(m.node,amount>0?'forward':'backup');add(x,'duration',Math.abs(amount));m.node.insertBefore(x,before||null);}
 function durationSpec(ticks,div){return DURS.find(d=>Math.abs(d[2]*div-ticks)<EPS);}
 function setDuration(n,ticks,div){const d=durationSpec(ticks,div);if(!d||!Number.isSafeInteger(ticks)||ticks<1)throw Error('Figura no representable con la resolución original.');put(n.node,'duration',ticks);put(n.node,'type',d[0]);all(n.node,'dot').forEach(x=>x.remove());if(d[1])add(n.node,'dot');one(n.node,'rest')?.removeAttribute('measure');}
@@ -367,6 +367,136 @@ function rollTapPair(first,next){return !!first&&first.kind===next.kind&&next.ti
 function rollPinchStart(a,b,x,y){const dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y);return {axis:dx>=dy*1.65?'time':dy>=dx*1.65?'pitch':'both',dx,dy,distance:Math.max(1,Math.hypot(dx,dy)),x,y};}
 function rollPinchPlan(p,a,b){const dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y),d=Math.hypot(dx,dy);const factor=p.axis==='time'?dx/Math.max(1,p.dx):p.axis==='pitch'?dy/Math.max(1,p.dy):d/p.distance;return {x:p.axis==='pitch'?p.x:p.x*factor,y:p.axis==='time'?p.y:p.y*factor,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2};}
 function rollAnchor(beat,pitch,px,row,cx,cy,key,ruler){return {left:beat*px+key-cx,top:pitch*row+ruler-cy};}
+// MIDI editor recording: quarter-beat time is independent from the final
+// MusicXML tempo. A take is prepared on a private copy and committed once.
+const MIDI_GRIDS=Object.freeze({'quarter':1,'eighth':.5,'sixteenth':.25,'thirtysecond':.125,'triplet':1/3});
+function midiCapture({start,bpm,limit=600,onChange}){
+ const held=new Map(),notes=[];let closed=false;
+ const finish=(tag,t)=>{const a=held.get(tag);if(!a)return;held.delete(tag);if(t>a.start)notes.push({...a,end:Math.min(t,start+limit)});};
+ return {on(m,t,tag,velocity){if(closed||!int(m,21,108)||!Number.isFinite(t)||t<start-.025||t>=start+limit||notes.length+held.size>=5000)return;
+  finish(tag,t);held.set(tag,{midi:m,start:Math.max(t,start),velocity});onChange?.(notes.length+held.size);},
+ off(m,t,tag){if(!closed&&Number.isFinite(t))finish(tag,t);},
+ stop(t){if(!closed){for(const tag of held.keys())finish(tag,Math.min(t,start+limit));closed=true;}return notes.map(n=>({midi:n.midi,start:(n.start-start)*bpm/60,end:(n.end-start)*bpm/60}));},
+ cancel(){closed=true;held.clear();notes.length=0;}};
+}
+function midiSpans(score){return makeTimeline(score).measures.map(x=>({start:x.start,end:x.end,length:x.length,numer:x.m.numer,denom:x.m.denom,div:x.m.div,index:x.m.index}));}
+function recordingPulses(spans,startBeat,bpm){
+ const first=spans.find(m=>startBeat<m.end-EPS)||spans.at(-1),unit=4/first.denom,count=first.numer;
+ return {first,count,unit,leadSeconds:count*unit*60/bpm};
+}
+function quantizedTake(source,raw,{startBeat,grid,staff,allowMix=false}){
+ const step=MIDI_GRIDS[grid];if(!step||!int(staff,1,2)||!Number.isFinite(startBeat)||startBeat<0||!raw.length||raw.length>5000)throw Error('No hay una toma MIDI válida.');
+ let score=normalizeEditingDivisions(parse(serialize(source)),grid==='triplet'?12:8),timeline=makeTimeline(score);
+ const maxEnd=Math.max(...raw.map(n=>n.end))+startBeat;
+ if(!Number.isFinite(maxEnd)||maxEnd>timeline.total+640)throw Error('La toma supera la duración admitida del editor.');
+ // Extend only as needed. The last written meter/key/tempo remains in force.
+ while(maxEnd>timeline.total+step*.5+EPS||Math.max(...raw.map(n=>n.start))+startBeat>=timeline.total-step*.5-EPS){appendMeasure(score);score=parse(serialize(score));timeline=makeTimeline(score);}
+ const spans=timeline.measures,startSpan=spans.find(z=>startBeat<z.end-EPS);
+ if(!startSpan)throw Error('Elige un inicio dentro de la partitura.');
+ if(Math.abs((startBeat-startSpan.start)/step-Math.round((startBeat-startSpan.start)/step))>1e-5)throw Error('El punto inicial no coincide con la rejilla elegida. Selecciona otro punto o subdivisión.');
+ const snap=beat=>{
+  const span=spans.find(z=>beat<z.end-EPS)||spans.at(-1),local=Math.max(0,beat-span.start);
+  return Math.min(span.end,span.start+Math.round(local/step)*step);
+ };
+ // Cohorts are near-simultaneous, overlapping attacks, not successive
+ // repeated notes. Use their median attack to avoid splitting a rolled
+ // human chord across two adjacent grid cells.
+ const ordered=raw.filter(n=>int(n.midi,21,108)&&Number.isFinite(n.start)&&Number.isFinite(n.end)&&n.end>n.start&&n.start>=-.001).map(n=>({...n})).sort((a,b)=>a.start-b.start||a.midi-b.midi);
+ const cohorts=[],cohortWindow=Math.min(.075,step*.28);
+ for(const note of ordered){let g=cohorts.at(-1);if(!g||note.start-g.first>cohortWindow||g.notes.some(n=>n.midi===note.midi||n.end<=note.start)){g={first:note.start,notes:[]};cohorts.push(g)}g.notes.push(note);}
+ for(const g of cohorts){const starts=g.notes.map(n=>n.start).sort((a,b)=>a-b),mid=starts.length>>1;g.attack=starts.length%2?starts[mid]:(starts[mid-1]+starts[mid])/2;}
+ const closeGap=(end,next,duration)=>{
+  const gap=next-end,releaseGrid=snap(startBeat+end),nextGrid=snap(startBeat+next);
+  // A deliberately written full cell of silence remains a rest, even on a
+  // fine grid where its length is smaller than the human release margin.
+  const exactRest=nextGrid-releaseGrid>=step-EPS&&Math.abs(startBeat+end-releaseGrid)<=step*.14&&Math.abs(startBeat+next-nextGrid)<=step*.14;
+  return !exactRest&&gap>=-EPS&&gap<=Math.min(.15,duration*.20)+EPS;
+ };
+ const events=[];
+ for(const [i,g] of cohorts.entries()){
+  const on=Math.max(startBeat,snap(startBeat+g.attack)),next=cohorts[i+1]?.attack;
+  for(const n of g.notes){
+   let release=n.end;
+   // Long values often have a tiny finger-release gap before the next
+   // attack or written barline. Close only micro-gaps (<=15% of a quarter
+   // beat AND <=20% of the preceding duration). Real rests and detached
+   // notes survive; sustained chord tones are not shortened.
+   if(Number.isFinite(next)&&closeGap(release,next,n.end-n.start))release=next;
+   const nearBar=spans.find(z=>z.end-startBeat>=release-EPS)?.end-startBeat;
+   if(Number.isFinite(nearBar)&&closeGap(release,nearBar,n.end-n.start)&&(!Number.isFinite(next)||nearBar<=next+EPS))release=nearBar;
+   const end=Math.min(timeline.total,Math.max(on+step,snap(startBeat+release)));
+   if(end>on+EPS)events.push({midi:n.midi,on,end});
+  }
+ }
+ events.sort((a,b)=>a.on-b.on||a.midi-b.midi);
+ if(!events.length)throw Error('No se han grabado notas válidas.');
+ // A repeated physical key is not a tie: prevent overlapping copies of the
+ // same pitch while keeping every distinct attack that survives quantizing.
+ const byPitch=new Map(),clean=[];
+ for(const a of events){const prev=byPitch.get(a.midi);if(prev&&Math.abs(prev.on-a.on)<EPS){prev.end=Math.max(prev.end,a.end);continue}if(prev&&prev.end>a.on)prev.end=a.on;byPitch.set(a.midi,a);clean.push(a);}
+ const active=clean.filter(n=>n.end>n.on+EPS);
+ const affected=spans.filter(z=>active.some(n=>n.on<z.end-EPS&&n.end>z.start+EPS));
+ if(!affected.length)throw Error('No hay notas para insertar.');
+ const mix=affected.some(({m})=>m.notes.some(n=>n.staff===staff&&!n.rest));
+ if(mix&&!allowMix)return {needsMix:true,notes:active.length};
+ const other=new Set(score.measures.flatMap(m=>m.notes.filter(n=>n.staff!==staff).map(n=>n.voice))),own=new Set(score.measures.flatMap(m=>m.notes.filter(n=>n.staff===staff).map(n=>n.voice))),used=new Set([...own,...other]);
+ const reusable=[...own].find(v=>!other.has(v)&&affected.every(({m})=>(m.streams.get(staff+':'+v)||[]).every(n=>fullMeasureRest(m,n))));
+ const preferred=String(staff),voice=!mix&&(reusable||(!used.has(preferred)?preferred:null))||Array.from({length:64},(_,i)=>String(i+1)).find(v=>!used.has(v));
+ if(!voice)throw Error('No hay una voz musical libre para esta toma.');
+ for(const span of affected){
+  const {m,start,end,length}=span,quantum=step*m.div,ticks=length*m.div;
+  if(!Number.isSafeInteger(Math.round(quantum))||Math.abs(quantum-Math.round(quantum))>EPS||!Number.isSafeInteger(ticks))throw Error('La resolución no permite cuantizar este compás.');
+  if(grid==='triplet'&&Math.abs(length-Math.round(length))>EPS)throw Error('Los tresillos de corchea necesitan compases con un número entero de negras; usa otra subdivisión en este compás.');
+  if(grid!=='triplet'&&Math.abs(ticks/quantum-Math.round(ticks/quantum))>EPS)throw Error('La subdivisión no encaja en el compás de entrada o anacrusa. Elige una más pequeña.');
+  const local=active.filter(n=>n.on<end-EPS&&n.end>start+EPS),edges=new Set([0,ticks]);
+  for(const a of local){edges.add(Math.round((Math.max(start,a.on)-start)*m.div));edges.add(Math.round((Math.min(end,a.end)-start)*m.div));}
+  if(grid==='triplet')for(let t=0;t<=ticks;t+=Math.round(quantum))edges.add(t);
+  const ts=[...edges].sort((a,b)=>a-b);
+  const oldRest=(m.streams.get(staff+':'+voice)||[]).find(n=>fullMeasureRest(m,n));
+  if(oldRest)deleteNote(m,oldRest);
+  const after=all(m.node,'barline').find(b=>(b.getAttribute('location')||'right')==='right')||null;
+  if(after&&kids(m.node).slice(kids(m.node).indexOf(after)+1).some(x=>['note','backup','forward'].includes(x.localName)))throw Error('Compás con barra interna: no se modifica la toma.');
+  tickShift(m,-m.cursor,after);
+  const tupleNumber=grid==='triplet'?freeTupletNumber(m):null;
+  for(let i=0;i<ts.length-1;i++){
+   let at=ts[i],remaining=ts[i+1]-at;
+   if(grid!=='triplet'){
+    const begin=start+at/m.div,group=local.filter(n=>Math.abs(n.on-begin)<EPS).sort((a,b)=>b.end-a.end||a.midi-b.midi),last=group.length?Math.max(...group.map(n=>n.end)):begin;
+    // A normal chord can have unequal key releases while sharing its attack.
+    // Preserve each editable duration instead of manufacturing tied fragments.
+    if(group.length&&last<=end+EPS&&!local.some(n=>n.on<begin-EPS&&n.end>begin+EPS||n.on>begin+EPS&&n.on<last-EPS)&&group.every(n=>durationSpec(Math.round((n.end-n.on)*m.div),m.div))){
+     group.forEach((a,j)=>{const x=make(m.node,'note');if(j)add(x,'chord');const p=spellMidi(a.midi,m.fifths),q=add(x,'pitch');add(q,'step',p.step);if(p.alter)add(q,'alter',p.alter);add(q,'octave',p.octave);add(x,'voice',voice);add(x,'staff',staff);setDuration({node:x},Math.round((a.end-a.on)*m.div),m.div);m.node.insertBefore(x,after)});
+     while(i+1<ts.length&&ts[i+1]<Math.round((last-start)*m.div)-EPS)i++;
+     continue;
+    }
+   }
+   while(remaining>0){
+    const dur=grid==='triplet'?Math.round(quantum):DURS.map(d=>d[2]*m.div).filter(d=>Number.isSafeInteger(d)&&d>0&&d<=remaining).sort((a,b)=>b-a)[0];
+    if(!dur||dur>remaining)throw Error('No se puede escribir una figura exacta para la toma.');
+    const begin=start+at/m.div,finish=start+(at+dur)/m.div;
+    const sounding=local.filter(n=>n.on<=begin+EPS&&n.end>=finish-EPS).sort((a,b)=>a.midi-b.midi);
+    (sounding.length?sounding:[null]).forEach((a,j)=>{
+     const x=make(m.node,'note');if(j)add(x,'chord');
+     if(a){const p=spellMidi(a.midi,m.fifths),q=add(x,'pitch');add(q,'step',p.step);if(p.alter)add(q,'alter',p.alter);add(q,'octave',p.octave);}
+     else add(x,'rest');
+     add(x,'voice',voice);add(x,'staff',staff);
+     if(grid==='triplet'){
+      const spec=tupletSpec(m,'3:2',m.div/2),pos=Math.round(at/quantum)%3;
+      // One bracket per slot group, not per chord member.
+      writeTuplet(x,spec,tupleNumber,j===0?pos:-1);
+     }else setDuration({node:x},dur,m.div);
+     if(a){const tieFrom=a.on<begin-EPS,tieTo=a.end>finish+EPS;
+      if(tieFrom||tieTo){const nt=one(x,'notations')||add(x,'notations');for(const type of [...(tieFrom?['stop']:[]),...(tieTo?['start']:[])]){add(x,'tie').setAttribute('type',type);add(nt,'tied').setAttribute('type',type);}}}
+     m.node.insertBefore(x,after);
+    });
+    at+=dur;remaining-=dur;
+   }
+  }
+  tickShift(m,m.cursor-ticks,after);
+ }
+ score=parse(serialize(score));for(const {m} of affected)fixAccidentals(score,m.index,m.index,staff);
+ score=parse(serialize(score));return {score,notes:active.length,measure:affected[0].m.index,voice};
+}
 function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initialMeasure=0,initialTitle,mono=false,saveLabel='Guardar copia',reviewPlan=null,reviewPages=[]}={}){
  if(root.PulsoEditor?.isOpen?.()||document.querySelector('.pse-dialog[open]'))throw Error('Ya hay una partitura abierta en el editor.');
  const reparse=x=>parse(x,{mono});
@@ -390,6 +520,119 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
  const zoomTools=n('div','','pse-roll-zoom'),zoomLabel=n('label','','pse-roll-zoom-label'),zoomRange=n('input','','',{type:'range',min:50,max:500,step:5,value:100,'aria-label':'Zoom de barras'}),zoomValue=n('output','100%','',{'aria-live':'off'}),gridValue=n('output','Rejilla','pse-grid-value',{'aria-live':'off'}),zoomAxis=field('Eje de zoom',[['both','Ambos'],['time','Tiempo'],['pitch','Altura']],'both',()=>zoomCaption());zoomAxis.classList.add('pse-zoom-axis');zoomLabel.append(n('span','Zoom'),zoomRange);zoomTools.append(zoomAxis,zoomLabel,zoomValue,gridValue,button('Ajustar',fitRoll,'pse-fit-roll'),button('Restablecer',()=>resizeRoll({x:1,y:1},grid.clientWidth/2,grid.clientHeight/2),'pse-fit-roll'));zoomRange.oninput=()=>{const axis=zoomAxis.querySelector('select').value,value=Number(zoomRange.value)/100,ratio=value/zoom;resizeRoll({x:axis==='pitch'?zoom:value,y:axis==='time'?pitchZoom:axis==='pitch'?value:pitchZoom*ratio},grid.clientWidth/2,grid.clientHeight/2);};
  const toolbar=n('div','','pse-roll-toolbar'),addTools=n('div','','pse-roll-add-tools'),addDirect=button('＋ Añadir',()=>{addMode=!addMode;setAddMode();},'pse-roll-add-toggle'),changePointBtn=button('Cambios',()=>{lastTap=null;if(editAnchor){mi=editAnchor.measure;selected=0;}render();structure.open=true;structure.scrollIntoView({block:'nearest'});},'pse-roll-more'),pointCaption=n('output','Compás '+score.measure(mi).number+' · tiempo 1','pse-grid-value',{'aria-live':'polite'}),addMeasureBtn=button('＋ Compás',()=>{mutate(()=>({measure:appendMeasure(score),index:0}));seekRoll(mi);},'pse-roll-more');
  const handSelect=field('Mano al añadir',[[1,'Derecha'],[2,'Izquierda']],addStaff,v=>{addStaff=+v;setAddMode()}),voiceSelect=field('Voz al añadir',Array.from({length:8},(_,i)=>[String(i+1),'Voz '+(i+1)]),addVoice,v=>addVoice=v),figureSelect=field('Figura a añadir',[[4,'Redonda'],[2,'Blanca'],[1,'Negra'],[.5,'Corchea'],[.25,'Semicorchea']],addFigure,v=>addFigure=+v);addTools.append(...(mono?[]:[handSelect,voiceSelect]),figureSelect,n('p','Doble toque en una celda para añadir la figura elegida. En modo Añadir basta un toque. Si coincide con otra nota, elige la voz.','pse-copy'));const undoBtn=button('↶',undo,'pse-edit-undo'),redoBtn=button('↷',redo,'pse-edit-redo'),deleteBtn=button('Borrar',deleteSelected,'pse-edit-delete');undoBtn.setAttribute('aria-label','Deshacer');redoBtn.setAttribute('aria-label','Rehacer');deleteBtn.setAttribute('aria-label','Borrar nota seleccionada');const editButtons=n('div','','pse-roll-edit-actions');editButtons.append(undoBtn,redoBtn,deleteBtn);toolbar.append(navigation,zoomTools,addDirect,addMeasureBtn,changePointBtn,pointCaption,editButtons,...(mono?[]:[handNav]));setAddMode();
+ // Recording is a separate modal: edits, navigation, save and undo remain
+ // inaccessible during count-in/capture. MIDI is acquired only on explicit
+ // connect. The take becomes regular editor XML after confirmation.
+ let recordDialog=null,recordCleanup=null;
+ const recordButton=button('● Grabar',openRecording,'pse-roll-more pse-record-button');
+ if(!mono)toolbar.append(recordButton);
+ function openRecording(){
+  if(mono||busy||recordDialog)return;
+  const r=n('dialog','','pse-dialog pse-record-dialog',{'aria-label':'Grabación cuantizada'}),panel=n('div','','pse-record-panel'),heading=n('h2','Grabación cuantizada'),info=n('p','Graba una mano siguiendo el metrónomo y añade la otra después. El tempo de grabación no cambia el tempo escrito.','pse-copy');
+  const current=editAnchor||{measure:mi,tick:0},initial=makeTimeline(score).measures[current.measure].start+current.tick/score.measure(current.measure).div;
+  let hand=1,position=initial,sub='sixteenth',deviceId=null,connected=false,phase='idle',capture=null,midi=null,audio=null,timer=null,nextClick=null,startTime=0,baseBpm=60,clicks=[],previewNotes=null,limitSeconds=600,deviceList=[],pendingNodes=new Map();
+  const status=n('p',root.PianoMIDI?.supported()?'Conecta el piano MIDI o elige teclado táctil.':'Web MIDI no está disponible en este navegador. Puedes grabar con el teclado táctil.','pse-message',{role:'status','aria-live':'polite'});
+  const [bpmField,bpm]=input('Tempo de grabación · negra/min','number',Math.round(score.measure(current.measure).tempo||60),{min:20,max:240,step:1});
+  let source='midi';
+  const options=n('div','','pse-fields'),sourceField=field('Entrada',[['midi','Teclado MIDI USB'],['touch','Teclado táctil']],root.PianoMIDI?.supported()?'midi':'touch',v=>{source=v;connected=false;deviceId=null;update();});source=sourceField.querySelector('select').value;
+  const deviceField=field('Teclado MIDI',[['','Sin conectar']],'',v=>{deviceId=v;connected=!!v;update()});
+  const handField=field('Mano a grabar',[[1,'Derecha'],[2,'Izquierda']],1,v=>hand=+v);
+  const positionField=field('Inicio de grabación',[[0,'Desde el inicio'],...(initial>EPS?[[initial,'Desde el punto seleccionado · compás '+score.measure(current.measure).number+' · tiempo '+beatLabel(current.tick,score.measure(current.measure).div)]]:[])],initial,v=>position=+v);
+  const gridField=field('Cuantizar a',Object.entries({'quarter':'Negras','eighth':'Corcheas','sixteenth':'Semicorcheas','thirtysecond':'Fusas','triplet':'Tresillos de corchea'}),'sixteenth',v=>sub=v);
+  const pulse=n('div','Preparado','pse-record-pulse',{'aria-live':'off'}),noteCount=n('p','0 notas','pse-copy'),action=n('div','','pse-record-actions'),keyboard=n('div','','pse-record-keys',{role:'group','aria-label':'Piano táctil de grabación'});
+  const connect=button('Conectar MIDI',async()=>{
+   if(phase!=='idle')return;connect.disabled=true;status.textContent='Buscando teclados MIDI…';
+   try{deviceList=await root.PianoMIDI.listInputs();if(recordDialog!==r)return;
+    const sel=deviceField.querySelector('select');sel.replaceChildren(...deviceList.map(d=>n('option',d.name,'',{value:d.id})));deviceId=deviceList[0]?.id||null;connected=!!deviceId;sel.value=deviceId||'';
+    status.textContent=connected?'Teclado disponible: '+deviceList[0].name:'No se ha encontrado un teclado MIDI conectado.';
+   }catch(e){if(recordDialog===r){connected=false;status.textContent=e.message||'No se pudo acceder a MIDI.'}}
+   finally{if(recordDialog===r)update()}
+  });
+  const start=button('● Comenzar grabación',startRecording,'pse-primary'),stop=button('■ Terminar toma',finishRecording),cancel=button('Cancelar',()=>closeRecording(false)),apply=button('Incorporar toma',()=>commitTake(false),'pse-primary'),mix=button('Añadir como voz independiente',()=>commitTake(true),'pse-primary'),discard=button('Descartar toma',()=>{previewNotes=null;phase='idle';status.textContent='Toma descartada.';update();});
+  action.append(connect,start,stop,apply,mix,discard,cancel);
+  options.append(sourceField,deviceField,handField,positionField,bpmField,gridField);panel.append(heading,info,options,pulse,noteCount,status,action,keyboard);r.append(panel);document.body.append(r);recordDialog=r;
+  const allInputs=[...options.querySelectorAll('input,select')];
+  function update(){
+   const idle=phase==='idle',taking=phase==='count'||phase==='recording',review=phase==='review'||phase==='mix';
+   for(const e of allInputs)e.disabled=!idle;
+   options.hidden=taking;info.hidden=taking;deviceField.hidden=source!=='midi';connect.hidden=source!=='midi'||!idle;connect.disabled=!root.PianoMIDI?.supported();
+   start.hidden=!idle;start.disabled=source==='midi'&&!connected;stop.hidden=!taking;
+   apply.hidden=phase!=='review';mix.hidden=phase!=='mix';discard.hidden=!review;keyboard.hidden=source!=='touch'||review;touchRange.querySelector('select').disabled=!idle;touchSpan.querySelector('select').disabled=!idle;keyTools.hidden=taking;
+   if(idle){pulse.textContent='Preparado';noteCount.textContent='0 notas';}cancel.textContent=taking?'Cancelar grabación':'Cerrar';
+  }
+  function stopSounds(){for(const x of clicks)try{x.stop()}catch{}clicks=[];for(const x of pendingNodes.values())try{x.stop()}catch{}pendingNodes.clear();}
+  function teardown(){if(timer!==null){clearInterval(timer);timer=null;}midi?.stop();midi=null;stopSounds();if(audio){try{audio.close()?.catch(()=>{})}catch{}audio=null;}}
+  function closeRecording(){capture?.cancel();capture=null;teardown();recordCleanup=null;recordDialog=null;try{r.close()}catch{}r.remove();}
+  recordCleanup=closeRecording;r.addEventListener('cancel',e=>{e.preventDefault();closeRecording()});r.addEventListener('close',()=>{if(recordDialog===r)closeRecording()});
+  const spans=()=>midiSpans(score);
+  function clickAt(t,strong){if(!audio)return;try{const osc=audio.createOscillator(),gain=audio.createGain();osc.frequency.value=strong?1760:1100;gain.gain.setValueAtTime(.055,t);gain.gain.exponentialRampToValueAtTime(.0001,t+.045);osc.connect(gain);gain.connect(root.PracticaOutput?.output(audio)||audio.destination);osc.start(t);osc.stop(t+.05);clicks.push(osc);osc.onended=()=>{try{osc.disconnect();gain.disconnect()}catch{}};}catch{}}
+  function locator(beat,timeline){const m=timeline.find(z=>beat<z.end-EPS);if(m)return m;const last=timeline.at(-1),length=last.numer*4/last.denom,index=Math.floor(Math.max(0,beat-last.end)/length),start=last.end+index*length;return {...last,start,end:start+length,index:last.index+index+1,length};}
+  function tick(){
+   if(!audio||!['count','recording'].includes(phase))return;
+   const now=audio.currentTime,elapsed=now-startTime,beat=position+Math.max(0,elapsed)*baseBpm/60,timeline=spans();
+   if(elapsed>=limitSeconds||locator(beat,timeline).index>=160){finishRecording();return;}
+   if(elapsed<0){const {unit,count}=recordingPulses(timeline,position,baseBpm),left=Math.ceil(-elapsed/(unit*60/baseBpm));pulse.textContent='Entrada · '+Math.max(1,Math.min(count,left));}
+   else{if(phase!=='recording'){phase='recording';update()}const m=locator(beat,timeline);pulse.textContent='● Grabando · compás '+(m.index+1)+' · '+(Math.floor((beat-m.start)/(4/m.denom))+1);}
+   // Audio-time scheduling, including compound meters counted in eighths.
+   while(nextClick&&nextClick.time<now+.22){
+    if(nextClick.time>=now-.025)clickAt(Math.max(now,nextClick.time),nextClick.strong);
+    if(nextClick.countLeft>1){nextClick={...nextClick,time:nextClick.time+nextClick.step,countLeft:nextClick.countLeft-1,strong:false};continue;}
+    if(nextClick.countLeft===1){const m=locator(position,timeline),unit=4/m.denom,local=(position-m.start)/unit,first=Math.ceil(local-EPS)*unit+m.start;nextClick={time:startTime+(first-position)*60/baseBpm,beat:first,strong:Math.abs(first-m.start)<EPS,countLeft:0};continue;}
+    const b=nextClick.beat,m=locator(b+EPS*2,timeline),next=Math.min(m.end,b+4/m.denom),dest=locator(next+EPS*2,timeline);
+    if(next<=b+EPS){nextClick=null;break}
+    nextClick={time:startTime+(next-position)*60/baseBpm,beat:next,strong:Math.abs(next-dest.start)<EPS,countLeft:0};
+   }
+  }
+  async function startRecording(){
+   if(phase!=='idle'||source==='midi'&&!connected)return;
+   baseBpm=Number(bpm.value);if(!Number.isFinite(baseBpm)||baseBpm<20||baseBpm>240){status.textContent='Elige un tempo de grabación entre 20 y 240.';return;}
+   const tl=spans(),m=locator(position,tl),q=MIDI_GRIDS[sub];if(Math.abs((position-m.start)/q-Math.round((position-m.start)/q))>1e-5){status.textContent='El punto inicial no coincide con la rejilla elegida.';return;}
+   phase='preparing';update();status.textContent='Preparando el metrónomo…';
+   try{
+    const C=root.AudioContext||root.webkitAudioContext;if(!C)throw Error('Este navegador no admite audio para el metrónomo.');
+    audio=new C();await audio.resume();if(recordDialog!==r)return;if(source==='touch')root.PulsoTimbres?.prepare(audio,'piano').catch(()=>{});
+    if(source==='midi'){
+     midi=root.PianoMIDI.createInput({audioContext:audio,deviceId,onNoteOn:(...a)=>capture?.on(...a),onNoteOff:(...a)=>capture?.off(...a),onDisconnect:()=>{if(recordDialog!==r)return;capture?.cancel();capture=null;teardown();connected=false;phase='idle';status.textContent='Teclado desconectado. Se ha descartado la toma incompleta.';update();}});
+     const selected=await midi.start();if(recordDialog!==r||!selected)return;
+    }
+    const lead=recordingPulses(tl,position,baseBpm),entry=audio.currentTime+.14;
+    startTime=entry+lead.leadSeconds;limitSeconds=Math.min(600,((160-tl.length)*tl.at(-1).numer*4/tl.at(-1).denom+tl.at(-1).end-position)*60/baseBpm);
+    capture=midiCapture({start:startTime,bpm:baseBpm,limit:limitSeconds,onChange:v=>noteCount.textContent=v+' notas'});
+    nextClick={time:entry,step:lead.unit*60/baseBpm,countLeft:lead.count,strong:true};phase='count';status.textContent='Espera un compás completo y toca. La duración de cada tecla se registra sin usar el pedal.';update();tick();timer=setInterval(tick,35);
+   }catch(e){if(recordDialog===r){teardown();phase='idle';status.textContent=e.message||'No se pudo iniciar la grabación.';update()}}
+  }
+  function finishRecording(){
+   if(!capture||!audio)return;
+   previewNotes=capture.stop(audio.currentTime);capture=null;teardown();
+   if(!previewNotes.length){phase='idle';status.textContent='No se han detectado notas después de la entrada.';update();return;}
+   phase='review';status.textContent=previewNotes.length+' notas registradas. Incorpora la toma para ajustarlas a la rejilla, o descártala.';pulse.textContent='Toma preparada';update();
+  }
+  function commitTake(allowMix){
+   if(!previewNotes||!['review','mix'].includes(phase))return;
+   try{const before=snapshot(),result=quantizedTake(score,previewNotes,{startBeat:position,grid:sub,staff:hand,allowMix});
+    if(result.needsMix){phase='mix';status.textContent='Esta mano ya tiene notas en los compases grabados. La toma se puede añadir como voz independiente sin borrar las anteriores.';update();return;}
+    history.push(before);if(history.length>60)history.shift();future=[];score=result.score;mi=result.measure;selected=Math.max(0,score.measure(mi).notes.findIndex(n=>n.staff===hand&&n.voice===result.voice&&!n.rest));dirty=true;tupletSelection.clear();closeRecording();setStatus('Toma cuantizada incorporada · '+result.notes+' notas. Puedes editarla o deshacerla de una vez.');render();seekRoll(mi);
+   }catch(e){status.textContent=e.message||'No se pudo incorporar la toma. El original y el editor se mantienen sin cambios.';}
+  }
+  // Compact tactile range, with true pointer identity and on/off timing.
+  let touchBase=60,octaves=matchMedia('(max-width:550px)').matches?1:2;
+  const touchRange=field('Registro táctil',[[48,'Desde Do3'],[60,'Desde Do4'],[36,'Desde Do2'],[72,'Desde Do5']],touchBase,v=>{touchBase=+v;buildKeys(touchBase)}),touchSpan=field('Octavas táctiles',[[1,'Una octava'],[2,'Dos octavas']],octaves,v=>{octaves=+v;buildKeys(touchBase)});
+  const keysBox=n('div','','pse-record-keyboard'),keyTools=n('div','','pse-fields');keyTools.append(touchRange,touchSpan);keyboard.append(keyTools,keysBox);
+  function touchTime(event){
+   const perf=root.performance.now(),now=audio?.currentTime,at=event?.timeStamp;
+   return Number.isFinite(now)&&Number.isFinite(at)&&at>=0&&Math.abs(at-perf)<60000?now+(at-perf)/1000:now;
+  }
+  function buildKeys(base){
+   keysBox.replaceChildren();let white=0;const whites=octaves*7+1;for(let m=base;m<=base+octaves*12;m++){const dark=[1,3,6,8,10].includes(m%12),key=n('button','','pse-rec-key '+(dark?'black':'white'),{type:'button','aria-label':pitchName(spellMidi(m,0)),'data-midi':m});
+    if(dark){key.style.left=((white-.30)/whites*100)+'%';key.style.width=(.60/whites*100)+'%';}else{key.style.left=(white++/whites*100)+'%';key.style.width=(100/whites)+'%';}
+    key.onpointerdown=e=>{if(!audio||!capture||phase!=='recording'&&phase!=='count')return;e.preventDefault();try{key.setPointerCapture(e.pointerId)}catch{}const tag='touch:'+e.pointerId,t=touchTime(e);capture.on(m,t,tag);
+     if(t>=startTime){key.classList.add('down');try{const sampled=root.PulsoTimbres?.play(audio,m,t,.3,'key',true,null,root.PracticaOutput?.output(audio)||audio.destination,'piano');if(sampled?.o){pendingNodes.set(tag,{stop:()=>{const end=audio?.currentTime||t;sampled.v.gain.cancelScheduledValues(end);sampled.v.gain.setTargetAtTime(.0001,end,.023);sampled.o.stop(end+.1)}});return}const osc=audio.createOscillator(),gain=audio.createGain();osc.frequency.value=440*2**((m-69)/12);gain.gain.value=.045;osc.connect(gain);gain.connect(root.PracticaOutput?.output(audio)||audio.destination);osc.start();pendingNodes.set(tag,osc)}catch{}}};
+    const release=e=>{const tag='touch:'+e.pointerId;capture?.off(m,touchTime(e),tag);key.classList.remove('down');const osc=pendingNodes.get(tag);if(osc){try{osc.stop()}catch{}pendingNodes.delete(tag)}};
+    key.onpointerup=release;key.onpointercancel=release;key.onlostpointercapture=release;keysBox.append(key);
+   }
+  }
+  buildKeys(60);update();r.showModal();
+ }
  const tupletBox=n('details','','pse-piano-add'),tupletControls=n('div','','pse-fields'),tupletSummary=n('p','','pse-copy');
  tupletBox.append(n('summary','Grupos irregulares · tresillos, quintillos y septillos'),tupletSummary,tupletControls);
  const ratioSelect=field('Rejilla irregular',[['','Normal'],['3:2','Tresillo · 3:2'],['5:4','Quintillo · 5:4'],['7:4','Septillo · 7:4']],tupletRatio,v=>{tupletRatio=v;tupletSelection.clear();render();});
@@ -506,7 +749,7 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
  if(onExportNative)exportRow.append(button('MuseScore (.mscz)',async()=>{try{const data=await onExportNative({xml:finalXml(),title:titleInput.value.trim()});if(data)download(data,'.mscz','application/octet-stream')}catch(e){setStatus(e.message,true)}}));
  if(onExportHtml)exportRow.append(button('HTML',async()=>{try{await onExportHtml({xml:finalXml(),title:titleInput.value.trim()})}catch(e){setStatus(e.message,true)}}));
  footRow.append(exportBox);if(typeof onSaveFile==='function'){const disk=button('Guardar archivo…',async()=>{if(busy)return;try{busy=true;disk.disabled=true;const result=await onSaveFile({xml:finalXml(),title:titleInput.value.trim()});if(result?.status==='cancelled')return;if(['saved','downloaded'].includes(result?.status)){dirty=false;setStatus(result.message||'Archivo guardado.');}else if(result?.status==='shared')setStatus(result.message||'Archivo compartido.');else if(result?.message)setStatus(result.message,true);}catch(e){setStatus(e.message,true)}finally{busy=false;disk.disabled=false}},'pse-save-file');footRow.append(disk);}footRow.append(save);footer.append(n('p','Se guarda como una edición del archivo importado. Tu original no cambia automáticamente.','pse-copy'),footRow);dlg.append(head,body,footer);document.body.append(dlg);
- dlg.addEventListener('cancel',e=>{e.preventDefault();if(contextMenu)closeContext(true);else requestClose()});dlg.addEventListener('close',()=>{closed=true;clearHold();if(zoomFrame)cancelAnimationFrame(zoomFrame);dlg.remove();try{prior?.focus()}catch{}onClose?.(dlg.returnValue)});
+ dlg.addEventListener('cancel',e=>{e.preventDefault();if(contextMenu)closeContext(true);else requestClose()});dlg.addEventListener('close',()=>{recordCleanup?.();closed=true;clearHold();if(zoomFrame)cancelAnimationFrame(zoomFrame);dlg.remove();try{prior?.focus()}catch{}onClose?.(dlg.returnValue)});
  function requestClose(){if(!busy&&(!dirty||window.confirm('¿Cerrar sin guardar los cambios?')))dlg.close('cancel');}
  function setStatus(v,error=false){status.textContent=v;status.classList.toggle('pse-error',error)}
  function finalXml(){if(reviewRows().length)throw Error('Confirma los compases y notas señalados antes de guardar.');const copy=reparse(serialize(score));if(reviewMode)omr.clear(copy.doc);const t=titleInput.value.trim();if(t){const r=copy.doc.documentElement,movement=one(r,'movement-title'),work=one(r,'work');if(movement)movement.textContent=t;else if(one(work,'work-title'))put(work,'work-title',t);else r.insertBefore(make(r,'movement-title',t),kids(r).find(z=>['identification','defaults','credit','part-list','part'].includes(z.localName))||null);}return serialize(copy)}
@@ -545,6 +788,6 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
  }
  render();dlg.showModal();fitRoll();if(reviewMode)seekReview(reviewRows()[0]);return {element:dlg,close:requestClose};
 }
-const api={candidate,monoCandidate,parse,serialize,open,rollGridCell,gridVoiceChoices,voiceCanAdd,clefAt,spellMidi,spellingOptions,midiOf,keys,altOf,accidentalPlan,fixAccidentals,applyClef,applyKey,applyTempo,tempoMarkLabel,applyMeter,applyPitch,relocate,addNote,deleteNote,appendMeasure,makeTimeline,timelinePosition,timelineGuides,moveAcross,gridQuantum,rollEditPlan,handTransfer,normalizeEditingDivisions,tupletSpec,addTuplet,convertTuplet,tupletGridQuantum,rollIsTap,rollTapPair,rollPinchStart,rollPinchPlan,rollAnchor};
+const api={candidate,monoCandidate,parse,serialize,open,midiCapture,midiSpans,recordingPulses,quantizedTake,rollGridCell,gridVoiceChoices,voiceCanAdd,clefAt,spellMidi,spellingOptions,midiOf,keys,altOf,accidentalPlan,fixAccidentals,applyClef,applyKey,applyTempo,tempoMarkLabel,applyMeter,applyPitch,relocate,addNote,deleteNote,appendMeasure,makeTimeline,timelinePosition,timelineGuides,moveAcross,gridQuantum,rollEditPlan,handTransfer,normalizeEditingDivisions,tupletSpec,addTuplet,convertTuplet,tupletGridQuantum,rollIsTap,rollTapPair,rollPinchStart,rollPinchPlan,rollAnchor};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PulsoPianoEditor=api;
 })(typeof window!=='undefined'?window:globalThis);

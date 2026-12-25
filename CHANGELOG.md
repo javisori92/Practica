@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.56
+
+- Editor piano: grabación cuantizada mediante MIDI USB o teclado táctil, una mano por toma, inicio de pieza o posición seleccionada, compás previo y metrónomo al tempo de grabación independiente del tempo escrito. Rejilla de negras, corcheas, semicorcheas, fusas y tresillos; evita microhuecos involuntarios, conserva silencios intencionados y acordes. Incorpora barras editables con confirmación de voz adicional, deshacer único y exportación MusicXML/MuseScore.
+
 ## 1.1.55
 
 - Escuchar y tocar: Reproductor y Grabador (Modo libre). El piano táctil y USB MIDI registran ataques y liberaciones sin cuantizar, barras ascendentes, manos propuestas y editables, reproducción y práctica descendente a velocidad ajustable. Guarda e importa/exporta .record con tiempos de alta resolución, metadatos, intensidad y pedal MIDI cuando disponibles. Grabaciones por perfil; puntuación separada del ranking de partituras.

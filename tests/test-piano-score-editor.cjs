@@ -129,3 +129,47 @@ const oldNotes=notes(blank);api.applyClef(blank.measure(1),1,'F4',div*2);blank=r
 api.applyTempo(blank.measure(1),112,div*2,'quarter',0);blank=reread(blank);api.applyMeter(blank,1,3,4);blank=reread(blank);assert.equal(blank.measure(1).expected,div*3);assert.equal(blank.measure(2).expected,div*3);assert.equal(blank.measure(1).tempoMarks[0].at,div*2);assert.equal(blank.measure(1).tempoMarks[0].bpm,112);assert.deepEqual(notes(blank),oldNotes);assert.throws(()=>api.applyClef(blank.measure(0),1,'F4',div/2));
 if(process.env.QA_EDITOR_XML)fs.writeFileSync(process.env.QA_EDITOR_XML,api.serialize(blank));
 console.log('Cell-floor coordinates, disjoint RH/LH voice identifiers, chord / independent voice, same pitch same attack, internal clef and tempo, shorter empty measures all verified.');
+const takeEmpty=api.parse(empty),beforeEmpty=api.serialize(takeEmpty);
+const cap=api.midiCapture({start:10,bpm:50});
+cap.on(59,9,'count',80);cap.off(59,9.5,'count');
+cap.on(60,10.03,'n1',90);cap.off(60,11.19,'n1');cap.on(64,11.21,'n2',70);cap.off(64,11.81,'n2');
+const take=cap.stop(12);assert.equal(take.length,2);
+let result=api.quantizedTake(takeEmpty,take,{startBeat:0,grid:'sixteenth',staff:1});assert.equal(result.notes,2);assert.equal(api.serialize(takeEmpty),beforeEmpty);
+let recording=result.score;assert.deepEqual(recording.measure(0).notes.filter(n=>!n.rest).map(n=>[n.midi,n.at/480,n.duration/480,n.lock]),[[60,0,1,false],[64,1,.5,false]]);
+const orig=api.serialize(recording),left=api.quantizedTake(recording,[{midi:45,start:0,end:2}],{startBeat:0,grid:'eighth',staff:2});assert.equal(api.serialize(recording),orig);assert.deepEqual(left.score.measure(0).notes.filter(n=>!n.rest&&n.staff===1).map(n=>[n.midi,n.at,n.duration]),[[60,0,480],[64,480,240]]);
+assert(api.quantizedTake(recording,take,{startBeat:0,grid:'eighth',staff:1}).needsMix);
+assert(api.quantizedTake(recording,take,{startBeat:0,grid:'eighth',staff:1,allowMix:true}).score);
+const chordTake=api.quantizedTake(takeEmpty,[{midi:60,start:0,end:1},{midi:64,start:0,end:.5}],{startBeat:0,grid:'eighth',staff:1});
+assert.deepEqual(chordTake.score.measure(0).notes.filter(n=>!n.rest).map(n=>[n.midi,n.duration/480,n.lock]),[[60,1,false],[64,.5,false]]);
+const across=api.quantizedTake(takeEmpty,[{midi:62,start:0,end:2}],{startBeat:3,grid:'eighth',staff:1});assert.equal(across.score.measures.length,2);assert(across.score.measure(0).notes.find(n=>n.midi===62).ties.includes('start'));assert(across.score.measure(1).notes.find(n=>n.midi===62).ties.includes('stop'));
+const trip=api.quantizedTake(takeEmpty,[{midi:62,start:0,end:.31},{midi:65,start:.34,end:.66},{midi:67,start:.68,end:1}],{startBeat:0,grid:'triplet',staff:1});
+assert.deepEqual(trip.score.measure(0).notes.filter(n=>!n.rest).map(n=>[n.midi,n.duration]),[[62,160],[65,160],[67,160]]);assert(trip.score.measure(0).notes.filter(n=>!n.rest).every(n=>n.node.querySelector('time-modification')));
+const meter6=api.parse(empty.replace('<beats>4</beats><beat-type>4</beat-type>','<beats>6</beats><beat-type>8</beat-type>').replace('<duration>1920</duration>','<duration>1440</duration>'));
+assert.equal(api.recordingPulses(api.midiSpans(meter6),0,60).count,6);assert.equal(api.recordingPulses(api.midiSpans(meter6),0,60).leadSeconds,3);
+api.applyTempo(left.score.measure(0),95);const tempo95=api.parse(api.serialize(left.score));assert.equal(tempo95.measure(0).tempo,95);assert.deepEqual(tempo95.measure(0).notes.filter(n=>!n.rest).map(n=>[n.midi,n.duration]),left.score.measure(0).notes.filter(n=>!n.rest).map(n=>[n.midi,n.duration]));
+console.log('Quantized MIDI: input count-in excluded, 50 BPM capture, editable chord, two hands, confirmation, tied bar crossing, triplets and 6/8 count-in, independent 95 BPM tempo.');
+const human=api.midiCapture({start:0,bpm:50});
+human.on(60,.025,'a',90);human.off(60,2.24,'a');human.on(62,2.42,'b',85);human.off(62,3.44,'b');human.on(64,3.60,'c',85);human.off(64,4.62,'c');
+const humanTake=api.quantizedTake(takeEmpty,human.stop(4.8),{startBeat:0,grid:'sixteenth',staff:1});
+assert.deepEqual(humanTake.score.measure(0).notes.filter(n=>!n.rest).map(n=>[n.midi,n.at/480,n.duration/480]),[[60,0,2],[62,2,1],[64,3,1]]);
+api.applyTempo(humanTake.score.measure(0),95);assert.deepEqual(api.parse(api.serialize(humanTake.score)).measure(0).notes.filter(n=>!n.rest).map(n=>[n.at/480,n.duration/480]),[[0,2],[2,1],[3,1]]);
+const rested=api.quantizedTake(takeEmpty,[{midi:60,start:.01,end:.48},{midi:62,start:1,end:1.55}],{startBeat:0,grid:'sixteenth',staff:1});
+assert.deepEqual(rested.score.measure(0).notes.filter(n=>!n.rest).map(n=>[n.at/480,n.duration/480]),[[0,.5],[1,.5]]);
+const cohort=api.quantizedTake(takeEmpty,[{midi:60,start:.11,end:.76},{midi:64,start:.15,end:.77}],{startBeat:0,grid:'sixteenth',staff:1});
+assert.equal(cohort.score.measure(0).notes.filter(n=>!n.rest)[0].at,cohort.score.measure(0).notes.filter(n=>!n.rest)[1].at);
+const compound=api.quantizedTake(meter6,[{midi:60,start:0,end:1.43},{midi:62,start:1.51,end:2.99}],{startBeat:0,grid:'eighth',staff:1});
+assert.deepEqual(compound.score.measure(0).notes.filter(n=>!n.rest).map(n=>[n.at/480,n.duration/480]),[[0,1.5],[1.5,1.5]]);
+console.log('Human rhythmic proportions: 2:1:1 jitter at 50 BPM -> half + quarter + quarter at 95 BPM; genuine rests, chord cohorts, compound meter preserved.');
+const fine=api.quantizedTake(takeEmpty,[{midi:60,start:0,end:.91},{midi:62,start:1,end:1.92},{midi:64,start:2,end:2.99}],{startBeat:0,grid:'thirtysecond',staff:1});
+assert.deepEqual(fine.score.measure(0).notes.filter(n=>!n.rest).map(n=>[n.at/480,n.duration/480]),[[0,1],[1,1],[2,1]]);
+// .125-beat gap at exact grid points is a real fusa rest, not an accidental release gap.
+const exactRest=api.quantizedTake(takeEmpty,[{midi:60,start:0,end:.875},{midi:62,start:1,end:2}],{startBeat:0,grid:'thirtysecond',staff:1});
+assert.deepEqual(exactRest.score.measure(0).notes.filter(n=>!n.rest).map(n=>[n.at/480,n.duration/480]),[[0,.75],[.75,.125],[1,1]]);
+assert(exactRest.score.measure(0).notes.some(n=>n.rest&&n.at===420&&n.duration===60));
+for(const div of [1,2]){
+ const low=api.parse(empty.replace('<divisions>480</divisions>','<divisions>'+div+'</divisions>').replace('<duration>1920</duration>','<duration>'+4*div+'</duration>')),original=api.serialize(low);
+ const q=api.quantizedTake(low,[{midi:60,start:0,end:.25}],{startBeat:0,grid:'sixteenth',staff:1}),qm=q.score.measure(0);
+ assert.equal(qm.notes.find(n=>n.midi===60).duration/qm.div,.25);assert.equal(api.serialize(low),original);
+ const t=api.quantizedTake(low,[{midi:60,start:0,end:1/3}],{startBeat:0,grid:'triplet',staff:1}),tm=t.score.measure(0);
+ assert.equal(tm.notes.find(n=>n.midi===60).duration/tm.div,1/3);assert.equal(api.serialize(low),original);
+}
