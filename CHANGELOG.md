@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.40
+
+- Vista Partitura: título más grande en Arial Black (alternativa negrita de sistema si no está instalada), adaptado a la escala musical y al espacio disponible. Autor alineado al borde de la barra de compás final del sistema, preservando la distribución musical y sistemas finales cortos.
+
 ## 1.1.39
 
 - Volumen interno 0–100%, con migración de la escala anterior. Ajuste automático opcional hacia −5 dBFS y limitador de seguridad justo por debajo de 0 dBFS. Medición real de señal estéreo y reducción de ganancia, sin utilizar el micrófono ni modificar la grabación o el volumen físico del dispositivo.
