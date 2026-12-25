@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.58
+
+- Voz: Grabador en Escuchar y tocar, modo libre con micrófono, barras horizontales, alturas MIDI y tiempos reales (segundos y milisegundos), traza de afinación observada y metadatos. Guardado local e importación/exportación .record sin guardar audio. Profesor puede corregir alturas dudosas y confirmar finales por separado; alumno imita con octava flexible o exacta, tres niveles de exigencia y puntuación experimental. Se conserva el flujo de viento.
+
 ## 1.1.57
 
 - Pentagramas de teclas: emplean los glifos vectoriales originales del motor MuseScore integrado para claves, redondas y proporciones. Se mide el espacio real de cada miniatura y conserva el centrado sin deformar la notación. Do central mantiene ambas claves, junto con nombres opcionales y ocultación automática cuando no son legibles.
