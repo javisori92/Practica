@@ -1,5 +1,8 @@
 # Cambios de Práctica
 
+## 1.1.5
+- Anacrusas: el metrónomo cuenta los tiempos que faltan hasta completar el compás de entrada, mantiene el acento en los límites escritos y respeta anacrusas fraccionarias. Las guías de cascada y las luces de pulso muestran la misma fase métrica; recital conserva solo la entrada.
+
 ## 1.1.4
 - Editor de piano continuo: ambas manos en una única línea de tiempo horizontal, teclado fijo a la izquierda, guías de compás/tiempo/subdivisión, edición de barras por arrastre y ambos extremos, zoom y desplazamiento táctiles.
 - Crear partituras de piano vacías, introducir figuras y añadir compases, abrir archivos, guardar copias en el repertorio, exportar MusicXML/MuseScore y guardar en la ubicación que permita el navegador. Eliminar ediciones importadas con aviso y confirmación; se conservan los originales externos.
