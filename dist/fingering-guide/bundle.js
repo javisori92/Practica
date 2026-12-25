@@ -1173,7 +1173,7 @@ const letters={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 const pitch=f=>12*(Number(f.octave)+1)+letters[f.note[0]]+(f.note.includes('#')?1:f.note.includes('b')?-1:0);
 const names=['Do','Do♯','Re','Mi♭','Mi','Fa','Fa♯','Sol','La♭','La','Si♭','Si'];
 const label=n=>n.writtenLabel||names[n.midi%12];
-const windMap={'alto-sax':'saxophone','tenor-sax':'saxophone',flute:'flute',clarinet:'clarinet',recorder:'recorder',trumpet:'trumpet',trombone:'trombone',oboe:'oboe',ocarina:'ocarina'};
+const windMap={'alto-sax':'saxophone','tenor-sax':'saxophone',flute:'flute',clarinet:'clarinet',recorder:'recorder',trumpet:'trumpet',trombone:'trombone',oboe:'oboe',ocarina:'ocarina','french-horn':'french-horn',tuba:'tuba'};
 const key=(id,x,y,hand,txt=id)=>({id,label:txt,x,y,hand,shape:'circle',r:6});
 const oboeKeys=[...['lh1','lh2','lh3','rh1','rh2','rh3'].map((id,i)=>key(id,35,32+i*21,i<3?'L':'R',id.slice(2))),key('oct1',10,16,'L','Oct 1'),key('oct2',59,16,'L','Oct 2'),...['lh-bb','lh-b','lh-eb','lh-f','lh-gs'].map((id,i)=>key(id,12,56+i*21,'L',id.slice(3))),...['rh-c','rh-cs','rh-eb','rh-f'].map((id,i)=>key(id,59,94+i*21,'R',id.slice(3)))];
 const oboeLayout={id:'oboe',name:'Oboe',viewBox:[0,0,72,178],panels:[{id:'front'}],keys:oboeKeys};
@@ -1215,10 +1215,40 @@ const ocarinaNotes=[
  ['E5','l1'],
  ['F5','']
 ].map(([n,holes])=>({note:n.slice(0,-1),octave:Number(n.slice(-1)),down:holes?holes.split(' '):[]}));
-const canonicalWindPitch=(inst,midi,transpose)=>inst==='ocarina'?midi+(Number.isInteger(transpose)?transpose:12)-12:midi;
+
+// Original valve diagrams; data transcribed from Yamaha's official charts.
+// Horn: three-valve F single, written pitch. Tuba: four-valve BBb (non-compensating), concert bass clef.
+const brassLayout=(id,name,count,hand)=>({id,name,viewBox:[0,0,count*26+16,50],panels:[{id:'front'}],
+ keys:Array.from({length:count},(_,i)=>({...key('v'+(i+1),21+i*26,25,hand,'Válvula '+(i+1)),r:10,tag:String(i+1),tagAt:[0,17],tagSize:8}))});
+const hornLayout=brassLayout('french-horn','Trompa simple en Fa · 3 cilindros',3,'L');
+const tubaLayout=brassLayout('tuba','Tuba en Si♭ · 4 válvulas · no compensada',4,'R');
+const valveNotes=(start,rows)=>rows.map((entry,i)=>{if(entry==null)return null;const m=start+i,n=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'][m%12],alts=entry.split('/'),down=x=>[...x].filter(c=>c!=='0').map(c=>'v'+c);return {note:n,octave:Math.floor(m/12)-1,down:down(alts[0]),alternates:alts.slice(1).map(a=>({down:down(a)}))}}).filter(Boolean);
+const hornNotes=valveNotes(36,[
+ // C2–G2: Yamaha leaves C♯2–F2 without standard F-single fingerings.
+ '0',null,null,null,null,null,'123','13',
+ // A♭2–E♭3
+ '23','12/3','1','2','0','123','13','23',
+ // E3–B3
+ '12/3','1','2','0','23','12/3','1','2',
+ // C4–F♯4
+ '0','12','1','2','0','1','2',
+ // G4–D5
+ '0','23','12/3','1','2','0','2/12','0/1',
+ // E♭5–B♭5 then B5–C6
+ '2','0/12','1','2','0','23/1','12/2','1/0','2','0'
+]);
+const tubaNotes=valveNotes(22,[
+ // B♭0–A1: Yamaha notes variation in this low register; first two sections use 8vb.
+ '0','1234','1234','134','234','14/124','24','4','23','12/3','1','2',
+ // B♭1–A2
+ '0','24/123','4/13','23','12/3','1','2','0','23','12/3','1','2',
+ // B♭2–B♭3
+ '0','12/3','1','2/23','0/12/3','1','2','0','23','12/3','1','2','0'
+]);
+const canonicalWindPitch=(inst,midi,transpose)=>inst==='ocarina'?midi+(Number.isInteger(transpose)?transpose:12)-12:inst==='french-horn'?midi+(Number.isInteger(transpose)?transpose:-7)+7:inst==='tuba'?midi+(Number.isInteger(transpose)?transpose:0):midi;
 function windPosition(inst,midi,transpose){
  const id=windMap[inst];if(!id)return null;
- const layout=id==='oboe'?oboeLayout:id==='ocarina'?ocarinaLayout:data['instruments_'+id],chart=id==='oboe'?oboeNotes:id==='ocarina'?ocarinaNotes:data['fingerings_'+id].fingerings;
+ const layout=id==='oboe'?oboeLayout:id==='ocarina'?ocarinaLayout:id==='french-horn'?hornLayout:id==='tuba'?tubaLayout:data['instruments_'+id],chart=id==='oboe'?oboeNotes:id==='ocarina'?ocarinaNotes:id==='french-horn'?hornNotes:id==='tuba'?tubaNotes:data['fingerings_'+id].fingerings;
  const f=chart.find(f=>pitch(f)===canonicalWindPitch(inst,midi,transpose));
  return {layout,f,alternates:f?[f,...(f.alternates||[]).map(a=>({...f,...a,alternates:undefined}))]:[]};
 }
@@ -1301,7 +1331,7 @@ function refresh(s){
  if(p.kind==='wind'){
   if(!p.f){$('guideHint').textContent='Sin posición confirmada para esta nota.';return}
   diagram.innerHTML=renderFingering(p.layout,p.f,{title:false,twoTone:'hand',hints:true});
-  $('guideHint').textContent=p.source==='general'?'Digitación habitual':p.custom?'Posición de esta partitura':s.instrument==='recorder'?'Flauta dulce soprano · barroca':s.instrument==='oboe'?'Oboe · sistema conservatorio':s.instrument==='ocarina'?'Ocarina alto Do · 12 agujeros · referencia STL':'Digitación de referencia';
+  $('guideHint').textContent=p.source==='general'?'Digitación habitual':p.custom?'Posición de esta partitura':s.instrument==='recorder'?'Flauta dulce soprano · barroca':s.instrument==='oboe'?'Oboe · sistema conservatorio':s.instrument==='ocarina'?'Ocarina alto Do · 12 agujeros · referencia STL':s.instrument==='french-horn'?'Trompa simple en Fa · Yamaha':s.instrument==='tuba'?'Tuba Si♭ · cuatro válvulas no compensada · Yamaha':'Digitación de referencia';
  }else if(p.kind==='strings'){
   if(!p.p){$('guideHint').textContent='Fuera de las posiciones básicas.';return}
   diagram.innerHTML=stringsSvg(s.instrument,p.p);
@@ -1371,7 +1401,7 @@ function noteDescription(s,n){
 }
 function isolatedNoteSvg(instrument,midi){
  // Represent an isolated written pitch, not a composed musical example.
- const pc=midi%12,steps=[0,0,1,2,2,3,3,4,5,5,6,6],octave=Math.floor(midi/12)-1,step=octave*7+steps[pc],bass=['cello','trombone'].includes(instrument),bottom=bass?2*7+4:4*7+2;
+ const pc=midi%12,steps=[0,0,1,2,2,3,3,4,5,5,6,6],octave=Math.floor(midi/12)-1,step=octave*7+steps[pc],bass=['cello','trombone','tuba'].includes(instrument),bottom=bass?2*7+4:4*7+2;
  const delta=step-bottom,space=7,top=40,bottomY=top+4*space*2,y=bottomY-delta*space,lo=Math.min(0,y-18),hi=Math.max(120,y+18),accidental=[1,6].includes(pc)?'♯':[3,8,10].includes(pc)?'♭':'';
  let inner='';for(let i=0;i<5;i++){const sy=top+i*space*2;inner+='<path d="M16 '+sy+'H164" stroke="#344357" stroke-width="1"/>'}
  for(let led=delta<0?-2:10;delta<0?led>=delta:led<=delta;led+=delta<0?-2:2){const ly=bottomY-led*space;inner+='<path d="M99 '+ly+'H127" stroke="#344357" stroke-width="1.3"/>'}
@@ -1399,7 +1429,7 @@ function renderEditor(){
  $('guideEditTitle').textContent=s.general?'Digitaciones del instrumento':'Editar digitación';
  $('guideEditOverline').textContent=s.general?(s.instrumentName||'INSTRUMENTO')+' · POSICIÓN HABITUAL':'POSICIONES · PARTITURA';
  $('guideEditScope').hidden=!!s.general;$('guideEditNote').textContent=s.general?'Esta posición se usa en todas las partituras de tu instrumento. Las excepciones de cada partitura conservan prioridad.':'Afecta únicamente a las posiciones de esta partitura, sin cambiar sus notas ni el archivo original.';
- $('guideEditReset').textContent=s.general?'Restaurar posición estándar':Object.hasOwn(general,n.midi)?'Usar posición habitual':'Restablecer referencia';
+ $('guideEditReset').textContent=s.general?'Restaurar posición estándar':Object.hasOwn(general,canonicalWindPitch(s.instrument,n.midi,s.transpose))?'Usar posición habitual':'Restablecer referencia';
  $('guideEditSave').textContent=s.general?'Guardar posición habitual':'Guardar digitación';
  $('guideEditMessage').textContent='';
  $('guideEditPrev').disabled=index===0;$('guideEditNext').disabled=index===notes.length-1;
@@ -1412,7 +1442,7 @@ function renderEditor(){
  const same=notes.filter(v=>v.midi===n.midi).length;
  $('guideEditAllLabel').textContent='Todas las notas iguales de esta partitura ('+same+')';
  $('guideEditAll').disabled=same===1;if(same===1)$('guideEditOne').checked=true;
- $('guideEditReset').disabled=!!s.general&&!Object.hasOwn(general,n.midi)&&!editSession.dirty;
+ $('guideEditReset').disabled=!!s.general&&!Object.hasOwn(general,canonicalWindPitch(s.instrument,n.midi,s.transpose))&&!editSession.dirty;
  editPreview();
  const diagram=control('div','','guide-editor-diagram');diagram.setAttribute('aria-label','Gráfico interactivo de digitación');
  const zoom=guideZoomControls(diagram);
@@ -1425,7 +1455,7 @@ function renderEditor(){
    if(!context||context.profileId!==s.profileId||context.instrument!==s.instrument||context.editingLocked){message.textContent='El usuario o instrumento ya no está disponible.';return}
    const clean=reset?null:p.kind==='wind'?cleanWindPosition(p.layout,value):p.a.find(x=>x.string===value?.string&&x.fret===value?.fret);
    if(!reset&&!clean){message.textContent='No se pudo validar la posición.';return}
-   const next=editGeneralPosition(generalRead(s),n,clean,reset);
+   const next=editGeneralPosition(generalRead(s),{...n,midi:canonicalWindPitch(s.instrument,n.midi,s.transpose)},clean,reset);
    if(!generalWrite(s,next)){message.textContent='No se pudo guardar en el dispositivo.';return}
    editSession.general=next;editSession.dirty=false;editSession.draft=null;last='';refresh(current);renderEditor();
    message.textContent=reset?'Posición estándar restaurada.':'Posición habitual guardada.';return;

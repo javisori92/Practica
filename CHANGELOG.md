@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.12
+- Trompa simple en Fa de tres cilindros y tuba Si♭ de cuatro válvulas sin compensación. Diagramas vectoriales propios basados en las tablas oficiales Yamaha, alternativas identificadas, afinador, grabación experimental, editor y posiciones personalizables. Trompa suena una quinta justa inferior; tuba usa notación en clave de fa a altura real.
+- Se preservan las preferencias y perfiles existentes. Las digitaciones de otras variantes de trompa/tuba pueden diferir y deben ajustarse; la frecuencia más grave por debajo de aproximadamente 26 Hz queda fuera del detector actual.
+
 ## 1.1.11
 - Editor melódico horizontal para instrumentos de una sola voz: crear y abrir partituras existentes, edición por barras sin manos, clave/transposición del perfil; la práctica sigue usando partitura. Se preserva el original y se guardan ediciones como copias.
 - Grupos irregulares 3:2, 5:4 y 7:4: rejilla exacta, notas o silencios explícitos por posición y conversión de selecciones compatibles sin alterar el tiempo total. MusicXML 4.0 conserva duración real, figura escrita, time-modification y corchete/número. Los grupos importados vinculados se protegen. Se comprobó importación y exportación nativa MSCX con WebMscore; se conserva nuestro XML exacto para evitar redondeos de conversiones.

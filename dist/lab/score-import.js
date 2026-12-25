@@ -62,13 +62,15 @@
       oboe:/^oboe$|^wind\.reeds\.oboe(?:\.|$)/,
       trumpet:/^(?:trumpet|trompeta)(?: (?:en |in )?(?:si[♭b]|sib|bb|b♭))?$|^brass\.trumpet\.bflat(?:\.|$)/,
       trombone:/^(?:trombone|trombon)$|^brass\.trombone(?:\.|$)/,
+      'french-horn':/^(?:french horn|horn|trompa|corno(?: frances)?)(?: (?:en |in )?(?:fa|f))?(?: · 3 cilindros)?$|^brass\.(?:french-horn|horn)(?:\.|$)/,
+      tuba:/^tuba(?: (?:en |in )?(?:si[♭b]|sib|bb|b♭)(?: · 4 valvulas)?)?$|^brass\.tuba(?:\.|$)/,
       guitar:/^(?:(?:acoustic|classical) guitar|guitar|guitarra(?: clasica| acustica)?)$|^pluck\.guitar(?:\.|$)/,
       violin:/^violin$|^strings\.violin(?:\.|$)/,
       cello:/^(?:cello|violoncello|violonchelo)$|^strings\.cello(?:\.|$)/,
       xylophone:/^(?:xylophone|xilofono)$|^pitched\.xylophone(?:\.|$)/,
       marimba:/^marimba$|^pitched\.marimba(?:\.|$)/
     };
-    const byProgram={1:'piano',2:'piano',3:'piano',25:'guitar',26:'guitar',41:'violin',43:'cello',57:'trumpet',58:'trombone',66:'alto-sax',67:'tenor-sax',69:'oboe',72:'clarinet',74:'flute',75:'recorder',80:'ocarina',13:'marimba',14:'xylophone'};
+    const byProgram={1:'piano',2:'piano',3:'piano',25:'guitar',26:'guitar',41:'violin',43:'cello',57:'trumpet',58:'trombone',59:'tuba',61:'french-horn',66:'alto-sax',67:'tenor-sax',69:'oboe',72:'clarinet',74:'flute',75:'recorder',80:'ocarina',13:'marimba',14:'xylophone'};
     const tags=new Set();
     for(const raw of labels){
       const label=String(raw).normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
@@ -114,7 +116,7 @@
     return [...ids.values()].map(({voices,staves,clefs,chords,name,labels,programs,multiple})=>{
       const named=[name,...labels].join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
       const piano=/\bpiano\b|\bpianoforte\b|keyboard\.piano/.test(named)||programs.length>0&&programs.every(p=>p<=6);
-      const other=programs.some(p=>p>6)||/\b(violin|flute|flauta|saxophone|saxofon|clarinet|clarinete|trombone|trumpet|guitar|guitarra|oboe|cello|marimba|xylophone|recorder|ocarina|fagot|bassoon|harp|arpa)\b/.test(named);
+      const other=programs.some(p=>p>6)||/\b(violin|flute|flauta|saxophone|saxofon|clarinet|clarinete|trombone|trumpet|trompa|horn|tuba|guitar|guitarra|oboe|cello|marimba|xylophone|recorder|ocarina|fagot|bassoon|harp|arpa)\b/.test(named);
       return {voices:voices.size,staves:[...staves].sort((a,b)=>a-b),clefs:Object.fromEntries(clefs),chords,multiple,piano,other,instrumentTag:catalogInstrumentTag([name,...labels],programs)};
     });
   }
