@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.1.33
+
+- Vista Partitura: distribución automática o cantidad fija de compases por sistema, únicamente cuando la partitura importada no contiene saltos explícitos. Respeta las indicaciones originales y guarda la preferencia por perfil.
+- Alineación de los márgenes derechos de los sistemas justificados sin eliminar la sangría inicial ni estirar los sistemas que deben ser cortos.
+
 ## 1.1.32
 
 - Editor: inserción mediante doble toque o doble clic en la celda musical exacta, incluso con zoom y desplazamiento. Elección contextual de acorde o segunda voz independiente, sin mezclar manos.

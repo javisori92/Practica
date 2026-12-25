@@ -10,5 +10,11 @@ for(const w of sizes){const normal=groups(w,0,500),large=groups(w,100,500);asser
 assert.equal(c.fittingMeasureEnd(bars,6,bars[6].x,200,.5,j=>bars[j].x+bars[j].sx),7,'oversized first bar remains whole');
 assert(c.continuousPageBudget([150,200,600,100],4)<c.continuousPageBudget([150,200,1000,100],4));
 assert(c.continuousPageBudget([150,200,600,100],4)<c.continuousPageBudget([150,200,600,100],4,false,true));
-assert.match(html,/fresh.layoutZoom=layoutZoom/);assert.match(html,/nativeReflowWidth\(layoutWidth,layoutZoom\)/);assert.match(html,/desiredZoom\/baseZoom/);
+// Auto layout reflows at the chosen zoom; a fixed or written system map
+// must instead keep its grouping and apply zoom in the viewport.
+assert.match(html,/fresh\.layoutZoom=fresh\.requestedSystemCount\|\|fresh\.sourceBreaks\?0:layoutZoom/);
+assert.match(html,/nativeReflowWidth\(layoutWidth,layoutZoom\)/);
+assert.match(html,/!state\.requestedSystemCount&&!state\.sourceBreaks&&state\.layoutZoom!==scoreZoomValue/);
+assert.match(html,/desiredZoom\/baseZoom/);
+assert.match(html,/if\(motion==='systems'&&!fits\(fresh\)\)setStatus/);
 console.log('Adaptive groups, single oversized bar, local width budget and native zoom reflow.');
