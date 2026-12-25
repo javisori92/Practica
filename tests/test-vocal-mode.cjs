@@ -2,7 +2,8 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const V=require('../dist/vocal-mode.js');
 const n=(midi,beat,duration=1,text,voiceKey='P:1:1')=>({midi,beat,duration,voiceKey,...(text?{lyrics:[{text,verse:'1',syllabic:'single'}]}:{})});
-const score={id:'demo',tracks:[{name:'Melodía',notes:[n(60,0,1,'la'),n(64,0,1),n(62,1,.5),n(64,2,1,'lu')]},{name:'Acompañamiento',notes:[n(72,0,4,undefined,'P:2:1')]}]};
+const first=n(60,0,1,'la');first.lyrics[0].extend='start';
+const score={id:'demo',tracks:[{name:'Melodía',notes:[first,n(64,0,1),n(62,1,.5),n(64,2,1,'lu')]},{name:'Acompañamiento',notes:[n(72,0,4,undefined,'P:2:1')]}]};
 let before=JSON.stringify(score);
 const m=V.melody(score);
 assert.equal(JSON.stringify(score),before);

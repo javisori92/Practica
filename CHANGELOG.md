@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.25
+- Voz: eje de altura centrado en el registro completo e inmóvil durante la canción, punto grande de afinación instantánea y zona de tolerancia visual en Solo notas.
+- Partituras con letra: introducciones y pasajes instrumentales no se exigen como notas cantadas, se conservan melismas explícitos y acompañamiento. El reloj rítmico sigue durante la introducción e indica la próxima entrada vocal.
+
 ## 1.1.24
 - Voz, Solo notas: mantener la afinación 350 ms dentro del margen elegido y esperar un silencio acústico de 100 ms; indicación visual, correcciones sin límite de tiempo, referencia audible protegida y nuevos criterios de ranking.
 - iPhone/iPad: botón Añadir a pantalla de inicio y guía para activar Abrir como app web y confirmar la instalación. Android conserva el aviso nativo.
