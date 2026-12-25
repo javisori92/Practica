@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.1.15
+- Reproductor: progreso fino bajo la barra de controles, ampliado al manipularlo; tiempo real proporcional a cambios de tempo, botones de compás anterior/siguiente y acceso directo a metrónomo y velocidad.
+- En pausa, navegación de partitura y selección de notas con teclado sincronizado. Se iluminan todas las notas sostenidas de ambas manos, no solo el ataque seleccionado.
+- Do central marcado discretamente y digitaciones importadas de la próxima pulsación en el teclado si el ajuste está activo; no se generan dedos inventados.
+
 ## 1.1.14
 - Editor: indicadores metronómicos en posiciones exactas del compás, con figura de pulso y puntillo; visibles en la línea de tiempo y editables. Conserva armadura, clave y compás.
 - Ritmo y Completa respetan las variaciones originales de tempo a la velocidad de práctica seleccionada; Recital y Reproductor mantienen su reloj original. Solo notas con acompañamiento conserva el pulso elegido.

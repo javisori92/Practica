@@ -192,3 +192,53 @@ body[data-piano-view="roll"] #scoreZoomControls{display:none!important}
  body.focus-mode[data-flow="player"].instrument-guide-visible:is([data-instrument="flute"],[data-instrument="recorder"],[data-instrument="clarinet"],[data-instrument="alto-sax"],[data-instrument="tenor-sax"],[data-instrument="oboe"],[data-instrument="trumpet"],[data-instrument="trombone"],[data-instrument^="ocarina"],[data-instrument="french-horn"],[data-instrument="tuba"]) #instrumentGuide:not([hidden]) #guideDiagram svg{width:100%;height:100%;max-width:100%;max-height:100%}
  body.focus-mode[data-flow="player"].instrument-guide-visible:is([data-instrument="flute"],[data-instrument="recorder"],[data-instrument="clarinet"],[data-instrument="alto-sax"],[data-instrument="tenor-sax"],[data-instrument="oboe"],[data-instrument="trumpet"],[data-instrument="trombone"],[data-instrument^="ocarina"],[data-instrument="french-horn"],[data-instrument="tuba"]) #instrumentGuide:not([hidden]) #guideHint{grid-column:1/4;grid-row:3;text-align:center;align-self:center;overflow:hidden;padding:0 6px}
 }
+
+/* Player: independent, slim full-width seek rail. Expanded hit surface and
+   thumb only while scrubbing; never occupies the notes or keyboard surface. */
+#playerSeekBar[hidden]{display:none!important}
+#playerSeekBar{display:flex;position:relative;align-items:center;gap:8px;min-width:0;width:100%;height:18px;padding:0 12px;background:#172641;color:#eef3f8;isolation:isolate;z-index:5}
+#playerSeekBar #playerSeek{appearance:none;-webkit-appearance:none;display:block;flex:1 1 0;min-width:0;width:100%;height:18px;margin:0;padding:0;cursor:ew-resize;touch-action:none;background:transparent;border:0;outline-offset:-2px}
+#playerSeekBar #playerSeek::-webkit-slider-runnable-track{height:3px;border-radius:4px;background:linear-gradient(to right,#8dd5cc var(--played,0%),#50617a var(--played,0%))}
+#playerSeekBar #playerSeek::-moz-range-track{height:3px;border-radius:4px;background:linear-gradient(to right,#8dd5cc var(--played,0%),#50617a var(--played,0%))}
+#playerSeekBar #playerSeek::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height:9px;border-radius:50%;background:#c9e8e4;margin-top:-3px;border:0}
+#playerSeekBar #playerSeek::-moz-range-thumb{width:9px;height:9px;border:0;border-radius:50%;background:#c9e8e4}
+#playerSeekBar:is(.seeking,:has(#playerSeek:focus-visible)) #playerSeek::-webkit-slider-runnable-track{height:8px}
+#playerSeekBar:is(.seeking,:has(#playerSeek:focus-visible)) #playerSeek::-moz-range-track{height:8px}
+#playerSeekBar:is(.seeking,:has(#playerSeek:focus-visible)) #playerSeek::-webkit-slider-thumb{height:18px;width:18px;margin-top:-5px;background:#e8fbf8}
+#playerSeekBar:is(.seeking,:has(#playerSeek:focus-visible)) #playerSeek::-moz-range-thumb{height:18px;width:18px;background:#e8fbf8}
+#playerSeekBar #playerPosition{display:block;color:#e3edf8;font:600 10px/1 system-ui,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums;flex:none}
+body.focus-mode[data-flow="player"][data-instrument="piano"] .play-deck{
+ grid-template-areas:"tools" "seek" "music" "piano";
+ grid-template-rows:calc(var(--piano-toolbar-height) + env(safe-area-inset-top,0px)) 18px minmax(0,1fr) auto;
+}
+body.focus-mode[data-flow="player"][data-instrument="piano"][data-piano-keyboard="false"] .play-deck{grid-template-rows:calc(var(--piano-toolbar-height) + env(safe-area-inset-top,0px)) 18px minmax(0,1fr) 0}
+body.focus-mode[data-flow="player"][data-instrument="piano"] #cascadeTimeline{display:none!important}
+@media(min-width:650px) and (min-height:550px){
+ body.focus-mode[data-flow="player"][data-instrument="piano"][data-piano-keyboard="true"] .play-deck{
+  grid-template-areas:"tools" "seek" "music" "resize" "piano";
+  grid-template-rows:calc(var(--piano-toolbar-height) + env(safe-area-inset-top,0px)) 18px minmax(0,1fr) 18px auto;
+ }
+}
+body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) .play-deck{grid-template-areas:"exit transport" "seek seek" "music music";grid-template-rows:48px 18px minmax(0,1fr)}
+body.focus-mode[data-flow="player"] #playerSeekBar{grid-area:seek;align-self:stretch}
+body.focus-mode[data-flow="player"] #playerMetro[aria-pressed="true"]{background:#ffcfbf;color:#172641;border-color:#ffcfbf}
+body.focus-mode[data-flow="player"] #playerSpeed{font-variant-numeric:tabular-nums;font-size:12px;padding-inline:5px}
+body.focus-mode[data-flow="player"] #playerTransport .player-main-controls{flex-wrap:nowrap;flex:none}
+@media(max-width:600px) and (orientation:portrait){
+ body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) .play-deck{grid-template-rows:96px 18px minmax(0,1fr)}
+ body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) .transport{height:96px}
+ body.focus-mode[data-flow="player"] #playerTransport:not([hidden]){overflow-x:auto;overflow-y:hidden;justify-content:flex-start!important;scrollbar-width:thin}
+ body.focus-mode[data-flow="player"] #playerTransport button{min-width:34px!important;min-height:44px!important;padding-inline:4px}
+ body.focus-mode[data-flow="player"] #playerTransport #playerSpeed{min-width:55px!important;font-size:11px}
+ body.focus-mode[data-flow="player"] #playerTransport #playerKeyboard{font-size:0}
+ body.focus-mode[data-flow="player"] #playerTransport #playerKeyboard::before{content:"⌨";font-size:18px}
+}
+#keyboard .pkey.middle-c::before{content:"";position:absolute;bottom:5px;left:50%;width:7px;height:3px;border-radius:3px;background:#70889d;transform:translateX(-50%);pointer-events:none}
+#keyboard .pkey.middle-c:where(.target,.down)::before{background:#304f64}
+#keyboard .pkey .key-finger{position:absolute;bottom:clamp(16px,25%,42px);left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;min-width:13px;min-height:13px;border-radius:50%;font-size:clamp(9px,var(--key-name-size,11px),16px);font-weight:750;line-height:1;color:#172641;background:#e8dafa;border:1px solid #fff9;pointer-events:none;white-space:nowrap}
+#keyboard .pkey.target-left .key-finger{background:#54a9ff;color:#09273d}
+#keyboard .pkey.target-right .key-finger{background:#50d49a;color:#10382a}
+#keyboard .pkey.target-both .key-finger{background:#91d5cb;color:#172641}
+
+body[data-flow="player"]:not(.listening) #engravedImage{pointer-events:auto}
+body[data-flow="player"]:not(.listening) :is(#engravedImage,#engravedVertical) [data-practica-head]{cursor:pointer}
