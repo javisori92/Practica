@@ -1,5 +1,15 @@
 # Cambios de Práctica
 
+## 1.1.29
+
+- Adaptación automática de partituras a cualquier instrumento compatible: notas escritas y altura de concierto, registro técnico, octavas uniformes, tonalidad cercana con aviso cuando no cabe, armaduras y alteraciones correctas, exportación de la edición adaptada.
+
+## 1.1.28
+
+- Biblioteca organizada en carpetas y subcarpetas, libros ordenados, etiquetas y disponibilidad por instrumentos; descripciones de lección antes de practicar.
+- Libros portátiles y lecciones individuales con archivos musicales, metadatos y control de integridad; importación segura sin resultados personales ni sustituciones automáticas.
+- Ranking por tabla, resumen Top 5, fechas y horas, récord, medias comparables y estrella de dominio por encima del 95%.
+
 ## 1.1.27
 
 - Piano manual: barra táctil de altura y desplazamiento lateral, proporciones constantes, sincronía de carriles y teclado, rango persistente. El tamaño calibrado en automático deriva del ancho y respeta el espacio disponible.

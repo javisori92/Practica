@@ -12,7 +12,7 @@ const reduced=ctx.practicePiece(score,'alto-sax');
 assert.ok(reduced.reduction);
 assert.equal(JSON.stringify(score),before);
 assert.equal(reduced.tracks.at(-1).transpose,-9);
-assert.deepEqual(Array.from(reduced.tracks.at(-1).notes,x=>x.midi%12),[88%12,86%12,90%12]);
+assert.deepEqual(Array.from(reduced.tracks.at(-1).notes,x=>x.midi%12),[(88+9)%12,(86+9)%12,(90+9)%12]);
 assert.deepEqual(Array.from(reduced.tracks.at(-1).notes,x=>x.beat),[0,1,4]);
 assert.equal(reduced.tracks.at(-1).notes[1].duration,1/3);
 assert.equal(ctx.catalogueIssue(score,'alto-sax'),'');
@@ -28,15 +28,24 @@ assert.match(xml,/<per-minute>96<\/per-minute>/);
 assert.equal((xml.match(/<pitch>/g)||[]).length,3);
 assert.doesNotMatch(xml,/<chord\/>/);
 const wide=ctx.reducePianoMelody([n(24,0),n(108,1),n(60,2)],[57,77]);
-assert.ok(wide.folded>0);assert.ok(wide.notes.every(v=>v.midi>=57&&v.midi<=77));
+assert.equal(wide,null);
 const overlap=ctx.reducePianoMelody([n(72,0,2),n(67,1),n(76,1.5,1)],[60,84]);
 assert.equal(overlap.notes.length,2);assert.equal(overlap.notes[0].duration,1.5);
 const left={...score,tracks:[score.tracks[1]]};
 assert.equal(ctx.practicePiece(left,'flute').reduction.right,false);
 const notPiano={...score,layoutInfo:[{voices:2,piano:false,instrumentTag:'violin'}]};
-assert.equal(ctx.practicePiece(notPiano,'flute'),notPiano);
+assert.ok(ctx.practicePiece(notPiano,'flute').reduction);
 console.log('Piano reduction: source unchanged, upper melody, octaves, transposition, monophony, pickup, meter/tempo and tuplets verified.');
 if(process.env.QA_REDUCTION_XML)fs.writeFileSync(process.env.QA_REDUCTION_XML,xml);
 const midi={id:'midi-qa',midiFormat:1,tracks:[{name:'Piano RH',midiTrack:1,notes:[n(72,0),n(76,0)]},{name:'Piano LH',midiTrack:2,notes:[n(40,0)]}]};
 assert.equal(ctx.practicePiece(midi,'flute').tracks.at(-1).notes[0].midi%12,76%12);
 assert.equal(ctx.practicePiece({...midi,tracks:[{name:'Pista 1',midiTrack:1,notes:[n(60,0),n(64,0)]}]},'flute').reduction,undefined);
+// Actual concert note (C4) reads D4 on Bb, A4 on Eb, G4 on F horn.
+for(const [dest,written] of [[-2,62],[-9,69],[-14,74],[-7,67],[12,48]]){
+ const t=ctx.fitInstrumentMelody([n(60,0)],[36,96],0,dest);assert.equal(t.notes[0].midi,written);assert.equal(t.notes[0].midi+dest,60);assert.equal(t.shift,0);
+}
+const ab=ctx.fitInstrumentMelody([n(62,0),n(67,1)],[58,90],-2,-9);assert.deepEqual(Array.from(ab.notes,x=>x.midi-9),[60,65]);assert.equal(ab.shift,0);
+const octave=ctx.fitInstrumentMelody([n(57,0),n(72,1)],[58,90],0,0);assert.equal(octave.shift,12);assert.deepEqual(Array.from(octave.notes,x=>x.midi),[69,84]);
+const lower=ctx.fitInstrumentMelody([n(57,0),n(88,1)],[58,90],0,0);assert.equal(lower.shift,1);assert.deepEqual(Array.from(lower.notes,x=>x.midi),[58,89]);assert.equal(ctx.fitInstrumentMelody([n(57,0),n(91,1)],[58,90],0,0),null);
+assert.equal(ctx.adaptedKey(0,2),2);assert.equal(ctx.adaptedKey(0,9),3);assert.equal(ctx.adaptedKey(1,7),2);
+console.log('Concert pitch, destination transposition, octave priority, uniform nearest tonal shift, incompatible ambitus, transposed key all verified.');

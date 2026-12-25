@@ -1,0 +1,12 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync('dist/index.html','utf8'),read=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
+const ctx={};vm.createContext(ctx);vm.runInContext(read('function scoringRevision(','function persistResult(')+read('function rankTotal(','function rankingTable('),ctx);
+const base={profileId:'a',pieceId:'p1',alias:'Prueba',title:'Ejercicio',part:'Ambas manos',mode:'pulse',input:'touch',segment:'all',inst:'piano',recital:false,complete:true,bpm:90,evaluationVersion:7,timingDifficulty:'balanced',when:Date.now(),total:96};
+assert.equal(ctx.rankMastered(base),true);assert.equal(ctx.rankMastered({...base,total:95}),false);assert.equal(ctx.rankMastered({...base,total:95.01}),true);assert.equal(ctx.rankMastered({...base,total:101}),false);assert.equal(ctx.rankMastered({...base,total:null}),false);assert.equal(ctx.rankMastered({...base,complete:false}),false);
+const marks=[base,{...base,profileId:'b',total:90},{...base,bpm:120,total:80},{...base,evaluationVersion:6,total:100},{...base,inst:'flute',input:'mic',total:70}];
+const history=[...marks,{...base,total:84},{...base,total:0,complete:false},{...base,total:0,segment:'1'},{...base,total:0,micDuration:{unavailable:1}},{...base,total:0,voiceTuning:{unavailable:1}}];
+const summary=ctx.rankSummaryRows(marks,history);assert.equal(summary.length,5);assert.equal(summary[0].mean,90);assert.equal(summary[0].count,2);assert.equal(summary[1].mean,90);assert.equal(summary[2].mean,80);assert.equal(summary[3].mean,100);assert.equal(summary[4].mean,70);
+assert.equal(ctx.rankSummaryRows([base],[])[0].mean,null,'missing history has no invented average');
+assert.match(html,/id="rankTabSummary"/);assert.match(html,/limit:5,target:'rankTopList'/);assert.match(html,/rank-table-scroll/);
+console.log('Ranking: strict domination threshold, normalized points, complete-only averages, separate users/instruments/revisions/tempos, unknown history, Top 5.');
