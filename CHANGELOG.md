@@ -1,5 +1,8 @@
 # Cambios de Práctica
 
+## 1.1.22
+- Vista Partitura: maquetación nativa por sistemas adaptada al ancho real del visor aunque la fuente no contenga escala ni saltos de sistema. Se normalizan únicamente las unidades y los datos de maquetación de la vista, no la partitura original; la distribución se recalcula al cambiar orientación o ancho disponible.
+
 ## 1.1.21
 - Instrumentos melódicos: las partituras de piano compatibles se ofrecen como reducción provisional a una voz (mano derecha, nota más aguda de cada acorde; mano izquierda si la derecha está vacía). Desplazamiento por octavas centrado en el registro escrito del instrumento; si la extensión es excesiva, ajuste adicional por octava con aviso explícito. Se conservan el archivo original, el catálogo y las sesiones de piano; la notación de práctica se genera a partir de las notas seleccionadas y conserva el mapa métrico y de tempo.
 - Solo notas (micrófono normal): ataque distinto estable en legato, nuevo ataque acústico para notas repetidas; los transitorios posteriores a un acierto se descartan o se confirman si persisten. No cambia la evaluación de Ritmo, Recital ni del MIDI.
