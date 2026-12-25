@@ -1,5 +1,13 @@
 # Cambios de Práctica
 
+## 1.1.4
+- Editor de piano continuo: ambas manos en una única línea de tiempo horizontal, teclado fijo a la izquierda, guías de compás/tiempo/subdivisión, edición de barras por arrastre y ambos extremos, zoom y desplazamiento táctiles.
+- Crear partituras de piano vacías, introducir figuras y añadir compases, abrir archivos, guardar copias en el repertorio, exportar MusicXML/MuseScore y guardar en la ubicación que permita el navegador. Eliminar ediciones importadas con aviso y confirmación; se conservan los originales externos.
+- Digitaciones habituales por usuario, instrumento y nota, con editor gráfico ampliable, guardado y restauración del estándar. Las posiciones específicas de cada partitura conservan prioridad; las habituales se incluyen en la copia de usuario.
+- Controles rápidos adaptables al espacio disponible, respetando instrumento y modo, con opciones secundarias accesibles en pantallas pequeñas.
+- Metrónomo de práctica y guías de pulso: respetan los cambios de compás y tiempos fuertes, también en fragmentos y al variar el denominador.
+- Ritmo y recital en piano táctil/MIDI: las notas ordinarias en niveles flexible/equilibrado obtienen crédito completo de duración desde el 50% escrito; el ataque, la duración excesiva, el experto, las ligaduras, articulaciones y evaluación acústica conservan sus criterios. Los récords con otro criterio se conservan separados.
+
 ## 1.1.3
 - Solo notas con acompañamiento: cada nota de la otra mano conserva su duración completa y su ataque original aunque haya varias pulsaciones del alumno durante ella; no se reinician las voces al avanzar. Se mantienen los silencios, las repeticiones escritas y la espera hasta el siguiente ataque.
 
