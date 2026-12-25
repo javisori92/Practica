@@ -112,3 +112,20 @@ if(process.env.PRACTICA_WRITE_TUPLET_FIXTURE){
  for(let i=0;i<3;i++){let m=data.measure(i),ratio=['3:2','5:4','7:4'][i],count=[3,5,7][i],written=m.div/[2,4,4][i];api.addTuplet(m,{staff:1,voice:'1',onset:0,ratio,written,slots:Array(count).fill(60)});data=reread(data);api.addNote(data.measure(i),{staff:1,voice:'1',onset:m.div,duration:3*m.div,rest:true});data=reread(data);api.addNote(data.measure(i),{staff:2,voice:'2',onset:0,duration:4*m.div,rest:true});data=reread(data);}
  fs.writeFileSync(process.env.PRACTICA_WRITE_TUPLET_FIXTURE,api.serialize(data).replace('<score-partwise>','<score-partwise version="4.0">'));
 }
+// Actual grid cells: later half belongs to its cell, not nearest next tick.
+let blank=api.normalizeEditingDivisions(api.parse(empty),1680),timeline=api.makeTimeline(blank),div=blank.measure(0).div;const row=23,px=88,q=api.gridQuantum(div,px,4);
+assert.deepEqual(api.rollGridCell(timeline,q/div*px*.78,(108-60+.5)*row,px,row),{measure:0,tick:0,midi:60});
+assert.deepEqual(api.rollGridCell(timeline,q/div*px*1.78,(108-61+.5)*row,px,row),{measure:0,tick:q,midi:61});
+assert.equal(api.rollGridCell(timeline,4*px,(108-60+.5)*row,px,row),null);assert.equal(api.rollGridCell(timeline,15,-.1,px,row),null);
+api.addNote(blank.measure(0),{staff:1,voice:'1',onset:0,duration:div,midi:60});blank=reread(blank);
+api.addNote(blank.measure(0),{staff:2,voice:'2',onset:div,duration:div,midi:48});blank=reread(blank);
+let choice=api.gridVoiceChoices(blank,blank.measure(0),1,'1',0,div,64);assert.equal(choice.occupied,true);assert.equal(choice.same,true);assert.equal(choice.secondary,'3');assert.equal(choice.independent,true);
+api.addNote(blank.measure(0),{staff:1,voice:choice.primary,onset:0,duration:div,midi:64});blank=reread(blank);
+choice=api.gridVoiceChoices(blank,blank.measure(0),1,'1',0,div,60);assert.equal(choice.same,false);assert.equal(choice.independent,true);
+api.addNote(blank.measure(0),{staff:1,voice:choice.secondary,onset:0,duration:div,midi:60});blank=reread(blank);
+assert.equal(blank.measure(0).notes.filter(n=>n.midi===60&&n.at===0).length,2,'two independent voices at same pitch and attack retained');assert.equal(blank.measure(0).notes.find(n=>n.midi===60&&n.voice==='3').voice,'3');assert.equal(blank.measure(0).notes.find(n=>n.midi===64).chord,true);assert.equal(blank.measure(0).notes.find(n=>n.midi===48).staff,2);
+assert.equal(api.appendMeasure(blank),1);blank=reread(blank);assert.equal(api.appendMeasure(blank),2);blank=reread(blank);
+const oldNotes=notes(blank);api.applyClef(blank.measure(1),1,'F4',div*2);blank=reread(blank);assert.equal(api.clefAt(blank.measure(1),1,0),'G2');assert.equal(api.clefAt(blank.measure(1),1,div*2),'F4');assert.equal(blank.measure(2).clefs[0],'F4');assert.equal(blank.measure(1).clefMarks[0].at,div*2);
+api.applyTempo(blank.measure(1),112,div*2,'quarter',0);blank=reread(blank);api.applyMeter(blank,1,3,4);blank=reread(blank);assert.equal(blank.measure(1).expected,div*3);assert.equal(blank.measure(2).expected,div*3);assert.equal(blank.measure(1).tempoMarks[0].at,div*2);assert.equal(blank.measure(1).tempoMarks[0].bpm,112);assert.deepEqual(notes(blank),oldNotes);assert.throws(()=>api.applyClef(blank.measure(0),1,'F4',div/2));
+if(process.env.QA_EDITOR_XML)fs.writeFileSync(process.env.QA_EDITOR_XML,api.serialize(blank));
+console.log('Cell-floor coordinates, disjoint RH/LH voice identifiers, chord / independent voice, same pitch same attack, internal clef and tempo, shorter empty measures all verified.');

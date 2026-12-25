@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.1.32
+
+- Editor: inserción mediante doble toque o doble clic en la celda musical exacta, incluso con zoom y desplazamiento. Elección contextual de acorde o segunda voz independiente, sin mezclar manos.
+- Inserción de cambios de clave, compás y tempo en el punto de la rejilla elegido; exportación MusicXML con voces y cambios conservados, verificada con MuseScore.
+
 ## 1.1.31
 
 - Resumen automático de todos los instrumentos tras una breve pausa; mensajes motivadores y recomendaciones según las métricas realmente evaluadas. Los finales naturales cuentan como interpretación completa.
