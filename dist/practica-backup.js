@@ -67,6 +67,7 @@
       if(!allowed(inst)||!object(p)) fail('Preferencias para un instrumento desconocido.');
       const c={};
       for(const field of ['voiceExactOctave','voiceLabels'])if(has(p,field)){if(inst!=='voice'||typeof p[field]!=='boolean')fail('Ajuste vocal no válido.');c[field]=p[field];}
+      if(has(p,'voiceDisplay')){if(inst!=='voice'||!['bars','curve'].includes(p.voiceDisplay))fail('Vista vocal no válida.');c.voiceDisplay=p.voiceDisplay;}
       if(has(p,'voiceDifficulty')){if(inst!=='voice'||!['easy','medium','advanced'].includes(p.voiceDifficulty))fail('Nivel vocal no válido.');c.voiceDifficulty=p.voiceDifficulty;}
       for(const [field,min,max] of [['voiceZoom',70,150],['voiceThreshold',0,40]])if(has(p,field)){if(inst!=='voice'||!Number.isInteger(p[field])||!num(p[field],min,max))fail('Ajuste vocal no válido.');c[field]=p[field];}
       if(has(p,'voiceVerse')){if(inst!=='voice'||!text(p.voiceVerse,64))fail('Estrofa no válida.');c.voiceVerse=p.voiceVerse;}

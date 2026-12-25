@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.47
+
+- Voz: nueva vista de barras glass predeterminada, con la altura cantada sobre la referencia, relleno progresivo solo en intervalos medidos y destellos discretos de afinación; los fallos permanecen en su altura. Ajuste Curva de afinación disponible por perfil en preparación y Vista y ayudas; revisión final mantiene la curva. Sin cambios de evaluación. Inspiración visual: UltraStar Deluxe, implementación original.
+
 ## 1.1.46
 
 - Voz: continuidad visual entre alturas medidas cuando falta una lectura breve y hay señal acústica, hasta 180 ms. Los silencios, pausas largas y los picos aislados no se unen; la puntuación y las muestras originales se conservan. Se aplica también a la revisión final.

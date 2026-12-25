@@ -275,8 +275,60 @@ function createNoteGate({difficulty='medium',exact=false,holdMs=350,releaseMs=10
  }
  return {tick,reset,get state(){return snapshot();}};
 }
+// Original renderer: a second, measured-duration layer above the written
+// bars. Only snap pitches within the selected tuning tolerance; misses retain
+// their sung pitch lane. Short audible dropouts follow the shared trace rule.
+function sungBars(trace,notes,difficulty,exact=false,minimum=-Infinity,maximum=Infinity){
+ const bars=[];let previous=null;
+ const classify=(f,beat)=>{
+  const t=referenceAt(notes,beat),target=t&&beat>=t.beat-1e-8&&beat<t.beat+t.duration?t:null;
+  if(!target)return null;
+  const m=f.mapped?f.midi:projectPitch(f.midi,target.midi,exact),cents=Math.abs((m-target.midi)*100);
+  return {pitch:cents<=tolerance(difficulty)+1e-6?target.midi:Math.round(m),hit:cents<=tolerance(difficulty)+1e-6,quality:cents<=tolerance(difficulty)+1e-6?'good':cents<=100?'near':'far',target:target.beat};
+ };
+ function piece(start,end,f){
+  if(!(end>start)||end<minimum||start>maximum)return;
+  // Split precisely at note/rest boundaries; an early/late reading must
+  // never fill the adjacent written bar as if that note were correct.
+  let lo=0,hi=notes.length;while(lo<hi){const j=(lo+hi)>>>1;if(notes[j].beat+notes[j].duration<=start)lo=j+1;else hi=j}
+  for(let i=lo;i<notes.length&&notes[i].beat<end;i++){
+   const n=notes[i],a=Math.max(start,n.beat,minimum),b=Math.min(end,n.beat+n.duration,maximum);
+   if(b<=a)continue;const q=classify(f,(a+b)/2);if(!q)continue;
+   const last=bars.at(-1);
+   if(last&&Math.abs(last.end-a)<1e-6&&last.pitch===q.pitch&&last.quality===q.quality&&last.target===q.target)last.end=b;
+   else bars.push({start:a,end:b,...q});
+  }
+ }
+ for(const f of trace||[]){
+  if(!Number.isFinite(f.midi)){if(!f.bridgeable)previous=null;continue;}
+  if(previous&&canJoinTrace(previous,f)&&f.beat>=previous.beat&&f.beat-previous.beat<=1&&Math.abs(f.midi-previous.midi)<7){
+   const mid=(previous.beat+f.beat)/2;piece(previous.beat,mid,previous);piece(mid,f.beat,f);
+  }
+  previous=f;
+ }
+ return bars;
+}
+function glassBar(ctx,x,y,w,h,topColor,bottomColor,edge,glow=false){
+ if(w<=0||h<=0)return;
+ const r=Math.min(w/2,h*.45,7);ctx.save();
+ ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);
+ if(glow){ctx.shadowColor=edge;ctx.shadowBlur=6;}
+ const grad=ctx.createLinearGradient?.(0,y,0,y+h);
+ if(grad?.addColorStop){grad.addColorStop(0,topColor);grad.addColorStop(.46,topColor);grad.addColorStop(1,bottomColor);}
+ ctx.fillStyle=grad?.addColorStop?grad:bottomColor;ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle=edge;ctx.lineWidth=.85;ctx.stroke();
+ if(w>5&&h>5){ctx.clip();ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(x+1,y+1,w-2,Math.max(1,h*.22));}
+ ctx.restore();
+}
+function vocalGlint(ctx,x,y,h,time,reduced,burst=false){
+ const radius=Math.max(3,Math.min(10,h*.5)),pulse=reduced?1:.75+.25*Math.sin(time*8);
+ ctx.save();ctx.globalAlpha=pulse;ctx.shadowColor='#9dffe0';ctx.shadowBlur=reduced?0:10;
+ ctx.fillStyle='#ddfff3';ctx.beginPath();ctx.arc(x,y,radius*.3,0,Math.PI*2);ctx.fill();
+ if(!reduced){for(let i=0;i<5;i++){const phase=(time*1.6+i*.21)%1,angle=i*2.399,dist=(burst?1.8:1)*radius*(.6+phase);ctx.globalAlpha=(1-phase)*.75;ctx.beginPath();ctx.arc(x+Math.cos(angle)*dist,y+Math.sin(angle)*dist,1.15*(1-phase)+.4,0,Math.PI*2);ctx.fill();}}
+ ctx.restore();
+}
 function draw(ctx,w,h,state){
  const {notes,beat,zoom,labels,verse,hasLyrics,trace,marks,difficulty,exact,gate,targetIndex,livePitch,guided}=state;
+ const barMode=state.display==='bars',labelRows=[];
  const left=Math.max(64,w*.28),right=12,top=16,bottom=Math.max(top+40,h-18);
  const center=(top+bottom)/2,ref=referenceAt(notes,beat),at=ref?.midi??60;
  const scale=Math.max(0.5,Math.min(1.7,(Number(zoom)||100)/100));
@@ -304,15 +356,34 @@ function draw(ctx,w,h,state){
    const cw=Math.max(3,end-x-2),mark=marks?.get(i);
    const active=n.beat<=beat+.001&&beat<n.beat+n.duration;
    ctx.fillStyle=mark==='miss'||mark==='wrong'?'#d85c71':mark==='corrected'||mark==='early'||mark==='late'?'#e7a14f':mark==='hit'?'#57d6a5':active?'#8be2f0':'#577fbd';
-   ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x+1,y,cw,height,Math.min(6,height*.32));else ctx.rect(x+1,y,cw,height);ctx.fill();
+   if(barMode)glassBar(ctx,x+1,y,cw,height,active?'#467e98':'#344e75',mark==='miss'||mark==='wrong'?'#6c2b43':mark==='corrected'||mark==='early'||mark==='late'?'#725335':mark==='hit'?'#245e54':'#24394f',active?'#a1e2ed':'#6386b1');else{ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x+1,y,cw,height,Math.min(6,height*.32));else ctx.rect(x+1,y,cw,height);ctx.fill();}
    if(gate&&i===targetIndex){
      const fill=Math.max(0,cw*gate.progress);
      if(fill>0){ctx.save();ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x+1,y,cw,height,Math.min(6,height*.32));else ctx.rect(x+1,y,cw,height);ctx.clip();ctx.fillStyle=gate.missed?'#e7a14f':'#57d6a5';ctx.fillRect(x+1,y,fill,height);ctx.restore();}
      if(gate.phase==='release'){ctx.font='700 '+Math.max(14,Math.min(24,height+3))+'px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#b1ffe4';ctx.fillText('✓',x+cw+5,y+height/2);}
    }
    const label=labels?(hasLyrics?lyric(n,verse)?.text||'':name(n)):'';
-   if(label&&height>=9){ctx.font='600 '+Math.min(15,Math.max(9,height*.69))+'px system-ui';if(ctx.measureText(label).width+8<cw){ctx.fillStyle='#102035';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x+cw/2,y+height/2);}}
+   if(label&&height>=9){ctx.font='600 '+Math.min(15,Math.max(9,height*.69))+'px system-ui';if(ctx.measureText(label).width+8<cw){if(barMode)labelRows.push({label,x:x+cw/2,y:y+height/2,font:ctx.font});else{ctx.fillStyle='#102035';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x+cw/2,y+height/2);}}}
  }
+ if(barMode){
+  const bars=sungBars(trace,notes,difficulty,exact,beat-left/px,beat+(w-left)/px),time=Number(state.animationTime)||0;
+  let front=null;
+  for(const b of bars){
+   const x=xAt(b.start),end=xAt(b.end),height=Math.max(6,unit*.74)*(b.hit?1:.65),y=yAt(b.pitch)-height/2;
+   if(y>bottom||y+height<top||end<=x)continue;
+   const tone=b.quality==='good'?['#c3fff1','#209e81','#b7ffe7']:b.quality==='near'?['#ffdcaa','#a96b2d','#ffe0b0']:['#ffb8bf','#a64459','#ffc3c9'];
+   glassBar(ctx,x,y,Math.max(.5,end-x),height,...tone,b.hit);
+   if(b.hit)front={b,x:end,y:y+height/2,height};
+  }
+  if(front&&state.effects!==false){
+   const last=trace?.at(-1),recent=last&&Number.isFinite(last.midi)&&Number.isFinite(livePitch)&&Math.abs(front.b.end-last.beat)<.035;
+   const target=notes.find(n=>n.beat===front.b.target),i=target?notes.indexOf(target):-1;
+   const finished=target&&marks?.get(i)==='hit'&&front.b.end>=target.beat+target.duration-.08&&beat>=target.beat+target.duration&&beat-target.beat-target.duration<.45;
+   const coverage=target?bars.filter(b=>b.hit&&b.target===target.beat).reduce((s,b)=>s+b.end-b.start,0)/target.duration:0;
+   if(recent||finished&&coverage>=.9)vocalGlint(ctx,front.x,front.y,front.height,time,state.reducedMotion,!!finished);
+  }
+  for(const l of labelRows){ctx.font=l.font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.strokeStyle='#132b41';ctx.lineWidth=2.4;ctx.strokeText?.(l.label,l.x,l.y);ctx.fillStyle='#f9ffff';ctx.fillText(l.label,l.x,l.y);}
+ }else{
  let prev=null;ctx.lineWidth=2.7;ctx.lineCap='round';
  for(const f of trace||[]){
    if(!Number.isFinite(f.midi)){if(!f.bridgeable)prev=null;continue}
@@ -324,21 +395,28 @@ function draw(ctx,w,h,state){
    else {ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill();}
    prev={x,y,m,inRange:rawY>=top&&rawY<=bottom,time:f.time,beat:f.beat};
  }
+ }
  ctx.restore();ctx.strokeStyle='#edf7fd';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(left,top);ctx.lineTo(left,bottom);ctx.stroke();
  ctx.fillStyle='#edf7fd';ctx.beginPath();ctx.moveTo(left-5,top);ctx.lineTo(left+5,top);ctx.lineTo(left,top+7);ctx.fill();
  if(Number.isFinite(livePitch)&&(guided?notes[targetIndex]:ref)){
    const target=guided?notes[targetIndex]:ref,mapped=state.livePitchMapped?livePitch:displayPitch(livePitch,target.midi,state.visualOffset,exact).pitch,cents=(mapped-target.midi)*100;
    const radius=clamp(Math.round(Math.min(w,h)*.029),9,15),rawY=yAt(mapped),y=clamp(rawY,top+radius+2,bottom-radius-2),x=left-2;
    const good=Math.abs(cents)<=tolerance(difficulty);
-   ctx.save();ctx.shadowBlur=14;ctx.shadowColor=good?'#6df6c9':'#ffd18d';ctx.fillStyle=good?'#70efc5':'#ffd18d';ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.stroke();
-   if(rawY<top||rawY>bottom){ctx.fillStyle='#111f32';ctx.font='700 '+Math.round(radius*1.3)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(rawY<top?'↑':'↓',x,y);}
-   ctx.restore();
+   if(barMode){
+    const cy=clamp(yAt(good?target.midi:Math.round(mapped)),top+5,bottom-5),hh=Math.max(6,unit*.74)*(good?1:.65),ww=Math.max(10,Math.min(18,hh*1.6));
+    const tone=good?['#c3fff1','#209e81','#b7ffe7']:Math.abs(cents)<=100?['#ffdcaa','#a96b2d','#ffe0b0']:['#ffb8bf','#a64459','#ffc3c9'];
+    glassBar(ctx,x-ww/2,cy-hh/2,ww,hh,...tone,good);
+   }else{
+    ctx.save();ctx.shadowBlur=14;ctx.shadowColor=good?'#6df6c9':'#ffd18d';ctx.fillStyle=good?'#70efc5':'#ffd18d';ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.stroke();
+    if(rawY<top||rawY>bottom){ctx.fillStyle='#111f32';ctx.font='700 '+Math.round(radius*1.3)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(rawY<top?'↑':'↓',x,y);}
+    ctx.restore();
+   }
  }
  ctx.font='600 10px system-ui';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillStyle='#98b0c9';
  const target=ref&&!hasLyrics?name(ref)+(exact?' '+(Math.floor(ref.midi/12)-1):''):'';
  ctx.fillText(target,8,2);
  return {reference:ref,line:left};
 }
-const api={melody,sungLine,pitchRange,activeWindow,nextVocal,upper,lyric,verses,phrases,phraseAt,name,pc,projectPitch,referenceAt,displayPitch,attackTarget,attackPitch,tolerance,quality,applyTuning,createNoteGate,createVisualPitchFilter,canJoinTrace,draw};
+const api={melody,sungLine,pitchRange,activeWindow,nextVocal,upper,lyric,verses,phrases,phraseAt,name,pc,projectPitch,referenceAt,displayPitch,attackTarget,attackPitch,tolerance,quality,applyTuning,createNoteGate,createVisualPitchFilter,canJoinTrace,sungBars,draw};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PracticaVoice=api;
 })(typeof globalThis==='object'?globalThis:this);

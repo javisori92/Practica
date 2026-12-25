@@ -1,0 +1,30 @@
+'use strict';
+const assert=require('node:assert/strict'),V=require('../dist/vocal-mode.js');
+const notes=[{midi:60,beat:0,duration:1},{midi:62,beat:1.2,duration:1}];
+const p=(beat,midi,time=beat/2,more={})=>({beat,time,midi,mapped:true,...more});
+const b=V.sungBars([p(0,60.1),p(.1,60.2),p(.2,60.05),p(.3,60.2)],notes,'medium',true);
+assert.equal(b.length,1);assert.deepEqual(b[0],{start:0,end:.3,pitch:60,hit:true,quality:'good',target:0});
+const off=V.sungBars([p(0,61.3),p(.1,61.3)],notes,'medium',true);
+assert.equal(off[0].pitch,61);assert.equal(off[0].hit,false);assert.equal(off[0].quality,'far');
+const near=V.sungBars([p(0,60.42),p(.1,60.42)],notes,'medium',true);assert.equal(near[0].quality,'near');
+assert(V.sungBars([p(0,60.42),p(.1,60.42)],notes,'easy',true)[0].hit);
+assert.equal(V.sungBars([p(0,60),p(.1,null,.05,{bridgeable:false}),p(.2,60)],notes,'medium').length,0);
+assert.equal(V.sungBars([p(0,60),p(.1,null,.05,{bridgeable:true}),p(.2,60)],notes,'medium').length,1);
+assert.equal(V.sungBars([p(0,60),p(.8,60)],notes,'medium').length,0,'long unknown interval is never filled');
+const split=V.sungBars([p(.96,60,.48),p(1.24,62,.62)],notes,'medium',true);
+assert(split.every(x=>x.end<=1||x.start>=1.2),'no overpainting the written rest');
+assert(split.some(x=>x.target===0&&x.hit));assert(split.some(x=>x.target===1.2&&x.hit));
+assert.equal(V.sungBars([p(0,60)],notes,'medium').length,0,'single reading has no fabricated duration');
+for(const [w,h] of [[390,310],[844,220],[1024,500],[1366,600]]){
+ const rects=[],arcs=[],ctx=new Proxy({measureText:s=>({width:s.length*7}),createLinearGradient:()=>({addColorStop(){}}),roundRect:(...a)=>rects.push(a),arc:(...a)=>arcs.push(a)},{get:(t,k)=>k in t?t[k]:()=>{},set:(t,k,v)=>(t[k]=v,true)});
+ const trace=[p(0,60),p(.1,60),p(.2,60.1)];
+ V.draw(ctx,w,h,{notes,beat:.2,zoom:100,labels:true,hasLyrics:false,trace,marks:new Map(),difficulty:'medium',exact:true,range:V.pitchRange(notes,h,100),livePitch:60.1,livePitchMapped:true,display:'bars',animationTime:1,effects:true});
+ assert(rects.length>=4&&rects.flat().every(Number.isFinite),'written and measured bars plus live chip');assert(arcs.length>0,'hit has a glint');
+ const reducedArcs=arcs.length;arcs.length=0;
+ V.draw(ctx,w,h,{notes,beat:.2,zoom:100,labels:true,hasLyrics:false,trace,marks:new Map(),difficulty:'medium',exact:true,range:V.pitchRange(notes,h,100),livePitch:60.1,livePitchMapped:true,display:'bars',animationTime:1,effects:true,reducedMotion:true});
+ assert(arcs.length<reducedArcs,'reduced motion omits particles');
+}
+const B=require('../dist/practica-backup.js'),profile={id:'a',name:'Ana',instrument:'voice',createdAt:1660000000000};
+const data={scores:[],attempts:[],expression:[],prefs:{voice:{voiceDisplay:'curve'}}};
+const copy=B.make(profile,data,['voice','piano']);assert.equal(B.parse(JSON.stringify(copy),['voice','piano']).data.prefs.voice.voiceDisplay,'curve');assert.throws(()=>B.make(profile,{...data,prefs:{piano:{voiceDisplay:'bars'}}},['voice','piano']));
+console.log('Vocal glass: measured duration, tolerance, real pitch lanes, no silence/long gap fill, correct boundary splitting, glow and reduced motion; profile backup.');
