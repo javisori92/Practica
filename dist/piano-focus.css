@@ -450,3 +450,16 @@ body.focus-mode[data-ios-touch-device="true"][data-instrument="piano"][data-inpu
 body.focus-mode[data-ios-touch-device="true"][data-instrument="piano"][data-input="touch"][data-piano-keyboard="true"]:not([data-flow="player"]) #keyboard .pkey.white{
  padding-bottom:6px;
 }
+
+
+/* Mini notation sits in the exposed white-key area and never captures input. */
+#keyboard .key-study{display:contents;pointer-events:none}
+#keyboard .key-study-staff{display:none;pointer-events:none}
+#keyboard.show-key-staff .pkey.white .key-study{
+ display:flex;position:absolute;inset:var(--black-key-depth) 3px 4px;flex-direction:column;justify-content:center;align-items:center;gap:2px;color:#243347;pointer-events:none
+}
+#keyboard.show-key-staff .pkey.white .key-study-staff{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;max-width:100%;width:var(--mini-staff-width,46px);flex-shrink:0}
+#keyboard.show-key-staff .key-mini-staff{display:block;width:100%;height:var(--mini-staff-height,30px);overflow:visible}
+#keyboard.show-key-staff.show-key-names .pkey.white .key-name{position:static;inset:auto;flex-shrink:0;font-size:var(--mini-staff-name,14px);line-height:1;overflow:visible;color:inherit}
+#keyboard.show-key-staff .pkey.white .key-finger{bottom:calc(38% + 3px)}
+#keyboard.show-key-staff .pkey.middle-c::before{display:none}

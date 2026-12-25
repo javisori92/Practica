@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.54
+
+- Piano: ayuda opcional de minipentagramas con redondas en las teclas blancas, claves de sol y fa para Do central, octavas en extremos. Centrado en el área libre, combinado con nombres opcionales. Se oculta el ajuste y la ayuda cuando el tamaño de pantalla o teclas no permite leerla; conserva preferencias sin alterar las zonas táctiles.
+
 ## 1.1.53
 
 - Piano: registro centrado en mano seleccionada; ambas manos siempre en automático, sin perder el tamaño manual de una mano. En tablet con partitura, arrastrar separador activa modo manual, con altura de hasta 66% del espacio útil y reserva para el sistema de piano. Restablecer devuelve ajuste automático. Calibración prioriza ancho de las teclas si el alto debe reducirse. Separador negro con fieltro rojo.
