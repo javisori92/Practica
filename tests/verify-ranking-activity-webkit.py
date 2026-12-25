@@ -28,6 +28,9 @@ with sync_playwright() as p:
         assert 'Interrumpido' in page.locator('#rankTopList').inner_text()
         page.locator('#rankTabMarks').click();assert len(points('#rankList'))==3
         assert points('#rankList')[0].startswith('1000 pts'),points('#rankList')
+        assert page.locator('#rankList th').first.inner_text()=='Fecha y hora'
+        sticky=page.locator('#rankList .marks-table-scroll').evaluate("""e=>{const cell=e.querySelector('tbody td'),th=e.querySelector('thead th'),last=e.querySelector('thead th:last-child'),x=cell.getBoundingClientRect().left;e.scrollLeft=160;return {before:x,after:cell.getBoundingClientRect().left,scroll:e.scrollLeft,first:getComputedStyle(cell).position,head:getComputedStyle(th).position,last:getComputedStyle(last).position}}""")
+        assert sticky['first']==sticky['head']==sticky['last']=='sticky' and abs(sticky['before']-sticky['after'])<2,sticky
         page.locator('#rankTabSummary').click();assert points('#rankTopList')[1]=='200 pts'
         assert not page.locator('#rankMode').is_visible()
         panel.locator('summary').first.click();page.locator('#rankMode').select_option('notes')

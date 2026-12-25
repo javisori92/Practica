@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.1.44
+
+- Resultados: detalle por nota sobre la partitura continua independiente, colores de acierto, fallo y corrección según el intento real. Precisión por compás con barras y porcentaje alineados a la notación. Para grabaciones o notación no verificable se conserva el detalle textual.
+- Mejores marcas en tabla con cabecera fija y primera columna de fecha fija durante desplazamiento horizontal; conserva criterios y puntuaciones.
+
 ## 1.1.43
 
 - Añadir partitura y Editor alineados a la derecha del título de la biblioteca. Iconos compactos de 44 px en móvil y texto en pantallas amplias, con acceso directo a ambos diálogos.
