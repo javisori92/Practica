@@ -9,7 +9,7 @@
   }
   function devices(a){return Array.from(a.inputs.values()).filter(p=>p.state!=='disconnected').map(p=>({id:p.id,name:p.name||p.manufacturer||'Teclado MIDI'}));}
   async function listInputs(){return devices(await access());}
-  function createInput({audioContext,deviceId,onNoteOn,onNoteOff,onDisconnect}){
+  function createInput({audioContext,deviceId,onNoteOn,onNoteOff,onControlChange,onDisconnect}){
     let stopped=false,opened=false,a,port,ownsPort=false;
     const pressed=new Map(),pedals=new Set();
     function clock(event){
@@ -17,8 +17,8 @@
       const at=event?.receivedTime??event?.timeStamp;
       return Number.isFinite(at)&&at>=0&&Math.abs(at-perf)<60000?now+(at-perf)/1000:now;
     }
-    function release(tag,t){
-      const m=pressed.get(tag);if(m===undefined)return;pressed.delete(tag);onNoteOff?.(m,t,tag);
+    function release(tag,t,velocity=null){
+      const m=pressed.get(tag);if(m===undefined)return;pressed.delete(tag);onNoteOff?.(m,t,tag,velocity);
     }
     function handle(e){
       if(stopped||!opened)return;
@@ -28,8 +28,9 @@
       if(type===144&&v>0){
         release(tag,t);if(stopped)return;
         pressed.set(tag,m);onNoteOn?.(m,t,tag,v);
-      }else if(type===128||type===144&&v===0)release(tag,t);
+      }else if(type===128||type===144&&v===0)release(tag,t,v);
       else if(type===176){
+        onControlChange?.(channel,m,v,t);
         // Sustain affects acoustic ringing, not the physical key release used to evaluate notated duration.
         if(m===64){if(v>=64)pedals.add(channel);else pedals.delete(channel);}
         if(m===120||m===123){for(const k of [...pressed.keys()])if(k.startsWith('midi:'+channel+':'))release(k,t);pedals.delete(channel);}

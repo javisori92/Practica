@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.55
+
+- Escuchar y tocar: Reproductor y Grabador (Modo libre). El piano táctil y USB MIDI registran ataques y liberaciones sin cuantizar, barras ascendentes, manos propuestas y editables, reproducción y práctica descendente a velocidad ajustable. Guarda e importa/exporta .record con tiempos de alta resolución, metadatos, intensidad y pedal MIDI cuando disponibles. Grabaciones por perfil; puntuación separada del ranking de partituras.
+
 ## 1.1.54
 
 - Piano: ayuda opcional de minipentagramas con redondas en las teclas blancas, claves de sol y fa para Do central, octavas en extremos. Centrado en el área libre, combinado con nombres opcionales. Se oculta el ajuste y la ayuda cuando el tamaño de pantalla o teclas no permite leerla; conserva preferencias sin alterar las zonas táctiles.
