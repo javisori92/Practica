@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.1.14
+- Editor: indicadores metronómicos en posiciones exactas del compás, con figura de pulso y puntillo; visibles en la línea de tiempo y editables. Conserva armadura, clave y compás.
+- Ritmo y Completa respetan las variaciones originales de tempo a la velocidad de práctica seleccionada; Recital y Reproductor mantienen su reloj original. Solo notas con acompañamiento conserva el pulso elegido.
+- MusicXML mantiene la posición exacta. WebMscore reconoce el tempo de negra con puntillo, pero puede ajustar la posición de una indicación dentro de una nota sostenida al exportar a MuseScore; se avisa en el editor.
+
 ## 1.1.13
 - Editor de barras: doble toque en hueco para añadir figura seleccionada (negra por defecto), pulsación prolongada para abrir el menú, clic derecho para borrar directamente en ordenador y deshacer disponible; protegidos los eventos con vínculos.
 - Zoom direccional: pellizco horizontal para tiempo, vertical para altura, diagonal para ambos, con anclaje al punto medio, selector de eje y restablecimiento.
