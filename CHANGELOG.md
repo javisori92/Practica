@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.43
+
+- Añadir partitura y Editor alineados a la derecha del título de la biblioteca. Iconos compactos de 44 px en móvil y texto en pantallas amplias, con acceso directo a ambos diálogos.
+
 ## 1.1.42
 
 - Nombres de notas de partitura: tamaño proporcional al pentagrama y comparable a la letra cantada. Se reserva espacio para acordes, alteraciones y digitaciones incluso con letra visible; se amplía la separación únicamente en la vista con ayudas y se mantiene intacta la partitura original.

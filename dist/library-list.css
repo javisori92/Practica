@@ -103,3 +103,18 @@
  #libraryList .list-level{width:98px}
 }
 @media(max-width:360px){#libraryList .list-level{width:90px}#libraryList .list-level-tag{font-size:.68rem}}
+
+/* Actions belong alongside the title, not a separate row above search.
+   Keep the same import and editor launchers and their existing dialogs. */
+#library .library-heading-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;margin:4px 0 10px}
+#library .library-heading-row h1{flex:1 1 auto;min-width:0;margin:0;line-height:1.08;overflow-wrap:anywhere}
+#library .library-heading-row .catalog-import-actions{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;flex-wrap:nowrap;flex:0 0 auto;gap:6px;min-width:0;margin:0}
+#library .library-heading-row .library-heading-action:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;width:auto;flex:none;margin:0;padding:9px 12px;white-space:nowrap;line-height:1.1;font-size:.85rem;font-weight:700}
+#library .library-heading-action svg{width:20px;height:20px;flex:none}
+#library .library-heading-action:focus-visible{outline:2px solid #245eaa;outline-offset:2px}
+#library .library-heading-row .catalog-import-actions>[hidden],body:not([data-page=library]) #library .library-heading-row #scoreFilesOpen{display:none!important}
+@media(max-width:600px),(orientation:landscape) and (max-height:500px){
+ #library .library-heading-row{gap:8px}
+ #library .library-heading-row .library-heading-action:not([hidden]){width:44px;height:44px;min-width:44px;min-height:44px;padding:0}
+ #library .library-heading-row .library-heading-action>span{display:none}
+}

@@ -2,7 +2,8 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const h=fs.readFileSync(require.resolve('../dist/index.html'),'utf8'),css=fs.readFileSync(require.resolve('../dist/navigation-ux.css'),'utf8');
 const clip=(first,last)=>h.slice(h.indexOf(first),h.indexOf(last,h.indexOf(first)));
-assert.ok(h.indexOf('id="catalogControls"')<h.indexOf('id="import"'));
+assert.ok(h.indexOf('class="library-heading-row"')<h.indexOf('id="import"'));
+assert.ok(h.indexOf('id="import"')<h.indexOf('id="catalogControls"'));
 assert.ok(h.indexOf('id="import"')<h.indexOf('id="pieces"'));
 for(const id of ['sheetPractice','sheetListen','setupStart','lessonAdvanced','rutaProfile'])assert.equal((h.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
 assert.ok(css.includes('body.live-session .setup-quick-start'));

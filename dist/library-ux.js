@@ -20,7 +20,7 @@ function boot(){
  }
  if(primary){
    const old=[primary,by('scanScore'),by('audiverisScan')].filter(Boolean);
-   const b=document.createElement('button');b.id='addScoreOpen';b.type='button';b.className='button primary wide';b.textContent='+ Añadir partitura';primary.before(b);
+   const b=document.createElement('button');b.id='addScoreOpen';b.type='button';b.className='button primary library-heading-action';b.setAttribute('aria-label','Añadir partitura');b.title='Añadir partitura';b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Añadir</span>';primary.before(b);
    old.forEach(x=>{x.hidden=true;x.classList.add('library-hidden-source')});
    const dialog=document.createElement('dialog');dialog.id='addScoreDialog';dialog.setAttribute('aria-labelledby','addScoreTitle');dialog.innerHTML='<header><h2 id="addScoreTitle">Añadir partitura</h2><form method="dialog"><button class="icon" aria-label="Cerrar">×</button></form></header><p>Elige cómo quieres incorporar la partitura a tu repertorio.</p><div class="add-score-methods"></div>';
    const methods=dialog.querySelector('.add-score-methods');document.body.append(dialog);
