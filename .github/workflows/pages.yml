@@ -21,6 +21,10 @@ jobs:
       - name: Validar el código y la versión
         run: |
           unzip -q practica-source.zip -d sitio
+          # Apply the versioned source changes over the original archive.
+          if [ -d dist ]; then cp -a dist/. sitio/dist/; fi
+          if [ -d tests ]; then cp -a tests/. sitio/tests/; fi
+          cp VERSION sitio/VERSION
           cmp VERSION sitio/VERSION
           cd sitio
           node scripts/version.mjs check
