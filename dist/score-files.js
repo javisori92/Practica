@@ -60,7 +60,7 @@
  function setup(){
   const d=root.document, bridge=root.PulsoScanBridge;
   if(!bridge||d.getElementById('scoreFilesDialog'))return;
-  const by=id=>d.getElementById(id), actions=d.querySelector('#homePage .ruta-nav');if(!actions)return;
+  const by=id=>d.getElementById(id), actions=d.getElementById('homeLibraryActions');if(!actions)return;
   const launch=d.createElement('button');launch.id='scoreFilesOpen';launch.type='button';launch.className='ruta-nav-row';launch.setAttribute('aria-label','Editor de partituras');launch.title='Editor de partituras';launch.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M15 5l4 4M10 14l-1 5 5-1 7-7a2.8 2.8 0 0 0-4-4z"/></svg><span><strong>Editor</strong><small>Crear, importar o editar partituras.</small></span>';actions.append(launch);
   const dialog=d.createElement('dialog');dialog.id='scoreFilesDialog';dialog.setAttribute('aria-labelledby','scoreFilesTitle');
   dialog.innerHTML=`<header><div><div class="overline">PARTITURAS / EDITOR</div><h2 id="scoreFilesTitle">Editor de partituras</h2></div><button id="scoreFilesClose" type="button" class="icon" aria-label="Cerrar editor de archivos">×</button></header>

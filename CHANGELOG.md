@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.51
+
+- Inicio: Modo Práctica y Modo Recital como acciones independientes, con Seguir practicando arriba solo si hay sesión anterior; recupera pieza y configuración y abre directamente la presentación o el afinador. Tu espacio conserva Partituras, Editor, Reproductor, Ranking, Grabaciones, Ajustes e instalación, agrupados por finalidad. Elimina la ruta y sus pasos ficticios. Una columna en móvil vertical y distribución amplia adaptable. Sin cambios en datos ni puntuaciones.
+
 ## 1.1.50
 
 - Preparación de práctica en móvil: el único botón Empezar práctica permanece fijo abajo con margen de área segura, y los ajustes/visor se desplazan sin quedar tapados. En pantallas amplias Opciones adicionales queda antes del botón de inicio. No afecta al recital activo ni práctica activa.

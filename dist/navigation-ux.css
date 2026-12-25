@@ -99,3 +99,43 @@ body[data-page="home"] #homePage #scoreFilesOpen{display:grid}
   scroll-padding-bottom:calc(64px + env(safe-area-inset-bottom));
  }
 }
+
+/* Home: two distinct study actions, shortcuts grouped by purpose.
+   Mobile portrait keeps one full-width column; larger layouts use real space. */
+#homePage .ruta-hero.studio-welcome{padding:clamp(16px,3vw,26px)}
+#homePage .ruta-hero h1{font-size:clamp(1.8rem,4.7vw,2.8rem);line-height:1.04;margin:5px 0 9px;max-width:28ch}
+#homePage .ruta-home-grid{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:14px;padding:14px 0 24px}
+#homePage .ruta-lane,#homePage .ruta-utility{min-width:0;padding:14px}
+#homePage .ruta-home-grid h2{font-size:1.25rem;line-height:1.2;margin:0 0 13px}
+#homePage #homeResumeInfo{min-width:0;display:grid;gap:6px;padding:14px;border:1px solid var(--ruta-line);border-radius:11px;background:#fffaf5;margin-bottom:10px}
+#homePage #homeResumeInfo h2{margin:0 0 2px;font-size:1.15rem;font-weight:780;line-height:1.25}
+#homePage #resumeLessonTitle{font-size:1.05rem;overflow-wrap:anywhere;line-height:1.3}
+#homePage #resumeLessonMeta{color:var(--muted);font-size:.875rem;overflow-wrap:anywhere;line-height:1.35}
+#homePage #resumeLesson{width:100%;margin-top:5px;min-height:48px;white-space:normal;border-radius:8px;box-sizing:border-box}
+#homePage .home-mode-button{min-height:66px;background:var(--paper);grid-template-columns:28px minmax(0,1fr);gap:10px;padding:12px;border-radius:10px}
+#homePage .home-mode-button.is-primary{background:var(--ruta-coral);border-color:#e96e51;color:#172641}
+#homePage .home-mode-button.is-primary small{color:#3f302c}
+#homePage .home-mode-button small{display:block!important;line-height:1.35}
+#homePage .home-study-recital{margin-top:11px}
+#homePage .home-study-recital .ruta-nav-row{min-height:66px;background:var(--paper);grid-template-columns:28px minmax(0,1fr);gap:10px;padding:12px;border-radius:10px}
+#homePage .home-study-recital .ruta-nav-row small{display:block!important;line-height:1.35}
+#homePage .home-menu-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
+#homePage .home-menu-group{min-width:0}
+#homePage .home-menu-group h3{font-size:.78rem;text-transform:uppercase;letter-spacing:.055em;font-weight:730;color:var(--muted);margin:0 0 6px}
+#homePage .home-menu-group .ruta-nav{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;margin:0}
+#homePage .home-menu-group .ruta-nav-row{min-height:54px;width:100%;grid-template-columns:24px minmax(0,1fr);gap:8px;padding:9px 10px}
+#homePage .home-menu-group .ruta-nav-row span{min-width:0;overflow-wrap:anywhere}
+#homePage .home-menu-group .ruta-nav-row strong{font-size:.94rem;line-height:1.28}
+#homePage .home-menu-group .ruta-nav-row small{display:block!important;font-size:.73rem;line-height:1.25}
+#homePage .home-menu-group .ruta-nav-row:hover,#homePage .home-study-recital .ruta-nav-row:hover{background:#f0ede7}
+@media(min-width:640px){#homePage .home-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 12px}}
+@media(min-width:900px),(orientation:landscape) and (min-width:720px){
+ #homePage .ruta-home-grid{grid-template-columns:minmax(0,.84fr) minmax(0,1.3fr);gap:16px}
+ #homePage .ruta-lane,#homePage .ruta-utility{padding:16px}
+}
+@media(orientation:portrait) and (max-width:600px){
+ #homePage .ruta-lane,#homePage .ruta-utility{padding:12px}
+ #homePage .home-menu-grid{gap:12px}
+ #homePage .home-menu-group .ruta-nav-row{min-height:56px}
+}
+#homePage .ruta-lane{border:0;background:transparent;padding:0}
