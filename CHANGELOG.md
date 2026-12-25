@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.24
+- Voz, Solo notas: mantener la afinación 350 ms dentro del margen elegido y esperar un silencio acústico de 100 ms; indicación visual, correcciones sin límite de tiempo, referencia audible protegida y nuevos criterios de ranking.
+- iPhone/iPad: botón Añadir a pantalla de inicio y guía para activar Abrir como app web y confirmar la instalación. Android conserva el aviso nativo.
+
 ## 1.1.23
 - Nuevo instrumento Voz: canto y solfeo por micrófono, barras horizontales y altura vocal en directo, letra MusicXML y selección de la melodía con acompañamiento opcional. Tres exigencias de afinación, octava libre o exacta, zoom y umbral ajustables, preferencias y puntuaciones separadas.
 

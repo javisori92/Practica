@@ -103,8 +103,62 @@ function applyTuning(result,actual,difficulty,level,notes){
  result.voiceTuning={score,measured:rows.length,unavailable:Math.max(missing,expected-rows.length),difficulty};
  return result;
 }
+
+// A vocal exercise has two gates: sustained accurate pitch, then genuine
+// acoustic silence. An unpitched but loud frame is not a release.
+function createNoteGate({difficulty='medium',exact=false,holdMs=350,releaseMs=100}={}){
+ const hold=clamp(Number(holdMs)||350,200,1000)/1000,release=clamp(Number(releaseMs)||100,60,350)/1000,tol=tolerance(difficulty);
+ let phase='tune',since=null,quietSince=null,badSince=null,lastTime=null,missed=false,measured=[],badReported=false,locked=null,stable=0,drop=0;
+ function snapshot(extra={}){return {phase,progress:phase==='release'||phase==='done'?1:clamp(stable/hold,0,1),missed,...extra};}
+ function reset({requireSilence=false,keepMiss=false}={}){
+  phase=requireSilence?'reference-silence':'tune';since=quietSince=badSince=lastTime=null;stable=drop=0;measured=[];locked=null;
+  if(!keepMiss){missed=false;badReported=false;}return snapshot();
+ }
+ function tick(frame,target){
+  const t=Number(frame?.t),rms=Number(frame?.rms),floor=Math.max(.00005,Number(frame?.quietThreshold)||.002);
+  if(!Number.isFinite(t)||!Number.isFinite(rms)||!Number.isInteger(target)||target<0||target>127||lastTime!==null&&t<=lastTime)return snapshot();
+  const elapsed=lastTime===null?0:t-lastTime;lastTime=t;
+  const gap=elapsed>.085,dt=gap?0:elapsed;
+  const pitched=Number.isFinite(frame.midi)&&Number.isFinite(frame.cents)&&frame.confidence>=.78;
+  const quiet=!pitched&&rms<=floor;
+  const raw=pitched?frame.midi+frame.cents/100:null,drift=pitched?(projectPitch(raw,target,exact)-target)*100:null;
+  if(phase==='done')return snapshot();
+  if(phase==='release'||phase==='reference-silence'){
+    if(gap||!quiet)quietSince=null;
+    if(quiet&&quietSince===null)quietSince=t;
+    if(quiet&&t-quietSince>=release){
+      if(phase==='reference-silence'){phase='tune';quietSince=null;return snapshot({ready:true});}
+      phase='done';return snapshot({advance:true,cents:locked.cents,heldSeconds:locked.seconds,rawMidi:locked.rawMidi});
+    }
+    return snapshot({drift});
+  }
+  if(gap){stable=drop=0;measured=[];badSince=null;since=null;}
+  const good=pitched&&Math.abs(drift)<=tol+1e-6;
+  if(good){
+    if(since===null){since=t;stable=0;drop=0;measured=[];}
+    else stable+=dt;
+    drop=0;badSince=null;measured.push(Math.abs(drift));
+    if(measured.length>90)measured.shift();
+    if(stable>=hold){
+      const sorted=measured.slice().sort((a,b)=>a-b);
+      locked={cents:sorted[Math.floor(sorted.length/2)]||0,seconds:stable,rawMidi:frame.midi};
+      phase='release';quietSince=null;return snapshot({locked:true,drift});
+    }
+  }else if(pitched){
+    // Brief slides/vibrato do not spoil the attempt or count towards the dwell.
+    if(since!==null){drop+=dt;if(drop>.055){since=null;stable=drop=0;measured=[];}}
+    if(badSince===null)badSince=t;
+    if(t-badSince>=.14&&!badReported){badReported=missed=true;return snapshot({missedNow:true,rawMidi:frame.midi,drift});}
+  }else{
+    badSince=null;
+    if(since!==null){drop+=dt;if(drop>.055||quiet){since=null;stable=drop=0;measured=[];}}
+  }
+  phase=stable>0?'hold':'tune';return snapshot({drift});
+ }
+ return {tick,reset,get state(){return snapshot();}};
+}
 function draw(ctx,w,h,state){
- const {notes,beat,zoom,labels,verse,hasLyrics,trace,marks,difficulty,exact}=state;
+ const {notes,beat,zoom,labels,verse,hasLyrics,trace,marks,difficulty,exact,gate,targetIndex}=state;
  const left=Math.max(64,w*.28),right=12,top=16,bottom=Math.max(top+40,h-18);
  const center=(top+bottom)/2,ref=referenceAt(notes,beat),at=ref?.midi??60;
  const scale=Math.max(0.5,Math.min(1.7,(Number(zoom)||100)/100));
@@ -128,6 +182,11 @@ function draw(ctx,w,h,state){
    const active=n.beat<=beat+.001&&beat<n.beat+n.duration;
    ctx.fillStyle=mark==='miss'||mark==='wrong'?'#d85c71':mark==='corrected'||mark==='early'||mark==='late'?'#e7a14f':mark==='hit'?'#57d6a5':active?'#8be2f0':'#577fbd';
    ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x+1,y,cw,height,Math.min(6,height*.32));else ctx.rect(x+1,y,cw,height);ctx.fill();
+   if(gate&&i===targetIndex){
+     const fill=Math.max(0,cw*gate.progress);
+     if(fill>0){ctx.save();ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x+1,y,cw,height,Math.min(6,height*.32));else ctx.rect(x+1,y,cw,height);ctx.clip();ctx.fillStyle=gate.missed?'#e7a14f':'#57d6a5';ctx.fillRect(x+1,y,fill,height);ctx.restore();}
+     if(gate.phase==='release'){ctx.font='700 '+Math.max(14,Math.min(24,height+3))+'px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='#b1ffe4';ctx.fillText('✓',x+cw+5,y+height/2);}
+   }
    const label=labels?(hasLyrics?lyric(n,verse)?.text||'':name(n)):'';
    if(label&&height>=9){ctx.font='600 '+Math.min(15,Math.max(9,height*.69))+'px system-ui';if(ctx.measureText(label).width+8<cw){ctx.fillStyle='#102035';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x+cw/2,y+height/2);}}
  }
@@ -149,6 +208,6 @@ function draw(ctx,w,h,state){
  ctx.fillText(target,8,2);
  return {reference:ref,line:left};
 }
-const api={melody,upper,lyric,verses,phrases,phraseAt,name,pc,projectPitch,referenceAt,attackTarget,attackPitch,tolerance,quality,applyTuning,draw};
+const api={melody,upper,lyric,verses,phrases,phraseAt,name,pc,projectPitch,referenceAt,attackTarget,attackPitch,tolerance,quality,applyTuning,createNoteGate,draw};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PracticaVoice=api;
 })(typeof globalThis==='object'?globalThis:this);
