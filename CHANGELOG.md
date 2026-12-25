@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.41
+
+- Vista continua y cuatro compases: la llave del gran pentagrama de piano reutiliza el trazado y las proporciones nativas de MuseScore, también al mantener fija la clave. Sin duplicados ni recortes iniciales.
+
 ## 1.1.40
 
 - Vista Partitura: título más grande en Arial Black (alternativa negrita de sistema si no está instalada), adaptado a la escala musical y al espacio disponible. Autor alineado al borde de la barra de compás final del sistema, preservando la distribución musical y sistemas finales cortos.
