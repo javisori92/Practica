@@ -1,3 +1,8 @@
+## 1.1.93
+
+- Gestión de usuarios: perfil en uso distinguido, cambiar y editar perfiles mediante acciones explícitas, alta accesible, copias de usuario separadas y eliminación protegida por confirmación centrada. Sin menús de tres puntos ambiguos.
+- Hoja adaptativa en móvil y diálogo centrado en pantallas amplias, con cabecera/pie fijos, contenido desplazable, foco inicial sin apertura automática del teclado, y contraste/objetivos táctiles comprobados. Se conservan perfiles, estadísticas y formatos de copia existentes.
+
 ## 1.1.92
 
 - Clasificación musical v3: índice técnico de 0–100 con cinco referencias pedagógicas de la mano izquierda, densidad y saltos mantenidos, extensión de arpegios, octavas/dobles notas, ritmo, tempo y coordinación. En monofónicos, variedad rítmica, saltos de viento metal y registro relativo de voz, sin presuponer la tesitura de la persona. Migración automática sin modificar obras ni récords ni sustituir niveles manuales.

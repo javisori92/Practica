@@ -10,4 +10,4 @@ const sel='body.focus-mode[data-ios-touch-device="true"][data-instrument="piano"
 assert(css.includes(sel+'{'));assert(css.includes('margin-bottom:max(18px,calc(env(safe-area-inset-bottom,0px) + 8px))'));
 console.log('iOS safe area: iPhone/iPad only, touchscreen practice/recital, player/MIDI/mic unaffected.');
 
-const ui=fs.readFileSync('dist/users-ui.js','utf8');const edit=ui.slice(ui.indexOf("if(state==='edit'"),ui.indexOf("if(state==='setup'"));assert(edit.includes('focusNext=title'));assert(!edit.includes('focusNext=form.name'));assert(ui.includes('title.tabIndex=-1'));console.log('Editar usuario: foco inicial accesible en el título, no en el campo del nombre.');
+const ui=fs.readFileSync('dist/users-ui.js','utf8');const edit=ui.slice(ui.indexOf("if(state==='edit'"),ui.indexOf("if(state==='setup'"));const render=ui.slice(ui.indexOf('function render(){'),ui.indexOf("if(state==='edit'"));assert(render.includes('focusNext=title'));assert(!/focusNext\s*=\s*(?!title\b)[^;]+/.test(edit));assert(ui.includes('title.tabIndex=-1'));console.log('Editar usuario: foco inicial accesible en el título, no en el campo del nombre.');

@@ -14,9 +14,9 @@ with sync_playwright() as pw:
   for id in ['#deleteScoreDialog','#duplicateScoreDialog','#tempoConflictDialog','#sessionConfirm']:
    pg.locator(id).evaluate("d=>d.showModal()");check(id);pg.locator(id).evaluate("d=>d.close('cancel')")
   pg.locator('#usersTrigger').click()
-  pg.locator('#usersDialog .users-more summary').click()
+  pg.locator('#usersDialog').get_by_role('button',name='Editar y gestionar a QA aviso').click()
   pg.locator('#usersDialog').get_by_role('button',name='Eliminar a QA aviso').click()
   check('#usersDialog');pg.locator('#usersDialog').get_by_role('button',name='Cancelar').click()
-  assert pg.locator('#usersDialog').get_by_text('QA aviso',exact=True).is_visible()
+  assert pg.locator('#usersDialog input[name=name]').input_value()=='QA aviso'
   pg.close()
  b.close()

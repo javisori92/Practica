@@ -61,7 +61,7 @@ with sync_playwright() as pw:
   pg.locator('#rankTabHistory').click();assert pg.locator('#rankTabHistory').get_attribute('aria-selected')=='true'
   pg.locator('#rankingPage [data-back="home"]').click()
   pg.locator('#usersTrigger').click();dlg=pg.locator('#usersDialog');dlg.wait_for()
-  vals=dlg.evaluate("""e=>{const before=e.querySelector('.users-head').getBoundingClientRect().top;e.scrollTop=500;return {before,after:e.querySelector('.users-head').getBoundingClientRect().top,scroll:e.scrollTop}}""")
+  vals=dlg.evaluate("""e=>{const before=e.querySelector('.users-head').getBoundingClientRect().top;const pane=e.querySelector('.users-scroll');pane.scrollTop=500;return {before,after:e.querySelector('.users-head').getBoundingClientRect().top,scroll:pane.scrollTop}}""")
   assert vals['scroll']>0 and abs(vals['before']-vals['after'])<=2,vals
   dlg.get_by_role('button',name='Cerrar',exact=True).click()
   pg.locator('#micSettingsOpen').click();settings=pg.locator('#micSettingsDialog');settings.wait_for()
