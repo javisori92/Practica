@@ -1,5 +1,11 @@
 # Cambios de Práctica
 
+## 1.1.82
+
+- Ficha de partitura: cabecera adaptable y compacta con Practicar, Escuchar, Editar, Compartir y Más, originales y exportaciones agrupadas, eliminación confirmada, zoom y vista de lectura recuperable. En pantallas amplias expone controles adicionales. Se preservan las acciones existentes, sus permisos y el foco accesible.
+- Editor: controles compactos de navegación, grabación, edición, manos y propiedades; iconos y etiquetas adaptables, inspector con ayuda plegable y exportación/guardado separados.
+- Reproductor: transporte y opciones visuales diferenciados, barras sin recortes en móviles y controles táctiles accesibles. Se preservan práctica, recital y Arcade, así como sus puntuaciones y motores musicales.
+
 ## 1.1.81
 
 - Pianista acompañante en Práctica y Recital de piano cuando el archivo contiene parte de piano identificada y un instrumento solista afinado. Selección de la parte y manos originales, acompañamiento activado al elegir el papel, mezclador existente y aviso según entrada táctil o MIDI. Respeta las notas, transposición, marcas y preferencias previas; no cambia Arcade ni Reproductor.

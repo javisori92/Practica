@@ -419,7 +419,8 @@ function open({xml,pages=[],warnings=[],onSave,onSaveFile,onClose,onExportNative
  let pageIndex=0;
  const hasPitched=()=>s.measures.some((_,i)=>s.measure(i).notes.some(n=>!n.rest&&!n.grace));
  const prior=document.activeElement, dlg=node('dialog','pse-dialog',null,{'aria-label':'Editor de partitura'})
- const header=node('header','pse-header'), titleBlock=node('div',''), head=node('h2','','Revisar partitura'), close=button('Cerrar',()=>requestClose(),'pse-close');
+ const icon=(b,name,label,opts)=>window.PulsoPianoEditor?.editorIcon?.(b,name,label,opts)||b;
+ const header=node('header','pse-header'), titleBlock=node('div',''), head=node('h2','','Revisar partitura'), close=icon(button('Cerrar',()=>requestClose(),'pse-close'),'close','Cerrar editor',{caption:'Cerrar'});
  titleBlock.append(node('div','pse-eyebrow','PARTITURAS / EDITOR'),head);header.append(titleBlock,close);
  const body=node('main','pse-body'), footer=node('footer','pse-footer'), message=node('p','pse-message','',{role:'status','aria-live':'polite'});
  const title=node('input','pse-title',null,{type:'text','aria-label':'Título de la partitura',maxlength:90});
@@ -436,7 +437,7 @@ function open({xml,pages=[],warnings=[],onSave,onSaveFile,onClose,onExportNative
  const barChoice=button('Barras',()=>{editorView='bars';restoreX=0;roll.scrollLeft=0;render()});
  viewPicker.append(staffChoice,barChoice);
  const checks=node('div','pse-review-controls'), exports=node('details','pse-exports'), exportRow=node('div','pse-export-row');
- exports.append(node('summary','','Exportar partitura'),exportRow);
+ exports.append(icon(node('summary','','Exportar partitura'),'export','Exportar partitura',{caption:'Exportar'}),exportRow);
  const aside=node('p','pse-copy','Toca una nota para editarla. Mantén el dedo sobre ella y arrástrala arriba o abajo para cambiar su altura.');
  if(filePages.length)content.append(photos);
  else content.classList.add('pse-single');
@@ -536,8 +537,8 @@ function open({xml,pages=[],warnings=[],onSave,onSaveFile,onClose,onExportNative
   const m=getM();
   ni=Math.max(0,Math.min(m.notes.length-1,ni));const n=m.notes[ni];
   const old=roll.querySelector('[data-note]:focus')?.getAttribute('data-note');
-  const prev=button('‹',()=>goto(mi-1));prev.disabled=mi===0;prev.setAttribute('aria-label','Compás anterior');
-  const next=button('›',()=>goto(mi+1));next.disabled=mi===s.measures.length-1;next.setAttribute('aria-label','Compás siguiente');
+  const prev=icon(button('Anterior',()=>goto(mi-1)),'back','Compás anterior',{iconOnly:true});prev.disabled=mi===0;
+  const next=icon(button('Siguiente',()=>goto(mi+1)),'next','Compás siguiente',{iconOnly:true});next.disabled=mi===s.measures.length-1;
   const chooser=node('select','',null,{'aria-label':'Ir a compás'});
   s.measures.forEach((z,i)=>chooser.append(node('option','','Compás '+(z.getAttribute('number')||i+1)+(w.by.has(i)&&!reviewed.has(i)?' · Revisar':''),{value:i})));
   chooser.value=String(mi);chooser.onchange=()=>goto(+chooser.value);
@@ -615,7 +616,7 @@ function open({xml,pages=[],warnings=[],onSave,onSaveFile,onClose,onExportNative
    };
    const prevNote=button('‹ Nota',()=>selectOffset(-1),'pse-small');prevNote.disabled=ni===0;
    const nextNote=button('Nota ›',()=>selectOffset(1),'pse-small');nextNote.disabled=ni===m.notes.length-1;
-   const del=button('Borrar',()=>mutate((mm,a)=>a.node.remove()),'pse-small');del.disabled=n.tie||n.grace||n.tuplet||n.slurs.length>0;
+   const del=icon(button('Borrar',()=>mutate((mm,a)=>a.node.remove()),'pse-small'),'trash','Borrar nota seleccionada',{caption:'Borrar'});del.disabled=n.tie||n.grace||n.tuplet||n.slurs.length>0;
    const toggle=button(n.rest?'Convertir en nota':'Convertir en silencio',()=>mutate((mm,a)=>a.rest?pitch(a.node,28,keyAlter(mm.fifths,'C')):makeRest(a.node)),'pse-small');
    toggle.disabled=n.tie||n.grace||n.tuplet||n.slurs.length>0;tools.append(prevNote,nextNote,toggle,del);
    const following=m.notes[ni+1];
@@ -650,8 +651,8 @@ function open({xml,pages=[],warnings=[],onSave,onSaveFile,onClose,onExportNative
    add(q,'voice',voice);newDuration(q,4,mm.div);
    if(a)ni++;
   });
-  const und=button('Deshacer',undo,'pse-small');und.disabled=!history.length;
-  tools.append(button('+ Nota',()=>insert(false),'pse-small'),button('+ Silencio',()=>insert(true),'pse-small'),und);
+  const und=icon(button('Deshacer',undo,'pse-small'),'undo','Deshacer',{caption:'Deshacer'});und.disabled=!history.length;
+  tools.append(icon(button('Añadir nota',()=>insert(false),'pse-small'),'note','Añadir nota',{caption:'Nota'}),icon(button('Añadir silencio',()=>insert(true),'pse-small'),'rest','Añadir silencio',{caption:'Silencio'}),und);
   const status=node('p','pse-copy'+(m.errors.length?' pse-error':''),formatCount(m.total/m.div)+' de '+formatCount(m.expected/m.div)+' tiempos de negra'+(m.partial?' · compás incompleto intencionado':''));
   reviewBar.append(status);
   const nav=detectNav(), similar=window.PulsoScoreNav?.rhythmMatches(s,mi)||[];

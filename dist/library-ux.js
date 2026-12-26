@@ -5,18 +5,84 @@ const by=id=>document.getElementById(id);
 function boot(){
  const viewer=by('sheetViewer'), pages=by('sheetPages'), choices=viewer?.querySelector('.sheet-choices'), primary=by('import');
  if(viewer&&pages&&choices){
-   let zoom=100, full=false;
+   // Move the existing live controls, rather than duplicating their handlers.
+   // Their hidden state remains owned by the score/library/export modules.
+   const head=viewer.querySelector('.sheet-head'),parts=by('sheetPartRow'),originalActions=by('librarySheetActions');
+   const sheetShell=document.createElement('div');sheetShell.className='sheet-toolbar-shell';head.before(sheetShell);sheetShell.append(head,choices);
+   const actions=document.createElement('div');actions.className='sheet-actions';choices.append(actions);
+   const path={
+     play:'<path d="M8 5v14l11-7z"/>',listen:'<path d="M4 13v-2a8 8 0 0 1 16 0v2M4 13h3v6H6a2 2 0 0 1-2-2zM20 13h-3v6h1a2 2 0 0 0 2-2z"/>',
+     edit:'<path d="M4 20h4l12-12-4-4L4 16zM13 7l4 4"/>',share:'<path d="M12 16V3m-4 4 4-4 4 4M6 11H4v10h16V11h-2"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+     print:'<path d="M6 9V3h12v6M6 17H3v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6h-3M6 14h12v7H6zM17 12h1"/>',
+     minus:'<path d="M5 12h14"/>',plus:'<path d="M5 12h14M12 5v14"/>',fit:'<path d="M4 6v12m16-12v12M8 12H4m12 0h4M8 9l-3 3 3 3m8-6 3 3-3 3"/>',
+     full:'<path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/>',reading:'<path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h6"/>',
+     tools:'<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>'
+   };
+   const icon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+path[name]+'</svg>';
+   function decorate(b,label,name){b.classList.add('sheet-action');b.replaceChildren();if(name)b.insertAdjacentHTML('beforeend',icon(name));const text=document.createElement('span');text.textContent=label;b.append(text);b.setAttribute('aria-label',label);b.title=label;return b;}
+   const create=(id,label,name,fn,cls='button secondary')=>{const b=document.createElement('button');b.type='button';b.id=id;b.className=cls;decorate(b,label,name);if(fn)b.onclick=fn;return b;};
+   const practice=decorate(by('sheetPractice'),'Practicar','play'),listen=decorate(by('sheetListen'),'Escuchar','listen'),print=decorate(by('sheetPrint'),'Imprimir','print');
+   const closeButton=head.querySelector('form button');closeButton?.classList.add('sheet-close');if(closeButton){closeButton.innerHTML=icon('close');closeButton.title='Cerrar partitura';}
+   const headButtons=document.createElement('div');headButtons.className='sheet-head-buttons';head.append(headButtons);if(closeButton?.form)headButtons.append(closeButton.form);
+   const edit=create('sheetEditMenu','Editar','edit'),share=create('sheetShareMenu','Compartir','share'),more=create('sheetMoreMenu','Más','more');
+   actions.append(practice,listen,edit,share,more);
+   const menus=document.createElement('div');menus.className='sheet-popovers';sheetShell.append(menus);
+   const panels=new Map();
+   function panel(b,id,title){
+     const x=document.createElement('section');x.className='sheet-popover';x.id=id;x.hidden=true;x.setAttribute('aria-label',title);
+     b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls',id);
+     const heading=document.createElement('h3');heading.textContent=title;x.append(heading);menus.append(x);panels.set(b,x);return x;
+   }
+   const editPanel=panel(edit,'sheetEditActions','Editar'),sharePanel=panel(share,'sheetShareActions','Compartir y exportar'),morePanel=panel(more,'sheetMoreActions','Más opciones');
+   const editData=by('sheetEditMetadata'),editScore=by('scanEditSaved'),deleteScore=by('sheetDeleteScore');
+   editPanel.append(editData,editScore);sharePanel.append(print);if(originalActions)sharePanel.append(originalActions);
+   const partTools=document.createElement('div');partTools.className='sheet-part-tools';if(parts)partTools.append(parts);morePanel.append(partTools);
    const nav=document.createElement('div');nav.className='reading-tools';nav.setAttribute('aria-label','Vista de lectura');
-   const btn=(label,fn,accessible=label)=>{const b=document.createElement('button');b.type='button';b.className='button secondary';b.textContent=label;b.setAttribute('aria-label',accessible);b.onclick=fn;nav.append(b);return b};
+   const zoomGroup=document.createElement('div');zoomGroup.className='sheet-zoom-group';zoomGroup.setAttribute('aria-label','Zoom de partitura');nav.append(zoomGroup);
+   const wideNav=document.createElement('div');wideNav.className='sheet-wide-tools';actions.append(wideNav);
+   const sharePrintSlot=document.createElement('div');sharePrintSlot.className='sheet-print-slot';sharePanel.querySelector('h3').after(sharePrintSlot);sharePrintSlot.append(print);
+   let zoom=100,full=false,reading=false,opened=null,wide=false;
    const out=document.createElement('output');out.setAttribute('aria-live','polite');out.className='reading-scale';
-   const update=()=>{pages.style.setProperty('--reading-scale',zoom/100);out.value=zoom+' %';out.textContent=zoom+' %';viewer.classList.toggle('reading-full',full);screen.textContent=full?'Salir de pantalla completa':'Pantalla completa';screen.setAttribute('aria-pressed',String(full));minus.disabled=zoom<=75;plus.disabled=zoom>=250};
-   const minus=btn('−',()=>{zoom=Math.max(75,zoom-25);update()},'Reducir partitura');
-   nav.append(out);
-   const plus=btn('+',()=>{zoom=Math.min(250,zoom+25);update()},'Ampliar partitura');
-   btn('Ajustar ancho',()=>{zoom=100;update();pages.scrollLeft=0});
-   const screen=btn('Pantalla completa',()=>{full=!full;update()});
-   choices.after(nav);update();
-   viewer.addEventListener('close',()=>{zoom=100;full=false;update();pages.scrollLeft=0;viewer.scrollTop=0});
+   function currentPage(){const y=sheetShell.getBoundingClientRect().bottom;return [...pages.children].find(n=>n.getBoundingClientRect().bottom>y+1)||pages.lastElementChild;}
+   // Preserve the currently visible page and its vertical offset while
+   // switching toolbar modes. No tap/drag handlers on the score itself.
+   function keepPosition(fn){const page=currentPage(),before=page?.getBoundingClientRect().top,top=sheetShell.getBoundingClientRect().bottom;fn();if(page&&page.isConnected&&Number.isFinite(before)&&viewer.open){viewer.scrollTop+=page.getBoundingClientRect().top-before-(sheetShell.getBoundingClientRect().bottom-top);}}
+   const closeMenus=(focus=false)=>{const prev=opened;if(prev){panels.get(prev).hidden=true;prev.setAttribute('aria-expanded','false');opened=null;if(focus&&viewer.open&&!prev.hidden&&!reading)prev.focus({preventScroll:true});}};
+   function fitMenu(){if(!opened)return;const x=panels.get(opened),vr=viewer.getBoundingClientRect(),ar=actions.getBoundingClientRect();x.style.maxHeight=Math.max(90,Math.min(vr.bottom-ar.bottom-8,window.innerHeight-ar.bottom-10,440))+'px';}
+   function openMenu(b){if(opened===b){closeMenus(true);return;}closeMenus();opened=b;const x=panels.get(b);x.hidden=false;b.setAttribute('aria-expanded','true');fitMenu();const first=[...x.querySelectorAll('button,select,input')].find(e=>!e.disabled&&e.getClientRects().length);first?.focus({preventScroll:true});}
+   for(const b of panels.keys())b.onclick=()=>openMenu(b);
+   const minus=create('sheetZoomMinus','Reducir partitura','minus',()=>{zoom=Math.max(75,zoom-25);update()},'button secondary sheet-zoom');
+   const plus=create('sheetZoomPlus','Ampliar partitura','plus',()=>{zoom=Math.min(250,zoom+25);update()},'button secondary sheet-zoom');zoomGroup.append(minus,out,plus);
+   const fit=create('sheetZoomFit','Ajustar ancho','fit',()=>{zoom=100;update();pages.scrollLeft=0});
+   const screen=create('sheetFullScreen','Pantalla completa','full',()=>{closeMenus();keepPosition(()=>{full=!full;reading=full;update()});(reading?restore:more).focus({preventScroll:true});});
+   const read=create('sheetReadMode','Modo lectura','reading',()=>{closeMenus();keepPosition(()=>{reading=true;update()});restore.focus({preventScroll:true});});
+   const restore=create('sheetReadingToggle','Herramientas','tools',()=>{keepPosition(()=>{reading=false;update()});more.focus({preventScroll:true});});
+   restore.hidden=true;headButtons.prepend(restore);nav.append(fit,screen,read);morePanel.append(nav);
+   const danger=document.createElement('div');danger.className='sheet-danger-actions';danger.append(deleteScore);morePanel.append(danger);
+   function update(){
+     pages.style.setProperty('--reading-scale',zoom/100);out.value=zoom+' %';out.textContent=zoom+' %';viewer.classList.toggle('reading-full',full);viewer.classList.toggle('sheet-reading-only',reading);restore.hidden=!reading;restore.setAttribute('aria-label','Mostrar herramientas');
+     const label=full?'Salir de pantalla completa':'Pantalla completa';screen.querySelector('span').textContent=label;screen.setAttribute('aria-label',label);screen.title=label;screen.setAttribute('aria-pressed',String(full));minus.disabled=zoom<=75;plus.disabled=zoom>=250;
+     adaptive();fitMenu();
+   }
+   function adaptive(){
+     const next=viewer.clientWidth>=840;if(next!==wide){wide=next;viewer.classList.toggle('sheet-wide-layout',wide);
+       if(wide){actions.insertBefore(print,more);wideNav.append(zoomGroup);}
+       else{sharePrintSlot.append(print);nav.prepend(zoomGroup);}
+     }
+   }
+   // The video module creates its actual button after this module runs.
+   // Move that exact node into the Share panel as soon as it exists.
+   function collectVideo(){const v=by('sheetExportVideo');if(v&&v.parentNode!==sharePanel)sharePanel.insertBefore(v,originalActions||null);}
+   const observer=new MutationObserver(collectVideo);observer.observe(choices,{childList:true,subtree:true});collectVideo();
+   const resize=()=>{adaptive();fitMenu();};if(typeof ResizeObserver==='function')new ResizeObserver(resize).observe(viewer);else window.addEventListener('resize',resize);
+   // Close expandable panels before invoking their original action handler.
+   // Restoring focus here makes nested dialogs return to the visible opener.
+   for(const x of [editPanel,sharePanel,morePanel])x.addEventListener('click',e=>{const a=e.target.closest('button');if(a&&a!==minus&&a!==plus&&a!==fit&&a!==screen&&a!==read)closeMenus(true);},true);
+   viewer.addEventListener('click',e=>{if(opened&&!menus.contains(e.target)&&!panels.has(e.target.closest('button')))closeMenus();});
+   viewer.addEventListener('keydown',e=>{if(e.key==='Escape'&&opened){e.preventDefault();e.stopPropagation();closeMenus(true);}});
+   viewer.addEventListener('cancel',e=>{if(opened){e.preventDefault();closeMenus(true);}});
+   viewer.addEventListener('close',()=>{closeMenus();zoom=100;full=false;reading=false;update();pages.scrollLeft=0;viewer.scrollTop=0;});
+   update();
  }
  if(primary){
    const old=[primary,by('scanScore'),by('audiverisScan')].filter(Boolean);

@@ -1,0 +1,60 @@
+.library-hidden-source[hidden]{display:none!important}
+#addScoreDialog{width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:18px;border:1px solid var(--line,#dfe7df);border-radius:18px;background:var(--card,#fff);color:var(--ink,#24362c);box-shadow:0 12px 50px #0002}
+#addScoreDialog header{display:flex;align-items:center;justify-content:space-between;gap:8px}#addScoreDialog h2{margin:0}#addScoreDialog p{color:var(--muted,#5e7465);font-size:.9rem;line-height:1.45}#addScoreDialog::backdrop{background:#07180c66}
+.add-score-methods{display:grid;gap:9px}.add-score-method{display:grid;gap:4px;text-align:left;background:var(--card,#fff);color:var(--ink,#24362c);border:1px solid var(--line,#d8e2d9);padding:13px;border-radius:12px;min-height:60px;font:inherit;cursor:pointer}.add-score-method small{font-size:.8rem;color:var(--muted,#5e7465);line-height:1.4}.add-score-method:hover{border-color:var(--accent,#36734a)}
+/* Reading chrome: a single, adaptive toolbar and original action groups. */
+#sheetViewer{width:min(1040px,calc(100vw - 20px));max-height:calc(100dvh - 26px);--sheet-surface:var(--paper,#fff);--sheet-border:var(--line,#dce5ef);background:var(--bg,#f4f6fb)}
+#sheetViewer .sheet-toolbar-shell{position:sticky;top:0;z-index:5;background:var(--sheet-surface);border-bottom:1px solid var(--sheet-border);box-shadow:0 3px 12px #1726410a}
+@supports(backdrop-filter:blur(16px)){#sheetViewer .sheet-toolbar-shell{background:color-mix(in srgb,var(--sheet-surface) 94%,transparent);backdrop-filter:blur(16px)}}
+#sheetViewer .sheet-head{position:relative;top:auto;padding:8px 12px 4px;background:transparent;gap:8px;align-items:center}
+#sheetViewer .sheet-head>div:first-child{min-width:0;flex:1}
+#sheetViewer .sheet-head .overline{display:none}
+#sheetViewer .sheet-head h2{font-size:clamp(16px,2.4vw,25px);line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;overflow-wrap:anywhere}
+#sheetViewer #sheetSubtitle,#sheetViewer #sheetComposer{margin:2px 0;font-size:12px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheetViewer .sheet-head-buttons{display:flex;align-items:center;gap:5px;flex:none}
+#sheetViewer .sheet-head-buttons form{margin:0}
+#sheetViewer .sheet-close{width:44px;height:44px;min-height:44px;border:1px solid var(--sheet-border);background:var(--sheet-surface);color:var(--ink);border-radius:11px}
+#sheetViewer .sheet-close svg,#sheetViewer .sheet-action svg{width:20px;height:20px;flex:none}
+#sheetViewer .sheet-choices{padding:5px 10px 8px;display:block;min-width:0}
+#sheetViewer .sheet-actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;align-items:center;position:relative;min-width:0}
+#sheetViewer .sheet-action{min-height:44px;min-width:44px;border-radius:10px;padding:4px 5px;gap:3px;display:flex;flex-direction:column;justify-content:center;align-items:center;white-space:normal;line-height:1.05;font-size:11px;letter-spacing:0;font-weight:650;box-shadow:none}
+#sheetViewer .sheet-actions .sheet-action:not(.primary),#sheetViewer .sheet-action[aria-expanded=true]{background:var(--sheet-surface);color:var(--ink);border-color:var(--sheet-border)}
+#sheetViewer .sheet-action[aria-expanded=true]{box-shadow:inset 0 0 0 2px var(--accent)}
+#sheetViewer .sheet-action span{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#sheetViewer .sheet-wide-tools:empty{display:none}
+#sheetViewer.sheet-wide-layout .sheet-actions{display:flex;gap:6px;flex-wrap:nowrap}
+#sheetViewer.sheet-wide-layout .sheet-actions>.sheet-action{flex:1 1 0;min-width:64px;flex-direction:row;font-size:12px;gap:5px;padding-inline:7px}
+#sheetViewer.sheet-wide-layout .sheet-wide-tools{flex:0 0 auto;align-self:stretch;display:flex;align-items:center;border-left:1px solid var(--sheet-border);padding-left:6px}
+#sheetViewer .sheet-popovers{position:relative;z-index:8}
+#sheetViewer .sheet-popover{position:absolute;right:10px;top:2px;width:min(320px,calc(100% - 20px));max-height:min(65dvh,440px);overflow:auto;overscroll-behavior:contain;background:var(--sheet-surface);color:var(--ink);border:1px solid var(--sheet-border);border-radius:14px;padding:10px;box-shadow:0 10px 32px #17264132;display:grid;gap:6px}
+#sheetViewer .sheet-popover h3{margin:3px 5px 4px;font-size:13px;font-weight:750;color:var(--muted)}
+#sheetViewer .sheet-popover .button:not(.sheet-zoom){width:100%;min-height:44px;justify-content:flex-start;padding:8px 12px;border-radius:9px;white-space:normal;text-align:left;background:var(--sheet-surface);color:var(--ink);border-color:var(--sheet-border)}
+#sheetViewer .sheet-popover .sheet-action:not(.sheet-zoom){flex-direction:row;font-size:13px;gap:7px}
+#sheetViewer #librarySheetActions{display:grid;gap:6px;min-width:0;margin:0;padding:0}
+#sheetViewer #librarySheetActions .button{width:100%}
+#sheetViewer .sheet-part-tools:not(:has(>label:not([hidden]))),#sheetViewer .sheet-danger-actions:not(:has(>button:not([hidden]))),#sheetViewer .sheet-print-slot:not(:has(>button:not([hidden]))){display:none}
+#sheetViewer #sheetPartRow{display:grid;gap:5px;padding:5px;font-size:12px}
+#sheetViewer #sheetPart{max-width:100%;width:100%;min-height:44px;min-width:0}
+#sheetViewer .reading-tools{display:grid;gap:6px;min-width:0;padding:0;border:0;background:transparent}
+#sheetViewer .sheet-zoom-group{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0}
+#sheetViewer .sheet-zoom{min-height:44px;min-width:44px;padding:5px;background:var(--sheet-surface);color:var(--ink);border-color:var(--sheet-border)}
+#sheetViewer .sheet-zoom span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#sheetViewer .reading-scale{min-width:3.3em;text-align:center;font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink)}
+#sheetViewer .sheet-danger-actions{border-top:1px solid var(--sheet-border);padding-top:8px;margin-top:3px}
+#sheetViewer .sheet-danger-actions #sheetDeleteScore{color:#aa263b;border-color:#d9b8bf}
+html[data-appearance=dark] #sheetViewer .sheet-danger-actions #sheetDeleteScore{color:#ffb1b8;border-color:#ad5766}
+#sheetViewer #sheetReadingToggle{min-height:44px;flex-direction:row;background:var(--sheet-surface);color:var(--ink);border-color:var(--sheet-border);padding-inline:7px}
+#sheetViewer.sheet-reading-only .sheet-choices,#sheetViewer.sheet-reading-only .sheet-popovers,#sheetViewer.sheet-reading-only #sheetDescription{display:none!important}
+#sheetViewer.sheet-reading-only .sheet-head{padding-bottom:8px}
+#sheetViewer #sheetPages{overflow-x:auto;display:flex;flex-direction:column;align-items:flex-start;gap:10px;overscroll-behavior-x:contain}
+#sheetViewer #sheetPages>img,#sheetViewer #sheetPages>svg{width:calc(100% * var(--reading-scale,1));max-width:none;flex:none;margin-inline:auto}
+#sheetViewer #sheetDescription{padding:3px 12px;margin:6px 0}
+#sheetViewer.reading-full[open]{position:fixed;inset:0;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+@media(max-width:550px){#sheetViewer .sheet-head{padding-inline:8px}#sheetViewer .sheet-choices{padding-inline:5px}#sheetViewer .sheet-actions{gap:3px;grid-template-columns:minmax(44px,1.13fr) minmax(44px,1.13fr) minmax(44px,.82fr) minmax(44px,1.26fr) minmax(44px,.66fr)}#sheetViewer .sheet-actions>.sheet-action{padding-inline:2px}#sheetViewer #sheetPages{padding-inline:5px}}
+@media(max-width:360px){#sheetViewer .sheet-action{font-size:10px;padding-inline:2px}#sheetViewer .sheet-action svg{width:18px;height:18px}}
+@media(max-height:500px) and (orientation:landscape){#sheetViewer .sheet-head h2{font-size:16px}#sheetViewer .sheet-head{padding-block:3px}#sheetViewer .sheet-choices{padding-block:3px}}
+@media(print){#sheetViewer .sheet-toolbar-shell{display:none!important}#sheetViewer #sheetPages{display:block;overflow:visible}#sheetViewer #sheetPages>img,#sheetViewer #sheetPages>svg{width:100%;margin:0;box-shadow:none}#sheetViewer.reading-full[open]{position:static;height:auto;max-height:none;padding:0}}
+/* Editor file entry points, independent of the piano-roll canvas. */
+#scoreFilesOpen{display:none}body[data-page="library"] #scoreFilesOpen{display:inline-flex}
+#scoreFilesDialog{width:min(490px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:17px;border:1px solid var(--line,#dfe7df);border-radius:18px;background:var(--card,#fff);color:var(--ink,#24362c);box-shadow:0 12px 50px #0002}
+#scoreFilesDialog::backdrop{background:#07180c66}#scoreFilesDialog header{display:flex;align-items:center;justify-content:space-between;gap:8px}#scoreFilesDialog h2{margin:4px 0}#scoreFilesDialog p{line-height:1.45}#scoreFilesDialog label{display:grid;gap:5px;font-weight:650;font-size:.81rem;margin-bottom:12px;min-width:0}#scoreFilesDialog label input,#scoreFilesDialog label select{width:100%;min-width:0;min-height:44px;font-size:16px}.score-files-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}.score-files-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}#scoreFilesStatus:empty{display:none}#scoreFilesStatus{color:var(--accent-dark,#334f39)}#sheetDeleteScore{color:#a12737;border-color:#d9b8bf}#deleteScoreDialog{width:min(405px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:20px}#deleteScoreDialog .danger{background:#a12737;color:white;border-color:#a12737}#deleteScoreDialog h2{margin:.25rem 0}#deleteScoreDialog .score-files-actions{margin-top:14px}
