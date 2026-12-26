@@ -1,9 +1,9 @@
-/* Repertoire and Arcade difficulty, revision 2: explainable musical heuristics,
+/* Repertoire and Arcade difficulty, revision 3: explainable musical heuristics,
  * never a certification or a scoring modifier. Length is measured separately.
  */
 (function(root){
 'use strict';
-const VERSION=2,KEY='pulso.v1.pieces',LEVELS=Object.freeze(['Muy fácil','Fácil','Intermedia','Difícil','Experta']),DURATIONS=Object.freeze(['Corta','Media','Larga']);
+const VERSION=3,KEY='pulso.v1.pieces',LEVELS=Object.freeze(['Muy fácil','Fácil','Intermedia','Difícil','Experta']),DURATIONS=Object.freeze(['Corta','Media','Larga']);
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x),clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n)),finite=Number.isFinite,EPS=1e-5;
 const level=v=>v==='Intermedio'?'Intermedia':v==='Avanzado'?'Difícil':v==='Experto'?'Experta':LEVELS.includes(v)?v:null;
 const manual=p=>p?.difficultyMode==='manual'||p?.difficultySource==='manual'||p?.difficultyManual===true||p?.manualDifficulty===true||typeof p?.difficultyOverride==='string'||typeof p?.diffOverride==='string';
@@ -80,6 +80,81 @@ function independence(part,clock){
  for(let i=0;i<union.length;){const g=union[i],batch=[];let j=i;while(j<union.length&&Math.abs(union[j].at-g.at)<EPS)batch.push(union[j++]);for(const x of batch){total++;if([...active].some(([v,end])=>v!==x.voice&&end>x.at+.025&&!batch.some(y=>y.voice===v)))asynchronous++;}for(const x of batch)active.set(x.voice,x.end);i=j;}
  return ramp(asynchronous/Math.max(1,total),.12,.62);
 }
+// Hand load is distinct from a busy melodic passage: a sustained chord is
+// one attack, while an Alberti bass or repeated moving eighths are many.
+function simultaneousHandLoad(hands,clock){
+ const entries=[...hands.entries()].filter(([,rows])=>rows.length),list=entries.map(([,rows])=>groupNotes(rows,clock));
+ if(list.length!==2)return null; // Only a known two-staff part, never unrelated ensemble instruments.
+ const start=0,end=Math.max(...list.map(g=>g.reduce((m,x)=>Math.max(m,x.end),0))),length=Math.max(1,end-start);
+ const bins=Math.max(1,Math.ceil(length/2));
+ function profile(gs){
+  const count=new Map(),moving=new Map(),gaps=[],lowQ=[],highQ=[];let first=0,loHead=0,hiHead=0;let chordTime=0,quarterTime=0,eighthTime=0,sixteenthTime=0,wideEighthTime=0,wideSixteenthTime=0;
+  const loc=g=>Math.round(q(g.pitches,.5)),bin=t=>Math.min(bins-1,Math.max(0,Math.floor((t-start)/2)));
+  for(let i=0;i<gs.length;i++){
+   const g=gs[i],k=bin(g.at);count.set(k,(count.get(k)||0)+1);
+   // A recurring wide pattern can be an ascending/descending broken
+   // chord with small adjacent intervals. Measure attack-position span
+   // within a moving four-quarter-note phrase, not simultaneous chord span.
+   while(first<i&&g.beat-gs[first].beat>4+EPS)first++;
+   const pitch=loc(g);while(lowQ.length>loHead&&lowQ.at(-1).pitch>=pitch)lowQ.pop();while(highQ.length>hiHead&&highQ.at(-1).pitch<=pitch)highQ.pop();lowQ.push({i,pitch});highQ.push({i,pitch});while(lowQ[loHead].i<first)loHead++;while(highQ[hiHead].i<first)hiHead++;
+   const span=highQ[hiHead].pitch-lowQ[loHead].pitch,step=i+1<gs.length?gs[i+1].beat-g.beat:Math.min(...g.notes.map(n=>n.duration));
+   const written=Math.min(step,Math.min(...g.notes.map(n=>n.duration)));
+   const seconds=Math.min(Math.max(0,g.end-g.at),i+1<gs.length?Math.max(0,gs[i+1].at-g.at):Infinity);
+   if(g.pitches.length>1&&written>=1.8)chordTime+=seconds;
+   if(written<=1+EPS)quarterTime+=seconds;
+   if(written<=.5+EPS)eighthTime+=seconds;
+   if(written<=.25+EPS)sixteenthTime+=seconds;
+   if(written<=.5+EPS&&span>12)wideEighthTime+=seconds;
+   if(written<=.25+EPS&&span>12)wideSixteenthTime+=seconds;
+   if(i){const prev=gs[i-1],dt=g.at-prev.at,d=Math.abs(loc(g)-loc(prev));if(dt>EPS&&dt<=1.5){gaps.push(dt);moving.set(k,(moving.get(k)||0)+ramp(d,2,12)*ramp(1/dt,.8,4));}}
+  }
+  const recurring=[...count].reduce((n,[k,c])=>n+Math.min(1,c/4),0)/bins;
+  const rate=gs.length/length,activeSpeed=ramp(rate,.55,4.6),motion=ramp([...moving.values()].reduce((a,b)=>a+b,0)/length,.08,2.1);
+  const load=clamp(.65*activeSpeed+.35*motion)*(.65+.35*recurring),quick=ramp(q(gaps,.25)>0?1/q(gaps,.25):0,1.3,7);
+  // Coverage is fraction of performed score time, so incidental
+  // ornaments or one unusual bar do not trigger the pedagogical anchors.
+  const sustainedChord=clamp(chordTime/length),quarter=clamp(quarterTime/length),eighth=clamp(eighthTime/length),sixteenth=clamp(sixteenthTime/length),wideEighth=clamp(wideEighthTime/length),wideSixteenth=clamp(wideSixteenthTime/length);
+  return {count,rate,recurring,activeSpeed,motion,load,quick,sustainedChord,quarter,eighth,sixteenth,wideEighth,wideSixteenth};
+ }
+ const a=profile(list[0]),b=profile(list[1]);
+ // Both hands must attack locally, not merely hold a preceding note.
+ let simultaneous=0;for(const [k,c] of a.count)simultaneous+=Math.min(1,c/4, (b.count.get(k)||0)/4);
+ const joint=simultaneous/bins;
+ // Within an active window, independent attacks add control demands;
+ // aligned rapid attacks also matter rather than being treated as free.
+ let matched=0,j=0;for(const g of list[0]){while(j<list[1].length&&list[1][j].at<g.at-.055)j++;if(j<list[1].length&&Math.abs(list[1][j].at-g.at)<=.055){matched++;j++;}}
+ const independent=1-2*matched/Math.max(1,list[0].length+list[1].length);
+ const closeFraction=(from,to)=>{let j=0,close=0;for(const g of from){while(j<to.length&&to[j].at<g.at-.35)j++;if(j<to.length&&Math.abs(to[j].at-g.at)<=.35)close++;}return close/Math.max(1,from.length);};
+ const proximity=Math.sqrt(closeFraction(list[0],list[1])*closeFraction(list[1],list[0]));
+ const coord=clamp(joint*proximity*(.72+.28*independent));
+ const profiles=[a,b].map(({count,...x},i)=>({staff:String(entries[i][0]),...x}));
+ const left=profiles.find(p=>p.staff==='2'||p.staff==='left'),right=profiles.find(p=>p.staff==='1'||p.staff==='right');
+ // Pedagogical anchor for the written bass accompaniment at normal
+ // tempos; it grades recurring texture, never an isolated figure. Very
+ // slow tempi or isolated patterns lower the anchor continuously.
+ const l=left||null, speedFactor=l?ramp(l.rate,.45,3.2):0;
+ const chordAnchor=l?.sustainedChord||0,beatAnchor=l?Math.max(l.quarter*.7,l.eighth):0,arpeggioAnchor=l?.wideEighth||0,virtuosoAnchor=l?.wideSixteenth||0;
+ const anchor=l?Math.max(.15*ramp(chordAnchor,.12,.55),.36*ramp(beatAnchor,.1,.64)*(.8+.2*speedFactor),.52*ramp(arpeggioAnchor,.1,.62)*(.45+.55*speedFactor),.72*ramp(virtuosoAnchor,.12,.62)*(.35+.65*speedFactor)):0;
+ return {hands:profiles,anchor,leftActivity:left?.load??0,rightActivity:right?.load??0,joint,coord,independence:joint*independent,bilateral:Math.min(a.load,b.load),motion:Math.max(a.motion,b.motion)};
+}
+// For an identified monophonic source, the written interval and range are
+// clues to technique, not guarantees about individual fingering or vocal range.
+function monophonicLoad(p,part,rows,clock){
+ const gs=groupNotes(rows,clock);if(gs.some(g=>g.notes.length>1))return null;
+ const first=part[0],tag=(first.xmlPart?(p.layoutInfo||[]).find(x=>x.xmlPart===first.xmlPart&&x.instrumentTag)?.instrumentTag:null)||p.scanInst||first.soundInstrument||'';
+ const declared=String(tag).toLowerCase(),name=String(first.name||'').toLowerCase();
+ const brass=/^(trumpet|trombone|horn|tuba|euphonium|cornet|flugelhorn|trompeta|trombón|trompa|bombardino|corneta)$/.test(declared)||/\b(trumpet|trombone|trompeta|trompa|tuba|bombardino)\b/.test(name);
+ const voice=/^(voice|vocal|voz|soprano|alto|tenor|bass voice|baritone)$/.test(declared)||/\b(voice|voz|soprano|baritone|barítono|canto)\b/.test(name);
+ const gaps=[],durations=[],jumps=[];for(let i=0;i<gs.length;i++){const g=gs[i];durations.push(g.notes[0].duration);if(i){const prev=gs[i-1],dt=g.at-prev.at,db=g.beat-prev.beat;if(dt>EPS&&dt<=2.5){gaps.push(db);jumps.push(ramp(Math.abs(g.top-prev.top),3,14)*ramp(1/dt,.7,4));}}}
+ // Alternation between fractional and larger figures; using beat duration
+ // avoids counting a tempo change itself as irregular rhythm.
+ const variation=xs=>{let total=0;for(let i=1;i<xs.length;i++){const a=xs[i-1],b=xs[i];if(a<=EPS||b<=EPS)continue;total+=ramp(Math.abs(Math.log2(a/b)),.15,1.3)*(Math.min(a,b)<=.5+EPS?1:.35)}return clamp(total/Math.max(1,xs.length-1));};
+ const rhythmVar=Math.max(variation(gaps),variation(durations));
+ const leaps=clamp(.65*q(jumps,.8)+.35*(jumps.reduce((a,b)=>a+b,0)/Math.max(1,jumps.length)));
+ const pitches=gs.map(g=>g.top),range=ramp(q(pitches,.95)-q(pitches,.05),9,25);
+ const extra=.07*rhythmVar+(brass?.12*leaps:0)+(voice?.10*leaps+.08*range:0);
+ return {rhythmVar,brassLeap:brass?leaps:0,vocalRange:voice?range:0,vocalLeap:voice?leaps:0,extra};
+}
 function label(score){return LEVELS[score<.125?0:score<.29?1:score<.47?2:score<.68?3:4]}
 function durationLabel(sec){return sec<60?'Corta':sec<=180?'Media':'Larga'}
 function duration(p){if(!object(p)||!Array.isArray(p.tracks))return null;let end=0;
@@ -92,8 +167,11 @@ function analyze(p){
  for(const part of parts){const clock=tempoClock(p,part[0]),meter=meterClock(p,part[0]),ind=independence(part,clock);
   // Score each known staff separately for span; then account for independent
   // attacks between voices/hands as a separate feature.
-  const hands=new Map();for(const t of part){const key=t.xmlStaff??(/mano izquierda|left hand/i.test(t.name||'')?'left':/mano derecha|right hand/i.test(t.name||'')?'right':'all');if(!hands.has(key))hands.set(key,[]);hands.get(key).push(...t.notes);}
-  for(const rows of hands.values()){const polyphonic=part.length>1||groupNotes(rows,clock).some(g=>g.notes.length>1);const m=metrics(rows,clock,meter,{polyphonic,independence:ind});if(!result||m.score>result.score)result=m;}
+  const hands=new Map();for(const t of part){const key=String(t.xmlStaff??(/mano izquierda|left hand/i.test(t.name||'')?'left':/mano derecha|right hand/i.test(t.name||'')?'right':'all'));if(!hands.has(key))hands.set(key,[]);hands.get(key).push(...t.notes);}
+  const loads=simultaneousHandLoad(hands,clock);let best=null;
+  for(const rows of hands.values()){const polyphonic=part.length>1||groupNotes(rows,clock).some(g=>g.notes.length>1);let m=metrics(rows,clock,meter,{polyphonic,independence:loads?0:ind});if(!polyphonic){const mono=monophonicLoad(p,part,rows,clock);if(mono){const {extra,...features}=mono;m={...m,score:clamp(m.score+extra),features:{...m.features,...features}};}}if(!best||m.score>best.score)best=m;}
+  if(loads&&best){const burden=clamp(.12*loads.bilateral+.10*loads.coord+.07*loads.motion*loads.joint+.035*loads.leftActivity+.015*loads.rightActivity);best={...best,score:clamp(Math.max(best.score+burden,loads.anchor)),features:{...best.features,independence:loads.independence,handActivity:loads.bilateral,leftActivity:loads.leftActivity,rightActivity:loads.rightActivity,coordination:loads.coord,handMotion:loads.motion,leftTexture:loads.anchor},handLoad:loads};}
+  if(best&&(!result||best.score>result.score))result=best;
  }
  const d=duration(p);return result?{...result,difficulty:label(result.score),duration:d}:null;
 }
@@ -123,6 +201,7 @@ function migrateCatalog(catalog){
  let migrated=0,labelsChanged=0,skipped=0;
  const next=catalog.map(p=>{
   if(!object(p)||Number.isSafeInteger(p.difficultyRuleVersion)&&p.difficultyRuleVersion>=VERSION){skipped++;return p}
+  if(p.factoryDifficulty||manual(p)&&p.difficultyRuleVersion===2){skipped++;return p;}
   const update=fields(p);if(!Object.hasOwn(update,'diff')){skipped++;return p;}
   migrated++;if(p.diff!==update.diff)labelsChanged++;return {...p,...update};
  });

@@ -13,7 +13,7 @@ with sync_playwright() as pw:
   pg.goto(u,wait_until='domcontentloaded');pg.locator('input[name=name]').fill('QA orientación');pg.locator('select[name=instrument]').select_option('piano')
   with pg.expect_navigation(wait_until='domcontentloaded'):pg.get_by_role('button',name='Crear usuario').click()
   pg.evaluate("""()=>{window.qaChart=null;const old=PracticaArcade.challenge;PracticaArcade.challenge=(...a)=>{const c=old(...a);qaChart={code:c.code};return c;}}""")
-  pg.locator('#homeArcade').click();pg.locator('#arcadeFilterAll').click();assert pg.locator('#downloadMidi').count()==0
+  pg.locator('#homeArcade').click();assert pg.locator('#downloadMidi').count()==0
   pg.locator('#pieces [data-piece=demo]').click();pg.locator('#arcadeRotate').wait_for()
   assert pg.locator('#arcadeRotateTitle').inner_text()=='Gira el dispositivo para jugar'
   assert not pg.locator('#arcadeGame').is_visible() and not pg.locator('#arcadeLobby').is_visible()
@@ -48,7 +48,7 @@ with sync_playwright() as pw:
   if ua:options['user_agent']=ua
   pg=b.new_page(**options);pg.goto(u,wait_until='domcontentloaded');pg.locator('input[name=name]').fill('QA '+label);pg.locator('select[name=instrument]').select_option('piano')
   with pg.expect_navigation(wait_until='domcontentloaded'):pg.get_by_role('button',name='Crear usuario').click()
-  pg.locator('#homeArcade').click();pg.locator('#arcadeFilterAll').click();pg.locator('#pieces [data-piece=demo]').click();pg.locator('#arcadeLobby').wait_for();assert not pg.locator('#arcadeRotate').is_visible()
+  pg.locator('#homeArcade').click();pg.locator('#pieces [data-piece=demo]').click();pg.locator('#arcadeLobby').wait_for();assert not pg.locator('#arcadeRotate').is_visible()
   pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for(timeout=15000)
   pg.set_viewport_size({'width':h,'height':w});pg.wait_for_timeout(200)
   assert pg.locator('#arcadeGame').is_visible() and not pg.locator('#arcadeRotate').is_visible()

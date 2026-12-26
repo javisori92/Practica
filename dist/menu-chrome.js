@@ -21,18 +21,88 @@ function boot(){
    options.innerHTML='<svg data-lucide="sliders-horizontal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 5H3" /><path d="M12 19H3" /><path d="M14 3v4" /><path d="M16 17v4" /><path d="M21 12h-9" /><path d="M21 19h-5" /><path d="M21 5h-7" /><path d="M8 10v4" /><path d="M8 12H3" /></svg>';
    const baseLabel='Filtros, carpetas y opciones de partituras';options.setAttribute('aria-label',baseLabel);options.title=baseLabel;options.setAttribute('aria-haspopup','dialog');options.setAttribute('aria-expanded','false');
    const panel=D.createElement('dialog');panel.id='libraryListOptionsDialog';panel.setAttribute('aria-labelledby','libraryListOptionsTitle');options.setAttribute('aria-controls',panel.id);
-   panel.innerHTML='<header><h2 id="libraryListOptionsTitle">Opciones de partituras</h2><button class="button secondary" id="libraryListOptionsDone" type="button">Listo</button></header>';
-   tools.append(options);title.append(tools);library.append(panel);panel.append(catalog);
-   panel.querySelector('button').onclick=()=>panel.close();
-   options.onclick=()=>{if(!panel.open){panel.showModal();panel.scrollTop=0;options.setAttribute('aria-expanded','true');}};
-   panel.addEventListener('close',()=>options.setAttribute('aria-expanded','false'));
+   panel.innerHTML='<header><div><h2 id="libraryListOptionsTitle" tabindex="-1">Filtros y ordenación</h2><p id="libraryOptionsCount" role="status" aria-live="polite"></p></div></header><div class="library-options-scroll" tabindex="-1"></div><footer><button class="button primary" id="libraryListOptionsDone" type="button">Listo</button></footer>';
+   const scroll=panel.querySelector('.library-options-scroll'),footer=panel.querySelector('footer');
+   tools.append(options);title.append(tools);library.append(panel);scroll.append(catalog);
+   footer.prepend(by('libraryResetFilters'));
+   // Native single-select rows expose the current value without rows of chips.
+   // Preserve the original events and selected state as the sole source of truth.
+   function nativeChoice(group,attribute,name,id){
+     const label=D.createElement('label');label.className='library-option-row';
+     const caption=D.createElement('span');caption.textContent=name;
+     const select=D.createElement('select');select.id=id;
+     const buttons=[...group.querySelectorAll('button['+attribute+']')];
+     for(const button of buttons){const option=D.createElement('option');option.value=button.getAttribute(attribute);option.textContent=button.textContent.trim();select.append(option);}
+     label.append(caption,select);group.hidden=true;
+     select.addEventListener('change',()=>buttons.find(b=>b.getAttribute(attribute)===select.value)?.click());
+     return {label,select,sync(){const selected=buttons.find(b=>b.getAttribute('aria-pressed')==='true');if(selected)select.value=selected.getAttribute(attribute);}};
+   }
+   function section(name){
+     const el=D.createElement('section');el.className='library-options-section';
+     const h=D.createElement('h3');h.textContent=name;el.append(h);return el;
+   }
+   const collection=nativeChoice(catalog.querySelector('.catalog-scope'),'data-collection','Colección','libraryCollectionSelect');
+   const difficulty=nativeChoice(by('filters'),'data-filter','Dificultad','libraryDifficultySelect');
+   const duration=nativeChoice(by('durationFilters'),'data-duration-filter','Duración','libraryDurationSelect');
+   const browse=section('Mostrar'),filterSection=section('Filtrar'),compatibilitySection=section('Compatibilidad'),orderSection=section('Ordenar'),manageSection=section('Gestionar');
+   const location=D.createElement('details');location.className='library-option-location';location.id='libraryOptionsLocation';
+   location.innerHTML='<summary><span>Ubicación</span><strong id="libraryOptionsLocationName">Todas</strong></summary>';location.append(by('libraryFolders'));
+   browse.append(collection.label,location);
+   const detail=by('libraryDifficultyRow'),length=by('libraryDurationRow');
+   detail.querySelector('.small')?.remove();detail.append(difficulty.label);
+   length.querySelector('.small')?.remove();length.append(duration.label);
+   filterSection.append(detail,length);
+   const arcadeHint=D.createElement('p');arcadeHint.className='library-options-note';arcadeHint.textContent='En Arcade, la dificultad corresponde a la melodía que tocas.';filterSection.append(arcadeHint);
+   // Existing ordering and compatibility controls are built by library-folders.
+   const sortControls=by('librarySortControls');orderSection.append(sortControls);
+   const compatibilityControls=D.createElement('div');compatibilityControls.id='libraryCompatibilityControls';
+   const previousScope=sortControls.querySelector('label:has(input[type="checkbox"])');if(previousScope)compatibilityControls.append(previousScope);
+   compatibilitySection.append(compatibilityControls);
+   const onlyCompatible=D.createElement('p');onlyCompatible.id='libraryOptionsCompatible';onlyCompatible.className='library-options-note';
+   compatibilitySection.append(onlyCompatible);
+   const batch=D.createElement('details');batch.className='library-disclosure library-options-batch';
+   batch.innerHTML='<summary>Selección e importación por lotes</summary>';batch.append(by('libraryBatchActions'));
+   manageSection.append(by('libraryManagement'),batch);
+   by('libraryFilterPanel').hidden=true;
+   catalog.append(browse,filterSection,compatibilitySection,orderSection,manageSection);
+   collection.select.addEventListener('change',()=>{if(['folders','books'].includes(collection.select.value))location.open=true;});
+   function syncOptions(){
+     collection.sync();difficulty.sync();duration.sync();
+     const path=window.PracticaLibraryFolders?.path(window.PracticaLibraryFolders.state(),window.PracticaLibraryFolders.current())||[];
+     const inFolder=['folders','books'].includes(collection.select.value);
+     location.hidden=!inFolder;const pathName=inFolder?(path.map(f=>f.name).join(' / ')||'Elegir '+(collection.select.value==='books'?'libro':'carpeta')):'Todas';
+     if(by('libraryOptionsLocationName').textContent!==pathName)by('libraryOptionsLocationName').textContent=pathName;
+     const management=by('libraryManagement'),batchActions=by('libraryBatchActions');
+     batch.hidden=batchActions.hidden;manageSection.hidden=management.hidden&&batchActions.hidden;
+     onlyCompatible.hidden=D.body.dataset.page!=='catalog';
+     const compatibility=instrument?.textContent?.trim()||'el instrumento elegido';
+     const hint=D.body.dataset.flow==='arcade'?'Arcade: solo melodías que se pueden tocar con el piano táctil.':'Solo se muestran partituras compatibles con '+compatibility+'.';
+     if(onlyCompatible.textContent!==hint)onlyCompatible.textContent=hint;
+     arcadeHint.hidden=D.body.dataset.flow!=='arcade';filterSection.hidden=detail.hidden&&length.hidden;compatibilitySection.hidden=onlyCompatible.hidden&&!compatibilityControls.children.length;
+     const count=by('pieceCount').textContent.trim(),caption=count?count+' piezas':'';
+     if(by('libraryOptionsCount').textContent!==caption)by('libraryOptionsCount').textContent=caption;
+   }
+   by('libraryListOptionsDone').onclick=()=>panel.close();
+   options.onclick=()=>{if(!panel.open){
+     syncOptions();location.open=!location.hidden&&!window.PracticaLibraryFolders?.current();
+     if(!batch.hidden)batch.open=by('libraryBatchToggle')?.getAttribute('aria-pressed')==='true';
+     by('libraryManagement').open=false;
+     panel.showModal();scroll.scrollTop=0;options.setAttribute('aria-expanded','true');
+     // Keep the first field available to keyboard users without opening the picker.
+     by('libraryListOptionsTitle').focus({preventScroll:true});
+   }};
+   panel.addEventListener('close',()=>{options.setAttribute('aria-expanded','false');if(options.getClientRects().length)options.focus({preventScroll:true});});
+   by('libraryResetFilters').addEventListener('click',()=>{syncOptions();scroll.scrollTop=0;});
+   by('libraryBatchToggle')?.addEventListener('click',()=>{if(!batch.hidden&&by('libraryBatchToggle').getAttribute('aria-pressed')==='true')batch.open=true;});
+   new MutationObserver(syncOptions).observe(by('pieceCount'),{childList:true,characterData:true,subtree:true});
+   new MutationObserver(syncOptions).observe(instrument,{childList:true,characterData:true,subtree:true});
    function indicator(){
       const labels=[],collection=catalog.querySelector('[data-collection][aria-pressed="true"]'),difficulty=catalog.querySelector('[data-filter][aria-pressed="true"]'),sort=catalog.querySelector('#librarySortControls select');
       if(collection&&collection.dataset.collection!=='all')labels.push(collection.textContent.trim());
       if(difficulty&&difficulty.dataset.filter!=='all')labels.push(difficulty.textContent.trim());
       const duration=catalog.querySelector('[data-duration-filter][aria-pressed="true"]');if(duration&&duration.dataset.durationFilter!=='all')labels.push(duration.textContent.trim());
-      if(sort&&sort.value!=='default')labels.push('Orden: '+sort.selectedOptions[0]?.textContent.trim());
-      if(catalog.querySelector('#librarySortControls input:checked'))labels.push('Solo mi instrumento');
+      if(sort&&sort.value!==(D.body.dataset.flow==='arcade'?'recent':'default'))labels.push('Orden: '+sort.selectedOptions[0]?.textContent.trim());
+      if(catalog.querySelector('#libraryCompatibilityControls input:checked'))labels.push('Solo mi instrumento');
       if(by('libraryBatchToggle')?.getAttribute('aria-pressed')==='true')labels.push('Selección de lote');
       options.classList.toggle('has-library-options',labels.length>0);const caption=labels.length?baseLabel+' · '+labels.join(', '):baseLabel;options.setAttribute('aria-label',caption);options.title=caption;
    }
@@ -42,12 +112,14 @@ function boot(){
      const next=visible(),within=['library','catalog'].includes(D.body.dataset.page);
      if(!within&&panel.open)panel.close();
      if(next!==active){active=next;D.body.classList.toggle('library-list-viewport',active);if(active)window.scrollTo(0,0);}
-     indicator();
+     indicator();syncOptions();
    }
    new MutationObserver(syncListViewport).observe(list,{attributes:true,attributeFilter:['hidden']});
    new MutationObserver(syncListViewport).observe(D.body,{attributes:true,attributeFilter:['data-page','class']});
-   new MutationObserver(indicator).observe(catalog,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-pressed','hidden']});
-   catalog.addEventListener('change',indicator);
+   const observeOptions=()=>{indicator();syncOptions();};
+   const observer=new MutationObserver(observeOptions);
+   for(const node of [catalog.querySelector('.catalog-scope'),by('filters'),by('durationFilters'),by('libraryFolders'),by('librarySortControls'),compatibilityControls,by('libraryManagement'),by('libraryBatchActions'),detail,length])observer.observe(node,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-pressed','hidden']});
+   catalog.addEventListener('change',observeOptions);
    // Selecting a batch is performed on the visible cards or rows, not inside
    // the options dialog. Reopen this same panel to export or clear it.
    by('libraryBatchToggle')?.addEventListener('click',()=>{if(panel.open&&by('libraryBatchToggle').getAttribute('aria-pressed')==='true')panel.close();});

@@ -44,9 +44,9 @@ with sync_playwright() as pw:
   print('library',w,h,lib,flush=True)
   pg.screenshot(path='/tmp/menu-library-'+str(w)+'x'+str(h)+'.png')
   assert lib['scroll']>10 and abs(lib['bar']-lib['top'])<=2 and lib['doc']<=w+2 and lib['bottom']<h*.72,lib
-  assert pg.locator('#search').is_visible();pg.locator('#libraryListOptions').click();assert pg.locator('[data-collection="all"]').is_visible()
-  pg.locator('[data-collection="recent"]').click();assert pg.locator('[data-collection="recent"]').get_attribute('aria-pressed')=='true'
-  pg.locator('[data-collection="all"]').click();pg.locator('#libraryListOptionsDone').click()
+  assert pg.locator('#search').is_visible();pg.locator('#libraryListOptions').click();assert pg.locator('#libraryCollectionSelect').is_visible()
+  pg.locator('#libraryCollectionSelect').select_option('recent');assert pg.locator('[data-collection="recent"]').get_attribute('aria-pressed')=='true'
+  pg.locator('#libraryCollectionSelect').select_option('all');pg.locator('#libraryListOptionsDone').click()
   pg.locator('[data-library-view="list"]').click()
   pg.locator('#libraryListWrap').evaluate('e=>e.scrollTop=500')
   table=pg.locator('#libraryListWrap').evaluate("e=>({scroll:e.scrollTop,top:e.getBoundingClientRect().top,head:e.querySelector('thead th').getBoundingClientRect().top})")

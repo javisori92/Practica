@@ -19,7 +19,7 @@ with sync_playwright() as pw:
   target(pg,'#help');bounds(pg)
   pg.locator('#homePage [data-page="library"]').click()
   if w<=600:assert not pg.locator('#navHome').is_visible()
-  pg.locator('#libraryListOptions').click();target(pg,'#library .catalog-scope button[data-collection="all"]');pg.locator('#libraryListOptionsDone').click();target(pg,'#libraryViewSwitch [data-library-view="list"]');pg.locator('#libraryViewSwitch [data-library-view="list"]').click();bounds(pg)
+  pg.locator('#libraryListOptions').click();target(pg,'#libraryCollectionSelect');pg.locator('#libraryListOptionsDone').click();target(pg,'#libraryViewSwitch [data-library-view="list"]');pg.locator('#libraryViewSwitch [data-library-view="list"]').click();bounds(pg)
   pg.locator('#catalogBack').click()
   pg.locator('#micSettingsOpen').click();pg.locator('#settingsTab-sound').click();target(pg,'#masterVolumeReset');target(pg,'#micSettingsSave');pg.locator('#micSettingsCancel').click()
   pg.locator('#newLesson').click()

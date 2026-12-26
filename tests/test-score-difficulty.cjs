@@ -16,9 +16,9 @@ const tuplets=P('tuplets',24,1/3,80,[60,62,64]);assert(D.analyze(tuplets).featur
 const sync={...easy,tracks:[{notes:N(16,1,[60]).map(n=>({...n,beat:n.beat+.5,duration:.85}))}]};assert(D.analyze(sync).features.rhythmic>D.analyze(easy).features.rhythmic);
 const factory={...easy,diff:'Intermedia'},chart={notes:easy.tracks[0].notes.map(n=>({midi:n.midi,at:n.beat,end:n.beat+n.duration})),duration:16,clock:{secAt:b=>b,beatAt:s=>s,bpm:60,bpmAt:()=>60}};
 const arcadeBefore=D.arcade(chart,factory).difficulty;D.setSelection(factory,'Experta');assert.equal(D.arcade(chart,factory).difficulty,arcadeBefore);assert.equal(factory.diff,'Experta');D.setSelection(factory,'auto');assert.equal(factory.diff,D.classify(factory));
-const old=[{...easy,diff:'Intermedio'},{...busy,diff:'Fácil'},P('manual',1,1,60,undefined,{difficultyMode:'manual',diff:'Experto'}),P('future',1,1,60,undefined,{difficultyRuleVersion:3,diff:'Difícil'}),{id:'malformed',tracks:[{}],diff:'Anterior'}];
+const old=[{...easy,diff:'Intermedio'},{...busy,diff:'Fácil'},P('manual',1,1,60,undefined,{difficultyMode:'manual',diff:'Experto'}),P('future',1,1,60,undefined,{difficultyRuleVersion:4,diff:'Difícil'}),{id:'malformed',tracks:[{}],diff:'Anterior'}];
 let raw=JSON.stringify(old),writes=0;const storage={getItem:k=>k===D.KEY?raw:k==='pulso.users.v1'?'unchanged':null,setItem:(k,v)=>{assert.equal(k,D.KEY);writes++;raw=v}};
-const r=D.migrateStorage(storage);assert.equal(r.migrated,3);assert.equal(writes,1);assert.equal(r.catalog[2].diff,'Experta');assert.equal(r.catalog[2].difficultyOverride,'Experta');assert.equal(r.catalog[3].difficultyRuleVersion,3);
+const r=D.migrateStorage(storage);assert.equal(r.migrated,3);assert.equal(writes,1);assert.equal(r.catalog[2].diff,'Experta');assert.equal(r.catalog[2].difficultyOverride,'Experta');assert.equal(r.catalog[3].difficultyRuleVersion,4);
 for(let i=0;i<old.length;i++){const {diff,difficultyOverride,difficultyRuleVersion,...a}=old[i],{diff:_,difficultyOverride:__,difficultyRuleVersion:___,...b}=r.catalog[i];assert.deepEqual(a,b)}
 assert.equal(D.migrateStorage(storage).migrated,0);assert.equal(writes,1);
 const quotaRaw=JSON.stringify(old),f=D.migrateStorage({getItem:()=>quotaRaw,setItem:()=>{throw Error('Cuota agotada')}});assert(f.error);assert.deepEqual(f.catalog,old);assert.equal(f.migrated,0);

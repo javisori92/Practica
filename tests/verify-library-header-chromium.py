@@ -9,7 +9,7 @@ with sync_playwright() as pw:
   pg.goto(sys.argv[1],wait_until='domcontentloaded')
   pg.locator('input[name=name]').fill('QA biblioteca');pg.locator('select[name=instrument]').select_option('piano')
   with pg.expect_navigation(wait_until='domcontentloaded'):pg.get_by_role('button',name='Crear usuario').click()
-  pg.evaluate("""()=>{const pieces=Array.from({length:45},(_,i)=>({id:'qa-menu-'+i,title:'Ejercicio local '+(i+1),author:'Prueba',diff:'Fácil',bpm:80,meter:[4,4],tracks:[{name:'Melodía',notes:[{midi:60,beat:0,duration:1}]}]}));localStorage.setItem('pulso.v1.pieces',JSON.stringify(pieces))}""")
+  pg.evaluate("""()=>{const pieces=Array.from({length:45},(_,i)=>({id:'qa-menu-'+i,title:'Ejercicio local '+(i+1),author:'Prueba',diff:'Fácil',difficultyOverride:'Fácil',bpm:80,meter:[4,4],tracks:[{name:'Melodía',notes:[{midi:60,beat:0,duration:1}]}]}));localStorage.setItem('pulso.v1.pieces',JSON.stringify(pieces))}""")
   pg.reload(wait_until='domcontentloaded')
   pg.locator('#homePage [data-page="library"]').click(timeout=10000)
   pg.locator('[data-library-view="list"]').click()
@@ -22,15 +22,14 @@ with sync_playwright() as pw:
   pg.locator('#libraryListWrap').evaluate('e=>e.scrollTop=e.scrollHeight');pg.wait_for_timeout(100)
   after=geom();assert after['scroll']>0 and after['winY']==0 and abs(after['head'][1]-after['list'][1])<=2,after
   pg.locator('#libraryListOptions').click()
-  for c in ['all','folders','books','favorites','recent']:assert pg.locator('[data-collection="'+c+'"]').is_visible()
-  assert pg.locator('#libraryBatchToggle').is_visible()
-  pg.locator('[data-collection="folders"]').click()
+  assert pg.locator('#libraryCollectionSelect').is_visible();assert {o.get_attribute('value') for o in pg.locator('#libraryCollectionSelect option').all()}=={'all','folders','books','favorites','recent'}
+  pg.locator('.library-options-batch summary').click();assert pg.locator('#libraryBatchToggle').is_visible()
+  pg.locator('#libraryCollectionSelect').select_option('folders')
   assert pg.locator('#libraryFolders').is_visible()
-  pg.locator('[data-collection="all"]').click()
-  if not pg.locator('#libraryFilterPanel').get_attribute('open'):pg.locator('#libraryFilterSummary').click()
-  pg.locator('[data-filter="Fácil"]').click()
+  pg.locator('#libraryCollectionSelect').select_option('all')
+  pg.locator('#libraryDifficultySelect').select_option('Fácil')
   pg.locator('#librarySortControls select').select_option('composer')
-  pg.locator('#librarySortControls input').check()
+  pg.locator('#libraryCompatibilityControls input').check()
   pg.locator('#libraryListOptionsDone').click()
   pg.locator('#search').fill('Ejercicio local 45')
   assert pg.locator('#libraryListRows tr').count()==1
@@ -41,10 +40,9 @@ with sync_playwright() as pw:
   pg.locator('#homePage [data-page="library"]').click()
   assert pg.locator('#search').input_value()==''
   pg.locator('#libraryListOptions').click()
-  if not pg.locator('#libraryFilterPanel').get_attribute('open'):pg.locator('#libraryFilterSummary').click()
   assert pg.locator('[data-filter="Fácil"]').get_attribute('aria-pressed')=='true'
   assert pg.locator('#librarySortControls select').input_value()=='composer'
-  assert pg.locator('#librarySortControls input').is_checked()
+  assert pg.locator('#libraryCompatibilityControls input').is_checked()
   pg.locator('#libraryResetFilters').click()
   assert pg.locator('[data-filter="all"]').get_attribute('aria-pressed')=='true'
   assert pg.locator('#librarySortControls select').input_value()=='default'

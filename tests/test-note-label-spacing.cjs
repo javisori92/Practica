@@ -65,5 +65,5 @@ assert.equal(real.querySelectorAll('lyric')[1].getAttribute('color'),'#f103e7');
 assert.equal(real.querySelectorAll('lyric')[1].getAttribute('number'),'2');
 assert.match(html,/removedMarkers!==spaced\.markerRows/);
 assert.match(html,/!spaced\.color\|\|String\(e\.getAttribute\('fill'\)\|\|''\)\.toLowerCase\(\)===spaced\.color/);
-assert.match(html,/if\(fallbackSpacing\)return render\([^;]*,false\)/);
+assert.match(html,/if\(fallbackSpacing\)return render\([^;]*,false,adaptiveBreaks\)/);
 console.log('Note-name spacing: exact accidental widths, independent staves, chord-aware native reflow, no changes to original lyrics or durations, and bounded reading scale.');

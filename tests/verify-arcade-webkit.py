@@ -34,7 +34,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
             assert max(x['y'] for x in b)-min(x['y'] for x in b)<2,b
             assert max(x['height'] for x in b)-min(x['height'] for x in b)<2,b
         pg.locator('#homePage [data-page=library]').click();pg.locator('#files').set_input_files(str(path));pg.locator('#scoreMetadataDialog').wait_for(timeout=30000);pg.locator('#scoreMetadataSave').click();pg.locator('#sheetViewer').wait_for(timeout=30000)
-        pg.locator('#sheetViewer').evaluate('d=>d.close()');pg.locator('#homeBrand').click();pg.locator('#homeArcade').click();pg.locator('#arcadeFilterAll').click()
+        pg.locator('#sheetViewer').evaluate('d=>d.close()');pg.locator('#homeBrand').click();pg.locator('#homeArcade').click()
         pg.locator('#pieces [data-piece]').filter(has_text='QA Arcade melodía').click()
         pg.locator('#arcadeDialog').wait_for();assert '3 notas' in pg.locator('#arcadeDetails').inner_text(),pg.locator('#arcadeDetails').inner_text()
         rules=pg.locator('#arcadeLobbyRules')
@@ -101,7 +101,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
         starts=pg.evaluate('qaArcade.starts')
         assert len(starts)>=8,starts
         pg.locator('#arcadeBack').click();pg.locator('#arcadeConfirmApply').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
-        pg.locator('#homeBrand').click();pg.reload(wait_until='domcontentloaded');pg.locator('#homeArcade').click();pg.locator('#arcadeFilterAll').click()
+        pg.locator('#homeBrand').click();pg.reload(wait_until='domcontentloaded');pg.locator('#homeArcade').click()
         pg.locator('#pieces [data-piece]').filter(has_text='QA Arcade melodía').click();assert 'QA local' in pg.locator('#arcadeRanks').inner_text();assert pg.locator('#arcadeEffects').get_attribute('aria-pressed')==expected_fx
         if w==414:
             pg.screenshot(path='/tmp/arcade-lobby-414.png')
@@ -134,7 +134,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
     pg=browser.new_page(viewport={'width':414,'height':896},has_touch=True,is_mobile=True)
     pg.add_init_script("navigator.mediaDevices.getUserMedia=()=>{window.qaMicRequested=true;return Promise.reject(new Error('QA mic must not be used by Arcade'))}")
     pg.goto(sys.argv[1],wait_until='domcontentloaded');create(pg,'QA viento','flute');assert pg.locator('#homeArcade').is_visible()
-    pg.locator('#homeArcade').click();pg.locator('#arcadeFilterAll').click();pg.locator('#pieces [data-piece=demo]').click();pg.locator('#arcadeDialog').wait_for()
+    pg.locator('#homeArcade').click();pg.locator('#pieces [data-piece=demo]').click();pg.locator('#arcadeDialog').wait_for()
     assert 'Flauta' in pg.locator('#arcadeTimbre').inner_text()
     fx=pg.locator('#arcadeEffects')
     assert fx.get_attribute('aria-pressed')=='true'

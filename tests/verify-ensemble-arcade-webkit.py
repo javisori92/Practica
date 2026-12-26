@@ -40,7 +40,7 @@ with sync_playwright() as p:
    assert pg.locator('#pieces').is_visible()
    assert not pg.locator('#pieces [data-piece]').filter(has_text='QA orquesta sin piano').count(),mode
    pg.locator('#catalogBack').click()
-  pg.locator('#homeArcade').click();pg.locator('#arcadeFilterAll').click()
+  pg.locator('#homeArcade').click()
   pg.locator('#pieces [data-piece]').filter(has_text='QA orquesta sin piano').click()
   chooser=pg.locator('.ensemble-source-dialog');chooser.wait_for(timeout=30000)
   options=chooser.locator('option').all_text_contents()

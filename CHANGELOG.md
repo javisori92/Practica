@@ -1,3 +1,9 @@
+## 1.1.92
+
+- Clasificación musical v3: índice técnico de 0–100 con cinco referencias pedagógicas de la mano izquierda, densidad y saltos mantenidos, extensión de arpegios, octavas/dobles notas, ritmo, tempo y coordinación. En monofónicos, variedad rítmica, saltos de viento metal y registro relativo de voz, sin presuponer la tesitura de la persona. Migración automática sin modificar obras ni récords ni sustituir niveles manuales.
+- Filtros y ordenación en un panel organizado y accesible: selección nativa por criterio, gestión separada, cabecera y pie fijos, restablecer y listo, hoja móvil o diálogo amplio. Preferencias y opciones conservadas.
+- Arcade abre directamente el repertorio, ordena por partidas recientes de forma predeterminada y permite filtrar opcionalmente dificultad de la melodía y duración. Preferencias y recientes separados de Práctica; no cambia el cálculo de dificultad de la melodía, la puntuación ni las reglas.
+
 ## 1.1.91
 
 - Clasificación musical explicable en cinco niveles según tempo, densidad, saltos, repetición, ritmo, acordes y coordinación; duración independiente, corrección manual y migración automática. Arcade filtra dificultad de la melodía real y duración antes de mostrar las obras, sin modificar puntuación ni reglas.

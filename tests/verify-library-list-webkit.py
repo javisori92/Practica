@@ -26,7 +26,7 @@ with sync_playwright() as pw:
   child=pg.evaluate('PracticaLibraryFolders.current()')
   assert child!=book
   pg.evaluate("""child=>PracticaLibraryFolders.store().setPiece('demo',{folder:child,description:'QA',order:1})""",child)
-  pg.locator('[data-collection="all"]').click()
+  pg.locator('#libraryCollectionSelect').select_option('all')
   pg.locator('#libraryListOptionsDone').click()
   assert pg.locator('#pieces [data-piece="demo"]').is_visible(),'all includes filed pieces'
   pg.locator('[data-library-view="list"]').click()
@@ -42,18 +42,17 @@ with sync_playwright() as pw:
   pg.locator('#libraryListRows [data-favorite="demo"]').click()
   pg.locator('#search').fill('')
   pg.locator('#libraryListOptions').click()
-  pg.locator('[data-collection="favorites"]').click()
+  pg.locator('#libraryCollectionSelect').select_option('favorites')
   assert pg.locator('#libraryListRows tr').count()==1
   assert pg.locator('#libraryListRows [data-favorite="demo"]').get_attribute('aria-pressed')=='true'
-  pg.locator('[data-collection="books"]').click()
+  pg.locator('#libraryCollectionSelect').select_option('books')
   assert pg.locator('#libraryListRows tr').count()==0
   pg.locator('.folder-grid button').filter(has_text='Método QA').click()
   pg.locator('.folder-grid button').filter(has_text='Unidad 1').click()
   assert pg.locator('#libraryListRows [data-piece="demo"]').is_visible()
-  pg.locator('#libraryFilterPanel summary').click()
-  pg.locator('[data-filter="Intermedia"]').click();assert pg.locator('#libraryListRows tr').count()==0
-  pg.locator('[data-filter="all"]').click();assert pg.locator('#libraryListRows tr').count()==1
-  pg.locator('[data-collection="folders"]').click()
+  pg.locator('#libraryDifficultySelect').select_option('Intermedia');assert pg.locator('#libraryListRows tr').count()==0
+  pg.locator('#libraryDifficultySelect').select_option('all');assert pg.locator('#libraryListRows tr').count()==1
+  pg.locator('#libraryCollectionSelect').select_option('folders')
   pg.locator('.folder-grid button').filter(has_text='Método QA').click()
   pg.locator('.folder-grid button').filter(has_text='Unidad 1').click()
   assert pg.locator('#libraryListRows [data-piece="demo"]').is_visible()
@@ -73,7 +72,7 @@ with sync_playwright() as pw:
    assert pg.locator('[data-library-view="list"]').get_attribute('aria-pressed')=='true'
    pg.locator('#libraryListOptions').click()
    pg.locator('#libraryResetFilters').click()
-   pg.locator('[data-collection="books"]').click()
+   pg.locator('#libraryCollectionSelect').select_option('books')
    pg.locator('.folder-grid button').filter(has_text='Método QA').click()
    pg.locator('.folder-grid button').filter(has_text='Unidad 1').click()
    assert pg.locator('#libraryListRows [data-piece="demo"]').is_visible()

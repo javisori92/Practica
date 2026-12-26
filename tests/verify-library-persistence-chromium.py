@@ -63,7 +63,7 @@ with sync_playwright() as pw:
  pg.locator('#libraryResetFilters').click()
  pg.locator('#libraryListOptionsDone').click()
  pg.locator('#libraryListOptions').click()
- pg.locator('[data-collection=favorites]').click()
+ pg.locator('#libraryCollectionSelect').select_option('favorites')
  pg.locator('#libraryListOptionsDone').click()
  assert pg.locator('#libraryListRows [data-piece=demo]').is_visible()
  print('PASS folder/book creation, persistence, invalid folder fallback, favorites, batch, catalog return',flush=True)

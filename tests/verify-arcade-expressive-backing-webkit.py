@@ -16,7 +16,7 @@ with sync_playwright() as p:
         pg.locator('#homePage [data-page=library]').click()
         pg.locator('#files').set_input_files({'name':'QA.musicxml','mimeType':'application/xml','buffer':xml.encode()})
         pg.locator('#scoreMetadataDialog').wait_for(timeout=30000);pg.locator('#scoreMetadataSave').click();pg.locator('#sheetViewer').wait_for(timeout=30000)
-        pg.locator('#sheetViewer').evaluate('d=>d.close()');pg.locator('#homeBrand').click();pg.locator('#homeArcade').click();pg.locator('#arcadeFilterAll').click()
+        pg.locator('#sheetViewer').evaluate('d=>d.close()');pg.locator('#homeBrand').click();pg.locator('#homeArcade').click()
         select=lambda:pg.locator('#pieces [data-piece]').filter(has_text='QA acorde y pedal').click()
         select()
         pg.locator('#arcadeLobbyRules summary').click()

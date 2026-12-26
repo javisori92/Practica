@@ -8,7 +8,7 @@ with sync_playwright() as pw:
   pg.goto(sys.argv[1],wait_until='domcontentloaded')
   pg.locator('input[name=name]').fill('QA local');pg.locator('select[name=instrument]').select_option('piano')
   with pg.expect_navigation(wait_until='domcontentloaded'):pg.get_by_role('button',name='Crear usuario').click()
-  pg.locator('#homeArcade').click();pg.locator('#arcadeFilterAll').click();pg.locator('#pieces [data-piece=demo]').click();pg.locator('#arcadeDialog').wait_for()
+  pg.locator('#homeArcade').click();pg.locator('#pieces [data-piece=demo]').click();pg.locator('#arcadeDialog').wait_for()
   pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for()
   state=pg.evaluate("""()=>{const q=s=>document.querySelector(s),box=e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]};const hud=q('.arcade-hud'),rec=q('#arcadeRecordHud'),score=q('.arcade-score-hud'),streak=q('.arcade-streak-hud'),canvas=q('#arcadeCanvas'),before=box(canvas);q('#arcadeRecordLabel').textContent='¡Nuevo récord!';q('#arcadeRecordValue').textContent='10.000';q('#arcadePoints').textContent='10.000';q('#arcadeStreak').textContent='999';rec.classList.add('new-record');return {hud:box(hud),rec:box(rec),score:box(score),streak:box(streak),label:box(q('#arcadeRecordLabel')),value:box(q('#arcadeRecordValue')),before,after:box(canvas),color:getComputedStyle(q('#arcadeRecordValue')).color}}""")
   r,s,t=state['rec'],state['score'],state['streak']

@@ -54,7 +54,7 @@ with sync_playwright() as p:
   pg.locator('#playerOptionsDone').click();pg.locator('#playerPlay').click()
   pg.wait_for_function("document.body.classList.contains('listening')",timeout=12000)
   pg.wait_for_timeout(250);pg.locator('#playerStop').click();pg.locator('#exitFocus').click();pg.wait_for_timeout(60);pg.locator('#sessionConfirmApply').click() if pg.locator('#sessionConfirm').is_visible() else None
-  pg.locator('#catalogBack').click();pg.locator('#homePage [data-flow=arcade],#homeArcade').first.click();pg.locator('#arcadeFilterAll').click()
+  pg.locator('#catalogBack').click();pg.locator('#homePage [data-flow=arcade],#homeArcade').first.click()
   pg.locator('#pieces [data-piece]').filter(has_text='QA conjunto').click()
   chooser=pg.locator('.ensemble-source-dialog');chooser.wait_for(timeout=30000)
   chooser.locator('select').select_option(label='Violín');chooser.get_by_role('button',name='Continuar').click()

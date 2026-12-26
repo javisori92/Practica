@@ -143,14 +143,14 @@
       if(has(p,'micLatencyMs')){if(!Number.isInteger(p.micLatencyMs)||!num(p.micLatencyMs,-250,250))fail('Corrección de desfase del micrófono no válida.');c.micLatencyMs=p.micLatencyMs;}
       if(has(p,'pianoMicMode')){if(inst!=='piano'||!['auto','normal'].includes(p.pianoMicMode))fail('Modo de micrófono no válido.');c.pianoMicMode=p.pianoMicMode;}
       if(has(p,'libraryView')){if(!['cards','list'].includes(p.libraryView))fail('Vista de repertorio no válida.');c.libraryView=p.libraryView;}
-      if(has(p,'libraryFilters')){
-        const f=p.libraryFilters;
-        if(!object(f)||!['all','folders','books','favorites','recent'].includes(f.collection)||!(f.folder===null||(['folders','books'].includes(f.collection)&&id(f.folder)))||!['all','Muy fácil','Fácil','Intermedio','Intermedia','Difícil','Experta'].includes(f.difficulty)||f.duration!==undefined&&!['all','Corta','Media','Larga'].includes(f.duration)||!['default','title','composer','style','film','type'].includes(f.sort)||typeof f.scope!=='boolean')fail('Filtros de repertorio no válidos.');
-        c.libraryFilters={collection:f.collection,folder:f.folder,difficulty:f.difficulty==='Intermedio'?'Intermedia':f.difficulty,...(f.duration!==undefined?{duration:f.duration}:{}),sort:f.sort,scope:f.scope};
+      for(const field of ['libraryFilters','arcadeLibraryFilters'])if(has(p,field)){
+        const f=p[field];
+        if(!object(f)||!['all','folders','books','favorites','recent'].includes(f.collection)||!(f.folder===null||(['folders','books'].includes(f.collection)&&id(f.folder)))||!['all','Muy fácil','Fácil','Intermedio','Intermedia','Difícil','Experta'].includes(f.difficulty)||f.duration!==undefined&&!['all','Corta','Media','Larga'].includes(f.duration)||!['default','title','composer','style','film','type',...(field==='arcadeLibraryFilters'?['recent']:[])].includes(f.sort)||typeof f.scope!=='boolean')fail('Filtros de repertorio no válidos.');
+        c[field]={collection:f.collection,folder:f.folder,difficulty:f.difficulty==='Intermedio'?'Intermedia':f.difficulty,...(f.duration!==undefined?{duration:f.duration}:{}),sort:f.sort,scope:f.scope};
       }
-      for(const field of ['libraryFavorites','libraryRecents'])if(has(p,field)){
+      for(const field of ['libraryFavorites','libraryRecents','arcadeRecents'])if(has(p,field)){
         if(!Array.isArray(p[field])||p[field].length>500||!p[field].every(id))fail('Selección de repertorio no válida.');
-        c[field]=[...new Set(p[field])].slice(0,field==='libraryRecents'?30:500);
+        c[field]=[...new Set(p[field])].slice(0,field==='libraryFavorites'?500:30);
       }
       if(has(p,'windView')){if(!['flute','recorder','ocarina','clarinet','alto-sax','tenor-sax','oboe','trumpet','trombone','french-horn','tuba'].includes(inst)||!['staff','windbars','windmix'].includes(p.windView))fail('Vista de viento no válida.');c.windView=p.windView;}
       if(has(p,'view')) {if(!['staff','roll'].includes(p.view)) fail('Vista no válida.');c.view=p.view;}

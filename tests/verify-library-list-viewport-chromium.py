@@ -33,11 +33,10 @@ with sync_playwright() as pw:
   assert abs(after['head'][0]-after['list'][0])<=2 and after['y']==0 and after['w']<=w+2,after
   pg.locator('#libraryListOptions').click()
   pg.locator('#libraryListOptionsDialog').wait_for()
-  if not pg.locator('#libraryFilterPanel').get_attribute('open'):pg.locator('#libraryFilterSummary').click()
   assert pg.locator('#filters').is_visible()
-  pg.locator('[data-collection="folders"]').click()
+  pg.locator('#libraryCollectionSelect').select_option('folders')
   assert pg.locator('#libraryListOptionsDialog').is_visible() and pg.locator('#libraryFolders').is_visible()
-  pg.locator('[data-collection="all"]').click()
+  pg.locator('#libraryCollectionSelect').select_option('all')
   pg.locator('#libraryListOptionsDone').click()
   pg.locator('#search').fill('Ejercicio local 45')
   assert pg.locator('#libraryListRows tr').count()==1
