@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.81
+
+- Pianista acompañante en Práctica y Recital de piano cuando el archivo contiene parte de piano identificada y un instrumento solista afinado. Selección de la parte y manos originales, acompañamiento activado al elegir el papel, mezclador existente y aviso según entrada táctil o MIDI. Respeta las notas, transposición, marcas y preferencias previas; no cambia Arcade ni Reproductor.
+
 ## 1.1.80
 
 - Viento: nuevas vistas Barras horizontales y Mixta (partitura, barras, diagrama opcional), con registro estable, nombre de nota escrita, punto de afinación real y cents transpuestos. Preferencias por instrumento, sin alterar Partitura convencional, Piano, Voz ni Arcade.

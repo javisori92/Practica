@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),P=require('../dist/pianist-role.js');
+const n={midi:60,beat:0,duration:1};
+const base={layoutInfo:[{xmlPart:'P',voices:2,piano:true},{xmlPart:'S',voices:1,instrumentTag:'clarinet'}],tracks:[{xmlPart:'P',sourceTrackId:'p:R',notes:[n],soundInstrument:'piano'},{xmlPart:'P',sourceTrackId:'p:L',notes:[n],soundInstrument:'piano'},{xmlPart:'S',sourceTrackId:'s',notes:[n],soundInstrument:'clarinet'},{pianoHand:true,sourceTrackIds:['p:R'],notes:[n]},{pianoHand:true,sourceTrackIds:['p:L'],notes:[n]},{pianoHand:true,sourceTrackIds:['p:R','p:L'],notes:[n]}]};
+const snapshot=JSON.stringify(base);
+assert.deepEqual(P.choices(base,[3,4,5,2]),[3,4,5]);
+assert.deepEqual(P.sourceRoles(base).solo.map(t=>t.sourceTrackId),['s']);
+assert.equal(JSON.stringify(base),snapshot);
+assert.equal(P.sourceRoles({...base,tracks:base.tracks.filter(t=>t.xmlPart!=='S')}),null);
+const midi={midiFormat:1,tracks:[{midiTrack:0,sourceTrackId:'p',name:'Piano',notes:[n],soundInstrument:'piano',programs:[0],programChanges:[]},{midiTrack:1,sourceTrackId:'s',name:'Solo',notes:[n],soundInstrument:'clarinet',programs:[71],programChanges:[{beat:0,program:71}]}]};
+assert.deepEqual(P.choices(midi,[0,1]),[0]);
+assert.equal(P.sourceRoles({...midi,midiFormat:2}),null);
+assert.equal(P.sourceRoles({...midi,tracks:[{...midi.tracks[0],name:'Pista 1'},midi.tracks[1]]}),null);
+assert.equal(P.sourceRoles({...midi,tracks:[midi.tracks[0],{...midi.tracks[1],playbackOnly:true,percussion:true}]}),null);
+console.log('PASS pianist: original piano sources only, independent part IDs, no generated notes, pitched soloist required, MIDI evidence and format 2 guarded');
