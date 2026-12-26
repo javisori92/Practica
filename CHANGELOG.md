@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.65
+
+- Arcade (AR3): ataque y sostenimiento independientes; la duración puntúa proporcionalmente al tiempo completo objetivo, incluso después de superar el umbral de acierto del 50 % de las notas cortas. Blancas, redondas y finales conservan su criterio más exigente; staccato sigue siendo un ataque. Saltos de al menos una quinta: recorte visual y de duración objetivo de 65–185 ms cuando no hay descanso suficiente, limitado al 25 % de la nota; sin modificar ataques ni acompañamiento. Si la anacrusa deja un único pulso (incluido 2/2 con blanca), la cuenta añade un compás completo. Récords AR1 y AR2 siguen disponibles aparte.
+
 ## 1.1.64
 
 - Arcade (reglas AR2): 8.500 puntos de precisión (5.100 ataques inmediatos y 3.400 duración progresiva) ponderada según densidad de ataques del jugador por compás/segundo y cercanía entre ataques, 1.500 por proporción de mejor racha, penalización de notas extra. Dos o tres compases más densos se marcan dorados cuando la pieza lo permite, con peso adicional y máximo de 10.000. Récords AR1 conservados aparte. Separación negra adaptativa de barras repetidas, sin recortar el tiempo evaluado. Racha destacada arriba, foco blanco-dorado con partículas finas y anillos, confeti lateral cada 10 y destellos dorados superiores cada 30; mantienen el botón FX.

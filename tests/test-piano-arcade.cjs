@@ -16,6 +16,11 @@ assert.equal(A.countIn(timeline({...p,notation:{measureStarts:[0,1,5]}})).count,
 assert.equal(A.countIn(timeline({...p,notation:{measureStarts:[0,2,6]}})).count,2);
 assert.equal(A.countIn(timeline({...p,notation:{measureStarts:[0,3,7]}})).count,5);
 assert.equal(A.countIn(timeline({...p,meter:[6,8],notation:{measureStarts:[0,2.5,5.5]}})).count,7);
+const cut=timeline({...p,meter:[2,2],notation:{measureStarts:[0,2,6]}});
+assert.equal(cut.leadCount,1);assert.equal(A.countIn(cut).count,3);assert.equal(A.countIn(cut).duration,3);assert.equal(A.countIn(cut,true).count,1);
+assert.equal(A.countIn(timeline({...p,meter:[2,4],notation:{measureStarts:[0,1,3]}})).count,3);
+assert.equal(A.countIn(timeline({...p,meter:[2,2],notation:{measureStarts:[0,4,8]}})).count,2);
+
 assert.deepEqual(A.arcadeMeasures(timeline({...p,notation:{measureStarts:[0,1,5,9]}}),7),[0,1,5,9]);
 const variable={title:'QA velocidad',bpm:60,meter:[4,4],tempi:[{beat:0,value:60},{beat:4,value:120}],notation:{measureStarts:[0,4,8]}},equalNotes=Array.from({length:8},(_,i)=>n(60+i%4,i,1));
 const variableChart=A.challenge(variable,equalNotes,[],timeline(variable));
@@ -25,16 +30,27 @@ assert.equal(A.challenge({...p,id:'other'},right,left,timeline(p)).code,c.code);
 assert.notEqual(A.challenge({...p,bpm:121},right,left,timeline({...p,bpm:121})).code,c.code);
 assert.notEqual(A.challenge(p,right,[...left,n(45,5,1)],timeline(p)).code,c.code);
 assert.ok(c.register.keys.every(k=>k.x>=0&&k.x+k.w<=1+1e-8));assert.ok(c.register.keys.some(k=>k.m===66&&k.dark));
-const g=A.judge(c);for(const t of c.notes){assert.ok(g.on(t.midi,t.at,'a'+t.i));g.off('a'+t.i,t.at+(t.staccato?.001:t.minimum));}
+const g=A.judge(c);for(const t of c.notes){assert.ok(g.on(t.midi,t.at,'a'+t.i));g.off('a'+t.i,t.at+(t.staccato?.001:t.targetDuration));}
 assert.deepEqual(g.finish(c.duration),{points:10000,precisionPoints:8500,attackPoints:5100,durationPoints:3400,streakPoints:1500,extraPoints:0,correct:4,missed:0,extra:0,streak:4,best:4,count:4,goldPerfect:1,goldCount:1});
 const live=A.judge(c);assert.equal(live.metrics().points,0);live.on(64,0,'a');const immediate=live.metrics();assert.ok(immediate.attackPoints>0);assert.equal(immediate.durationPoints,0);assert.equal(immediate.correct,0);live.tick(.16);const partial=live.metrics();assert.ok(partial.points>immediate.points&&partial.durationPoints>0);assert.equal(partial.correct,0);live.off('a',.20);assert.equal(live.metrics().correct,0);assert.equal(live.metrics().missed,1);assert.ok(live.metrics().points>=partial.points&&live.metrics().durationPoints>0);assert.equal(live.metrics().streakPoints,0);
 const race=A.judge(c);race.on(64,0,'a');race.tick(.30);assert.equal(race.metrics().correct,1);race.off('a',.24);assert.equal(race.metrics().correct,0);assert.equal(race.metrics().missed,1);assert.equal(race.metrics().streakPoints,0);
 const queued=A.judge(c);queued.tick(.30);assert.equal(queued.metrics().missed,1);assert.ok(queued.on(64,0,'queued'));queued.off('queued',.25);assert.equal(queued.metrics().correct,1);assert.equal(queued.metrics().missed,0);
+// A half hold earns exactly half the *duration* points and full credit
+// for a timely attack; the duration keeps accruing after the 50% threshold.
+const one={notes:[{i:0,midi:60,at:0,end:1,length:1,targetDuration:1,minimum:.5,weight:1,window:.18,staccato:false}],duration:1.2};
+const half=A.judge(one);half.on(60,0,'h');assert.equal(half.metrics().attackPoints,5100);assert.equal(half.metrics().durationPoints,0);half.off('h',.5);assert.equal(half.finish(1.2).durationPoints,1700);assert.equal(half.metrics().correct,1);assert.equal(half.metrics().points,8300);
+const full=A.judge(one);full.on(60,0,'f');full.tick(.55);assert.equal(full.metrics().correct,1);assert.ok(full.metrics().durationPoints<3400);full.tick(.8);assert.ok(full.metrics().durationPoints>1700);full.off('f',1);assert.equal(full.finish(1.2).points,10000);
+const late=A.judge(one);late.on(60,.12,'l');late.off('l',1.12);assert.equal(late.finish(1.3).durationPoints,3400);assert.ok(late.metrics().attackPoints<5100);
+const early=A.judge(one);early.on(60,0,'e');early.off('e',.25);assert.equal(early.finish(1.2).durationPoints,850);assert.equal(early.metrics().points,5950);assert.equal(early.metrics().correct,0);
+const leap=A.challenge(p,[n(60,0,1),n(72,1,1)],[],timeline(p));assert.ok(Math.abs(leap.notes[0].jumpAllowance-.115)<1e-9);assert.ok(Math.abs(leap.notes[0].targetDuration-.385)<1e-9);assert.equal(leap.notes[0].end,.5);assert.equal(leap.notes[1].at,.5);assert.equal(A.repeatGeometry(leap.notes[0],100).end,leap.notes[0].displayEnd);
+const restLeap=A.challenge(p,[n(60,0,1),n(72,2,1)],[],timeline(p));assert.equal(restLeap.notes[0].jumpAllowance,0);
+const quickLeap=A.challenge(p,[n(60,0,.25),n(84,.25,.25)],[],timeline(p));assert.equal(quickLeap.notes[0].jumpAllowance,.03125);
+const jumpJudge=A.judge(leap);for(const n of leap.notes){jumpJudge.on(n.midi,n.at,'j'+n.i);jumpJudge.off('j'+n.i,n.at+n.targetDuration);}assert.equal(jumpJudge.finish(leap.duration).points,10000);
 const g2=A.judge(c);g2.on(64,0,'a');g2.off('a',.249);g2.on(67,.5,'b');g2.off('b',.501);g2.on(66,1,'c');g2.off('c',1.8);g2.on(60,2,'d');g2.off('d',2.94);let s=g2.finish(c.duration);assert.equal(s.correct,1);assert.equal(s.missed,3);
-const g3=A.judge(c);g3.on(64,0,'a');g3.on(64,0,'a');g3.off('a',.3);g3.on(65,.3,'x');g3.off('x',.31);for(const t of c.notes.slice(1)){g3.on(t.midi,t.at,'b'+t.i);g3.off('b'+t.i,t.at+t.minimum+.001)}s=g3.finish(c.duration);assert.equal(s.correct,4);assert.equal(s.extra,1);assert.equal(s.points,8375);assert.equal(s.streakPoints,1125);assert.equal(s.best,3);
+const g3=A.judge(c);g3.on(64,0,'a');g3.on(64,0,'a');g3.on(65,.3,'x');g3.off('x',.31);g3.off('a',.5);for(const t of c.notes.slice(1)){g3.on(t.midi,t.at,'b'+t.i);g3.off('b'+t.i,t.at+t.targetDuration+.001)}s=g3.finish(c.duration);assert.equal(s.correct,4);assert.equal(s.extra,1);assert.equal(s.points,8375);assert.equal(s.streakPoints,1125);assert.equal(s.best,3);
 const repeat=A.challenge(p,[n(64,0),n(64,1)],[],timeline(p)),g4=A.judge(repeat);g4.on(64,0,'a');g4.tick(1.2);assert.equal(g4.finish(2).correct,1,'holding one attack cannot replace a repeat');
 const last=A.challenge(p,[n(60,0,.5)],[],timeline(p));assert.ok(last.notes[0].minimum>.23);
-assert.equal(c.previousCode,'AR1-5f0c6257fe17e64f');assert.match(c.code,/^AR2-/);assert.notEqual(c.code,c.previousCode);
+assert.equal(c.previousCode,'AR1-5f0c6257fe17e64f');assert.match(c.code,/^AR3-/);assert.equal(c.previousProgressCode,'AR2-e662c3c504d4a1eb');assert.notEqual(c.code,c.previousCode);
 assert.equal(c.goldMeasures.length,1);assert.equal(c.goldMeasures[0].i,0);
 assert.deepEqual(c.notes.map(n=>n.weight),[1.25,1.25,1.25,1]);
 // Repeated notes: minimum visual gap without changing their actual note or attack durations.
@@ -57,11 +73,11 @@ assert.ok(dense.notes.find(n=>n.measure===0).weight<1.25);
 assert.ok(dense.notes.every(n=>n.weight>=1&&n.weight<=1.500001));
 const changed=A.challenge({...many,notation:{measureStarts:[0,2,...many.notation.measureStarts.slice(1)]}},fast,low,timeline({...many,notation:{measureStarts:[0,2,...many.notation.measureStarts.slice(1)]}}));assert.notEqual(changed.code,dense.code);
 // A miss in the fastest measure costs more than a miss in a slower measure.
-const clean=dense.notes.map(n=>({...n}));const choose=(skip)=>{const j=A.judge({...dense,notes:clean});for(const n of clean){if(n.i===skip)continue;j.on(n.midi,n.at,'q'+n.i);j.off('q'+n.i,n.at+n.minimum+.001)}return j.finish(dense.duration)};
+const clean=dense.notes.map(n=>({...n}));const choose=(skip)=>{const j=A.judge({...dense,notes:clean});for(const n of clean){if(n.i===skip)continue;j.on(n.midi,n.at,'q'+n.i);j.off('q'+n.i,n.at+n.targetDuration+.001)}return j.finish(dense.duration)};
 const slow=clean.find(n=>n.measure===0),rapid=clean.find(n=>n.measure===1);assert.ok(choose(slow.i).precisionPoints>choose(rapid.i).precisionPoints);
 // Extra during a still-held note breaks the sequence at its own attack time.
-const delayed=A.judge(c);delayed.on(64,0,'a');delayed.on(63,.20,'wrong');delayed.off('a',.26);for(const n of c.notes.slice(1)){delayed.on(n.midi,n.at,'a'+n.i);delayed.off('a'+n.i,n.at+n.minimum+.001)}const delayedResult=delayed.finish(c.duration);assert.equal(delayedResult.best,3);assert.equal(delayedResult.streakPoints,1125);
+const delayed=A.judge(c);delayed.on(64,0,'a');delayed.on(63,.20,'wrong');delayed.off('a',.26);for(const n of c.notes.slice(1)){delayed.on(n.midi,n.at,'a'+n.i);delayed.off('a'+n.i,n.at+n.targetDuration+.001)}const delayedResult=delayed.finish(c.duration);assert.equal(delayedResult.best,3);assert.equal(delayedResult.streakPoints,1125);
 
-const backup=require('../dist/practica-backup.js'),profile={id:'a',name:'Ana',instrument:'piano',createdAt:'2026-03-01T10:00:00Z'},record={code:c.code,title:'QA',points:10000,best:4,when:1},prior={...record,code:c.previousCode,points:9999},data={scores:[],attempts:[],expression:[],prefs:{piano:{arcadeRecords:[record,prior]}}};
-const copy=backup.make(profile,data,['piano']);assert.deepEqual(copy.data.prefs.piano.arcadeRecords,[record,prior]);assert.deepEqual(backup.parse(JSON.stringify(copy),['piano']),copy);assert.throws(()=>backup.make(profile,{...data,prefs:{piano:{arcadeRecords:[{...record,points:10001}]}}},['piano']));
+const backup=require('../dist/practica-backup.js'),profile={id:'a',name:'Ana',instrument:'piano',createdAt:'2026-03-01T10:00:00Z'},record={code:c.code,title:'QA',points:10000,best:4,when:1},prior={...record,code:c.previousCode,points:9999},prior2={...record,code:c.previousProgressCode,points:9998},data={scores:[],attempts:[],expression:[],prefs:{piano:{arcadeRecords:[record,prior,prior2]}}};
+const copy=backup.make(profile,data,['piano']);assert.deepEqual(copy.data.prefs.piano.arcadeRecords,[record,prior,prior2]);assert.deepEqual(backup.parse(JSON.stringify(copy),['piano']),copy);assert.throws(()=>backup.make(profile,{...data,prefs:{piano:{arcadeRecords:[{...record,points:10001}]}}},['piano']));
 console.log('Arcade: score-derived accompaniment, sustained upper voice, pickup/full measure, 50%/near-full/staccato, repeated attacks, extra penalty, edition code and backup.');

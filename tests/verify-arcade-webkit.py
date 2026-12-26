@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
         pg.locator('#sheetViewer').evaluate('d=>d.close()');pg.locator('#navHome').click();pg.locator('#homeArcade').click()
         pg.locator('#pieces [data-piece]').filter(has_text='QA Arcade melodía').click()
         pg.locator('#arcadeDialog').wait_for();assert '3 notas' in pg.locator('#arcadeDetails').inner_text(),pg.locator('#arcadeDetails').inner_text()
-        assert pg.locator('#arcadeStart').is_enabled();assert 'AR2-' in pg.locator('#arcadeCode').inner_text()
+        assert pg.locator('#arcadeStart').is_enabled();assert 'AR3-' in pg.locator('#arcadeCode').inner_text()
         # The default spectacular mode is reversible. Classic uses exactly the same chart.
         fx=pg.locator('#arcadeEffects');assert fx.get_attribute('aria-pressed')=='true'
         fx.click();assert fx.get_attribute('aria-pressed')=='false'
@@ -73,7 +73,10 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
         for actual,expected,length in zip(measured,[0,beat,2*beat],[beat,beat,2*beat]):
             error=abs(actual-expected);window=max(.085,min(.18,length*.33))
             values.append(1-.4*max(0,min(1,(error-.045)/(window-.045))))
-        weights=[1.25,1.25,1];expected_points=round(sum(v*w for v,w in zip(values,weights))*8500/sum(weights))+1500
+        weights=[1.25,1.25,1]
+        releases=[x['time']-start for x in pg.evaluate('qaArcade.presses') if x['type']=='pointerup']
+        holds=[min(1,max(0,(releases[0]-measured[0])/beat)),1,min(1,max(0,(releases[2]-measured[2])/(2*beat)))]
+        expected_points=round(sum(v*w for v,w in zip(values,weights))*5100/sum(weights))+round(sum(v*w for v,w in zip(holds,weights))*3400/sum(weights))+1500
         actual_points=int(points.split(' / ')[0].replace('.',''))
         assert abs(actual_points-expected_points)<=100,(actual_points,expected_points,measured)
         assert 'QA local' in pg.locator('#arcadeResultRanks').inner_text();breakdown=pg.locator('#arcadePointsBreakdown').inner_text();assert 'Racha: 1.500 / 1.500' in breakdown,breakdown;assert 'ataques' in breakdown and 'duración' in breakdown,breakdown;assert 'Dorados sin fallos: 1/1' in breakdown,breakdown
