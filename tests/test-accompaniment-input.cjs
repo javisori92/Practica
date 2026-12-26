@@ -65,7 +65,7 @@ const sounded=[],cancelled=[];
 const long=prepared[0];
 const acReal=Accomp.create([long],{play:(m,t,d,timbre)=>{const node={m,t,d,timbre};sounded.push(node);return node},stop:node=>cancelled.push(node)});
 const touchSession={input:'touch',level:'notes',step:0,accepted:new Set(),actual:[],held:new Map(),beatSeconds:.5,accomp:acReal};
-Object.assign(inputCtx,{session:touchSession,input:'touch',flowMode:'practice',introAwaiting:null,preparingIntroStart:false,voiceNodes:new Map(),visibleKeys:new Map(),pointers:new Map(),physical:new Map(),getAudio:()=>({state:'running'}),playTone:()=>{},releaseTone:()=>{},now:()=>wall,finish:()=>{},groups:[{beat:0,notes:[{midi:60,beat:0,duration:1},{midi:64,beat:0,duration:1}]},{beat:1,notes:[{midi:62,beat:1,duration:1}]}],performance:{now:()=>wall*1000,timeOrigin:0},window:{PracticaTiming:{renderTime:()=>wall}}});
+Object.assign(inputCtx,{session:touchSession,input:'touch',flowMode:'practice',introAwaiting:null,preparingIntroStart:false,voiceNodes:new Map(),visibleKeys:new Map(),pressedKeyHands:new Map(),markKeyDown:()=>{},markKeyUp:()=>{},pointers:new Map(),physical:new Map(),getAudio:()=>({state:'running'}),playTone:()=>{},releaseTone:()=>{},now:()=>wall,finish:()=>{},groups:[{beat:0,notes:[{midi:60,beat:0,duration:1},{midi:64,beat:0,duration:1}]},{beat:1,notes:[{midi:62,beat:1,duration:1}]}],performance:{now:()=>wall*1000,timeOrigin:0},window:{PracticaTiming:{renderTime:()=>wall}}});
 vm.runInContext(html.slice(html.indexOf('function captureOff('),html.indexOf('function tactilePerformance(')),inputCtx);
 // Wrong note and incomplete chord do not start playback.
 inputCtx.touchDown(61,'wrong');inputCtx.touchUp(61,'wrong');

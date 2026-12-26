@@ -79,3 +79,13 @@ body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) .play-deck{gr
  body:is([data-page="library"],[data-page="catalog"]) #library:has(#libraryListWrap:not([hidden])) .library-note{grid-column:1/-1}
  body:is([data-page="library"],[data-page="catalog"]) #library:has(#libraryListWrap:not([hidden])) .list-folder{display:none}
 }
+
+/* A physically held key retains the same assigned bar color until release,
+   even with predictive assistance off or after advancing in Solo notas. */
+body[data-instrument="piano"] #keyboard .pkey.down[data-pressed-hand="other"]{background:var(--cascade-other,#b49af2)!important;color:var(--cascade-other-text,#152641)!important;filter:none!important;box-shadow:inset 0 0 0 2px #17264166,inset 0 -4px 0 #17264140!important}
+body[data-instrument="piano"] #keyboard .pkey.down[data-pressed-hand="left"]{background:var(--cascade-left,#54a9ff)!important;color:var(--cascade-left-text,#09273d)!important;filter:none!important;box-shadow:inset 0 0 0 2px #17264166,inset 0 -4px 0 #17264140!important}
+body[data-instrument="piano"] #keyboard .pkey.down[data-pressed-hand="right"]{background:var(--cascade-right,#50d49a)!important;color:var(--cascade-right-text,#10382a)!important;filter:none!important;box-shadow:inset 0 0 0 2px #17264166,inset 0 -4px 0 #17264140!important}
+body[data-instrument="piano"] #keyboard .pkey.down[data-pressed-hand="both"]{background:linear-gradient(90deg,var(--cascade-left,#54a9ff) 50%,var(--cascade-right,#50d49a) 50%)!important;color:#152641!important;filter:none!important;box-shadow:inset 0 0 0 2px #17264166,inset 0 -4px 0 #17264140!important}
+body[data-instrument="piano"] #keyboard .pkey.target-left .key-finger{background:var(--cascade-left,#54a9ff);color:var(--cascade-left-text,#09273d)}
+body[data-instrument="piano"] #keyboard .pkey.target-right .key-finger{background:var(--cascade-right,#50d49a);color:var(--cascade-right-text,#10382a)}
+body[data-instrument="piano"] #keyboard .pkey.target-both .key-finger{background:linear-gradient(90deg,var(--cascade-left,#54a9ff) 50%,var(--cascade-right,#50d49a) 50%);color:#152641}

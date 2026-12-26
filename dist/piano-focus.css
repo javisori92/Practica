@@ -301,9 +301,9 @@ button,a,[role="button"],input,select,label,summary{touch-action:manipulation}
  .focus-mode[data-instrument="piano"][data-piano-view="roll"] #restart,
  .focus-mode[data-instrument="piano"][data-piano-view="roll"] #guide{min-width:32px;padding-inline:5px;font-size:.71rem}
 }
-.focus-mode[data-instrument="piano"][data-piano-view="roll"] #keyboard .pkey.down.target-left{background:var(--cascade-left,#54a9ff)!important;color:var(--cascade-left-text,#09273d)!important}
-.focus-mode[data-instrument="piano"][data-piano-view="roll"] #keyboard .pkey.down.target-right{background:var(--cascade-right,#50d49a)!important;color:var(--cascade-right-text,#10382a)!important}
-.focus-mode[data-instrument="piano"][data-piano-view="roll"] #keyboard .pkey.down.target-both{background:linear-gradient(90deg,var(--cascade-left,#54a9ff) 50%,var(--cascade-right,#50d49a) 50%)!important;color:#152641!important}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] #keyboard .pkey.down.target-left:not([data-pressed-hand]){background:var(--cascade-left,#54a9ff)!important;color:var(--cascade-left-text,#09273d)!important}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] #keyboard .pkey.down.target-right:not([data-pressed-hand]){background:var(--cascade-right,#50d49a)!important;color:var(--cascade-right-text,#10382a)!important}
+.focus-mode[data-instrument="piano"][data-piano-view="roll"] #keyboard .pkey.down.target-both:not([data-pressed-hand]){background:linear-gradient(90deg,var(--cascade-left,#54a9ff) 50%,var(--cascade-right,#50d49a) 50%)!important;color:#152641!important}
 /* A guide preview must actually appear when the visibility button is used
    before beginning a lesson. Staff and every monophonic instrument stay as-is. */
 body:not(.focus-mode)[data-instrument="piano"][data-piano-view="roll"][data-piano-keyboard="true"] #keyboard:not([hidden]){

@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.70
+
+- Piano: las teclas que se mantienen pulsadas conservan el color de la barra correspondiente hasta soltarlas, incluso sin asistencia o al avanzar en Solo notas. Respeta las tres preferencias de color y los unísonos de ambas manos; ajuste puramente visual.
+
 ## 1.1.69
 
 - Auditoría de interfaz: controles táctiles de referencia de 48 px, contraste del visor, iconos diferenciados, temas claro/oscuro/automático, texto ajustable y opciones de accesibilidad. Ajustes de editor y grabador adaptados a pantalla.
