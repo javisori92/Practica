@@ -1,3 +1,8 @@
+## 1.1.98
+
+- Arcade AR8: el sostenimiento completo y la racha de blancas, notas largas y final requieren el 75 %; las notas cortas conservan el margen de racha 35–50 % y tienen puntuación completa en 65–75 % según duración real. Recuperación tardía proporcional anclada al nuevo límite. Clasificaciones AR7 y anteriores preservadas.
+- Teclado Arcade: contactos táctiles independientes por identificador nativo para alternar dedos sin cortar otra tecla, con soporte de ratón, lápiz y dispositivos de solo Pointer Events; protección ante pequeños desplazamientos involuntarios del dedo y huecos subpíxel. Pruebas multitoque automatizadas, no equivalentes a verificación física de Safari/iPhone.
+
 ## 1.1.97
 
 - Arcade AR7: margen táctil según duración real a tempo original. En figuras breves, 35–50 % para conservar la racha y 65–85 % para máxima puntuación de duración; blancas, notas largas y final: 85 % para ambos. La puntuación progresiva conserva media puntuación al mantener media nota; los ataques correctos se evalúan independientemente y no se castiga dos veces un retraso dentro del margen admitido.

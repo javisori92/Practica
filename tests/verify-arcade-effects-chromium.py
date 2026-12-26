@@ -48,7 +48,7 @@ with sync_playwright() as pw:
   # timestamps use the app's output clock, not the headless process scheduler.
   pg.evaluate("""anchor=>{window.qaRun=(async()=>{const pitches=[60,64,62,65,62,67,64,60],wait=t=>new Promise(resolve=>{const poll=()=>{if(PracticaTiming.outputTime(qaFX.audio,null,performance.now(),performance.timeOrigin)>=t)resolve();else setTimeout(poll,2)};poll()});
   for(let i=0;i<40;i++){const m=pitches[(i%8+Math.floor(i/8)*3)%8],k=document.querySelector('#arcadeKeyboard [data-midi="'+m+'"]'),r=k.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height*.89,t=anchor+i*.2;
-   const fire=(type,target)=>{const e=new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:10,button:0,pointerType:'touch',clientX:x,clientY:y});const now=performance.now(),at=PracticaTiming.outputTime(qaFX.audio,null,now,performance.timeOrigin);Object.defineProperty(e,'timeStamp',{value:now+(target-at)*1000});k.dispatchEvent(e)};
+   const fire=(type,target)=>{const e=new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:10,button:0,pointerType:'mouse',clientX:x,clientY:y});const now=performance.now(),at=PracticaTiming.outputTime(qaFX.audio,null,now,performance.timeOrigin);Object.defineProperty(e,'timeStamp',{value:now+(target-at)*1000});k.dispatchEvent(e)};
    await wait(t);fire('pointerdown',t);await wait(t+.188);fire('pointerup',t+.188);
   }})();return true;}""",anchor)
   for streak in [10,30]:
