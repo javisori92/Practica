@@ -1,3 +1,7 @@
+## 1.1.87
+
+- Modo noche: contraste coherente en tarjetas, Continuar práctica, ajustes, biblioteca, diálogos y resultados. Se mantiene la presentación de partitura y teclado, sin modificar Arcade.
+
 ## 1.1.86
 
 - Biblioteca y selección de partituras: modo lista adaptado a la altura útil, cabecera y acciones fijas, desplazamiento exclusivo de la tabla y acceso a filtros, carpetas, libros y selección por lote mediante un panel de opciones.

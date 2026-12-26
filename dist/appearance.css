@@ -68,3 +68,49 @@ html[data-appearance=dark] body:not(.focus-mode) .stage-top .segments button.sel
 html[data-appearance=dark] :is(.pse-dialog,#pianoFreeDialog,.wf-dialog){color-scheme:dark}
 html[data-appearance=dark] :is(.pse-dialog,#pianoFreeDialog,.wf-dialog) :is(select,input:not([type=checkbox]):not([type=range]):not([type=color]),textarea){background:var(--paper)!important;color:var(--ink)!important;border-color:var(--line)!important;color-scheme:dark}
 html[data-appearance=dark] :is(#pfKeyboard,.pse-staff,.pse-roll-content,.wf-canvas){color-scheme:light}
+
+/* Night palette: later component styles must not reintroduce light panels.
+   Keep the musical paper, instrument diagrams and playable piano surfaces
+   in their dedicated palettes; the surrounding controls follow the theme. */
+html[data-appearance=dark]{--card:var(--paper);--night-raised:#263750;--night-selected:#405677;--night-border:#52617a;--night-link:#a7d0ff}
+html[data-appearance=dark] #homePage #homeResumeInfo{background:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] #homePage .home-mode-button:not(.is-primary){background:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] #homePage .home-menu-group .ruta-nav-row:hover,html[data-appearance=dark] #homePage .home-study-recital .ruta-nav-row:hover,html[data-appearance=dark] #homePage .home-mode-button:not(.is-primary):hover{background:var(--night-raised);color:var(--ink)}
+html[data-appearance=dark] #homePage #homeResumeInfo :is(strong,h2){color:var(--ink)}
+html[data-appearance=dark] #homePage #homeResumeInfo small{color:var(--muted)}
+html[data-appearance=dark] #homePage .home-mode-button.is-primary :is(strong,svg){color:#18243a}
+html[data-appearance=dark] #homePage .home-mode-button.is-primary small{color:#3f302c}
+html[data-appearance=dark] #micSettingsDialog .settings-tab:not([aria-pressed=true]),html[data-appearance=dark] #micSettingsDialog[data-settings-screen=overview] .settings-tab:not([aria-pressed=true]){background:var(--bg);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] #micSettingsDialog .settings-tab[aria-pressed=true]{background:var(--night-selected);border-color:#94b1d5;color:var(--ink)}
+html[data-appearance=dark] #micSettingsDialog .settings-tab :is(strong,.settings-tab-chevron){color:var(--ink)}
+html[data-appearance=dark] #micSettingsDialog .settings-tab small,html[data-appearance=dark] #micSettingsDialog .settings-nav-label{color:var(--muted)}
+html[data-appearance=dark] #micSettingsDialog .settings-tab:hover{background:var(--night-raised);color:var(--ink)}
+html[data-appearance=dark] #micSettingsDialog[data-settings-screen=detail] #settingsBack{background:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] #micSettingsDialog :is(.settings-shell,.settings-tabs,.settings-panes,.settings-card,.score-reading-settings,.tuner-actions,.settings-help,.device-backup,.settings-scope){background-color:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] #micSettingsDialog .settings-scope{color:var(--muted)}
+html[data-appearance=dark] #micSettingsDialog :is(.settings-section-title,.settings-card h4,.settings-pane-header h3){color:var(--ink)}
+html[data-appearance=dark] #micSettingsDialog :is(.settings-help summary,.text-button,.mic-slider-labels,.settings-pane output){color:var(--night-link)}
+html[data-appearance=dark] :is(#libraryListOptionsDialog,.library-folder-dialog,#scoreFilesDialog,#addScoreDialog,#scoreMetadataDialog,#duplicateScoreDialog,#usersDialog,#helpDialog,#tunerDialog,#playerOptionsDialog,#studioOptionsDialog,#recitalRecordingsDialog){background-color:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] :is(#libraryListOptionsDialog,.library-folder-dialog,#scoreFilesDialog,#addScoreDialog,#scoreMetadataDialog,#usersDialog,#recitalRecordingsDialog) :is(.add-score-method,.button.secondary,.button.plain,.icon,.text-button,select,input:not([type=color]):not([type=checkbox]):not([type=radio]):not([type=range]),textarea){background:var(--bg);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] :is(#libraryListOptionsDialog,.library-folder-dialog,#scoreFilesDialog,#addScoreDialog,#scoreMetadataDialog,#usersDialog,#recitalRecordingsDialog) :is(h1,h2,h3,h4,label){color:var(--ink)}
+html[data-appearance=dark] :is(#libraryListOptionsDialog,.library-folder-dialog,#scoreFilesDialog,#addScoreDialog,#scoreMetadataDialog,#usersDialog,#recitalRecordingsDialog) :is(small,.muted,.small){color:var(--muted)}
+html[data-appearance=dark] #library #libraryList td{border-color:var(--line)}
+html[data-appearance=dark] #library #libraryList .list-level-tag{background:#29483e;color:#bcead3}
+html[data-appearance=dark] #library #libraryList .list-level-tag.intermediate{background:#533d2a;color:#ffdfb4}
+html[data-appearance=dark] #library .folder-card-mark,html[data-appearance=dark] #library .piece-mark{background:#4b332e;color:#ffba9f}
+html[data-appearance=dark] #library #libraryFolders .folder-breadcrumb .button{color:var(--ink)}
+html[data-appearance=dark] body:not(.focus-mode) :is(#lessonAdvanced,#modePanel,#entryPanel,#recitalPanel) :is(.practice-range,.cascade-settings,.settings-card,.setting-row,.timing-difficulty){background-color:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] body:not(.focus-mode) :is(#lessonAdvanced,#modePanel,#entryPanel,#recitalPanel) :is(h2,h3,h4,label){color:var(--ink)}
+html[data-appearance=dark] body:not(.focus-mode) :is(#lessonAdvanced,#modePanel,#entryPanel,#recitalPanel) :is(small,.small,.muted){color:var(--muted)}
+html[data-appearance=dark] body:not(.focus-mode) :is(#result,.result-detail,.result-intro,.measure-review,.rank-table,.rank-piece-stats){color:var(--ink);background-color:var(--paper);border-color:var(--line)}
+html[data-appearance=dark] .result-intro-score .result-intro-points{color:var(--ink)}
+html[data-appearance=dark] :is(#rankingPage,#result) :is(.rank-table th,.rank-table td,.rank-filter-panel,.rank-piece-stats,.rank-summary-card){color:var(--ink);background-color:var(--paper);border-color:var(--line)}
+html[data-appearance=dark] :is(#rankingPage,#result) .rank-table th{background-color:var(--night-raised)}
+html[data-appearance=dark] :is(#rankingPage,#result) .rank-table :is(small,.muted,time){color:var(--muted)}
+html[data-appearance=dark] :is(#rankingPage,#result) .rank-table .rank-points{color:var(--ink)}
+html[data-appearance=dark] :is(#rankingPage,#result) .rank-table .rank-mastered{color:#ffd47d}
+/* Do not leave an empty shell when a former practice is unavailable. */
+#homePage #homeResumeInfo[hidden]{display:none!important}
+html[data-appearance=dark] #library #filters{background:var(--bg);border-color:var(--line)}
+html[data-appearance=dark] #library #filters button:not(.selected){color:var(--ink);background:transparent}
+html[data-appearance=dark] #rankingPage .rank-filter-chevron{color:var(--muted)}
