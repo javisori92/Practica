@@ -48,19 +48,19 @@ const quickLeap=A.challenge(p,[n(60,0,.25),n(84,.25,.25)],[],timeline(p));assert
 const jumpJudge=A.judge(leap);for(const n of leap.notes){jumpJudge.on(n.midi,n.at,'j'+n.i);jumpJudge.off('j'+n.i,n.at+n.targetDuration);}assert.equal(jumpJudge.finish(leap.duration).points,10000);
 const noDeduction=A.judge(one);noDeduction.on(60,0,'a');noDeduction.off('a',1);const attained=noDeduction.metrics();noDeduction.on(61,1.08,'wrong');assert.equal(noDeduction.metrics().points,attained.points);assert.equal(noDeduction.metrics().streak,0);assert.equal(noDeduction.metrics().best,1);assert.equal(noDeduction.metrics().extra,1);
 const g2=A.judge(c);g2.on(64,0,'a');g2.off('a',.249);g2.on(67,.5,'b');g2.off('b',.501);g2.on(66,1,'c');g2.off('c',1.8);g2.on(60,2,'d');g2.off('d',2.849);let s=g2.finish(c.duration);assert.equal(s.correct,1);assert.equal(s.missed,3);
-// The 85% threshold preserves a streak, while holding longer continues to earn points.
+// The 85% threshold preserves a streak and earns full duration points.
 for(const fraction of [.849,.85,.9,1]){
  const j=A.judge(c);
  for(const t of c.notes){j.on(t.midi,t.at,'long'+t.i);j.off('long'+t.i,t.at+(t.staccato?.001:t.targetDuration*(t.long?fraction:1)));}
  const result=j.finish(c.duration);
  assert.equal(result.correct,fraction>=.85?4:2);assert.equal(result.best,fraction>=.85?4:2);
- assert.equal(result.durationPoints,Math.round(3400*c.notes.reduce((sum,n)=>sum+n.weight*(n.long?fraction:1),0)/c.notes.reduce((sum,n)=>sum+n.weight,0)));
+ assert.equal(result.durationPoints,Math.round(3400*c.notes.reduce((sum,n)=>sum+n.weight*(n.long?Math.min(1,.5+(fraction-.5)*.5/.35):1),0)/c.notes.reduce((sum,n)=>sum+n.weight,0)));
 }
 const g3=A.judge(c);g3.on(64,0,'a');g3.on(64,0,'a');g3.on(65,.3,'x');g3.off('x',.31);g3.off('a',.5);for(const t of c.notes.slice(1)){g3.on(t.midi,t.at,'b'+t.i);g3.off('b'+t.i,t.at+t.targetDuration+.001)}s=g3.finish(c.duration);assert.equal(s.correct,4);assert.equal(s.extra,1);assert.equal(s.points,9625);assert.equal(s.extraPoints,0);assert.equal(s.streakPoints,1125);assert.equal(s.best,3);
 const noPenalty=A.judge(c);noPenalty.on(64,0,'a');noPenalty.off('a',.5);const beforeExtra=noPenalty.metrics();assert.equal(beforeExtra.streak,1);noPenalty.on(65,.3,'wrong');const afterExtra=noPenalty.metrics();assert.equal(afterExtra.points,beforeExtra.points);assert.equal(afterExtra.extra,1);assert.equal(afterExtra.streak,0);assert.equal(afterExtra.extraPoints,0);noPenalty.off('wrong',.31);
 const repeat=A.challenge(p,[n(64,0),n(64,1)],[],timeline(p)),g4=A.judge(repeat);g4.on(64,0,'a');g4.tick(1.2);assert.equal(g4.finish(2).correct,1,'holding one attack cannot replace a repeat');
 const last=A.challenge(p,[n(60,0,.5)],[],timeline(p));assert.ok(last.notes[0].minimum===.2125);
-assert.equal(c.previousNoPenaltyCode,'AR4-1bdf07d3f73e4bed');assert.equal(c.previousCode,'AR1-5f0c6257fe17e64f');assert.match(c.code,/^AR6-/);assert.equal(c.previousRecoveryCode,'AR5-07fe0faa3c06dde4');assert.equal(c.previousHoldCode,'AR3-96153f6c383d2832');assert.equal(c.previousProgressCode,'AR2-e662c3c504d4a1eb');assert.notEqual(c.code,c.previousCode);
+assert.equal(c.previousNoPenaltyCode,'AR4-1bdf07d3f73e4bed');assert.equal(c.previousCode,'AR1-5f0c6257fe17e64f');assert.match(c.code,/^AR7-/);assert.equal(c.previousGoldCode,'AR6-63ba9fe33a43d4f7');assert.equal(c.previousRecoveryCode,'AR5-07fe0faa3c06dde4');assert.equal(c.previousHoldCode,'AR3-96153f6c383d2832');assert.equal(c.previousProgressCode,'AR2-e662c3c504d4a1eb');assert.notEqual(c.code,c.previousCode);
 assert.equal(c.goldMeasures.length,0);
 assert.deepEqual(c.notes.map(n=>n.weight),[1,1,1,1]);
 // Repeated notes: minimum visual gap without changing their actual note or attack durations.

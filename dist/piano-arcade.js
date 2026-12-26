@@ -1,7 +1,7 @@
 /* Arcade: deterministic, score-derived melody. No account/server or mutable game settings. */
 (function(root,factory){const v=factory(root);if(typeof module==='object'&&module.exports)module.exports=v;else root.PracticaArcade=v})(typeof globalThis==='object'?globalThis:this,function(root){
 'use strict';
-const RULES='AR6',PREVIOUS_RECOVERY_RULES='AR5',PREVIOUS_NO_PENALTY_RULES='AR4',PREVIOUS_RULES='AR1',PREVIOUS_PROGRESS_RULES='AR2',PREVIOUS_HOLD_RULES='AR3',MAX_POINTS=10000,PRECISION_POINTS=8500,ATTACK_POINTS=5100,DURATION_POINTS=3400,STREAK_POINTS=1500,LOOK=2.8,EPS=1e-5,MIN_WHITE=27;
+const RULES='AR7',PREVIOUS_GOLD_RULES='AR6',PREVIOUS_RECOVERY_RULES='AR5',PREVIOUS_NO_PENALTY_RULES='AR4',PREVIOUS_RULES='AR1',PREVIOUS_PROGRESS_RULES='AR2',PREVIOUS_HOLD_RULES='AR3',MAX_POINTS=10000,PRECISION_POINTS=8500,ATTACK_POINTS=5100,DURATION_POINTS=3400,STREAK_POINTS=1500,LOOK=2.8,EPS=1e-5,MIN_WHITE=27;
 const black=m=>[1,3,6,8,10].includes(m%12),clamp=(v,l,h)=>Math.max(l,Math.min(h,v)),name=m=>['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'][m%12]+(Math.floor(m/12)-1);
 const valid=n=>n&&Number.isInteger(n.midi)&&n.midi>=0&&n.midi<=127&&Number.isFinite(n.beat)&&n.beat>=0&&Number.isFinite(n.duration)&&n.duration>0;
 const sorted=a=>(a||[]).filter(valid).slice().sort((x,y)=>x.beat-y.beat||y.midi-x.midi||y.duration-x.duration);
@@ -107,19 +107,27 @@ function jumpRelease(note,next){
  const desired=clamp(.065+(leap-7)*.010,.065,.185),existing=next.at-note.end;
  return Math.min(note.length*.25,.185,Math.max(0,desired-existing));
 }
+// A fast touch needs a physical release/travel margin. Use seconds,
+ // not just notated figure value, so the same rule applies at every tempo.
+ function holdFractions(length,long){
+  if(long)return {minimum:.85,full:.85};
+  if(length>=.4)return {minimum:.5,full:.85};
+  const blend=clamp((length-.18)/.22,0,1);
+  return {minimum:.35+.15*blend,full:.65+.20*blend};
+ }
 function repeatGeometry(n,px){
  const next=n.nextSameAt,displayEnd=Number.isFinite(n.displayEnd)?n.displayEnd:n.end;
  if(!Number.isFinite(next)||next<=n.at||!Number.isFinite(px)||px<=0)return {end:displayEnd,separator:null};
  // Trim only the painted tail, never the attack or evaluated duration.
- // Tiny figures retain at least 72% of their available visual length.
- const margin=Number.isFinite(n.minimum)?Math.max(0,displayEnd-n.at-n.minimum):Infinity;
+ // Do not paint a repeated note shorter than the full-credit threshold.
+ const margin=Math.max(0,(displayEnd-n.at)*(1-(n.fullRatio??.85)));
  const gap=Math.min(5,px*.04,margin*px,(next-n.at)*px*.28,(displayEnd-n.at)*px*.28);
  if(gap<=0||displayEnd<=next-gap/px+1e-8)return {end:displayEnd,separator:null};
  const end=Math.min(displayEnd,next-gap/px);
  return {end,separator:{from:end,to:next}};
 }
 // Use the shared conservative piano playback planner. This affects the
-// existing accompaniment envelopes only; AR5/AR6 chart and judge stay intact.
+// existing accompaniment envelopes only; chart and judge stay intact.
 function expressiveBacking(chart,events,enabled=true){
  if(!enabled)return events;
  const engine=root.PracticaAccompaniment||(typeof module==='object'&&module.exports?require('./piano-accompaniment.js'):null);
@@ -139,19 +147,20 @@ function challenge(piece,right,left,clock){
  const beats=parts.targets.map(n=>n.beat),legacyNotes=notes.map(n=>({...n}));legacyArcadeDifficulty(legacyNotes,beats,clock,endBeat);
  const oldScoring=legacyNotes.map(n=>[n.measure,Math.round(n.weight*1000000),n.gold]),oldLead=countIn(clock,true);
  const goldMeasures=arcadeDifficulty(notes,beats,clock,endBeat);
- for(let i=0;i<notes.length;i++){const n=notes[i];n.jumpAllowance=jumpRelease(n,notes[i+1]);n.targetDuration=Math.max(.001,n.length-n.jumpAllowance);n.displayEnd=n.at+n.targetDuration;n.minimum=n.long?n.targetDuration*.85:n.targetDuration*.5;}
+ for(let i=0;i<notes.length;i++){const n=notes[i];n.jumpAllowance=jumpRelease(n,notes[i+1]);n.targetDuration=Math.max(.001,n.length-n.jumpAllowance);n.displayEnd=n.at+n.targetDuration;const fractions=holdFractions(n.length,n.long);n.minimum=n.targetDuration*fractions.minimum;n.fullRatio=fractions.full;}
  const previousCode=codeFor(piece,parts.targets,parts.backing,oldLead,clock,PREVIOUS_RULES),previousProgressCode=codeFor(piece,parts.targets,parts.backing,oldLead,clock,PREVIOUS_PROGRESS_RULES,oldScoring);
  const scoring=notes.map(n=>[n.measure,Math.round(n.weight*1000000),n.gold,Math.round(n.targetDuration*1000000)]),legacyScoring=legacyNotes.map((n,i)=>[n.measure,Math.round(n.weight*1000000),n.gold,Math.round(notes[i].targetDuration*1000000)]);
  const previousHoldCode=codeFor(piece,parts.targets,parts.backing,lead,clock,PREVIOUS_HOLD_RULES,legacyScoring);
  const previousRecoveryCode=codeFor(piece,parts.targets,parts.backing,lead,clock,PREVIOUS_RECOVERY_RULES,legacyScoring);
  const previousNoPenaltyCode=codeFor(piece,parts.targets,parts.backing,lead,clock,PREVIOUS_NO_PENALTY_RULES,legacyScoring);
+ const previousGoldCode=codeFor(piece,parts.targets,parts.backing,lead,clock,PREVIOUS_GOLD_RULES,scoring);
  const explicitPedal=!!piece.tracks?.some(t=>t.playbackPedals?.length)||[right,left].some(rows=>rows?.some(n=>Number.isFinite(n.playback?.sustainUntil)));
  // Data-only damper metadata for playback; chart code, target notes, and
  // judging are unchanged. Identical staff markers are deduplicated.
  const playbackPedals=[],pedalKeys=new Set();
  for(const t of piece.tracks||[])if(!t.percussion&&(t.soundInstrument===undefined||t.soundInstrument==='piano'))for(const d of t.playbackPedals||[]){const k=[d.beat,d.value].join('|');if(!pedalKeys.has(k)){pedalKeys.add(k);playbackPedals.push(d);}}
 
- return {...(piece.arcadeSource?{ensemble:true}:{}),explicitPedal,playbackPedals,code:codeFor(piece,parts.targets,parts.backing,lead,clock,RULES,scoring),previousCode,previousProgressCode,previousHoldCode,previousNoPenaltyCode,previousRecoveryCode,goldMeasures,title:piece.title||'Partitura',notes,backing:parts.backing,lead,register:register(parts.targets),duration,endBeat,bpm:clock.bpm,clock};
+ return {...(piece.arcadeSource?{ensemble:true}:{}),explicitPedal,playbackPedals,code:codeFor(piece,parts.targets,parts.backing,lead,clock,RULES,scoring),previousCode,previousProgressCode,previousHoldCode,previousNoPenaltyCode,previousRecoveryCode,previousGoldCode,goldMeasures,title:piece.title||'Partitura',notes,backing:parts.backing,lead,register:register(parts.targets),duration,endBeat,bpm:clock.bpm,clock};
 }
 function judge(chart){
  const states=chart.notes.map(n=>({...n,status:'waiting',attack:null,quality:0,durationCredit:0})),by=new Map(),held=new Map(),extras=[];
@@ -165,9 +174,21 @@ function judge(chart){
    if(n.status==='good'){streak++;best=Math.max(best,streak)}else streak=0;
   }
  }
+ // Timely attacks and hold precision are separate. A valid late attack
+ // has less time available before the same target end; don't charge twice.
+ function available(n){const target=Math.max(.001,n.targetDuration??n.length);return Math.max(0,target-Math.max(0,n.attack-n.at));}
+ function minimumHold(n){const target=Math.max(.001,n.targetDuration??n.length);return available(n)>EPS?Math.max(0,n.minimum/target*available(n)):Infinity;}
  function durationCredit(n,elapsed){
-  const target=Math.max(.001,n.targetDuration??n.length),remaining=n.recovered?Math.max(0,n.at+target-n.attack):Infinity;
-  const earned=n.staccato?1:clamp(Math.min(elapsed,remaining)/target,0,1);
+  const target=Math.max(.001,n.targetDuration??n.length),remaining=available(n),full=n.fullRatio??.85;
+  const ratio=remaining>EPS?clamp(Math.min(elapsed,remaining)/remaining,0,1):0;
+  // A missed attack recovers only the original remaining proportion.
+  // The release deadline is anchored to the written start, not the late
+  // press: a player arriving halfway can earn at most half the hold points.
+  const recoveryWindow=n.at+target*full-n.attack;
+  const recovered=recoveryWindow>EPS?clamp(elapsed/recoveryWindow,0,1)*remaining/target:0;
+  // Half a note still earns half of its hold points. From 50% to
+  // the full-credit threshold, advance smoothly to full credit.
+  const earned=n.staccato?1:n.recovered?recovered:ratio<=.5?ratio:clamp(.5+(ratio-.5)*(.5/(full-.5)),0,1);
   durationTotal+=(earned-n.durationCredit)*(n.weight||1);n.durationCredit=earned;
  }
  function finalize(n,good){if(n.status==='good'||n.status==='miss')return;if(good)correct++;else missed++;n.status=good?'good':'miss';advanceStreak();}
@@ -175,7 +196,7 @@ function judge(chart){
   for(const n of held.values())if(n.status==='held'||n.status==='good'||n.recovered&&n.status==='miss'){
    // Score the attack immediately; add sustained points as the real hold elapses.
    // Reserve 45 ms for pending release events so visual progress remains honest.
-   durationCredit(n,Math.max(0,t-n.attack-.045));if(n.status==='held'&&(n.staccato||t-n.attack+1e-8>=n.minimum+.045))finalize(n,true);
+   durationCredit(n,Math.max(0,t-n.attack-.045));if(n.status==='held'&&(n.staccato||t-n.attack+1e-8>=minimumHold(n)+.045))finalize(n,true);
   }
   while(front<states.length){const n=states[front];if(t<=n.at+n.window+.07+EPS)break;if(n.status==='waiting')finalize(n,false);front++}
  }
@@ -191,7 +212,7 @@ function judge(chart){
    // award another attack, restore a streak, or re-use a recovered note.
    let l=0,h=a.length;while(l<h){const mid=(l+h)>>1;if(a[mid].at<=t)l=mid+1;else h=mid;}
    const v=a[l-1],target=v&&(v.targetDuration??v.length);
-   if(v&&!v.staccato&&v.attack===null&&!v.recovered&&['waiting','miss'].includes(v.status)&&t>v.at+v.window+EPS&&t<v.at+target-EPS){
+   if(v&&!v.staccato&&v.attack===null&&!v.recovered&&['waiting','miss'].includes(v.status)&&t>v.at+v.window+EPS&&t<v.at+target*(v.fullRatio??.85)-EPS){
     finalize(v,false);v.attack=t;v.recovered=true;held.set(tag,v);return v;
    }
    if(t>=0&&t<=chart.duration+.18){extra++;extras.push(t);}return null
@@ -206,9 +227,9 @@ function judge(chart){
  function off(tag,t){
   const n=held.get(tag);if(!n)return;held.delete(tag);const elapsed=Math.max(0,t-n.attack);
   if(n.recovered&&n.status==='miss'){durationCredit(n,elapsed);return;}
-  if(n.status==='held'){durationCredit(n,elapsed);finalize(n,elapsed+1e-8>=n.minimum||n.staccato);}
+  if(n.status==='held'){durationCredit(n,elapsed);finalize(n,elapsed+1e-8>=minimumHold(n)||n.staccato);}
   else if(n.status==='good'&&!n.staccato){
-   durationCredit(n,elapsed);if(elapsed+1e-8>=n.minimum)return;
+   durationCredit(n,elapsed);if(elapsed+1e-8>=minimumHold(n))return;
    // A delayed pointerup still carries its real timestamp. Do not retain
    // full-credit holds awarded by a rendering frame ahead of that release.
    n.status='miss';correct--;missed++;
@@ -414,7 +435,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  const d=document.createElement('dialog');d.id='arcadeDialog';d.setAttribute('aria-labelledby','arcadeTitle');
  d.innerHTML=`<header class="arcade-head"><div class="arcade-heading"><small>TECLADO TÁCTIL · MODO ARCADE</small><h2 id="arcadeTitle"></h2></div><div class="arcade-head-actions"><button id="arcadeEffects" class="button secondary arcade-fx-toggle" type="button" aria-pressed="false" aria-label="Efectos intensos" title="Activar o desactivar efectos intensos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4zM19 3v4m-2-2h4"/></svg><span>FX</span></button><button id="arcadeRestart" class="button secondary arcade-action-icon" type="button" aria-label="Reiniciar partida" title="Reiniciar partida" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11a9 9 0 1 1 2.5 7M3 4v7h7"/></svg></button><button id="arcadeExit" class="button secondary arcade-action-icon" type="button" aria-label="Salir de Arcade" title="Salir de Arcade"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 21H5V3h8v4m0 10v4m-3-9h11m-4-4 4 4-4 4"/></svg></button></div></header>
  <section id="arcadeRotate" class="arcade-rotate" hidden aria-labelledby="arcadeRotateTitle"><div class="arcade-rotate-card"><svg aria-hidden="true" width="56" height="56" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="22" y="12" width="24" height="40" rx="4"/><path d="M31 46h6M8 32a19 19 0 0 1 11-17M8 32l-4-7m4 7 7-4M56 32a19 19 0 0 1-7 15"/></svg><h3 id="arcadeRotateTitle">Gira el dispositivo para jugar</h3><p>En el móvil, Arcade se juega en vertical.</p><p id="arcadeRotateNotice" role="status" hidden>Partida interrumpida. Tu récord anterior se conserva.</p></div></section>
- <section id="arcadeLobby" class="arcade-lobby"><div class="arcade-intro"><span class="arcade-tag">RETO DE PRECISIÓN</span><h3 id="arcadeIntroTitle"></h3><p id="arcadeDetails"></p><p id="arcadeTimbre"></p><p>Toca la melodía superior y supera tu marca.</p><details class="arcade-disclosure" id="arcadeLobbyRules"><summary>Cómo se juega</summary><p>Solo toca la melodía superior. El acompañamiento suena a tempo original, aunque falles una nota. En blancas, redondas y la última nota, mantén al menos el 85 % de la duración objetivo para conservar la racha. En staccato, basta tocar a tiempo. Los retos dorados destacan por densidad, velocidad o saltos respecto al resto de la melodía; los ataques rápidos también tienen más peso. Ataque y duración puntúan por separado; media duración da media puntuación de sostenimiento. Si llegas tarde, puedes recuperar únicamente los puntos de la duración que quede, sin recuperar el ataque ni la racha. El staccato sigue siendo solo un ataque. En saltos grandes las barras dejan espacio para mover el dedo. Los errores no descuentan puntos, solo rompen la racha.</p><div class="arcade-rules"><span>8.500 precisión</span><span>1.500 racha</span><span>Retos dorados</span><span>Cortas ≥ 50 %</span><span>Largas y final ≥ 85 %</span><span>Sin ayudas</span></div><label class="arcade-backing-option" id="arcadeBackingOption"><input id="arcadeExpressiveBacking" type="checkbox" checked><span>Acompañamiento expresivo de piano<small>Pedal automático prudente si no hay pedal escrito. Conserva los matices y las notas.</small></span></label></details><p class="arcade-warning" id="arcadeWarning" hidden></p><button id="arcadeStart" type="button" class="button primary">▶ Jugar</button></div><section class="arcade-ranks"><h3>Récords de esta partitura</h3><p class="arcade-local">Clasificación de los usuarios de este dispositivo.</p><ol id="arcadeRanks"></ol><details id="arcadeLegacy" hidden><summary>Récords de reglas anteriores</summary><div id="arcadeLegacy5Wrap" hidden><h4>AR5 · sin recuperación tardía</h4><ol id="arcadeLegacy5Ranks"></ol></div><div id="arcadeLegacy4Wrap" hidden><h4>AR4 · duración larga casi completa, sin descuentos</h4><ol id="arcadeLegacy4Ranks"></ol></div><div id="arcadeLegacy3Wrap" hidden><h4>AR3 · duración proporcional con descuento por extras</h4><ol id="arcadeLegacy3Ranks"></ol></div><div id="arcadeLegacy2Wrap" hidden><h4>AR2 · puntuación progresiva anterior</h4><ol id="arcadeLegacy2Ranks"></ol></div><div id="arcadeLegacy1Wrap" hidden><h4>AR1 · reglas originales</h4><ol id="arcadeLegacyRanks"></ol></div></details></section></section>
+ <section id="arcadeLobby" class="arcade-lobby"><div class="arcade-intro"><span class="arcade-tag">RETO DE PRECISIÓN</span><h3 id="arcadeIntroTitle"></h3><p id="arcadeDetails"></p><p id="arcadeTimbre"></p><p>Toca la melodía superior y supera tu marca.</p><details class="arcade-disclosure" id="arcadeLobbyRules"><summary>Cómo se juega</summary><p>Solo toca la melodía superior. El acompañamiento suena a tempo original, aunque falles una nota. Las notas rápidas tienen un margen táctil: entre el 35 y el 50 % para conservar la racha y entre el 65 y el 85 % para lograr todos los puntos de duración, según el tiempo real de la nota. En blancas, figuras más largas y nota final, exige el 85 % para ambas cosas. Un ataque válido algo tardío se valora aparte y no reduce dos veces la duración. En staccato, basta tocar a tiempo. Los retos dorados destacan por densidad, velocidad o saltos respecto al resto de la melodía; los ataques rápidos también tienen más peso. Ataque y duración puntúan por separado; media duración da media puntuación de sostenimiento. Si fallas el ataque, puedes recuperar la parte proporcional de duración que aún quedaba, pulsando antes del límite de sostenimiento de la barra y manteniendo hasta ese límite. No recuperas el ataque ni la racha. El staccato sigue siendo solo un ataque. En saltos grandes las barras dejan espacio para mover el dedo. Los errores no descuentan puntos, solo rompen la racha.</p><div class="arcade-rules"><span>8.500 precisión</span><span>1.500 racha</span><span>Retos dorados</span><span>Rápidas: margen táctil</span><span>Cortas ≥ 35–50 %</span><span>Largas y final ≥ 85 %</span><span>Sin ayudas</span></div><label class="arcade-backing-option" id="arcadeBackingOption"><input id="arcadeExpressiveBacking" type="checkbox" checked><span>Acompañamiento expresivo de piano<small>Pedal automático prudente si no hay pedal escrito. Conserva los matices y las notas.</small></span></label></details><p class="arcade-warning" id="arcadeWarning" hidden></p><button id="arcadeStart" type="button" class="button primary">▶ Jugar</button></div><section class="arcade-ranks"><h3>Récords de esta partitura</h3><p class="arcade-local">Clasificación de los usuarios de este dispositivo.</p><ol id="arcadeRanks"></ol><details id="arcadeLegacy" hidden><summary>Récords de reglas anteriores</summary><div id="arcadeLegacy6Wrap" hidden><h4>AR6 · duración sin margen de puntuación completa</h4><ol id="arcadeLegacy6Ranks"></ol></div><div id="arcadeLegacy5Wrap" hidden><h4>AR5 · sin recuperación tardía</h4><ol id="arcadeLegacy5Ranks"></ol></div><div id="arcadeLegacy4Wrap" hidden><h4>AR4 · duración larga casi completa, sin descuentos</h4><ol id="arcadeLegacy4Ranks"></ol></div><div id="arcadeLegacy3Wrap" hidden><h4>AR3 · duración proporcional con descuento por extras</h4><ol id="arcadeLegacy3Ranks"></ol></div><div id="arcadeLegacy2Wrap" hidden><h4>AR2 · puntuación progresiva anterior</h4><ol id="arcadeLegacy2Ranks"></ol></div><div id="arcadeLegacy1Wrap" hidden><h4>AR1 · reglas originales</h4><ol id="arcadeLegacyRanks"></ol></div></details></section></section>
  <section id="arcadeGame" class="arcade-game" hidden><div class="arcade-hud"><div class="arcade-streak-hud"><small>RACHA</small><strong id="arcadeStreak">0</strong></div><div class="arcade-score-hud" role="group" aria-label="Puntos de 10.000"><small>PUNTOS</small><strong id="arcadePoints">0</strong><small> / 10.000</small></div><span id="arcadeFeedback" aria-live="polite"></span><div id="arcadeRecordHud" class="arcade-record-hud"><small id="arcadeRecordLabel" role="status">Récord:</small><strong id="arcadeRecordValue">—</strong></div></div><progress id="arcadeProgress" max="1" value="0" aria-label="Progreso de la partitura"></progress><div class="arcade-stage"><canvas id="arcadeCanvas" aria-label="Barras de la melodía"></canvas><div id="arcadeCount" class="arcade-count" hidden></div><div id="arcadeGold" class="arcade-gold" aria-hidden="true" hidden>✦ RETO DORADO ✦</div><div id="arcadeCombo" class="arcade-combo" aria-hidden="true" hidden></div></div><div id="arcadeKeyboard" aria-label="Piano táctil Arcade"></div></section>
  <section id="arcadeResult" class="arcade-lobby" hidden><div class="arcade-intro arcade-result-hero" id="arcadeResultHero"><p id="arcadeResultPiece" class="arcade-piece-name"></p><span class="arcade-record-badge" id="arcadeRecordBadge" hidden>✦ ¡NUEVO RÉCORD!</span><h3 id="arcadeResultLabel" tabindex="-1"></h3><div class="arcade-score-panel"><small>PUNTUACIÓN FINAL</small><p id="arcadeFinalPoints" class="arcade-final-points"></p><progress id="arcadeFinalMeter" max="10000" value="0" aria-label="Puntuación final"></progress></div><p id="arcadeResultMessage"></p><div class="arcade-result-actions"><button class="button primary" id="arcadeRetry" type="button">Volver a jugar</button><button class="button secondary" id="arcadeShare" type="button">Compartir resultado</button><button class="button plain" id="arcadeBack" type="button">Elegir otra partitura</button></div><small id="arcadeShareStatus" role="status" hidden></small><details id="arcadeResultDetails" class="arcade-disclosure"><summary>Ver detalles</summary><p id="arcadeSummary"></p><p id="arcadePointsBreakdown"></p></details></div><section class="arcade-ranks"><h3>Récords de esta partitura</h3><ol id="arcadeResultRanks"></ol></section></section><dialog id="arcadeConfirm" class="arcade-confirm" role="alertdialog" aria-labelledby="arcadeConfirmTitle" aria-describedby="arcadeConfirmText"><div class="arcade-confirm-body"><h3 id="arcadeConfirmTitle"></h3><p id="arcadeConfirmText"></p><div class="arcade-confirm-actions"><button id="arcadeConfirmCancel" class="button secondary" type="button" autofocus>Cancelar</button><button id="arcadeConfirmApply" class="button primary" type="button">Confirmar</button></div></div></dialog><dialog id="arcadeInterrupted" class="arcade-confirm" role="alertdialog" aria-labelledby="arcadeInterruptedTitle" aria-describedby="arcadeInterruptedMessage"><div class="arcade-confirm-body"><h3 id="arcadeInterruptedTitle">Partida en pausa</h3><p id="arcadeInterruptedMessage">Tu progreso sigue aquí. Continúa cuando estés preparado.</p><div class="arcade-confirm-actions"><button id="arcadeInterruptedExit" class="button secondary" type="button">Salir</button><button id="arcadeInterruptedContinue" class="button primary" type="button">Continuar</button></div></div></dialog>`;
  document.body.append(d);
@@ -602,7 +623,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  }
  root.addEventListener('resize',handleSize);
 
- function open(c,pieceId=null){stop();$('arcadeRotateNotice').hidden=true;chart=c;catalogPieceId=pieceId;mode='idle';$('arcadeBackingOption').hidden=!c.backing.length||!!c.ensemble;let harmony=$('arcadeHarmony');if(!harmony){harmony=document.createElement('section');harmony.id='arcadeHarmony';$('arcadeLobbyRules').after(harmony);}harmony.hidden=!c.harmonyControls;harmony.replaceChildren();c.harmonyControls?.(harmony);refreshFx();$('arcadeTitle').textContent='Arcade';$('arcadeIntroTitle').textContent=c.title;$('arcadeDetails').textContent=Math.round(c.bpm)+' ppm de inicio · '+c.notes.length+' notas · '+name(c.register.lo)+'–'+name(c.register.hi);$('arcadeStart').disabled=$('arcadeRetry').disabled=false;show('lobby');$('arcadeLobbyRules').open=false;$('arcadeLobby').scrollTop=0;printRanks('arcadeRanks');const old1=ranks(c.previousCode).length,old2=ranks(c.previousProgressCode).length,old3=ranks(c.previousHoldCode).length,old4=ranks(c.previousNoPenaltyCode).length,old5=ranks(c.previousRecoveryCode).length;$('arcadeLegacy').hidden=!old1&&!old2&&!old3&&!old4&&!old5;$('arcadeLegacy5Wrap').hidden=!old5;if(old5)printRanks('arcadeLegacy5Ranks',c.previousRecoveryCode);$('arcadeLegacy4Wrap').hidden=!old4;if(old4)printRanks('arcadeLegacy4Ranks',c.previousNoPenaltyCode);$('arcadeLegacy1Wrap').hidden=!old1;$('arcadeLegacy2Wrap').hidden=!old2;$('arcadeLegacy3Wrap').hidden=!old3;if(old1)printRanks('arcadeLegacyRanks',c.previousCode);if(old2)printRanks('arcadeLegacy2Ranks',c.previousProgressCode);if(old3)printRanks('arcadeLegacy3Ranks',c.previousHoldCode);d.showModal();checkWidth();requestAnimationFrame(checkWidth);}
+ function open(c,pieceId=null){stop();$('arcadeRotateNotice').hidden=true;chart=c;catalogPieceId=pieceId;mode='idle';$('arcadeBackingOption').hidden=!c.backing.length||!!c.ensemble;let harmony=$('arcadeHarmony');if(!harmony){harmony=document.createElement('section');harmony.id='arcadeHarmony';$('arcadeLobbyRules').after(harmony);}harmony.hidden=!c.harmonyControls;harmony.replaceChildren();c.harmonyControls?.(harmony);refreshFx();$('arcadeTitle').textContent='Arcade';$('arcadeIntroTitle').textContent=c.title;$('arcadeDetails').textContent=Math.round(c.bpm)+' ppm de inicio · '+c.notes.length+' notas · '+name(c.register.lo)+'–'+name(c.register.hi);$('arcadeStart').disabled=$('arcadeRetry').disabled=false;show('lobby');$('arcadeLobbyRules').open=false;$('arcadeLobby').scrollTop=0;printRanks('arcadeRanks');const old1=ranks(c.previousCode).length,old2=ranks(c.previousProgressCode).length,old3=ranks(c.previousHoldCode).length,old4=ranks(c.previousNoPenaltyCode).length,old5=ranks(c.previousRecoveryCode).length,old6=ranks(c.previousGoldCode).length;$('arcadeLegacy').hidden=!old1&&!old2&&!old3&&!old4&&!old5&&!old6;$('arcadeLegacy6Wrap').hidden=!old6;if(old6)printRanks('arcadeLegacy6Ranks',c.previousGoldCode);$('arcadeLegacy5Wrap').hidden=!old5;if(old5)printRanks('arcadeLegacy5Ranks',c.previousRecoveryCode);$('arcadeLegacy4Wrap').hidden=!old4;if(old4)printRanks('arcadeLegacy4Ranks',c.previousNoPenaltyCode);$('arcadeLegacy1Wrap').hidden=!old1;$('arcadeLegacy2Wrap').hidden=!old2;$('arcadeLegacy3Wrap').hidden=!old3;if(old1)printRanks('arcadeLegacyRanks',c.previousCode);if(old2)printRanks('arcadeLegacy2Ranks',c.previousProgressCode);if(old3)printRanks('arcadeLegacy3Ranks',c.previousHoldCode);d.showModal();checkWidth();requestAnimationFrame(checkWidth);}
  return {open,active:()=>d.open};
 }
 return {RULES,MAX_POINTS,MIN_WHITE,arcadePhone,performanceRating,expressiveBacking,melody,countIn,register,challenge,judge,arcadeMeasures,arcadeDifficulty,repeatGeometry,jumpRelease,arcadeEffects,FX_LIMIT,FX_RINGS,FX_CELEBRATIONS,mount};

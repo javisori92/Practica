@@ -1,3 +1,9 @@
+## 1.1.97
+
+- Arcade AR7: margen táctil según duración real a tempo original. En figuras breves, 35–50 % para conservar la racha y 65–85 % para máxima puntuación de duración; blancas, notas largas y final: 85 % para ambos. La puntuación progresiva conserva media puntuación al mantener media nota; los ataques correctos se evalúan independientemente y no se castiga dos veces un retraso dentro del margen admitido.
+- Ataques perdidos: recuperación proporcional a partir de la pulsación hasta el límite de sostenimiento de la barra original, con tope de la duración pendiente, sin recuperar ataque ni racha. Las notas repetidas conservan el hueco visual sin acortar la barra más allá de la duración exigida.
+- Récords AR6 y anteriores conservados en su clasificación histórica, con reglas AR7 idénticas para todos los usuarios. No se modifican otros modos ni el acompañamiento.
+
 ## 1.1.96
 
 - Acompañamiento armonizado opcional por usuario y obra cuando contiene símbolos de acorde escritos: persistencia y reataque por compás, cambios internos, silencios conjuntos, inversiones por debajo de la melodía y fundamental grave; siete estilos de patrón ajustables. No altera el reto ni las notas evaluadas de Arcade.
