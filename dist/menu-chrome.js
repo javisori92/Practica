@@ -5,7 +5,24 @@
 const D=document,by=id=>D.getElementById(id);
 const pages=new Set(['home','library','catalog','ranking','instruments']);
 const activePage=()=>pages.has(D.body.dataset.page)&&!D.body.classList.contains('focus-mode');
+// A definite modal height avoids the intrinsic max-content / scrolling
+// child cycle in WebKit. Only these explicitly structured sheets use it.
+function sizeScrollableSheet(dialog,head,scroll,footer){
+ if(!dialog||!head||!scroll||!footer)return;
+ let frame=0;const px=v=>parseFloat(v)||0;
+ function measure(){if(!dialog.open)return;const rect=scroll.getBoundingClientRect(),scrollStyle=getComputedStyle(scroll),style=getComputedStyle(dialog),h=head.getBoundingClientRect().height,f=footer.getBoundingClientRect().height;
+  const intrinsic=Math.max(px(scrollStyle.paddingTop),...[...scroll.children].filter(e=>!e.hidden&&e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect(),cs=getComputedStyle(e);return r.bottom-rect.top+scroll.scrollTop+px(cs.marginBottom);}))+px(scrollStyle.paddingBottom);
+  const height=Math.ceil(h+intrinsic+f+px(style.borderTopWidth)+px(style.borderBottomWidth));if(height>0&&Number.isFinite(height)&&dialog.style.getPropertyValue('--sheet-content-height')!==height+'px')dialog.style.setProperty('--sheet-content-height',height+'px');
+ }
+ function schedule(){if(!dialog.open||frame)return;frame=requestAnimationFrame(()=>{frame=0;measure();});}
+ const observer=new MutationObserver(schedule);for(const el of [head,scroll,footer])observer.observe(el,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','open','class']});
+ scroll.addEventListener('change',schedule);scroll.addEventListener('pointerup',schedule);D.fonts?.ready?.then(schedule).catch(()=>{});
+ new MutationObserver(schedule).observe(dialog,{attributes:true,attributeFilter:['open']});dialog.addEventListener('close',()=>{if(frame){cancelAnimationFrame(frame);frame=0;}});
+ window.addEventListener('resize',schedule,{passive:true});window.visualViewport?.addEventListener('resize',schedule,{passive:true});
+ schedule();
+}
 function boot(){
+ const meta=by('scoreMetadataDialog');sizeScrollableSheet(meta,meta?.querySelector('.score-meta-head'),meta?.querySelector('.score-meta-scroll'),meta?.querySelector('.score-meta-footer'));
  const top=D.querySelector('.top'),inner=top?.querySelector('.top-inner'),library=by('library'),rank=by('rankingPage');
  const flow=library?.querySelector('.flow-library'),catalog=by('catalogControls');
  const list=by('libraryListWrap'),title=catalog?.querySelector('.library-title');
@@ -65,6 +82,7 @@ function boot(){
    manageSection.append(by('libraryManagement'),batch);
    by('libraryFilterPanel').hidden=true;
    catalog.append(browse,filterSection,compatibilitySection,orderSection,manageSection);
+   sizeScrollableSheet(panel,panel.querySelector('header'),scroll,footer);
    collection.select.addEventListener('change',()=>{if(['folders','books'].includes(collection.select.value))location.open=true;});
    function syncOptions(){
      collection.sync();difficulty.sync();duration.sync();

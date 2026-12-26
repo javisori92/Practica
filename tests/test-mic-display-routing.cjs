@@ -29,7 +29,8 @@ const els=new Map(),$=id=>{if(!els.has(id))els.set(id,{classList:{toggle(){}},qu
 const state={flowMode:'practice',instrumentId:'piano',input:'mic',view:'staff',document:{body:{dataset:{}}},$,window:{PulsoEngrave:{setNoteNames(){}}},safeGet:(_k,f)=>f};
 state.PulsoEngrave=state.window.PulsoEngrave;
 state.syncPianoHeight=()=>{};
-vm.runInNewContext(read('function syncPianoReading(','function syncPianoFocus('),state);
+state.flowMode='practice';state.level='notes';state.session=null;
+vm.runInNewContext(read('function keyboardAssistanceKey(){','function showTarget(){')+read('function syncPianoReading(','function syncPianoFocus('),state);
 for(const view of ['staff','roll']){
  for(const [input,show] of [['mic',false],['touch',true],['midi',true]]){
   Object.assign(state,{input,view});state.syncPianoReading();

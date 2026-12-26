@@ -2,13 +2,13 @@
 
 /* Metadata: the same scoped, responsive sheet for importing and editing. */
 html:has(#scoreMetadataDialog[open]),body:has(#scoreMetadataDialog[open]){overflow:hidden;overscroll-behavior:none}
-#scoreMetadataDialog[open]{position:fixed;inset:0;transform:none;display:flex;flex-direction:column;box-sizing:border-box;width:min(570px,calc(100vw - 32px));height:max-content;max-width:100%;max-height:min(88dvh,calc(100dvh - 24px));padding:0;margin:auto;gap:0;overflow:hidden;border:1px solid var(--ruta-line);border-radius:20px;background:var(--paper);color:var(--ink);box-shadow:0 12px 40px #101b3240}
-#scoreMetadataForm{min-height:0;min-width:0;display:flex;flex-direction:column;flex:1 1 auto;gap:0;padding:0;margin:0;overflow:hidden}
+#scoreMetadataDialog[open]{position:fixed;inset:0;transform:none;display:flex;flex-direction:column;box-sizing:border-box;width:min(570px,calc(100vw - 32px));height:var(--sheet-content-height,min(690px,88vh));max-width:100%;max-height:min(88vh,calc(100vh - 24px));max-height:min(88dvh,calc(100dvh - 24px));padding:0;margin:auto;gap:0;overflow:hidden;border:1px solid var(--ruta-line);border-radius:20px;background:var(--paper);color:var(--ink);box-shadow:0 12px 40px #101b3240}
+#scoreMetadataForm{min-height:0;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;flex:1 1 auto;gap:0;padding:0;margin:0;overflow:hidden}
 #scoreMetadataDialog .score-meta-head{flex:none;padding:15px 20px 12px;border-bottom:1px solid var(--ruta-line);background:var(--paper)}
 #scoreMetadataDialog .score-meta-head h2{color:var(--ink);font-size:clamp(20px,4.5vw,25px);line-height:1.16;letter-spacing:-.02em;margin:4px 0 0;outline:none}
 #scoreMetadataDialog .score-meta-head .overline{font-size:.77rem;line-height:1.2;color:var(--muted)}
 #scoreMetadataHint{margin:5px 0 0;line-height:1.35;font-size:.84rem;overflow-wrap:anywhere}
-#scoreMetadataDialog .score-meta-scroll{min-height:0;max-height:100%;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;padding:16px 20px;display:grid;grid-template-columns:minmax(0,1fr);gap:20px;scroll-padding:8px}
+#scoreMetadataDialog .score-meta-scroll{min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;padding:16px 20px;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:20px;scroll-padding:8px}
 #scoreMetadataDialog #libraryMetaFields{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;min-width:0}
 #scoreMetadataDialog .score-meta-section{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
 #scoreMetadataDialog .score-meta-section-title{font-size:.83rem;color:var(--muted);font-weight:750;margin:0 0 1px;letter-spacing:.015em}

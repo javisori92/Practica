@@ -139,11 +139,11 @@ body.library-list-viewport #library:has(#libraryListWrap:not([hidden]))>#library
    internal scrolling, persistent action bar, and a single visible control per
    setting. All colors use the existing light/dark theme tokens. */
 html:has(#libraryListOptionsDialog[open]),body:has(#libraryListOptionsDialog[open]){overflow:hidden;overscroll-behavior:none}
-#libraryListOptionsDialog[open]{display:flex;flex-direction:column;position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(510px,calc(100vw - 32px));max-width:100%;height:max-content;max-height:min(86dvh,calc(100dvh - 24px));padding:0;overflow:hidden;border-radius:20px;gap:0;box-shadow:0 12px 40px #101b3240}
+#libraryListOptionsDialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(510px,calc(100vw - 32px));max-width:100%;height:var(--sheet-content-height,min(620px,86vh));max-height:min(86vh,calc(100vh - 24px));max-height:min(86dvh,calc(100dvh - 24px));padding:0;overflow:hidden;border-radius:20px;gap:0;box-shadow:0 12px 40px #101b3240}
 #libraryListOptionsDialog>header{position:static;flex:none;margin:0;padding:16px 20px 14px;display:block;border-bottom:1px solid var(--ruta-line)}
 #libraryListOptionsDialog>header h2{font-size:clamp(20px,4.5vw,25px);line-height:1.15;letter-spacing:-.02em;color:var(--ink);outline:none}
 #libraryOptionsCount{font-size:.84rem;margin:5px 0 0;color:var(--muted);font-variant-numeric:tabular-nums}
-#libraryListOptionsDialog>.library-options-scroll{min-height:0;flex:1 1 auto;max-height:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:16px 20px;scroll-padding:8px;outline:none}
+ #libraryListOptionsDialog>.library-options-scroll{min-height:0;min-width:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:16px 20px;scroll-padding:8px;outline:none}
 #libraryListOptionsDialog #catalogControls{position:static;display:flex;flex-direction:column;gap:17px;padding:0;min-width:0;background:transparent}
 #libraryListOptionsDialog :is(.catalog-scope,#filters,#durationFilters,#libraryFilterPanel)[hidden]{display:none!important}
 #libraryListOptionsDialog .library-options-section{display:flex;flex-direction:column;min-width:0;gap:0}

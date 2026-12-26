@@ -5,6 +5,72 @@ const EPS=1e-7,steps={C:0,D:2,E:4,F:5,G:7,A:9,B:11},mods=['sustained','half','qu
 const labels={sustained:'Redonda / por compás',half:'Blancas',quarter:'Negras',arpeggio:'Arpegio',ballad:'Balada',waltz:'Vals',pop:'Pop'};
 const kinds={major:[0,4,7],minor:[0,3,7],augmented:[0,4,8],diminished:[0,3,6],dominant:[0,4,7,10],'major-seventh':[0,4,7,11],'minor-seventh':[0,3,7,10],'diminished-seventh':[0,3,6,9],'augmented-seventh':[0,4,8,10],'half-diminished':[0,3,6,10],'major-minor':[0,3,7,11],'major-sixth':[0,4,7,9],'minor-sixth':[0,3,7,9],'dominant-ninth':[0,4,7,10,14],'major-ninth':[0,4,7,11,14],'minor-ninth':[0,3,7,10,14],'dominant-11th':[0,4,7,10,14,17],'major-11th':[0,4,7,11,14,17],'minor-11th':[0,3,7,10,14,17],'dominant-13th':[0,4,7,10,14,17,21],'major-13th':[0,4,7,11,14,17,21],'minor-13th':[0,3,7,10,14,17,21],'suspended-second':[0,2,7],'suspended-fourth':[0,5,7],power:[0,7]};
 const kids=(n,k)=>[...(n?.children||[])].filter(x=>x.localName===k),child=(n,k)=>kids(n,k)[0],text=(n,k)=>child(n,k)?.textContent?.trim()||'',num=(n,k,def=0)=>text(n,k)===''?def:Number(text(n,k)),mod=n=>((n%12)+12)%12;
+// MuseScore 4.7 uses an inner harmonyInfo element. Older WebMscore may
+// export it as a doubly blank root/kind of type none, not an authored N.C.
+function blankPlaceholder(el){const k=child(el,'kind'),r=child(child(el,'root'),'root-step');return text(el,'kind')==='none'&&k?.getAttribute?.('text')===''&&r?.getAttribute?.('text')==='';}
+function flattenNative(doc){
+ let count=0;for(const info of Array.from(doc?.querySelectorAll?.('Harmony > harmonyInfo')||[])){
+  const parent=info.parentElement,fields=Array.from(info.children||[]);
+  if(!fields.length||fields.some(n=>kids(parent,n.localName).length))continue;
+  for(const field of fields)parent.insertBefore(field.cloneNode(true),info);
+  info.remove();count++;
+ }
+ return count;
+}
+// Keep the prior MusicXML's notes, timing, metadata and layout untouched.
+// Match the same part, measure and direct-child slot before replacing a
+// proven blank placeholder with the symbol independently converted from
+// the supplied native score. Never guess a chord in an empty measure.
+function mergeNative(oldDoc,freshDoc){
+ const a=kids(oldDoc?.documentElement,'part'),b=kids(freshDoc?.documentElement,'part');if(!a.length||a.length!==b.length)return 0;
+ const replacements=[];for(let i=0;i<a.length;i++){
+  if(a[i].getAttribute('id')!==b[i].getAttribute('id'))return 0;
+  const am=kids(a[i],'measure'),bm=kids(b[i],'measure');if(am.length!==bm.length)return 0;
+  for(let j=0;j<am.length;j++){
+   if(am[j].getAttribute('number')!==bm[j].getAttribute('number'))return 0;
+   const ah=kids(am[j],'harmony'),bh=kids(bm[j],'harmony');
+   if(ah.length!==bh.length)return 0;
+   const slot=(m,h)=>Array.from(m.children).indexOf(h);
+   for(let k=0;k<ah.length;k++){
+    if(!blankPlaceholder(ah[k]))continue;
+    const fresh=bh[k];if(slot(am[j],ah[k])!==slot(bm[j],fresh)||text(ah[k],'offset')!==text(fresh,'offset')||text(ah[k],'staff')!==text(fresh,'staff'))continue;
+    if(blankPlaceholder(fresh))continue;const c=chord(fresh);if(c.unsupported)continue;
+    replacements.push([ah[k],fresh]);
+   }
+  }
+ }
+ for(const [old,fresh] of replacements)old.replaceWith(oldDoc.importNode(fresh,true));return replacements.length;
+}
+// Compatibility copy of a native MSCZ. Preserve every other compressed
+// entry verbatim, including score_style.mss, manifest, and embedded assets.
+// Only a single, unambiguous .mscx member is rewritten (stored, with CRC).
+function replaceNativeZip(bytes,xml){
+ const src=bytes instanceof Uint8Array?new Uint8Array(bytes.buffer,bytes.byteOffset,bytes.byteLength):new Uint8Array(bytes),data=xml instanceof Uint8Array?new Uint8Array(xml.buffer,xml.byteOffset,xml.byteLength):new Uint8Array(xml),v=new DataView(src.buffer,src.byteOffset,src.byteLength),u16=i=>v.getUint16(i,true),u32=i=>v.getUint32(i,true);
+ if(src.length<22||data.length>12*1024*1024)return null;
+ let end=-1;for(let i=src.length-22;i>=Math.max(0,src.length-65557);i--)if(u32(i)===0x06054b50&&i+22+u16(i+20)===src.length){end=i;break;}
+ if(end<0||u16(end+4)||u16(end+6))return null;
+ const n=u16(end+10),off=u32(end+16),size=u32(end+12);if(!n||n!==u16(end+8)||n>1000||off+size!==end)return null;
+ const rows=[];let pos=off;
+ for(let i=0;i<n;i++){
+  if(pos+46>end||u32(pos)!==0x02014b50)return null;
+  const len=46+u16(pos+28)+u16(pos+30)+u16(pos+32),local=u32(pos+42);
+  if(pos+len>end||local+30>off||u32(local)!==0x04034b50||u16(pos+34)||u32(pos+20)===0xffffffff||u32(pos+24)===0xffffffff)return null;
+  const name=new TextDecoder().decode(src.slice(pos+46,pos+46+u16(pos+28)));rows.push({pos,len,local,name});pos+=len;
+ }
+ if(pos!==end)return null;const matches=rows.filter(r=>/\.mscx$/i.test(r.name));if(matches.length!==1)return null;
+ const target=matches[0],local=target.local,headerLen=30+u16(local+26)+u16(local+28),flags=u16(local+6);if(flags&1||local+headerLen>off)return null;
+ let crc=0xffffffff;for(const byte of data){crc^=byte;for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}crc=(crc^0xffffffff)>>>0;
+ const set16=(b,i,q)=>new DataView(b.buffer,b.byteOffset,b.byteLength).setUint16(i,q,true),set32=(b,i,q)=>new DataView(b.buffer,b.byteOffset,b.byteLength).setUint32(i,q,true);
+ const sorted=rows.slice().sort((a,b)=>a.local-b.local),chunks=[src.slice(0,sorted[0].local)];let length=chunks[0].length;
+ for(let i=0;i<sorted.length;i++){const r=sorted[i],next=sorted[i+1]?.local??off;if(next<=r.local||next>off||r.local+30+u16(r.local+26)+u16(r.local+28)+u32(r.pos+20)>next)return null;r.newLocal=length;
+  if(r===target){const h=src.slice(local,local+headerLen);set16(h,6,flags&~8);set16(h,8,0);set32(h,14,crc);set32(h,18,data.length);set32(h,22,data.length);chunks.push(h,data);length+=h.length+data.length;}
+  else{const chunk=src.slice(r.local,next);chunks.push(chunk);length+=chunk.length;}
+ }
+ const centralOffset=length;
+ for(const r of rows){const c=src.slice(r.pos,r.pos+r.len);set32(c,42,r.newLocal);if(r===target){set16(c,8,u16(r.pos+8)&~8);set16(c,10,0);set32(c,16,crc);set32(c,20,data.length);set32(c,24,data.length);}chunks.push(c);length+=c.length;}
+ const trailer=src.slice(end);set32(trailer,12,length-centralOffset);set32(trailer,16,centralOffset);chunks.push(trailer);length+=trailer.length;
+ if(length>24*1024*1024)return null;const out=new Uint8Array(length);let i=0;for(const c of chunks){out.set(c,i);i+=c.length;}return out;
+}
 function chord(el,transpose=0){
  const k=text(el,'kind');if(k==='none')return {cancel:true};
  const r=child(el,'root'),step=text(r,'root-step'),alter=num(r,'root-alter');
@@ -25,7 +91,7 @@ function read(doc,starts,end){
     else if(node.localName==='note'&&!child(node,'chord')&&!child(node,'grace'))at+=num(node,'duration')/div;
     else if(node.localName==='backup'||node.localName==='forward')at+=(node.localName==='backup'?-1:1)*num(node,'duration')/div;
     else if(node.localName==='harmony'){if(++total>5000)return [];const offset=num(node,'offset')/div,b=starts[i]+at+offset;if(!Number.isFinite(b)||b<starts[i]-EPS||b>(starts[i+1]??end)+EPS)continue;
-      const c=chord(node,transpose),key=Math.round(b*1e7),old=byTime.get(key);if(!old)byTime.set(key,{beat:b,...c});else if(old.root!==c.root||old.cancel!==c.cancel||old.unsupported!==c.unsupported||String(old.pcs)!==String(c.pcs))byTime.set(key,{beat:b,unsupported:true});}
+      if(blankPlaceholder(node))continue;const c=chord(node,transpose),key=Math.round(b*1e7),old=byTime.get(key);if(!old)byTime.set(key,{beat:b,...c});else if(old.root!==c.root||old.cancel!==c.cancel||old.unsupported!==c.unsupported||String(old.pcs)!==String(c.pcs))byTime.set(key,{beat:b,unsupported:true});}
    }
   }
  }
@@ -74,5 +140,5 @@ function generate({chords,starts,end,sounding,melody,meters=[],meter=[4,4],style
  }
  return out.sort((a,b)=>a.beat-b.beat||a.midi-b.midi);
 }
-return Object.freeze({mods,labels,chord,read,expand,voicing,generate,prefs,setting});
+return Object.freeze({mods,labels,chord,blankPlaceholder,flattenNative,mergeNative,replaceNativeZip,read,expand,voicing,generate,prefs,setting});
 });

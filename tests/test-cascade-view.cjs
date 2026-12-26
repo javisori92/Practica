@@ -7,6 +7,8 @@ const opt=(value,text=value)=>({value,textContent:text,cloneNode(){return opt(va
 const writes=[],ctx={$,instrumentId:'piano',view:'roll',input:'mic',flowMode:'practice',segment:'all',session:null,hearing:null,introAwaiting:null,preparingIntroStart:false,cascadeZoom:100,cascadeVerticalGuides:true,cascadeHorizontalGuides:true,cascadeEffects:true,
  safeGet(k,f){return f},notes:[],rollAnnotations:new Map(),safeSet(k,v){writes.push([k,v]);return true},cap:(a,b,c)=>Math.max(b,Math.min(c,a)),requestAnimationFrame:()=>{},rescale(){},prepNotes(){ctx.prepared=(ctx.prepared||0)+1},syncPianoRangeControls(){}};
 vm.createContext(ctx);
+vm.runInContext(read('function keyboardAssistanceKey(){','function showTarget(){'),ctx);
+ctx.level='notes';
 vm.runInContext(read('function syncCascadeDialog(){', "$('pianoRangeClose').onclick"),ctx);
 $('segment').options=[opt('all','Pieza completa'),opt('0','Compases 1–2'),opt('1','Compases 3–4')];$('pianoRangeDialog').showModal=()=>{};
 ctx.syncCascadeDialog();

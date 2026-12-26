@@ -3,7 +3,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const html=fs.readFileSync('dist/index.html','utf8'),css=fs.readFileSync('dist/piano-focus.css','utf8'),read=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 const elements=new Map(),$=id=>{if(!elements.has(id))elements.set(id,{classList:{toggle(name,v){this[name]=v}},querySelector(){return this.label??(this.label={})},setAttribute(){}});return elements.get(id)};
 const prefs={},state={instrumentId:'piano',input:'touch',view:'staff',document:{body:{dataset:{}}},$,window:{},safeGet:(k,f)=>prefs[k]??f,syncPianoHeight(){}};
-vm.runInNewContext(read('function syncPianoReading(','function syncPianoFocus('),state);
+state.flowMode='practice';state.level='notes';state.session=null;
+vm.runInNewContext(read('function keyboardAssistanceKey(){','function showTarget(){')+read('function syncPianoReading(','function syncPianoFocus('),state);
 state.syncPianoReading();assert.equal($('keyboard').classList['show-key-names'],false);assert.equal($('pianoKeyNames').checked,false);
 prefs.showNoteNames=true;state.syncPianoReading();assert.equal($('keyboard').classList['show-key-names'],false,'independent of notation labels');
 prefs.showKeyNames=true;state.syncPianoReading();assert.equal($('keyboard').classList['show-key-names'],true);assert.equal($('rangeKeyNames').checked,true);assert.equal($('pianoKeyNames').checked,true);

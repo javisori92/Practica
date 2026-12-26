@@ -16,7 +16,26 @@ function mount(app){
  const close=btn('Cerrar',()=>{if(!busy&&!gate())d.close();},'users-close');
  heading.append(e('div','users-kicker','ESTE DISPOSITIVO'),title);h.append(heading,close);scroll.append(body,msg);d.append(h,scroll,footer);D.body.append(d);
  let busy=false, state='list', target='', lastFocus=null, focusNext=null, backupUrl='';
- const error=(s='')=>{if(backupUrl){URL.revokeObjectURL(backupUrl);backupUrl='';}msg.textContent=s;msg.hidden=!s;};
+ // A definite block size prevents WebKit from resolving the flex/grid body
+ // to zero when its modal's intrinsic height and scrolling child depend on
+ // each other. Measure un-clipped content, never the scrolling viewport.
+ let sizeFrame=0;
+ function resizeSheet(){
+  if(!d.open)return;
+  const extent=el=>{const style=getComputedStyle(el);return el.getBoundingClientRect().height+parseFloat(style.marginTop||0)+parseFloat(style.marginBottom||0);};
+  const style=getComputedStyle(d),borders=(parseFloat(style.borderTopWidth)||0)+(parseFloat(style.borderBottomWidth)||0);
+  const height=Math.ceil(extent(h)+Math.max(body.scrollHeight,extent(body))+(msg.hidden?0:extent(msg))+extent(footer)+borders);
+  if(height>0&&Number.isFinite(height)&&d.style.getPropertyValue('--users-dialog-height')!==height+'px')d.style.setProperty('--users-dialog-height',height+'px');
+ }
+ function scheduleSize(){if(!d.open||sizeFrame)return;sizeFrame=requestAnimationFrame(()=>{sizeFrame=0;resizeSheet();});}
+ // Observe actual content and controls: changing profile, export status,
+ // orientation or dynamic text reflows the sheet without scrolling the page.
+ const observer=new MutationObserver(scheduleSize);
+ for(const el of [h,body,msg,footer])observer.observe(el,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','open']});
+ D.fonts?.ready?.then(scheduleSize).catch(()=>{});
+ root.addEventListener('resize',scheduleSize,{passive:true});root.visualViewport?.addEventListener('resize',scheduleSize,{passive:true});
+
+ const error=(s='')=>{if(backupUrl){URL.revokeObjectURL(backupUrl);backupUrl='';}msg.textContent=s;msg.hidden=!s;scheduleSize();};
  const actives=()=>{const r=get();return r.profiles.find(p=>p.id===r.activeId)};
  function closeOnSuccess(){if(!gate()&&d.open)d.close();}
  async function run(task,after){
@@ -27,7 +46,7 @@ function mount(app){
   try{await task();busy=false;disabled.forEach(([el,v])=>el.disabled=v);refreshTrigger();after?.();}
   catch(err){busy=false;disabled.forEach(([el,v])=>el.disabled=v);error(err?.message||'No se pudo completar la acción.');}
  }
- function jump(next,p){state=next;target=p?.id||'';error();render();scroll.scrollTop=0;if(focusNext)focusNext.focus({preventScroll:true});}
+ function jump(next,p){state=next;target=p?.id||'';error();render();resizeSheet();scroll.scrollTop=0;if(focusNext)focusNext.focus({preventScroll:true});}
  function makeFilePicker(){
   const input=e('input');input.type='file';input.accept='.json,application/json';input.hidden=true;
   const choose=btn('Restaurar copia de usuario',()=>input.click(),'users-button users-secondary');
@@ -42,7 +61,7 @@ function mount(app){
    const asset=out instanceof Blob?{blob:out}:out;
    if(!asset||!(asset.blob instanceof Blob))return;
    const a=e('a','users-backup-download','Descargar copia JSON');backupUrl=URL.createObjectURL(asset.blob);a.href=backupUrl;a.download=asset.filename||'practica-usuario.json';
-   msg.textContent='Copia lista. Incluye ajustes y estadísticas, no partituras. ';msg.append(a);msg.hidden=false;a.focus({preventScroll:true});msg.scrollIntoView({block:'nearest'});
+   msg.textContent='Copia lista. Incluye ajustes y estadísticas, no partituras. ';msg.append(a);msg.hidden=false;scheduleSize();a.focus({preventScroll:true});msg.scrollIntoView({block:'nearest'});
   };
  }
  function fillForm(profile,required){
@@ -140,11 +159,11 @@ function mount(app){
  function open(){
   refreshTrigger();if(d.open)return;
   lastFocus=D.activeElement;state=gate()&&!get().profiles.length?'setup':'list';target='';error();render();
-  d.showModal();scroll.scrollTop=0;if(focusNext)focusNext.focus({preventScroll:true});
+  d.showModal();resizeSheet();scroll.scrollTop=0;if(focusNext)focusNext.focus({preventScroll:true});
  }
- function refresh(){refreshTrigger();if(gate()&&!d.open)open();else if(d.open&&!busy){state=gate()&&!get().profiles.length?'setup':state;render();}}
+ function refresh(){refreshTrigger();if(gate()&&!d.open)open();else if(d.open&&!busy){state=gate()&&!get().profiles.length?'setup':state;render();resizeSheet();}}
  d.addEventListener('cancel',evt=>{evt.preventDefault();if(!busy&&!gate())d.close();});
- d.addEventListener('close',()=>{error();if(gate())open();else (lastFocus&&lastFocus!==D.body?lastFocus:userButton)?.focus({preventScroll:true});});
+ d.addEventListener('close',()=>{if(sizeFrame){cancelAnimationFrame(sizeFrame);sizeFrame=0;}error();if(gate())open();else (lastFocus&&lastFocus!==D.body?lastFocus:userButton)?.focus({preventScroll:true});});
  refresh();
  return Object.freeze({refresh,open});
 }

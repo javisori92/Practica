@@ -87,3 +87,7 @@ const heldChange=[n(52,0,4),...Array.from({length:16},(_,i)=>n((i<8?[64,67,71,67
 const heldChangePlan=E.harmonicPlan(plan(heldChange,4),{clock,endBeat:4,bass:E.leftHand,allowSingleVoice:false});
 assert.deepEqual(heldChangePlan.spans.map(s=>[s.startBeat,s.endBeat,s.root,s.kind]),[[0,2,4,'minor'],[2,4,0,'major']]);
 console.log('PASS repeated figure over unchanged whole bass: genuine mid-measure harmonic change, no micro-lifts on every treble attack.');
+const inheritedRows=Array.from({length:6},(_,m)=>n(m<2?48:55,m*4,4));
+const inheritedPedal=E.writtenPedalSegments({chords:[{beat:0,root:0,pcs:[0,4,7],kind:'major'},{beat:8,root:7,pcs:[0,4,7],kind:'major'},{beat:16,cancel:true}],starts:[0,4,8,12,16,20],sounding:inheritedRows,end:24},clock,24);
+assert.deepEqual(inheritedPedal.map(s=>[s.startBeat,s.endBeat,s.root]),[[0,4,0],[4,8,0],[8,12,7],[12,16,7]]);
+console.log('PASS written pedal inherits chords in measures with no symbol until explicit NC.');

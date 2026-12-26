@@ -1,3 +1,9 @@
+## 1.1.106
+
+- Importación MuseScore 4.7: recupera los símbolos de acordes escritos en el formato nativo nuevo; no confunde los símbolos vacíos producidos por el conversor antiguo con una indicación explícita de N.C. Se conserva el último acorde hasta el siguiente cambio, incluido el pedal y el acompañamiento. Las partituras existentes con el original nativo conservado se reparan al abrirlas, sin alterar notas ni marcas guardadas. Se conserva el archivo original y sus recursos.
+- Ventanas de Usuarios, Filtros y ordenación y Datos de partitura: altura contenida por la zona visible, contenido y desplazamiento propios, y cabecera y acciones accesibles en pantallas pequeñas y en horizontal. No modifica los avisos de confirmación.
+- Solo notas: la asistencia de teclado está activa por defecto, con preferencia independiente de la de los modos cronometrados. Las notas pendientes de un acorde se resaltan hasta tocarlas. Se conserva la elección de cada modo, también en copias de seguridad. Arcade no cambia.
+
 ## 1.1.105
 
 - Todos los teclados táctiles (Arcade, Práctica, Recital y Grabador) mantienen la tecla inicial de cada dedo hasta soltarlo. Deslizar hacia otra tecla no cambia la altura, no libera la nota anterior y no genera otra pulsación. Los contactos independientes y la reparación de marcas de tiempo de iOS se conservan. El editor ya funcionaba con tecla capturada; no se modifican los gestos de desplazamiento de la partitura ni de ajuste del teclado.

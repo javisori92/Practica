@@ -193,13 +193,13 @@
 /* User profiles: one scoped sheet with explicit profile actions. The modal
    keeps controls visible while only its content scrolls. */
 html:has(#usersDialog[open]),body:has(#usersDialog[open]){overflow:hidden;overscroll-behavior:none}
-#usersDialog[open]{position:fixed;inset:0;transform:none;display:flex;flex-direction:column;box-sizing:border-box;width:min(510px,calc(100vw - 32px));height:max-content;max-width:100%;max-height:min(86dvh,calc(100dvh - 24px));padding:0;margin:auto;gap:0;overflow:hidden;border:1px solid var(--ruta-line);border-radius:20px;background:var(--paper);color:var(--ink);box-shadow:0 12px 40px #101b3240}
+#usersDialog[open]{position:fixed;inset:0;transform:none;display:grid;grid-template-rows:auto minmax(0,1fr) auto;box-sizing:border-box;width:min(510px,calc(100vw - 32px));height:var(--users-dialog-height,min(620px,86vh));max-width:100%;max-height:min(86vh,calc(100vh - 24px));max-height:min(86dvh,calc(100dvh - 24px));padding:0;margin:auto;gap:0;overflow:hidden;border:1px solid var(--ruta-line);border-radius:20px;background:var(--paper);color:var(--ink);box-shadow:0 12px 40px #101b3240}
 #usersDialog .users-head{position:static;flex:none;margin:0;padding:16px 20px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--paper);color:var(--ink);border-bottom:1px solid var(--ruta-line);box-shadow:none}
 #usersDialog .users-head>div{min-width:0}
 #usersDialog .users-head h2{color:var(--ink);font-size:clamp(20px,4.5vw,25px);line-height:1.15;letter-spacing:-.02em;margin:4px 0 0;overflow-wrap:anywhere;outline:none}
 #usersDialog .users-kicker{color:var(--muted);font-size:.77rem;line-height:1.2;letter-spacing:.07em}
 #usersDialog .users-close{min-width:48px;min-height:48px;flex:none;padding:7px 12px;border:1px solid var(--ruta-line);border-radius:8px;color:var(--ink);background:var(--paper);font-size:.88rem}
-#usersDialog .users-scroll{flex:1 1 auto;min-height:0;max-height:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scroll-padding:8px}
+#usersDialog .users-scroll{min-height:0;min-width:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scroll-padding:8px}
 #usersDialog .users-body{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding:16px 20px;color:var(--ink);background:var(--paper)}
 #usersDialog .users-section{display:flex;flex-direction:column;gap:8px;min-width:0}
 #usersDialog .users-section-title{font-size:.8rem;color:var(--muted);font-weight:750;margin:0;letter-spacing:.015em}
@@ -236,7 +236,7 @@ html[data-appearance=dark] #usersDialog[data-screen="edit"] .users-danger-zone b
 #usersDialog .users-footer{flex:none;padding:12px 20px 14px;margin:0;display:flex;align-items:stretch;gap:10px;border-top:1px solid var(--ruta-line);color:var(--ink);background:var(--paper)}
 #usersDialog .users-footer .users-button{flex:1 1 0;min-width:0}
 #usersDialog :is(.users-button,.users-close,input,select,a):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-#usersDialog.confirmation-dialog[open]{inset:50% auto auto 50%;transform:translate(-50%,-50%);margin:0;width:min(390px,calc(100vw - 32px));height:max-content;max-height:calc(100dvh - 32px);max-width:calc(100vw - 32px);border-radius:20px}
+#usersDialog.confirmation-dialog[open]{inset:50% auto auto 50%;transform:translate(-50%,-50%);margin:0;width:min(390px,calc(100vw - 32px));height:var(--users-dialog-height,300px);max-height:calc(100dvh - 32px);max-width:calc(100vw - 32px);border-radius:20px}
 #usersDialog.confirmation-dialog .users-body{gap:10px;padding-block:12px}
 #usersDialog.confirmation-dialog .users-footer{padding-block:10px}
 @media (max-width:600px) and (orientation:portrait){
