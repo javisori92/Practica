@@ -1,3 +1,8 @@
+## 1.1.107
+
+- Práctica, Recital y Reproductor: selector nativo de instrumento en la cabecera de Elegir partitura. Comienza con el instrumento habitual, permite probar cualquiera (también Voz), lista agrupada por familia y últimos instrumentos usados en la sesión. No modifica el perfil. El catálogo y la entrada/visualización se adaptan automáticamente.
+- Las preferencias, afinación, mezclas, filtros y marcas de cada instrumento se conservan de forma independiente. Seguir practicando recupera la última práctica también si se hizo con otro instrumento; la fecha de esa configuración se conserva en las copias de seguridad. Las sesiones nuevas vuelven al instrumento habitual. Arcade conserva su piano táctil y sus reglas.
+
 ## 1.1.106
 
 - Importación MuseScore 4.7: recupera los símbolos de acordes escritos en el formato nativo nuevo; no confunde los símbolos vacíos producidos por el conversor antiguo con una indicación explícita de N.C. Se conserva el último acorde hasta el siguiente cambio, incluido el pedal y el acompañamiento. Las partituras existentes con el original nativo conservado se reparan al abrirlas, sin alterar notas ni marcas guardadas. Se conserva el archivo original y sus recursos.

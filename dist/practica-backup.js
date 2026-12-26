@@ -111,6 +111,7 @@
         if(!object(r)||r.inst!==inst||!id(r.pieceId)||!Number.isSafeInteger(r.part)||r.part<0||r.part>512||!text(r.track,160)||!segment(r.segment)||!modes.includes(r.level)||!inputs.includes(r.input)||(r.inst!=='piano'||r.level==='expression')&&r.input!=='mic'||!Number.isInteger(r.bpm)||!num(r.bpm,35,220)||r.transpose!==undefined&&(!Number.isInteger(r.transpose)||!num(r.transpose,-127,127))) fail('Lección reciente no válida.');
         c.resume={pieceId:r.pieceId,inst,part:r.part,track:r.track,segment:r.segment,level:r.level,input:r.input,bpm:r.bpm};
         if(r.transpose!==undefined) c.resume.transpose=r.transpose;
+        if(Number.isSafeInteger(r.savedAt)&&r.savedAt>=0)c.resume.savedAt=r.savedAt;
       }
       for(const field of ['showScoreLine','showBlueNote','showFingerings','showNoteNames'])if(has(p,field)){if(typeof p[field]!=='boolean')fail('Ajustes de partitura no válidos.');c[field]=p[field];}
       if(has(p,'scoreLineMode')){if(!['auto','always','never'].includes(p.scoreLineMode))fail('Modo de línea no válido.');c.scoreLineMode=p.scoreLineMode;}

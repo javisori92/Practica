@@ -1,0 +1,14 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),B=require('../dist/practica-backup.js');
+const html=fs.readFileSync('dist/index.html','utf8'),read=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
+const ctx={profileInstrument:'piano',preferenceInstrument:'piano',currentUser:{id:'qa',name:'QA'},listKeys:{},legacyGet:(k,v)=>v,legacySet:()=>true,cap:(n,l,h)=>Math.max(l,Math.min(h,n)),PulsoAudio:{sensitivityValue:v=>v??50},prefs:{piano:{input:'touch',micSensitivity:23},voice:{voiceDifficulty:'advanced',micSensitivity:67}},userStore:{prefs(id,i){return ctx.prefs[i]||{}},setPrefs(id,i,p){ctx.prefs[i]=p}}};
+vm.createContext(ctx);
+vm.runInContext(read('function instrumentPrefs(','PulsoTimbres.setPianoBank(')+read('function safeGet(k,f){','const storageRows=')+read('function defaultInput(){','let usersUI;'),ctx);
+assert.equal(ctx.safeGet('micSensitivity',50),23);assert.equal(ctx.defaultInput(),'touch');
+ctx.preferenceInstrument='voice';assert.equal(ctx.defaultInput(),'mic');assert.equal(ctx.safeGet('voiceDifficulty','easy'),'advanced');assert.equal(ctx.safeGet('micSensitivity',50),67);assert(ctx.safeSet('micSensitivity',81));assert.equal(ctx.prefs.voice.micSensitivity,81);assert.equal(ctx.prefs.piano.micSensitivity,23);assert.equal(ctx.profileInstrument,'piano');
+ctx.preferenceInstrument='piano';assert.equal(ctx.safeGet('micSensitivity',50),23);assert.equal(ctx.defaultInput(),'touch');
+const profile={id:'a',name:'QA',instrument:'piano',createdAt:'2026-03-01T10:00:00Z'},resume={pieceId:'qa-score',inst:'voice',part:0,track:'Voz',segment:'all',level:'rhythm',input:'mic',bpm:120,transpose:0,savedAt:1798316400000};
+const data={scores:[],attempts:[],expression:[],prefs:{piano:{micSensitivity:23},voice:{micSensitivity:81,resume}}};
+const copy=B.make(profile,data,['piano','voice']);assert.deepEqual(B.parse(JSON.stringify(copy),['piano','voice']).data.prefs,data.prefs);
+assert.match(html,/function selectableInstrumentFlow\(mode=flowMode\)\{return \['lesson','recital','player'\]/);
+console.log('PASS profile is immutable; session settings follow instrument, resume timestamp survives backup, Arcade excluded.');

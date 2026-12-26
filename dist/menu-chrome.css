@@ -195,3 +195,15 @@ html:has(#libraryListOptionsDialog[open]),body:has(#libraryListOptionsDialog[ope
 }
 #libraryListOptionsDialog>footer{margin:0}
 #libraryListOptionsDialog #libraryResetFilters{min-height:48px}
+
+/* The selected instrument is a real native selector only in practice,
+   recital and playback. Arcade keeps the existing static chip. */
+#library .menu-library-head #catalogInstrument.instrument-selectable{position:relative;display:flex;align-items:center;gap:7px;padding:6px 9px;min-height:44px;max-width:min(100%,210px);background:var(--paper);border:1px solid var(--ruta-line);border-radius:10px;text-align:start;cursor:pointer}
+#library #catalogInstrument.instrument-selectable #catalogInstrumentLabel{min-width:0;font-weight:650;line-height:1.15;overflow-wrap:normal;pointer-events:none}
+#library #catalogInstrument.instrument-selectable::after{content:'';flex:none;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);pointer-events:none}
+#library #flowInstrumentSelect{position:absolute;inset:0;appearance:auto;width:100%;height:100%;min-height:44px;padding:0;border:0;margin:0;opacity:0;cursor:pointer;font-size:16px}
+#library #catalogInstrument.instrument-selectable:focus-within{outline:2px solid var(--accent,#245eaa);outline-offset:2px}
+@media(max-width:600px),(orientation:landscape) and (max-height:500px){
+ #library .menu-library-head #catalogInstrument.instrument-selectable{max-width:122px}
+}
+@media(max-width:360px){#library .menu-library-head #catalogInstrument.instrument-selectable{max-width:104px}}
