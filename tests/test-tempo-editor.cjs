@@ -33,6 +33,23 @@ assert.equal(score.measure(0).notes[0].duration,d*4);assert.equal(score.measure(
 assert.throws(()=>api.applyTempo(score.measure(0),120,d*4,'quarter',0));assert.throws(()=>api.applyTempo(score.measure(0),1,d,'quarter',0));
 const undo=api.parse(edited,{mono:true}),redo=api.parse(api.serialize(score),{mono:true});assert.equal(undo.measure(1).tempo,90);assert.equal(redo.measure(1).tempo,60);assert.equal(api.parse(snapshot,{mono:true}).measure(0).tempoMarks.length,0);
 (async()=>{
+ const text='<direction><direction-type><words>Moderate</words></direction-type><sound tempo="114"/></direction>', met='<direction><direction-type><metronome><beat-unit>half</beat-unit><per-minute>80</per-minute></metronome></direction-type><sound tempo="160"/></direction>';
+ for(const marks of [text+met,met+text]){
+  const data=xml.replace('</attributes>','</attributes>'+marks).replace('<beats>4</beats><beat-type>4</beat-type>','<beats>2</beats><beat-type>2</beat-type>').replace('<measure number="2">','<measure number="2"><direction><sound tempo="90"/></direction>');
+  const b=new TextEncoder().encode(data),p=await ctx.PulsoImport.read({name:'simultaneous.musicxml',size:b.length,arrayBuffer:async()=>b.buffer});
+  assert.equal(p.tempoConflicts.length,1);assert.equal(p.tempoConflicts[0].candidates.length,2);assert.throws(()=>ctx.PulsoImport.applyTempoChoices(p,[]));assert.throws(()=>ctx.PulsoImport.applyTempoChoices(p,[{beat:0,value:999}]));
+  for(const value of [114,160]){
+   ctx.PulsoImport.applyTempoChoices(p,[{beat:0,value}]);assert.equal(p.bpm,value);assert.deepEqual(JSON.parse(JSON.stringify(p.tempi)),[{beat:0,value},{beat:4,value:90}]);
+   const clock=ctx.PulsoTimeline.timeline(p);assert.equal(clock.leadBeats,2);assert.equal(clock.tempoMarkAt(0).unit,value===114?'quarter':'half');assert.equal(clock.tempoMarkAt(0).rate,value===114?114:80);
+   const ed=api.normalizeEditingDivisions(api.parse(data,{mono:true,tempoChoices:p.tempoChoices}),1680),m=ed.measure(0),mark=api.preferredTempoMark(m.tempoMarks);assert.equal(mark.unit,value===114?'quarter':'half');assert.equal(mark.rate,value===114?114:80);assert.equal(m.tempo,value);assert.equal(m.tempoMarks.length,2);assert.throws(()=>api.applyTempo(m,80,0,'half',0),/varias indicaciones/);assert.match(api.serialize(ed),/Moderate/);
+  }
+ }
+ const innerData=xml.replace('</attributes>','</attributes>'+met.replace('tempo="160"','tempo="114"')),ib=new TextEncoder().encode(innerData),inner=await ctx.PulsoImport.read({name:'inner.musicxml',size:ib.length,arrayBuffer:async()=>ib.buffer});
+ assert.deepEqual(JSON.parse(JSON.stringify(inner.tempoConflicts[0].candidates.map(c=>[c.value,c.unit,c.rate]))),[[114,'quarter',114],[160,'half',80]]);
+ for(const val of [114,160]){ctx.PulsoImport.applyTempoChoices(inner,[{beat:0,value:val}]);const im=api.parse(innerData,{mono:true,tempoChoices:inner.tempoChoices}).measure(0);assert.equal(im.tempo,val);assert.equal(api.preferredTempoMark(im.tempoMarks).rate,val===114?114:80);assert.equal(im.tempoMarks.length,2);}
+ const highData=xml.replace('</attributes>','</attributes>'+met.replace('>80<','>120.25<').replace('tempo="160"','tempo="240.5"')),hb=new TextEncoder().encode(highData),high=await ctx.PulsoImport.read({name:'high.musicxml',size:hb.length,arrayBuffer:async()=>hb.buffer});assert.equal(high.bpm,240.5);assert.equal(ctx.PulsoTimeline.timeline(high).bpm,240.5);
+ const bpmNode={value:240.5};Object.assign(ctx,{$:()=>bpmNode,cap:(x,a,b)=>Math.max(a,Math.min(x,b)),piece:high,part:0,segment:'all'});vm.runInContext(read('function originalImportedBpm(){','function chooseBase('),ctx);assert.equal(ctx.currentBpm(),240.5);assert.equal(ctx.adjustBpm(-5),235.5);assert.equal(ctx.lessonClock(ctx.currentBpm()).bpm,240.5);assert.equal(ctx.PulsoTimeline.timeline(high).secAt(4),4*60/240.5);
+ const equalData=xml.replace('</attributes>','</attributes>'+met+text.replace('114','160')),e=new TextEncoder().encode(equalData),equal=await ctx.PulsoImport.read({name:'equal.musicxml',size:e.length,arrayBuffer:async()=>e.buffer});assert.equal(equal.tempoConflicts,undefined);assert.equal(equal.tempi.length,1);
  const bytes=new TextEncoder().encode(edited),piece=await ctx.PulsoImport.read({name:'tempo.musicxml',size:bytes.length,arrayBuffer:async()=>bytes.buffer});
  assert.deepEqual(JSON.parse(JSON.stringify(piece.tempi)),[{beat:0,value:120},{beat:1.5,value:90}]);
  const original=ctx.PulsoTimeline.timeline(piece);

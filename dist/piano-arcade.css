@@ -152,3 +152,6 @@
 #arcadeDialog .arcade-rotate-card h3{margin:0;color:#f8fbff;font-size:clamp(1.05rem,3vw,1.4rem);line-height:1.2}
 #arcadeDialog .arcade-rotate-card p{margin:0;color:#c2d8ec;font-size:.88rem;line-height:1.3}
 #arcadeDialog #arcadeRotateNotice{color:#ffd995}
+#arcadeDialog .arcade-backing-option{display:flex;align-items:flex-start;gap:12px;padding:12px 13px;border-top:1px solid #547395;min-height:48px;color:#e5f1ff;cursor:pointer;font-size:.95rem;line-height:1.35}
+#arcadeDialog .arcade-backing-option input{flex:none;accent-color:#80deca;width:22px;height:22px;margin:2px 0}
+#arcadeDialog .arcade-backing-option small{display:block;color:#b1c2d5;font-size:.81rem;font-weight:400;margin-top:3px}

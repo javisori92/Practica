@@ -117,7 +117,7 @@
   }
   return new XMLSerializer().serializeToString(root);
  }
- function editor({xml,warnings=[],files=[],allowReturn=false,scanInst='',initialTitle,preferBars=false}){
+ function editor({xml,warnings=[],files=[],allowReturn=false,scanInst='',initialTitle,preferBars=false,tempoChoices=[]}){
   if(!window.PulsoEditor?.open)throw Error('No se pudo cargar el editor de partituras.');
   editorReturn=allowReturn;
   let saved=false;
@@ -126,7 +126,7 @@
    if(!content)throw Error('No se recibió la partitura revisada.');
    if(value?.piano||value?.monoRoll){if(!bridge.saveEdited)throw Error('No se puede guardar una edición en esta versión.');await bridge.saveEdited(content,value.title);}else await bridge.save(content,scanInst);saved=true;editorReturn=false;reset();
   };
-  window.PulsoEditor.open({xml,pages:files,warnings,forceReview:files.length>0,initialTitle,preferBars,onSave,onSaveFile:({xml,title})=>window.PracticaScoreFiles.saveAs(xml,{title}),onExportNative:({xml})=>bridge.exportDraft(xml,'mscz'),onExportHtml:({xml})=>exportAs(xml,'html'),
+  window.PulsoEditor.open({xml,pages:files,warnings,forceReview:files.length>0,initialTitle,preferBars,tempoChoices,onSave,onSaveFile:({xml,title})=>window.PracticaScoreFiles.saveAs(xml,{title}),onExportNative:({xml})=>bridge.exportDraft(xml,'mscz'),onExportHtml:({xml})=>exportAs(xml,'html'),
    onClose:()=>{if(editorReturn&&!saved&&!dialog.open)dialog.showModal();else if(!saved)reset();}
   });
   if(dialog.open)dialog.close();

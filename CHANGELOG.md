@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.1.75
+
+- Importación MusicXML/MuseScore: si hay indicaciones metronómicas incompatibles en el mismo punto, se pide elegir la velocidad efectiva antes de importar. Se conservan las indicaciones originales, la figura visible, tempo exacto y los cambios de tempo. La decisión viaja en los libros y las copias.
+- Arcade: acompañamiento expresivo opcional, activado por defecto. Atenúa los ataques y añade sostenido acústico prudente al detectar armonías compatibles sin pedal escrito. Respeta las articulaciones, el pedal original, los ataques del acompañamiento, las notas, el ritmo, las marcas y las reglas de puntuación.
+
 ## 1.1.74
 
 - Lectura y digitación: opciones de nombres de notas, digitaciones, nombres y pentagramas sobre teclas, letra, etiquetas vocales y digitaciones en cascada, según instrumento. Los cambios se guardan por perfil.

@@ -6,7 +6,7 @@ get('bpm').value=120;
 const env={
  $:get,notes:[{beat:0,duration:20}],segment:'all',practiceMeasureMap:()=>({edges:[0,1,5,8,11,14,17],end:20}),safeSet:()=>true,flowMode:'player',instrumentId:'piano',hearing:null,timeBeat:0,
  document:{createComment:()=>({after(){}}),body:{classList:{toggle(){}}},querySelector:()=>({prepend(){}}),activeElement:null},
- originalClock:()=>({bpm:120,secAt:b=>b/2,beatAt:t=>t*2}),currentBpm:()=>Number(get('bpm').value),
+ originalClock:()=>({bpm:120,secAt:b=>b/2,beatAt:t=>t*2}),currentBpm:()=>Number(get('bpm').value),adjustBpm:d=>Math.max(35,Math.min(220,Number(get('bpm').value)+d)),
  cap:(x,a,b)=>Math.max(a,Math.min(x,b)),showTarget(){},draw(){},tell(msg){env.notice=msg},session:null,
  syncPianoReading(){},requestAnimationFrame(){},silence(){},resetRollEffects(){},updateTransport(){},getAudio(){throw Error('No audio should be activated in silent state test')}
 };

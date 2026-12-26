@@ -77,11 +77,16 @@ function toInternal(bytes){
  const p=internalModel(JSON.parse(decoder.decode(bytes)));
  return {id:'book-internal',bpm:p.bpm,meter:p.meter,tempi:[{beat:0,value:p.bpm}],meters:[{beat:0,value:p.meter}],tracks:p.tracks,warnings:[],...(p.fifths!==null?{fifths:p.fifths}:{}),bookInternalKind:p.grandStaff?'grand-staff':'melodic'};
 }
+function tempoChoices(v){
+ if(v===undefined)return undefined;
+ if(!Array.isArray(v)||v.length>8000||v.some(x=>!obj(x)||!number(x.beat,0,100000)||!number(x.value,0.000001,100000))||new Set(v.map(x=>x.beat)).size!==v.length)fail('Selección de tempo del libro no válida.');
+ return v.map(({beat,value})=>({beat,value}));
+}
 function meta(v,known){
  if(!obj(v))fail('Faltan los datos de una lección.');
  const instruments=v.instruments===null?null:v.instruments;
  if(instruments!==null&&(!Array.isArray(instruments)||!instruments.length||instruments.length>64||instruments.some(x=>!identifier(x)||known&&!known.has(x))))fail('El libro contiene un instrumento no reconocido.');
- return {title:plain(v.title,140,true),subtitle:plain(v.subtitle||'',140),composer:plain(v.composer||'',100),performer:plain(v.performer||'',100),description:plain(v.description||'',2000,false,true),style:plain(v.style||'',100),film:plain(v.film||'',100),type:plain(v.type||'',100),instruments:instruments===null?null:[...new Set(instruments)],order:v.order===null?null:integer(v.order,1,100000)?v.order:fail('Orden de lección no válido.'),museScoreNative:v.museScoreNative===true,scanEdited:v.scanEdited===true,scanNavigation:v.scanNavigation===true,scanInst:v.scanInst&&(!known||known.has(v.scanInst))&&identifier(v.scanInst)?v.scanInst:''};
+ return {title:plain(v.title,140,true),subtitle:plain(v.subtitle||'',140),composer:plain(v.composer||'',100),performer:plain(v.performer||'',100),description:plain(v.description||'',2000,false,true),style:plain(v.style||'',100),film:plain(v.film||'',100),type:plain(v.type||'',100),instruments:instruments===null?null:[...new Set(instruments)],order:v.order===null?null:integer(v.order,1,100000)?v.order:fail('Orden de lección no válido.'),museScoreNative:v.museScoreNative===true,scanEdited:v.scanEdited===true,scanNavigation:v.scanNavigation===true,scanInst:v.scanInst&&(!known||known.has(v.scanInst))&&identifier(v.scanInst)?v.scanInst:'',...(v.tempoChoices!==undefined?{tempoChoices:tempoChoices(v.tempoChoices)}:{})};
 }
 function folder(v){
  if(!obj(v))fail('Faltan los datos del libro.');
