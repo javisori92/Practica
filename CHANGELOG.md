@@ -1,3 +1,8 @@
+## 1.1.103
+
+- Resultado: «Ver detalle por nota» y «Precisión por compás» muestran únicamente la partitura continua coloreada y la partitura con barras de precisión, respectivamente. Se eliminan las listas duplicadas inferiores, conservando el cálculo, el resumen y las ayudas breves. Cuando no puede asociarse la notación de forma fiable se informa, sin inventar notas.
+- Partituras continuas, por bloques y por sistemas: los aciertos y errores se representan solo mediante el color de las cabezas de nota; se quitan los símbolos de verificación, cruces y su carril extra. Se mantienen digitaciones, nombres de notas, la leyenda de colores y el cursor.
+
 ## 1.1.102
 
 - Práctica y Recital táctiles usan por defecto la misma sincronización automática del reloj de salida que Arcade (0 ms adicional). Los valores de calibración manual anteriores se conservan, pero solo se aplican si se activa explícitamente el nuevo ajuste avanzado «Usar corrección manual». La prueba rítmica sigue disponible para detectar un desfase residual. Copias de seguridad conservan tanto el valor como la opción. No se toca Arcade ni la precisión del micrófono o MIDI.

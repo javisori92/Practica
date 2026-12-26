@@ -28,6 +28,8 @@ with sync_playwright() as pw:
   pg.get_by_text('Ver detalle por nota',exact=True).click()
   pg.locator('.result-score-scroll svg').first.wait_for(timeout=40000)
   pg.get_by_text('Precisión por compás',exact=True).click();pg.wait_for_function("document.querySelectorAll('.result-score-scroll svg').length===2",timeout=40000)
+  assert pg.locator('.detail-list, .measure-review-list').count()==0
+  assert pg.locator('.assessment-mark, [data-vertical-mark]').count()==0
   data=pg.evaluate("""()=>({verdicts:[...document.querySelectorAll('[data-result-verdict]')].map(x=>x.dataset.resultVerdict),measures:[...document.querySelectorAll('[data-result-measure]')].map(x=>[x.dataset.resultMeasure,x.dataset.precision]),width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth})""")
   print(w,h,data,errors,flush=True)
   assert data['verdicts'].count('corrected')==1 and data['verdicts'].count('hit')==4,data

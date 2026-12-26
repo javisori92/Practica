@@ -34,15 +34,14 @@ for(const scale of [1,.75,.50]){
  assert.notEqual(a.labels.find(n=>n.uid===1).y,a.labels.find(n=>n.uid===2).y,'chord labels stagger vertically only');
  for(const [i,l] of [...a.labels,...a.fingers].entries())for(const w of [...a.labels,...a.fingers].slice(i+1))assert(!overlap(l,w),'aid lanes must not collide');
  for(const l of [...a.labels,...a.fingers])for(const box of ink)assert(!(l.x+l.half>box.x0*scale&&l.x-l.half<box.x1*scale&&l.y-l.size-2<box.y1*scale&&l.y+3>box.y0*scale),'must not cover real notation or dynamics');
- assert.equal(a.marks.length,3);
- if(a.marks[1].x-a.marks[0].x<a.marks[0].half+a.marks[1].half+2)assert.notEqual(a.marks[0].row,a.marks[1].row);
+ assert.equal(a.marks.length,0,'no duplicate judgement-symbol lane');
  assert(a.fingers.find(n=>n.uid===1).y>a.fingers.find(n=>n.uid===2).y,'Lower chord pitch nearest own staff');
  assert(a.labels.find(n=>n.uid===1).y>a.labels.find(n=>n.uid===2).y,'Lower chord names farther below the staff');
  const marker=context.cursorAnnotationGeometry(a,25*scale,95*scale);
  const nearby=a.fingers.filter(n=>n.staff===1&&Math.abs(n.x-25*scale)<=n.half+9);
  assert(nearby.every(n=>marker.lineTop+marker.triangleTop+11<=n.y-n.size-4),'Cursor triangle clears all nearby top digitations');
  assert(nearby.every(n=>marker.lineTop>=n.y+4),'Optional line begins below digitations');
- assert(a.height>=6+19,'evaluation marks reserve their own external band');
+ assert.equal(a.height,6+a.markOffset,'only name extensions need additional vertical space');
 }
 // Displaced seconds and mixed-width accidental names remain one vertical
 // column per staff and onset, even when a neighbouring annotation uses a row.
@@ -73,7 +72,7 @@ for(const l of [...dense.labels,...dense.fingers])for(const box of ink)assert(!(
 context.noteNamesEnabled=false;let b=context.scoreAnnotations(block,1);
 assert.equal(b.labels.length,0);assert.equal(b.fingers.length,5);
 context.fingeringsEnabled=false;b=context.scoreAnnotations(block,1);assert.equal(b.fingers.length,0);assert.equal(b.labels.length,0);
-assert.deepEqual(Array.from(b.marks,m=>m.key),['0.00000','1.00000','m1']);
+assert.equal(b.marks.length,0);assert.equal(b.height,6,'no unused tick lane');
 context.noteNamesEnabled=true;context.fingeringsEnabled=true;context.document.body.dataset.instrument='violin';
 assert.equal(context.scoreAnnotations(block,1).labels.length,5,'Opt-in note names support instrumental staves');
 assert.equal(context.scoreAnnotations(block,1).fingers.length,5,'Written fingering remains available for other instruments');

@@ -24,7 +24,7 @@ heads[1].y=325;
 ctx.state={measures:[m]};ctx.noteNamesEnabled=true;
 const layout=ctx.scoreAnnotations({first:0,last:0,lines,crop:{x:10,y:0,w:400,h:450}},.5);
 assert.equal(layout.labels.length,3);
-for(let i=0;i<anchors.length;i++)assert.equal(layout.marks[i].x,(anchors[i].x-10)*.5);
+assert.equal(layout.marks.length,0,'judgements only colour actual heads');
 assert.equal(layout.labels.find(n=>n.text==='Mi').x,(heads[0].center-10)*.5);
 assert.equal(layout.labels.find(n=>n.text==='Do').x,(heads[1].center-10)*.5);
 assert.equal(layout.labels.find(n=>n.text==='Fa').x,(heads[2].center-10)*.5);
