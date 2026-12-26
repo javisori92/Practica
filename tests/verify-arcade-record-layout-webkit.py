@@ -3,7 +3,7 @@ import sys
 from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
  b=pw.webkit.launch()
- for w,h in [(320,568),(375,667),(414,896),(896,414),(1024,768),(1366,768)]:
+ for w,h in [(320,568),(375,667),(414,896),(1180,820),(1024,768),(1366,768)]:
   pg=b.new_page(viewport={'width':w,'height':h},has_touch=w<1300,is_mobile=w<1300)
   pg.goto(sys.argv[1],wait_until='domcontentloaded')
   pg.locator('input[name=name]').fill('QA local');pg.locator('select[name=instrument]').select_option('piano')

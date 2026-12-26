@@ -145,3 +145,10 @@
 @media(max-width:350px){
  #arcadeDialog .arcade-score-hud small:last-child{display:none}
 }
+
+/* Only Arcade on a handset in landscape. The header's Exit stays usable. */
+#arcadeDialog .arcade-rotate{min-height:0;display:grid;place-items:center;overflow:auto;padding:12px max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 40%,#203e5d,#101c2c 80%);box-sizing:border-box}
+#arcadeDialog .arcade-rotate-card{width:min(100%,520px);box-sizing:border-box;display:grid;justify-items:center;gap:8px;padding:18px;border:1px solid #547395;border-radius:16px;background:#1a304a;color:#c5f8ee;text-align:center}
+#arcadeDialog .arcade-rotate-card h3{margin:0;color:#f8fbff;font-size:clamp(1.05rem,3vw,1.4rem);line-height:1.2}
+#arcadeDialog .arcade-rotate-card p{margin:0;color:#c2d8ec;font-size:.88rem;line-height:1.3}
+#arcadeDialog #arcadeRotateNotice{color:#ffd995}

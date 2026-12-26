@@ -22,8 +22,8 @@ def create(pg,name='QA local',instrument='piano'):
 with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
     path=Path(temp)/'arcade.musicxml';path.write_text(xml)
     browser=p.webkit.launch()
-    for w,h in [(414,896),(896,414),(1024,768),(1366,768)]:
-        pg=browser.new_page(viewport={'width':w,'height':h},device_scale_factor=2 if w<1300 and w!=896 else 1,has_touch=w<1300,is_mobile=w<1300)
+    for w,h in [(414,896),(1180,820),(1024,768),(1366,768)]:
+        pg=browser.new_page(viewport={'width':w,'height':h},device_scale_factor=2 if w<1300 and w!=1180 else 1,has_touch=w<1300,is_mobile=w<1300)
         pg.set_default_timeout(12000);errors=[];pg.on('pageerror',lambda e: errors.append(str(e)))
         pg.add_init_script(init);pg.goto(sys.argv[1],wait_until='domcontentloaded');create(pg)
         assert pg.locator('#homeArcade').is_visible()
@@ -44,8 +44,8 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
         # The default spectacular mode is reversible. Classic uses exactly the same chart.
         fx=pg.locator('#arcadeEffects');assert fx.get_attribute('aria-pressed')=='true'
         fx.click();assert fx.get_attribute('aria-pressed')=='false'
-        if w!=896:fx.click();assert fx.get_attribute('aria-pressed')=='true'
-        expected_fx='false' if w==896 else 'true'
+        if w!=1180:fx.click();assert fx.get_attribute('aria-pressed')=='true'
+        expected_fx='false' if w==1180 else 'true'
         # no look-ahead illumination and a real hit on a black key
         pg.evaluate('qaArcade.starts=[]');pg.locator('#arcadeStart').click()
         pg.locator('#arcadeGame').wait_for(timeout=15000)

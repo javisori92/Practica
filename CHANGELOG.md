@@ -1,5 +1,11 @@
 # Cambios de Práctica
 
+## 1.1.73
+
+- Arcade únicamente en móviles: el formato horizontal muestra un aviso para girar el dispositivo. Si se gira durante la partida, se detiene sin guardar puntuaciones parciales; en vertical vuelve al reto. Tablets y escritorio conservan ambas orientaciones; resto de Práctica y reglas AR5 intactos.
+
+- Catálogo: se retira el botón «Descargar MIDI de prueba», sin afectar al ejercicio original ni a la importación/exportación MIDI.
+
 ## 1.1.72
 
 - Arcade: récord de la partitura y de las reglas vigentes visible arriba a la derecha; se vuelve dorado cuando la puntuación actual supera la mejor marca. Sin cambiar las reglas, los efectos, la puntuación ni el guardado al finalizar.
