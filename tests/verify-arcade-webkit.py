@@ -49,6 +49,9 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
         # no look-ahead illumination and a real hit on a black key
         pg.evaluate('qaArcade.starts=[]');pg.locator('#arcadeStart').click()
         pg.locator('#arcadeGame').wait_for(timeout=15000)
+        assert pg.locator('#arcadeRecordLabel').inner_text()=='Récord:' and pg.locator('#arcadeRecordValue').inner_text()=='—'
+        hud=pg.locator('#arcadeRecordHud').bounding_box();score=pg.locator('.arcade-score-hud').bounding_box();stage=pg.locator('#arcadeCanvas').bounding_box()
+        assert hud['x']>=score['x']+score['width']-1 and hud['x']+hud['width']<=w+1,(hud,score,w)
         pg.wait_for_function("qaArcade.starts.length>0")
         first=pg.evaluate("qaArcade.starts[0].at")
         assert pg.evaluate('qaArcade.starts[0].hz')==2900,pg.evaluate('qaArcade.starts[:2]')
@@ -62,7 +65,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
           for(const [m,on,hold] of [[64,0,.40],[66,2/3,.075],[67,4/3,1.15]]){const k=document.querySelector('#arcadeKeyboard [data-midi="'+m+'"]'),r=k.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height*.86;
             const fire=(type,target)=>{const e=new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:10,button:0,pointerType:'touch',clientX:x,clientY:y});const now=performance.now(),at=PracticaTiming.outputTime(qaArcade.audio,null,now,performance.timeOrigin);Object.defineProperty(e,'timeStamp',{value:now+(target-at)*1000});k.dispatchEvent(e)};
             await wait(anchor+on);fire('pointerdown',anchor+on);held.push(k.classList.contains('is-held'));held.push(k.classList.contains('is-gold-held')===(m!==67));const pressedAt=qaArcade.presses.at(-1).time;
-            if(m===64){const pts=Number(document.querySelector('#arcadePoints').textContent.replaceAll('.',''));held.push(pts>0);await wait(pressedAt+.20);held.push(Number(document.querySelector('#arcadePoints').textContent.replaceAll('.',''))>=pts);}
+            if(m===64){const pts=Number(document.querySelector('#arcadePoints').textContent.replaceAll('.',''));held.push(pts>0);held.push(document.querySelector('#arcadeRecordHud').classList.contains('new-record'));held.push(document.querySelector('#arcadeRecordLabel').textContent==='¡Nuevo récord!');held.push(document.querySelector('#arcadeRecordValue').textContent===document.querySelector('#arcadePoints').textContent);await wait(pressedAt+.20);held.push(Number(document.querySelector('#arcadePoints').textContent.replaceAll('.',''))>=pts);}
             await wait(pressedAt+hold);fire('pointerup',pressedAt+hold);held.push(!k.classList.contains('is-held'));held.push(!k.classList.contains('is-gold-held'));
           }return held}""",start)
         assert all(events),(events,pg.evaluate('qaArcade.presses'),start)
@@ -101,7 +104,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
         pg.locator('#pieces [data-piece]').filter(has_text='QA Arcade melodía').click();assert 'QA local' in pg.locator('#arcadeRanks').inner_text();assert pg.locator('#arcadeEffects').get_attribute('aria-pressed')==expected_fx
         if w==414:
             pg.screenshot(path='/tmp/arcade-lobby-414.png')
-            pg.evaluate('qaArcade.starts=[];qaArcade.presses=[]');pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for();pg.screenshot(path='/tmp/arcade-game-414.png')
+            pg.evaluate('qaArcade.starts=[];qaArcade.presses=[]');pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for();assert pg.locator('#arcadeRecordValue').inner_text()==points.split(' / ')[0];assert pg.locator('#arcadeRecordLabel').inner_text()=='Récord:';pg.screenshot(path='/tmp/arcade-game-414.png')
             pg.locator('#arcadeResult').wait_for(timeout=10000)
             assert pg.locator('#arcadeFinalPoints').inner_text()=='0 / 10.000'
             assert pg.locator('#arcadeResultLabel').inner_text()=='¡A seguir practicando!'
@@ -123,7 +126,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
             print('PASS wrong key does not subtract earned points, breaks streak',wrong,flush=True)
             pg.locator('#arcadeExit').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
             pg.locator('#pieces [data-piece]').filter(has_text='QA Arcade melodía').click()
-        pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for();pg.locator('#arcadeExit').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
+        pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for();assert pg.locator('#arcadeRecordValue').inner_text()==points.split(' / ')[0];pg.locator('#arcadeExit').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
         assert not errors,errors
         print('PASS',w,h,'catalog / chord reduction / timing / accompaniment / ranking / abort',flush=True)
         pg.close()

@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.72
+
+- Arcade: récord de la partitura y de las reglas vigentes visible arriba a la derecha; se vuelve dorado cuando la puntuación actual supera la mejor marca. Sin cambiar las reglas, los efectos, la puntuación ni el guardado al finalizar.
+
 ## 1.1.71
 
 - Reproductor: elimina la paleta fija que sobrescribía los colores de las teclas. Cascada, partitura y teclado comparten los colores elegidos, incluso en pausa y en notas simultáneas de ambas manos.

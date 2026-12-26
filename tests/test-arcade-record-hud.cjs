@@ -1,0 +1,12 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const src=fs.readFileSync('dist/piano-arcade.js','utf8'),start=src.indexOf(' function updateRecordHud(points)'),end=src.indexOf(' function feedback(t)',start);
+const elements=new Map();const $=id=>{if(!elements.has(id)){const classes=new Set();elements.set(id,{textContent:'',classList:{contains:c=>classes.has(c),toggle:(c,v)=>v?classes.add(c):classes.delete(c)}})}return elements.get(id)};
+const env=vm.createContext({$,recordAtStart:null,fmt:n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.')});
+vm.runInContext(src.slice(start,end),env);
+const check=(points,label,value,gold)=>{vm.runInContext('updateRecordHud('+points+')',env);assert.equal($('arcadeRecordLabel').textContent,label);assert.equal($('arcadeRecordValue').textContent,value);assert.equal($('arcadeRecordHud').classList.contains('new-record'),gold)};
+check(0,'Récord:','—',false);check(1,'¡Nuevo récord!','1',true);
+env.recordAtStart=9000;check(0,'Récord:','9.000',false);check(8999,'Récord:','9.000',false);check(9000,'Récord:','9.000',false);check(9001,'¡Nuevo récord!','9.001',true);check(10000,'¡Nuevo récord!','10.000',true);check(8999,'Récord:','9.000',false);
+env.recordAtStart=10000;check(10000,'Récord:','10.000',false);
+assert.match(src,/recordAtStart=ranks\(\)\[0\]\?\.points\?\?null;updateRecordHud\(0\)/);
+console.log('Arcade HUD: no record, first mark, lower/equal/higher, corrected provisional score, max score, reset.');

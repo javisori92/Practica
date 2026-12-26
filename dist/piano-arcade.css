@@ -75,14 +75,16 @@
 #arcadeDialog .arcade-streak-hud strong,#arcadeDialog[data-effects="intense"] .arcade-streak-hud strong{color:#ff697e;text-shadow:0 0 8px #f25c756b}
 /* Reserve fixed HUD space: a growing streak or score must never move the
    strike line or change the apparent cascade speed during a challenge. */
-#arcadeDialog .arcade-hud{display:grid;grid-template-columns:minmax(75px,auto) minmax(128px,auto) minmax(0,1fr);align-items:center;gap:4px 10px}
+#arcadeDialog .arcade-hud{display:grid;grid-template-columns:minmax(75px,auto) minmax(128px,auto) minmax(0,1fr) minmax(96px,auto);align-items:center;gap:4px 10px}
 #arcadeDialog .arcade-streak-hud strong{min-width:3ch;font-variant-numeric:tabular-nums}
 #arcadeDialog .arcade-score-hud{justify-self:center;white-space:nowrap}
 #arcadeDialog #arcadeFeedback{text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
 @media(max-width:500px){
- #arcadeDialog .arcade-hud{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px 8px}
+ #arcadeDialog .arcade-hud{grid-template-columns:minmax(65px,auto) minmax(0,1fr) minmax(82px,auto);gap:3px 6px}
  #arcadeDialog .arcade-streak-hud{justify-self:start}
- #arcadeDialog .arcade-score-hud{justify-self:end}
+ #arcadeDialog .arcade-score-hud{justify-self:center;gap:2px}
+ #arcadeDialog #arcadeRecordHud{grid-column:3;grid-row:1}
+ #arcadeDialog #arcadeFeedback{grid-row:2}
  #arcadeDialog #arcadeFeedback{grid-column:1/-1;text-align:center;min-height:1em}
 }
 
@@ -126,4 +128,20 @@
  #arcadeDialog .arcade-result-actions{grid-area:actions}
  #arcadeDialog #arcadeShareStatus{grid-area:share}
  #arcadeDialog #arcadeResultDetails{grid-area:details;max-width:none}
+}
+
+/* Match record and live score without moving the hit line when the label changes. */
+#arcadeDialog #arcadeRecordHud{display:grid;grid-template-rows:12px 19px;gap:0;justify-items:end;align-items:center;justify-self:end;min-width:96px;text-align:right;white-space:nowrap;line-height:1}
+#arcadeDialog #arcadeRecordHud small{font-weight:750;color:#c2d8ec}
+#arcadeDialog #arcadeRecordHud strong{color:#e5f1ff;text-shadow:none;font-size:1.04rem;line-height:1;font-variant-numeric:tabular-nums}
+#arcadeDialog #arcadeRecordHud.new-record small,#arcadeDialog #arcadeRecordHud.new-record strong{color:#ffdc76;text-shadow:0 0 7px #c8904466}
+@media(max-width:500px){
+ #arcadeDialog #arcadeRecordHud{min-width:82px}
+ #arcadeDialog #arcadeRecordHud small{font-size:.61rem}
+ #arcadeDialog .arcade-score-hud small{font-size:.59rem}
+ #arcadeDialog .arcade-score-hud strong{font-size:1.02rem}
+ #arcadeDialog .arcade-streak-hud strong{min-width:2ch}
+}
+@media(max-width:350px){
+ #arcadeDialog .arcade-score-hud small:last-child{display:none}
 }

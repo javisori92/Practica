@@ -20,6 +20,7 @@ with sync_playwright() as pw:
  ids2,chart2=enter();assert ids==ids2 and chart==chart2,(ids,ids2,chart,chart2)
  assert 'QA piano' in pg.locator('#arcadeRanks').inner_text() and '9.876' in pg.locator('#arcadeRanks').inner_text()
  assert 'Flauta' in pg.locator('#arcadeTimbre').inner_text()
+ pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for();assert pg.locator('#arcadeRecordValue').inner_text()=='9.876' and pg.locator('#arcadeRecordLabel').inner_text()=='Récord:'
  pg.locator('#arcadeExit').click();pg.locator('#homeBrand').click()
  assert 'Flauta' in pg.locator('#rutaProfile').inner_text()
  pg.locator('#newLesson').click();assert 'Flauta' in pg.locator('#catalogInstrument').inner_text()
