@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.76
+
+- Salida MIDI opcional desde Ajustes > Sonido para un piano compatible: Reproductor y acompañamiento de práctica/recital envían las notas al dispositivo seleccionado, con velocidad y pedal escrito disponibles. La salida interna sigue siendo el valor inicial y el respaldo ante desconexiones; detener, desplazar o cambiar de usuario libera todas las notas y el pedal. Arcade y entrada/evaluación sin cambios.
+
 ## 1.1.75
 
 - Importación MusicXML/MuseScore: si hay indicaciones metronómicas incompatibles en el mismo punto, se pide elegir la velocidad efectiva antes de importar. Se conservan las indicaciones originales, la figura visible, tempo exacto y los cambios de tempo. La decisión viaja en los libros y las copias.

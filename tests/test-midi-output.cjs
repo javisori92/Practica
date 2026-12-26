@@ -1,0 +1,26 @@
+const assert=require('node:assert/strict');
+const {createRouter,pedalPlan,controllerPlan}=require('../dist/midi-output');
+(async()=>{
+ let t=1000,changes=[];
+ const log=[], port={id:'a',name:'Piano',state:'connected',connection:'closed',async open(){this.connection='open'},async close(){this.connection='closed'},clear(){log.push(['clear'])},send(data,ms){log.push([data,ms]);}};
+ let changed;const access={outputs:new Map([['a',port]]),addEventListener(_,fn){changed=fn}};
+ const r=createRouter({request:async()=>access,clock:()=>t,onChange:s=>changes.push(s)});
+ assert.equal(r.begin({currentTime:3}),null);
+ assert.deepEqual(await r.scan(),[{id:'a',name:'Piano'}]);
+ assert.equal(await r.select('a'),true);assert.equal(r.snapshot().state,'midi');
+ const route=r.begin({currentTime:3});
+ assert.ok(route.note(60,3.2,3.6,100));
+ assert.deepEqual(log.slice(-2).map(([m,at])=>[m,Math.round(at)]),[[[0x90,60,100],1200],[[0x80,60,0],1600]]);
+ assert.ok(route.pedal(127,3.15));assert.ok(route.pedal(0,3.8));
+ assert.deepEqual(log.slice(-2).map(([m,at])=>[m,Math.round(at)]),[[[0xb0,64,127],1150],[[0xb0,64,0],1800]]);
+ route.stop();assert.deepEqual(log.slice(-4),[['clear'],[[176,64,0],1000],[[176,123,0],1000],[[176,120,0],1000]]);
+ assert.equal(route.note(60,3,4,50),false);
+ const seek=r.begin({currentTime:3});seek.pedal(64,3);seek.note(65,3,3.8,100);seek.stop();assert.deepEqual(log.slice(-4),[['clear'],[[176,64,0],1000],[[176,123,0],1000],[[176,120,0],1000]]); const resumed=r.begin({currentTime:5});resumed.pedal(64,5);resumed.note(65,5,5.3,100);assert.equal(log.at(-3)[0][0],176);r.reset();assert.equal(r.snapshot().state,'internal');assert.equal(r.snapshot().selected,'');assert.equal(resumed.note(60,5,6,50),false);await r.select('a');
+ const next=r.begin({currentTime:3});port.state='disconnected';changed();assert.equal(r.snapshot().state,'internal');assert.equal(next.note(63,3.1,4,50),false);
+ assert.equal(r.begin({currentTime:3}),null);
+ port.state='connected';await r.select('a');const fail=r.begin({currentTime:3});port.send=()=>{throw Error('port failure')};assert.equal(fail.note(60,3.1,4,50),false);assert.equal(r.snapshot().state,'internal');
+ const plan=pedalPlan([{keyEnd:1,end:2},{keyEnd:1.5,end:2.5},{keyEnd:3,end:3},{keyEnd:4,end:5}],1.25,4.5);
+ assert.deepEqual(plan,[{at:1.25,value:127},{at:2.5,value:0},{at:3.998,value:127},{at:4.5,value:0}]);
+ assert.deepEqual(controllerPlan([{beat:1,value:98},{beat:2,value:35},{beat:3,value:0}],b=>b*.5,0,.75,2),[{at:.75,value:98},{at:1,value:35},{at:1.5,value:0},{at:2,value:0}]);
+ console.log('MIDI output: default/internal, explicit selection, timestamped CC64 and note on/off, stop/clear/panic, unplug and error fallback, merged pedal intervals passed.');
+})().catch(e=>{console.error(e);process.exit(1)});

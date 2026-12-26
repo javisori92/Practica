@@ -1,0 +1,73 @@
+/* Playback-only companion, shared by separated piano hands and other score voices. */
+(function(root,factory){
+ const api=factory();
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ else root.PracticaAccompaniment=api;
+})(typeof globalThis==='undefined'?this:globalThis,function(){
+ 'use strict';
+ function prepare(tracks,start=0,end=Infinity){
+  const events=new Map();
+  for(const track of tracks||[]){
+   const trans=Number.isInteger(track.transpose)?track.transpose:0,timbre=track.timbre||'piano';
+   for(const n of track.notes||[]){
+    if(!Number.isFinite(n.beat)||!Number.isFinite(n.duration)||n.duration<=0||!Number.isInteger(n.midi))continue;
+    const midi=n.midi+trans;if(midi<0||midi>127)continue;
+    const lo=Math.max(start,n.beat),hi=Math.min(end,n.beat+n.duration);
+    if(!(hi>lo))continue;
+    const beat=lo-start,duration=hi-lo,key=JSON.stringify([beat,midi,timbre]);
+    const old=events.get(key);
+    if(!old||old.duration<duration)events.set(key,{beat,duration,midi,timbre,...(n.playback?{playback:n.playback}:{}),...(n.expr?{expr:n.expr}:{})});
+   }
+  }
+  return [...events.values()].sort((a,b)=>a.beat-b.beat||a.midi-b.midi);
+ }
+ function create(events,{play,stop}){
+  let pending=[],pendingIndex=0,live=[],until=0,soundUntil=0,cursor=0,previousEnd=null;
+  const EPS=1e-8;
+  const score=[...events].sort((a,b)=>a.beat-b.beat||a.midi-b.midi);
+  const end=score.reduce((max,n)=>Math.max(max,n.beat+n.duration),0);
+  function halt(){
+   for(const item of live)try{stop(item.node)}catch{}
+   live=[];pending=[];pendingIndex=0;cursor=0;until=0;soundUntil=0;previousEnd=null;
+  }
+  function arm(from,to,start,seconds){
+   // Adjacent guided slices share the same playback state. Only a genuine
+   // seek/restart cancels voices; an accepted student note is NOT a note-off.
+   const contiguous=previousEnd!==null&&Math.abs(from-previousEnd)<EPS;
+   if(!contiguous)halt();
+   const origin=seconds(from);
+   until=start+Math.max(0,seconds(to)-origin);
+   if(to<=from+EPS){previousEnd=to;return until;}
+   if(pendingIndex){pending=pending.slice(pendingIndex);pendingIndex=0;}
+   for(;cursor<score.length;cursor++){
+    const note=score[cursor],noteEnd=note.beat+note.duration;
+    if(note.beat>=to-EPS)break;
+    if(noteEnd<=from+EPS)continue;
+    // On a fresh range/seek, a note crossing its start may be heard from
+    // that boundary. In adjacent slices it has already been dispatched.
+    const onset=Math.max(from,note.beat);
+    const at=start+seconds(onset)-origin;
+    // Schedule its full written duration, NEVER clip at the next learner
+    // attack. It can decay naturally even if the learner pauses there.
+    const endAt=start+seconds(noteEnd)-origin;
+    if(endAt>at){pending.push({...note,at,endAt});soundUntil=Math.max(soundUntil,endAt);}
+   }
+   pending.sort((a,b)=>a.at-b.at||a.midi-b.midi);
+   previousEnd=to;
+   return until;
+  }
+  function tick(now){
+   live=live.filter(n=>n.expiry>now);
+   while(pendingIndex<pending.length&&pending[pendingIndex].at<now+.15){
+    const n=pending[pendingIndex++];
+    if(n.endAt<=now)continue;
+    const at=Math.max(now,n.at);
+    const node=play(n.midi,at,n.endAt-at,n.timbre,n);
+    if(node)live.push({node,expiry:n.endAt+.2});
+   }
+  }
+  function startContinuous(start,seconds){halt();return arm(0,end,start,seconds);}
+  return Object.freeze({end,stop:halt,tick,playSlice:arm,startContinuous,get until(){return Math.max(until,soundUntil)}});
+ }
+ return Object.freeze({prepare,create});
+});
