@@ -1,0 +1,17 @@
+.device-backup{display:grid;gap:12px;min-width:0}
+.device-backup .button{width:100%;margin:0;white-space:normal}
+.device-backup details{border:1px solid var(--border,#bbb7);border-radius:12px;padding:12px;min-width:0}
+.device-backup summary{font-weight:650;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.device-backup summary::before{content:'▸';margin-right:8px}.device-backup details[open] summary::before{content:'▾'}
+.device-backup details[open]{display:grid;gap:10px}
+.device-backup .device-backup-choices{border:0;padding:0;margin:6px 0;min-width:0}
+.device-backup-option{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.device-backup-option input{width:20px;height:20px;flex-shrink:0}
+.device-backup .device-backup-restore:not([hidden]){display:grid;gap:10px;border:1px solid var(--border,#bbb7);padding:12px;border-radius:12px}
+.device-backup-mode{display:grid;gap:6px}.device-backup select,.device-backup input[type=text]{min-width:0;width:100%;min-height:44px}
+.device-backup-danger h4{margin:8px 0 0}.device-backup-danger .button{color:#d64545}
+
+/* The setup gate exposes device restoration without requiring a new profile. */
+#micSettingsDialog.device-backup-setup .settings-tabs,#micSettingsDialog.device-backup-setup #settingsBack,#micSettingsDialog.device-backup-setup #micSettingsSave,#micSettingsDialog.device-backup-setup #settingsPane-backup>section:not(.device-backup),#micSettingsDialog.device-backup-setup #deviceBackupWidget>button:first-of-type,#micSettingsDialog.device-backup-setup #deviceBackupWidget>details{display:none!important}
+#micSettingsDialog.device-backup-setup .settings-shell{grid-template-columns:minmax(0,1fr)!important}
+#micSettingsDialog.device-backup-setup .settings-panes{display:block!important}

@@ -75,7 +75,7 @@ assert.equal(b.labels.length,0);assert.equal(b.fingers.length,5);
 context.fingeringsEnabled=false;b=context.scoreAnnotations(block,1);assert.equal(b.fingers.length,0);assert.equal(b.labels.length,0);
 assert.deepEqual(Array.from(b.marks,m=>m.key),['0.00000','1.00000','m1']);
 context.noteNamesEnabled=true;context.fingeringsEnabled=true;context.document.body.dataset.instrument='violin';
-assert.equal(context.scoreAnnotations(block,1).labels.length,0,'Note names remain a piano-only aid');
+assert.equal(context.scoreAnnotations(block,1).labels.length,5,'Opt-in note names support instrumental staves');
 assert.equal(context.scoreAnnotations(block,1).fingers.length,5,'Written fingering remains available for other instruments');
 assert(html.includes('annotation.style.top=inkHeight'));assert(html.includes('setNoteNames,remember'));
 assert.match(html,/const digits=\[\.\.\.root.querySelectorAll\('notations technical fingering'\)\]/);

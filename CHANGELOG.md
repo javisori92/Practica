@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.1.74
+
+- Lectura y digitación: opciones de nombres de notas, digitaciones, nombres y pentagramas sobre teclas, letra, etiquetas vocales y digitaciones en cascada, según instrumento. Los cambios se guardan por perfil.
+- Copias del dispositivo: exportación total o parcial, originales de partituras importadas, restauración con combinación o sustitución y confirmación; borrado exclusivo de historial/puntuaciones y restablecimiento total con confirmación escrita. Restauración disponible también en la pantalla inicial sin usuario.
+
 ## 1.1.73
 
 - Arcade únicamente en móviles: el formato horizontal muestra un aviso para girar el dispositivo. Si se gira durante la partida, se detiene sin guardar puntuaciones parciales; en vertical vuelve al reto. Tablets y escritorio conservan ambas orientaciones; resto de Práctica y reglas AR5 intactos.

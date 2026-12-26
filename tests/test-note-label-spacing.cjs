@@ -20,7 +20,7 @@ assert(needed>1.8,'Dense neighboring accidental names reserve enough room instea
 assert.equal(context.labelSafeScale(block,.25,.6),.6,'Available height bounds the reading scale');
 assert.equal(context.labelSafeScale(block,3),3,'Already generous spacing is not altered');
 context.noteNamesEnabled=false;assert.equal(context.labelSafeScale(block,.25),.25);
-context.noteNamesEnabled=true;context.document.body.dataset.instrument='violin';assert.equal(context.labelSafeScale(block,.25),.25);
+context.noteNamesEnabled=true;context.document.body.dataset.instrument='violin';assert.equal(context.labelSafeScale(block,.25),needed);context.document.body.dataset.instrument='voice';assert.equal(context.labelSafeScale(block,.25),.25);
 context.document.body.dataset.instrument='piano';
 context.state.measures=[{xAnchors:[{beat:0,x:10,pairs:[pair('Sol♭♭',1,10)]},{beat:1,x:200,pairs:[pair('Sol♭♭',1,200)]}]}];
 assert.equal(context.labelSafeScale(block,.25),.25,'Widely spaced notes preserve baseline');

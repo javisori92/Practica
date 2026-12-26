@@ -84,7 +84,7 @@ function mount(app){
    title.textContent=mandatory?'Crea tu usuario':'Añadir usuario';
    const form=fillForm(null,mandatory);
    body.append(e('p','users-hint','Tus marcas y ajustes se quedan en este dispositivo.'),form.form);
-   if(mandatory)body.append(...makeFilePicker());else body.append(btn('Volver a Usuarios',()=>jump('list'),'users-button users-secondary'));
+   if(mandatory){body.append(...makeFilePicker());if(app.onDeviceBackup)body.append(btn('Restaurar copia del dispositivo',()=>app.onDeviceBackup(),'users-button users-secondary'));}else body.append(btn('Volver a Usuarios',()=>jump('list'),'users-button users-secondary'));
    focusNext=form.name;return;
   }
   title.textContent='Usuarios';

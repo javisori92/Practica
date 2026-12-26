@@ -8,7 +8,7 @@ state.syncPianoReading();assert.equal($('keyboard').classList['show-key-names'],
 prefs.showNoteNames=true;state.syncPianoReading();assert.equal($('keyboard').classList['show-key-names'],false,'independent of notation labels');
 prefs.showKeyNames=true;state.syncPianoReading();assert.equal($('keyboard').classList['show-key-names'],true);assert.equal($('rangeKeyNames').checked,true);assert.equal($('pianoKeyNames').checked,true);
 state.instrumentId='violin';state.syncPianoReading();assert.equal($('keyboard').classList['show-key-names'],false);assert.equal($('pianoReadingSettings').hidden,true);
-assert.match(html,/if\(k==='showNoteNames'\|\|k==='showKeyNames'\)return profileInstrument==='piano'&&p\[k\]===true/);
+assert.match(html,/if\(k==='showNoteNames'\)return profileInstrument!=='voice'&&p.showNoteNames===true/);assert.match(html,/if\(k==='showKeyNames'\)return profileInstrument==='piano'&&p.showKeyNames===true/);
 assert.match(html,/if\(!dark\)\{const label=item\('span',N\[m%12\],'key-name'\)/);
 assert.match(css,/#keyboard \.pkey\.white \.key-name\{display:none;position:absolute;inset:var\(--black-key-depth\) 0 0;align-items:center;justify-content:center;pointer-events:none/);
 assert.match(css,/#keyboard\.show-key-names \.pkey\.white \.key-name\{display:flex\}/);
