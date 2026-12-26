@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.1.78
+
+- Recital: grabación opcional de interpretaciones desde MIDI, teclado táctil o micrófono, con eventos reales, velocity, pedal, afinación detectada y audio comprimido cuando el navegador lo permite y el usuario lo activa expresamente.
+- Biblioteca Mis interpretaciones: reproducción de tomas y acompañamiento, barras de referencia y ejecución, exportar/importar .record, exportar MIDI de eventos fiables, cuantizar una copia sin modificar original. Copias de seguridad incluyen los bytes de audio y los datos de grabación; sin subida a la nube.
+
 ## 1.1.77
 
 - Partituras: selección múltiple, exportación de lotes portables e importación con revisión de duplicados. Conserva originales, metadatos y decisiones de tempo, sin incluir perfiles ni puntuaciones; las copias nuevas no sustituyen obras existentes.

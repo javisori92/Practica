@@ -1,0 +1,8 @@
+#recitalRecordingsDialog{width:min(720px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto}
+.rr-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rr-list{display:grid;gap:6px;max-height:30vh;overflow:auto}
+.rr-row{display:flex;width:100%;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;padding:12px}
+.rr-row small{opacity:.7}.rr-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+#rrDetail:not([hidden]){display:grid;gap:8px}#rrCanvas{width:100%;height:190px;border-radius:12px}
+#rrProgress{width:100%;height:30px}
+#rrNative{width:100%}#rrStatus{min-height:1em}

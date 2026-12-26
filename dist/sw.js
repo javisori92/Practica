@@ -1,5 +1,5 @@
 // Network-first for the public app; never intercept requests outside this app.
-const CACHE = 'practica-static-v1.1.77';
+const CACHE = 'practica-static-v1.1.78';
 const ENGINE_CACHE = 'practica-engine-v1.2.1';
 const BASE = new URL(self.registration.scope);
 const SHELL = [
@@ -7,7 +7,7 @@ const SHELL = [
   'audio-output.js','adaptive-mic.js','portable-books.js','video-export.js','video-export.css','vocal-mode.js','vocal-review.js','vocal-review.css','vocal-mode.css','wind-free.js','wind-free.css','piano-free.js','piano-free.css','piano-arcade.js','piano-arcade.css','navigation-ux.css','library-ux.css','library-list.css','library-ux.js','library-folders.js','library-folders.css','studio-ux.css','adaptive-toolbar.js','lab/wizard.mjs','fingering-guide/guide.css','fingering-guide/bundle.js','fingering-guide/guide.js','fingering-guide/data.js','fingering-guide/vendor/src/render.js','fingering-guide/vendor/src/layout.js','fingering-guide/vendor/src/keys.js','install-app.js','score-editor.css','ruta-theme.css','result-summary.css','users-ui.css','piano-landscape.css',
   'staff-landscape.css','piano-focus.css','piano-key-native-glyphs.js','piano-key-staff.js','piano-polyphonic.js','piano-accompaniment.js','principal-score.js',
   'piano-timing.js','piano-midi.js','midi-output.js','score-nav.js','omr-review.js','piano-score-editor.js','score-editor.js','score-files.js','photo-omr.js','scan-flow.js','audiveris-scan.js','users-store.js',
-  'practica-backup.js','device-backup.js','device-backup.css','users-ui.js','import-revisions.js','score-metadata.js','score-cache.js','score-intro.css','Pulso-demo.mid'
+  'practica-backup.js','device-backup.js','device-backup.css','recital-recordings.js','recital-recordings.css','users-ui.js','import-revisions.js','score-metadata.js','score-cache.js','score-intro.css','Pulso-demo.mid'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL.map(file => new Request(new URL(file,BASE),{cache:'reload'})))));

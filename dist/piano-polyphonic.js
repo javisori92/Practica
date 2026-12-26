@@ -335,7 +335,7 @@
       })();
       return flushTask;
     }
-    return {start,stop,flush,rawDynamics:()=>false,latencySeconds:()=>latency};
+    return {start,stop,flush,recordingStream:()=>stream,rawDynamics:()=>false,latencySeconds:()=>latency};
   }
   root.PianoPolyphonic={createMic,loadModel,_reconciler:reconciler,_resample:resample,_transcribeAttackOnly:transcribeAttackOnly,_supportsAttackOnly:supportsAttackOnly,checkpoint:CHECKPOINT};
 })(typeof window==='object'?window:globalThis);
