@@ -33,7 +33,7 @@ with sync_playwright() as p:
   active_height=pg.locator('#pfCanvas').bounding_box()['height'];assert active_height>=gg['canvas']['h']+20,(active_height,gg) 
   pg.wait_for_timeout(137)
   for m,d in [(60,185),(64,111)]:
-   r=pg.locator('#pfKeyboard [data-midi="'+str(m)+'"]').bounding_box();pg.mouse.move(r['x']+r['width']/2,r['y']+r['height']*.85);pg.mouse.down();pg.wait_for_timeout(d);pg.mouse.up();pg.wait_for_timeout(180)
+   r=pg.locator('#pfKeyboard [data-midi="'+str(m)+'"]').bounding_box();pg.mouse.move(r['x']+r['width']/2,r['y']+r['height']*.85);pg.mouse.down();neighbor=pg.locator('#pfKeyboard [data-midi="'+str(m+2)+'"]').bounding_box();pg.mouse.move(neighbor['x']+neighbor['width']/2,neighbor['y']+neighbor['height']*.85);pg.wait_for_timeout(d);pg.mouse.up();pg.wait_for_timeout(180)
   pg.locator('#pfStop').click();assert pg.locator('#pfSave').is_enabled()
   pg.locator('#pfDetails summary').click();pg.locator('#pfTitle').fill('QA libre');pg.locator('#pfSubtitle').fill('Rubato');pg.locator('#pfComposer').fill('QA autor');pg.locator('#pfPerformer').fill('QA intérprete')
   pg.locator('#pfNote').select_option(index=1);pg.locator('#pfNoteHand').select_option('left')

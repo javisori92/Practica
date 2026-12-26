@@ -20,7 +20,7 @@ g=single(long);assert.equal(g.on(60,.75,'a'),null);assert.equal(g.finish(2).poin
 g=single(long);g.on(60,0,'a');g.tick(.95);g.off('a',.7);assert.equal(g.metrics().missed,1,'real release timestamp corrects queued render');
 const repeat=A.challenge(p,[n(60,0,.25),n(60,.25,.25),n(60,.5,.25)],[],clock);
 for(const x of repeat.notes){const visual=A.repeatGeometry(x,400);assert(visual.end+1e-9>=x.at+x.targetDuration*x.fullRatio);}
-assert.match(c.code,/^AR9-/);assert.match(c.previousGoldCode,/^AR6-/);
+assert.match(c.code,/^AR10-/);assert.match(c.previousGoldCode,/^AR6-/);
 console.log('PASS rapid touch tolerance, 75% long full points, partial sustain, late hit no double penalty, recovery ends at written threshold, no reused attacks, repeat geometry and rule isolation.');
 // 40 ms release grace only for long notes with a valid attack.
 g=single(long);g.on(60,0,'a');g.off('a',.71);assert.equal(g.metrics().correct,1);assert.equal(g.metrics().points,10000);

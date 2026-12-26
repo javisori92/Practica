@@ -45,7 +45,11 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
    pg.evaluate("async ([at,finger,m,reuse])=>{await waitArcade(at);contact('touchstart',finger,m,reuse)}",[at,finger,m,prior if i%2 else None])
    assert pg.locator(f'#arcadeKeyboard [data-midi="{m}"]').evaluate("e=>e.classList.contains('is-held')")
    if i:
-    pg.evaluate("async ([at,prior,current,other])=>{await waitArcade(at+.14);contact('touchmove',prior,other,null);contact('touchend',prior,other,current)}",[at,prior,finger,65 if m!=65 and keys[i-1]!=65 else 60 if m!=60 and keys[i-1]!=60 else 62])
+    other=65 if m!=65 and keys[i-1]!=65 else 60 if m!=60 and keys[i-1]!=60 else 62
+    pg.evaluate("async ([at,prior,other])=>{await waitArcade(at+.12);contact('touchmove',prior,other,null);await waitArcade(at+.20)}",[at,prior,other])
+    assert pg.locator(f'#arcadeKeyboard [data-midi="{keys[i-1]}"]').evaluate("e=>e.classList.contains('is-held')")
+    assert not pg.locator(f'#arcadeKeyboard [data-midi="{other}"]').evaluate("e=>e.classList.contains('is-held')")
+    pg.evaluate("([prior,other,current])=>contact('touchend',prior,other,current)",[prior,other,finger])
   pg.evaluate("async ([at,m])=>{await waitArcade(at);contact('touchend',2,m,null)}",[anchor+3.9,keys[-1]])
   pg.locator('#arcadeResult').wait_for(timeout=12000)
   summary=pg.locator('#arcadeSummary').text_content()
@@ -53,6 +57,6 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
   assert '8 / 8 notas correctas' in summary and '0 pulsaciones extra' in summary,(summary,points)
   assert points>9500,(summary,points)
   assert not errors,errors
-  print(f'PASS stale WebKit attack/suelta plus lift-glide simulation: {summary}; {points} points')
+  print(f'PASS stale WebKit attack/suelta and locked contact simulation: {summary}; {points} points')
   pg.close()
  b.close()

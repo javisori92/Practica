@@ -36,7 +36,7 @@ with sync_playwright() as pw:
   assert initial['level']=='pulse' and initial['offset']==(65 if manual else 0),initial
   pg.evaluate("""()=>{window.tt={active:new Map(),stamps:new Map()};window.waitAt=async t=>await new Promise(r=>{const f=()=>__qaTouch().now>=t?r():setTimeout(f,1);f()});
   window.contact=(type,id,m,reuse)=>{const k=document.querySelector('#keyboard [data-midi="'+m+'"]'),r=k.getBoundingClientRect(),t=new Touch({identifier:id,target:k,clientX:r.x+r.width/2,clientY:r.y+r.height*.85});
-   if(type==='touchstart')tt.active.set(id,t);else tt.active.delete(id);
+   if(type==='touchend'||type==='touchcancel')tt.active.delete(id);else tt.active.set(id,t);
    const e=new TouchEvent(type,{bubbles:true,cancelable:true,touches:[...tt.active.values()],targetTouches:[...tt.active.values()],changedTouches:[t]});
    if(reuse!==null)Object.defineProperty(e,'timeStamp',{value:tt.stamps.get(reuse)});if(type==='touchstart')tt.stamps.set(id,e.timeStamp);k.dispatchEvent(e);};
   }""")
@@ -48,7 +48,10 @@ with sync_playwright() as pw:
    assert snap['actual'] and snap['actual'][-1]['midi']==m,(flow,snap)
    assert abs(snap['actual'][-1]['time']-i*.5)<.09,(flow,snap)
    if i:
-    pg.evaluate("async ([at,id,m])=>{await waitAt(at+.05);contact('touchend',id,m,null)}",[start+i*.5,prior,[60,64,62,65][i-1]])
+    other=65 if m!=65 and [60,64,62,65][i-1]!=65 else 60 if m!=60 and [60,64,62,65][i-1]!=60 else 62
+    pg.evaluate("async ([at,id,m])=>{await waitAt(at+.12);contact('touchmove',id,m,null);await waitAt(at+.20)}",[start+i*.5,prior,other])
+    assert len(pg.evaluate('__qaTouch().actual'))==i+1
+    pg.evaluate("([id,m])=>contact('touchend',id,m,null)",[prior,other])
     assert pg.evaluate('__qaTouch().held')==1
   pg.evaluate("async ([at,m])=>{await waitAt(at);contact('touchend',2,m,null)}",[start+1.9,65])
   snap=pg.evaluate('__qaTouch()')

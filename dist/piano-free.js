@@ -117,8 +117,9 @@ function mount({profile,getAudio,sound,release,stopSound,canOpen,palette}){
   if(mode==='play'||mode==='practice')for(const n of selectedNotes())if(n.start<=t&&n.end>t){const previous=lit.get(n.midi);lit.set(n.midi,previous&&previous!==n.hand?'both':n.hand)}
   for(const k of layout){const hand=lit.get(k.m)|| (k.m<60?'left':'right');k.b.classList.toggle('down',down.has(k.m));k.b.style.setProperty('--key-light',hand==='both'?'linear-gradient(90deg,'+hcolor('left')+' 50%,'+hcolor('right')+' 50%)':hcolor(hand));k.b.classList.toggle('lit',lit.has(k.m))}
  }
- function onPointer(e){if(input!=='touch'||mode==='play'||mode==='pending')return;e.preventDefault();const n=document.elementFromPoint(e.clientX,e.clientY)?.closest('#pfKeyboard .pf-key');if(!n)return;const m=+n.dataset.midi,old=pointer.get(e.pointerId),tag='touch:'+e.pointerId;if(old===m)return;const at=eventTime(e);if(old!==undefined)noteOff(old,at,tag);pointer.set(e.pointerId,m);noteOn(m,at,tag)}
- keys.onpointerdown=e=>{if(e.button!==0)return;keys.setPointerCapture(e.pointerId);onPointer(e)};keys.onpointermove=e=>{if(pointer.has(e.pointerId))onPointer(e)};
+ function onPointer(e){if(input!=='touch'||mode==='play'||mode==='pending'||pointer.has(e.pointerId))return;e.preventDefault();const n=document.elementFromPoint(e.clientX,e.clientY)?.closest('#pfKeyboard .pf-key');if(!n)return;const m=+n.dataset.midi,tag='touch:'+e.pointerId,at=eventTime(e);pointer.set(e.pointerId,m);noteOn(m,at,tag)}
+ // Keep the initiating key until release, even if a finger slides.
+ keys.onpointerdown=e=>{if(e.button!==0)return;try{keys.setPointerCapture(e.pointerId)}catch{return}onPointer(e)};
  for(const ev of ['pointerup','pointercancel','lostpointercapture'])keys.addEventListener(ev,e=>{if(pointer.has(e.pointerId)){noteOff(pointer.get(e.pointerId),eventTime(e),'touch:'+e.pointerId);pointer.delete(e.pointerId)}});
  keys.addEventListener('contextmenu',e=>e.preventDefault());
  keys.addEventListener('click',e=>{if(!e.detail&&input==='touch'&&e.target.matches('.pf-key')){const m=+e.target.dataset.midi,tag='access:'+m;noteOn(m,eventTime(e),tag);setTimeout(()=>noteOff(m,clock(),tag),180)}});

@@ -1,3 +1,8 @@
+## 1.1.105
+
+- Todos los teclados táctiles (Arcade, Práctica, Recital y Grabador) mantienen la tecla inicial de cada dedo hasta soltarlo. Deslizar hacia otra tecla no cambia la altura, no libera la nota anterior y no genera otra pulsación. Los contactos independientes y la reparación de marcas de tiempo de iOS se conservan. El editor ya funcionaba con tecla capturada; no se modifican los gestos de desplazamiento de la partitura ni de ajuste del teclado.
+- Arcade AR10 separa las marcas obtenidas sin deslizamientos; todos los récords AR9 y anteriores se conservan en su apartado correspondiente. Las reglas de ataque, duración, racha y puntuación no cambian.
+
 ## 1.1.104
 
 - Arcade, Práctica y Recital táctiles: ampliar la reparación de marcas temporales duplicadas de WebKit a las sueltas y transiciones, conservando el reloj automático y los márgenes de puntuación. Un contacto no se convierte en otro por cruzar brevemente el borde al levantar el dedo: los deslizamientos requieren 35 ms de permanencia, se cancelan si se suelta o vuelve antes y conservan la hora original del cruce. Las pulsaciones nuevas físicas siguen siendo inmediatas. No se altera el criterio AR9 ni el diagnóstico temporal.
