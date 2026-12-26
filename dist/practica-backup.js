@@ -145,6 +145,7 @@
         if(!Array.isArray(p[field])||p[field].length>500||!p[field].every(id))fail('Selección de repertorio no válida.');
         c[field]=[...new Set(p[field])].slice(0,field==='libraryRecents'?30:500);
       }
+      if(has(p,'windView')){if(!['flute','recorder','ocarina','clarinet','alto-sax','tenor-sax','oboe','trumpet','trombone','french-horn','tuba'].includes(inst)||!['staff','windbars','windmix'].includes(p.windView))fail('Vista de viento no válida.');c.windView=p.windView;}
       if(has(p,'view')) {if(!['staff','roll'].includes(p.view)) fail('Vista no válida.');c.view=p.view;}
       if(has(p,'input')) {if(!inputs.includes(p.input)||(inst!=='piano'&&p.input==='midi')) fail('Entrada no válida.');c.input=p.input;}
       out[inst]=c;

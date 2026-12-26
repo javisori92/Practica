@@ -1,5 +1,11 @@
 # Cambios de Práctica
 
+## 1.1.80
+
+- Viento: nuevas vistas Barras horizontales y Mixta (partitura, barras, diagrama opcional), con registro estable, nombre de nota escrita, punto de afinación real y cents transpuestos. Preferencias por instrumento, sin alterar Partitura convencional, Piano, Voz ni Arcade.
+- Solo notas en Barras/Mixta sin acompañamiento: sostenimiento progresivo de la afinación según la duración de la figura, dificultad, articulación y reataque de notas repetidas; aceptación conservadora de vibrato regular centrado. Cuando hay acompañamiento se conserva la espera musical existente.
+- Ritmo, práctica completa y recital en Barras/Mixta: análisis gráfico de afinación posterior con desplazamiento y zoom, huecos sin detección fiable, trazo de altura real y clasificación del centro de vibrato reconocido. Se mantiene la puntuación cronometrada existente.
+
 ## 1.1.79
 
 - Mis interpretaciones: vista Partitura sincronizada cuando la edición original coincide; colores de evaluación y notas reales, alternativa Barras siempre disponible. Exportación a Grabador para practicar la interpretación propia o compartida, sin inventar finales de notas.

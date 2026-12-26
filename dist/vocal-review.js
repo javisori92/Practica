@@ -5,18 +5,18 @@
 const maxPoints=18000,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),finite=Number.isFinite;
 const noteNames=['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'];
 const noteName=m=>{const n=Math.round(m);return noteNames[((n%12)+12)%12]+(Math.floor(n/12)-1)};
-const tolerance=d=>({easy:50,medium:35,advanced:20})[d]||35;
+const tolerance=d=>typeof d==='number'?clamp(d,10,50):({easy:50,medium:35,advanced:20})[d]||35;
 const relativePitch=(raw,target,exact)=>exact||!finite(target)?raw:raw+12*Math.round((target-raw)/12);
 const quality=(cents,d)=>!finite(cents)?'unknown':Math.abs(cents)<=tolerance(d)?'good':Math.abs(cents)<=100?'near':'far';
 const colors={good:'#64e6ac',near:'#ffd369',far:'#ff7384',unknown:'#b9cadb'};
-function createTrace({difficulty='medium',exact=false,mode='pulse'}={}){
+function createTrace({difficulty='medium',exact=false,mode='pulse',kind='voice'}={}){
  let points=[],step=.02,last=null,decimated=false;
  function add(frame){
   if(!finite(frame?.time)||frame.time<0||!finite(frame.x)||frame.x<0||frame.x>100000||last&&frame.time<last.time-.08)return;
   const raw=finite(frame.raw)&&frame.raw>=0&&frame.raw<=127?frame.raw:null;
   const target=finite(frame.target)?frame.target:null,reference=finite(frame.reference)?frame.reference:null;
   const corrected=raw===null?null:relativePitch(raw,target,exact),cents=raw!==null&&target!==null?(corrected-target)*100:null;
-  const row={time:frame.time,x:frame.x,raw,corrected,target,reference,cents,confidence:finite(frame.confidence)?clamp(frame.confidence,0,1):null,bridgeable:raw===null&&frame.bridgeable===true};
+  const row={time:frame.time,x:frame.x,raw,corrected,target,reference,cents,confidence:finite(frame.confidence)?clamp(frame.confidence,0,1):null,bridgeable:raw===null&&frame.bridgeable===true,...(kind==='wind'&&raw!==null&&finite(frame.vibrato?.center)?{vibratoCenter:frame.vibrato.center,vibratoRate:frame.vibrato.rate}: {})};
   // Keep note/silence transitions even if the frame sampler is decimated.
   if(last&&row.time-last.time<step&&row.reference===last.reference&&(row.raw===null)===(last.raw===null)&&row.bridgeable===last.bridgeable&&(!finite(row.raw)||Math.abs(row.raw-last.raw)<2))return;
   points.push(row);last=row;
@@ -44,12 +44,12 @@ function createTrace({difficulty='medium',exact=false,mode='pulse'}={}){
   const order=points.slice().sort((a,b)=>a.x-b.x||a.time-b.time),end=Math.max(.5,mode==='notes'?Number(elapsed)||0:0,...order.map(p=>p.x),...reference.map(n=>n.end));
   // Preserve all accepted detector readings; the display may hide isolated
   // spikes, and the user can explicitly show them. Never invent samples.
-  return {version:1,difficulty,exact,mode,decimated,points:order,reference,end,attempted:reference.length,totalNotes:valid.length};
+  return {version:1,difficulty,exact,mode,...(kind==='wind'?{kind}:{}),decimated,points:order,reference,end,attempted:reference.length,totalNotes:valid.length};
  }
  return {add,finish};
 }
 function visualPoints(model,all,real=false){
- if(all)return model.points.map(p=>({...p,midi:real?p.raw:p.corrected}));
+ if(all||model.kind==='wind')return model.points.map(p=>({...p,midi:real?p.raw:p.corrected}));
  const f=root.PracticaVoice?.createVisualPitchFilter?.();
  if(!f)return model.points.map(p=>({...p,midi:real?p.raw:p.corrected}));
  const result=[],lookup=new Map();
@@ -99,7 +99,7 @@ function draw(ctx,w,h,state){
  for(const p of points){
   if(!finite(p.midi)){if(!p.bridgeable)previous=null;continue}
   if(p.x<pan-.1||p.x>pan+span+.1){previous=null;continue}
-  const x=xx(p.x),rawY=yy(p.midi),y=clamp(rawY,top+2,bottom-2),q=quality(p.cents,model.difficulty),color=colors[q],inside=rawY>=top&&rawY<=bottom;
+  const x=xx(p.x),rawY=yy(p.midi),y=clamp(rawY,top+2,bottom-2),q=quality(p.vibratoCenter??p.cents,model.difficulty),color=colors[q],inside=rawY>=top&&rawY<=bottom;
   ctx.strokeStyle=color;ctx.fillStyle=color;
   if(previous&&(root.PracticaVoice?.canJoinTrace?.(previous,p)??(!p.breakLine&&p.time-previous.time>=0&&p.time-previous.time<=.18))&&inside&&previous.inside&&Math.abs(p.midi-previous.midi)<7){
    ctx.beginPath();ctx.moveTo(previous.x,previous.y);ctx.lineTo(x,y);ctx.stroke();
@@ -108,7 +108,7 @@ function draw(ctx,w,h,state){
  }
  if(selected&&finite(selected.x)&&selected.x>=pan&&selected.x<=pan+span){
   ctx.strokeStyle='#eef7ff';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(xx(selected.x),top);ctx.lineTo(xx(selected.x),bottom);ctx.stroke();
-  const pitch=state.real?selected.raw:selected.corrected;if(finite(pitch)){ctx.fillStyle=colors[quality(selected.cents,model.difficulty)];ctx.beginPath();ctx.arc(xx(selected.x),clamp(yy(pitch),top+5,bottom-5),5,0,Math.PI*2);ctx.fill();}
+  const pitch=state.real?selected.raw:selected.corrected;if(finite(pitch)){ctx.fillStyle=colors[quality(selected.vibratoCenter??selected.cents,model.difficulty)];ctx.beginPath();ctx.arc(xx(selected.x),clamp(yy(pitch),top+5,bottom-5),5,0,Math.PI*2);ctx.fill();}
  }
  ctx.restore();
  ctx.font='600 10px system-ui';ctx.fillStyle='#aec4d9';ctx.textAlign='right';ctx.textBaseline='middle';
@@ -130,12 +130,13 @@ function open(model){
  const tools=el('div','voice-review-tools'),prev=button('‹',()=>move(-span*.65)),next=button('›',()=>move(span*.65)),plus=button('+',()=>zoom(.75,.5)),minus=button('−',()=>zoom(1.33,.5)),reset=button('Restablecer',()=>{pan=0;span=defaultSpan;redraw()});
  prev.setAttribute('aria-label','Retroceder');next.setAttribute('aria-label','Avanzar');plus.setAttribute('aria-label','Ampliar');minus.setAttribute('aria-label','Reducir');tools.append(prev,next,minus,plus,reset);
  const checkbox=(caption,change)=>{const label=el('label','voice-review-check'),input=el('input');input.type='checkbox';input.onchange=()=>change(input.checked);label.append(input,D.createTextNode(caption));tools.append(label);};
- checkbox('Lecturas aisladas',v=>{all=v;points=visualPoints(model,all,real);redraw()});
+ if(model.kind!=='wind')checkbox('Lecturas aisladas',v=>{all=v;points=visualPoints(model,all,real);redraw()});
  if(!model.exact)checkbox('Registro real',v=>{real=v;range=fixedRange(model,real);points=visualPoints(model,all,real);redraw();});
  d.append(tools);
  const canvas=el('canvas','voice-review-canvas');canvas.tabIndex=0;canvas.setAttribute('aria-label','Gráfico desplazable de afinación de la interpretación. Usa las flechas y más o menos para explorar.');d.append(canvas);
  const slider=el('input','voice-review-progress');slider.type='range';slider.min='0';slider.max='1000';slider.value='0';slider.setAttribute('aria-label','Desplazar interpretación');d.append(slider);
  const status=el('p','voice-review-status small muted'),privacy=el('p','voice-review-privacy small muted','Lecturas de altura del intento actual; no se graba audio ni se guarda esta traza en el ranking.');
+ if(model.kind==='wind')privacy.textContent+=' Las alturas se muestran en notación escrita, con transposición aplicada. Los huecos indican ausencia de una lectura fiable; la curva conserva la altura real. Si se detecta un vibrato regular, el color refleja su centro estimado; no altera la puntuación.';
  if(!model.exact)privacy.textContent+=' Octava libre: por defecto se compara en la octava de referencia; activa Registro real para ver la altura escuchada.';
  if(model.decimated)privacy.textContent+=' En interpretaciones largas se reduce el muestreo visual para limitar memoria.';
  d.append(status,privacy);D.body.append(d);
@@ -148,8 +149,8 @@ function open(model){
   if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);}
   ctx.setTransform(ratio,0,0,ratio,0,0);geometry=draw(ctx,w,h,{model,points,range,pan,span,selected,real});
   slider.disabled=span>=model.end-.0001;slider.value=slider.disabled?'0':String(Math.round(pan/(model.end-span)*1000));
-  if(selected&&finite(selected.raw))status.textContent='Altura real: '+noteName(selected.raw)+(finite(selected.cents)?' · '+(selected.cents>=0?'+':'')+Math.round(selected.cents)+' cents respecto de la nota escrita':' · sin referencia');
-  else status.textContent=model.points.some(p=>finite(p.raw))?'Desliza para recorrer la interpretación. Pellizca o usa +/− para ampliar.':'No se registraron lecturas de voz fiables en este intento.';
+  if(selected&&finite(selected.raw))status.textContent=(model.kind==='wind'?'Altura escrita detectada: ':'Altura real: ')+noteName(selected.raw)+(finite(selected.cents)?' · '+(selected.cents>=0?'+':'')+Math.round(selected.cents)+' cents respecto de la nota escrita':' · sin referencia')+(finite(selected.vibratoCenter)?' · Vibrato regular: centro '+(selected.vibratoCenter>=0?'+':'')+Math.round(selected.vibratoCenter)+' cents · '+selected.vibratoRate.toFixed(1)+' Hz':'');
+  else status.textContent=model.points.some(p=>finite(p.raw))?'Desliza para recorrer la interpretación. Pellizca o usa +/− para ampliar.':model.kind==='wind'?'No se registraron lecturas de afinación fiables en este intento.':'No se registraron lecturas de voz fiables en este intento.';
  }
  function move(step){selected=null;pan+=step;redraw();}
  function zoom(factor,anchor){const center=pan+span*anchor;span=clamp(span*factor,minSpan,model.end);pan=center-span*anchor;selected=null;redraw();}
