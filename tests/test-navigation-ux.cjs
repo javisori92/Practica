@@ -13,11 +13,11 @@ const els={pieces:el('ul'),pieceCount:el('span'),search:{value:''},libraryFilter
 for(const id of ['libraryBatchActions','libraryBatchToggle','libraryBatchSelection','libraryBatchCount','libraryBatchExport','libraryBatchAll','libraryBatchClear','library'])els[id]=el('div');els.library.classList={toggle(){}};
 const profiles={piano:{},flute:{}};let who='piano';
 const folders=require('../dist/library-folders.js'),organization=folders.empty();
-const folderAdapter={entry:folders.entry,scope:()=>false,state:()=>organization,draw(){},filterFolder:folders.filterFolder,current:()=>null,idMeta:id=>folders.entry(organization,id),sortPieces:folders.sortPieces,sortChoice:()=> 'default',matchesCollection:folders.matchesCollection,path:folders.path,setFolder(){}};
+const folderAdapter={entry:folders.entry,scope:()=>false,state:()=>organization,draw(){},filterFolder:folders.filterFolder,current:()=>null,idMeta:id=>folders.entry(organization,id),sortPieces:folders.sortPieces,sortChoice:()=> 'default',matchesCollection:folders.matchesCollection,path:folders.path,setFolder(){},setViewPrefs(){}};
 const context=vm.createContext({window:{PracticaLibraryFolders:{init:()=>folderAdapter}},localStorage:{},namesByInstrument:new Map(),$:id=>els[id],item:el,qa:()=>[],selected(){},document:{querySelectorAll:()=>[]},
   safeGet:(k,f)=>profiles[who][k]??f,safeSet:(k,v)=>(profiles[who][k]=v,true),catalogBestRecord:()=>null,
-  page:'library',flowMode:'',arcadeBest:()=>9876,instrumentId:'piano',filter:'all',pieces:[{id:'one',title:'Àlpha',diff:'Fácil'},{id:'two',title:'Beta',diff:'Intermedio'}],piece:{id:'one'},catalogueIssue:p=>p.id==='two'?'No compatible':''});
-vm.runInContext(clip("let libraryCollection='all';","function selectPiece(id)"),context);
+  currentUser:{id:'qa'},page:'library',flowMode:'',arcadeBest:()=>9876,instrumentId:'piano',filter:'all',pieces:[{id:'one',title:'Àlpha',diff:'Fácil'},{id:'two',title:'Beta',diff:'Intermedio'}],piece:{id:'one'},catalogueIssue:p=>p.id==='two'?'No compatible':''});
+vm.runInContext(clip('function normalizeLibraryFilters(','function selectPiece(id)'),context);
 const run=x=>vm.runInContext(x,context), rows=()=>els.pieces.children.map(x=>x.children[0]?.dataset.piece).filter(Boolean);
 run('renderLibrary()');assert.deepEqual(rows(),['one','two']);
 run("toggleLibraryFavorite('two');libraryCollection='favorites';renderLibrary()");assert.deepEqual(rows(),['two']);assert.equal(profiles.piano.libraryFavorites[0],'two');

@@ -25,7 +25,9 @@ with sync_playwright() as pw:
   result=inspect();assert not result['state']['folders'] and result['scores']==before,result
   assert all(m['folder'] is None for m in result['state']['pieces'].values())
   pg.locator('#search').fill('Prueba lote')
+  pg.locator('#libraryListOptions').click()
   pg.locator('#libraryBatchToggle').click()
+  if not pg.locator('#libraryListOptionsDialog').is_visible():pg.locator('#libraryListOptions').click()
   pg.locator('#libraryBatchAll').click()
   assert '2 seleccionadas' in pg.locator('#libraryBatchCount').inner_text()
   pg.locator('[data-library-view="list"]').click()

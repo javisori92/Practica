@@ -23,10 +23,10 @@ function matchesCollection(s,p,collection,current,search=false){
  if(!search)return f===current;
  return !current||descendants(s,current).has(f);
 }
-let db, current=null, actions={}, scope=false, sortMode='default', known, rerender=()=>{}, navigate=()=>{}, instrument=()=>'', isLibrary=()=>true;
+let db, current=null, actions={}, scope=false, sortMode='default', known, rerender=()=>{}, navigate=()=>{}, instrument=()=>'', isLibrary=()=>true,preferencesChanged=()=>{};
 const state=()=>db.read(), idMeta=id=>entry(state(),id), setFolder=id=>{current=id||null}, allowed=(p,id)=>eligible(state(),p,id), setBookActions=x=>Object.assign(actions,x);
 function init(opts){
- known=opts.instruments;db=createStore(opts.storage||root.localStorage,new Set(known.keys()));rerender=opts.render;navigate=opts.navigate||((_,id)=>{current=id||null;rerender()});instrument=opts.instrument;isLibrary=opts.isLibrary;
+ known=opts.instruments;db=createStore(opts.storage||root.localStorage,new Set(known.keys()));rerender=opts.render;navigate=opts.navigate||((_,id)=>{current=id||null;rerender()});instrument=opts.instrument;isLibrary=opts.isLibrary;preferencesChanged=opts.changed||(()=>{});
  const anchor=document.getElementById('libraryFilterPanel'),panel=document.createElement('section');panel.id='libraryFolders';anchor.before(panel);return api
 }
 const el=(tag,text,cls)=>{let e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}, button=(text,fn)=>{const b=el('button',text,'button secondary');b.type='button';b.onclick=fn;return b}, option=(v,t)=>{const e=el('option',t);e.value=v??'';return e};
@@ -67,8 +67,8 @@ function draw(pieces,search,collection){
  const sorts=document.getElementById('librarySortControls');sorts.replaceChildren();
  const sortLabel=el('label','Ordenar por '),sortSelect=el('select');sortSelect.setAttribute('aria-label','Ordenar partituras');
  for(const [v,t] of [['default',current?'Orden de lecciones':'Título (predeterminado)'],['title','Título'],['composer','Compositor'],['style','Estilo'],['film','Película'],['type','Tipo']])sortSelect.append(option(v,t));
- sortSelect.value=sortMode;sortSelect.onchange=()=>{sortMode=sortSelect.value;rerender()};sortLabel.append(sortSelect);sorts.append(sortLabel);
- if(manage){const l=el('label','Solo mi instrumento');const check=el('input');check.type='checkbox';check.checked=scope;check.onchange=()=>{scope=check.checked;rerender()};l.prepend(check);sorts.append(l)}
+ sortSelect.value=sortMode;sortSelect.onchange=()=>{sortMode=sortSelect.value;preferencesChanged();rerender()};sortLabel.append(sortSelect);sorts.append(sortLabel);
+ if(manage){const l=el('label','Solo mi instrumento');const check=el('input');check.type='checkbox';check.checked=scope;check.onchange=()=>{scope=check.checked;preferencesChanged();rerender()};l.prepend(check);sorts.append(l)}
  const management=document.getElementById('libraryManagement'),tools=document.getElementById('libraryManageControls');management.hidden=!manage;tools.replaceChildren();
  if(manage){
   const create=el('div',null,'folder-actions');create.append(button('+ Carpeta',()=>editFolder(null)),button('+ Libro',()=>editFolder(null,'book')));
@@ -84,6 +84,6 @@ function metadataFields(p,editing){const s=state(),m=idMeta(p.id||''),box=docume
 }
 function sheet(p){const m=idMeta(p.id),d=document.getElementById('sheetDescription');d.textContent=m.description;d.hidden=!m.description;const row=document.getElementById('librarySheetActions');row.replaceChildren();if(actions.exportPiece)row.append(button('Exportar lección',()=>actions.exportPiece(p.id)));if(actions.exportOriginal)row.append(button('Exportar original',()=>actions.exportOriginal(p.id)))}
 function mergeBackup(raw){const incoming=validate(raw,new Set(known.keys())),s=state(),idmap=new Map(),used=new Set(s.folders.map(f=>f.id));for(const f of incoming.folders){if(used.has(f.id))idmap.set(f.id,f.id);else{idmap.set(f.id,f.id);used.add(f.id)}}for(const f of incoming.folders){if(s.folders.some(x=>x.id===f.id))continue;const parent=f.parent?idmap.get(f.parent):null;let name=f.name,n=2;while(s.folders.some(x=>x.parent===parent&&norm(x.name)===norm(name)))name=f.name.slice(0,125)+' ('+n+++')';s.folders.push({...f,parent,name})}for(const [id,m] of Object.entries(incoming.pieces))if(!own(s.pieces,id))s.pieces[id]={...m,folder:m.folder?idmap.get(m.folder):null};return db.restore(s)}
-const api={mergeBackup,importBookFile:file=>actions.importBookFile?.(file),KEY,empty,validate,createStore,entry,eligible,path,descendants,filterFolder,visibleFolders,sortPieces,sortChoice:()=>sortMode,matchesCollection,norm,init,store:()=>db,state,idMeta,setFolder,current:()=>current,allowed,setBookActions,draw,metadataFields,sheet,scope:()=>scope};
+const api={mergeBackup,importBookFile:file=>actions.importBookFile?.(file),KEY,empty,validate,createStore,entry,eligible,path,descendants,filterFolder,visibleFolders,sortPieces,sortChoice:()=>sortMode,setViewPrefs:p=>{sortMode=['default','title','composer','style','film','type'].includes(p?.sort)?p.sort:'default';scope=p?.scope===true},matchesCollection,norm,init,store:()=>db,state,idMeta,setFolder,current:()=>current,allowed,setBookActions,draw,metadataFields,sheet,scope:()=>scope};
 if(typeof module!=='undefined')module.exports=api;else root.PracticaLibraryFolders=api;
 })(globalThis);

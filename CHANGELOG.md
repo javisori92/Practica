@@ -1,3 +1,9 @@
+## 1.1.89
+
+- Cabecera de biblioteca y selector compartida por tarjetas y lista. Instrumento, búsqueda, contador Piezas y botones Tarjetas/Lista siempre visibles; colecciones, filtros, ordenación y gestión reunidos en Opciones.
+- Preferencias de repertorio por usuario: se conservan filtros, carpeta/libro y ordenación entre sesiones, búsqueda durante la navegación y restablecimiento explícito.
+- Recalcula automáticamente el nivel de partituras importadas existentes mediante el mismo criterio actual de importación individual y por lotes, preservando IDs, archivos, metadatos y estadísticas.
+
 ## 1.1.88
 
 - Interrupciones móviles: Práctica, Recital y Arcade pasan a pausa al cambiar de aplicación, mantienen la sesión y permiten continuar de forma explícita. El Reproductor conserva su posición. Los intentos con captura interrumpida no se consideran marcas completas; un cierre forzado del sistema no permite recuperar una sesión en memoria.

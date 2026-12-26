@@ -38,16 +38,15 @@ with sync_playwright() as pw:
    assert pg.locator('#menuHoverTooltip').is_visible()
   else:assert not pg.locator('#menuHoverTooltip').count()
   pg.locator('#homePage [data-page="library"]').click()
-  pg.locator('#libraryFilterPanel summary').click()
   pg.evaluate("""()=>window.scrollTo(0,Math.min(500,document.documentElement.scrollHeight-innerHeight-10))""")
   pg.wait_for_timeout(100)
   lib=pg.evaluate("""()=>{const v=document.querySelector('.menu-library-bar').getBoundingClientRect(),t=document.querySelector('.top').getBoundingClientRect();return {bar:v.top,bottom:v.bottom,top:t.bottom,scroll:scrollY,doc:document.documentElement.scrollWidth,w:innerWidth}}""")
   print('library',w,h,lib,flush=True)
   pg.screenshot(path='/tmp/menu-library-'+str(w)+'x'+str(h)+'.png')
   assert lib['scroll']>10 and abs(lib['bar']-lib['top'])<=2 and lib['doc']<=w+2 and lib['bottom']<h*.72,lib
-  assert pg.locator('#search').is_visible() and pg.locator('[data-collection="all"]').is_visible()
+  assert pg.locator('#search').is_visible();pg.locator('#libraryListOptions').click();assert pg.locator('[data-collection="all"]').is_visible()
   pg.locator('[data-collection="recent"]').click();assert pg.locator('[data-collection="recent"]').get_attribute('aria-pressed')=='true'
-  pg.locator('[data-collection="all"]').click()
+  pg.locator('[data-collection="all"]').click();pg.locator('#libraryListOptionsDone').click()
   pg.locator('[data-library-view="list"]').click()
   pg.locator('#libraryListWrap').evaluate('e=>e.scrollTop=500')
   table=pg.locator('#libraryListWrap').evaluate("e=>({scroll:e.scrollTop,top:e.getBoundingClientRect().top,head:e.querySelector('thead th').getBoundingClientRect().top})")

@@ -23,7 +23,7 @@ with sync_playwright() as pw:
   pg.locator('[data-library-view="list"]').click()
   pg.wait_for_timeout(150)
   def geometry():
-   return pg.evaluate("""()=>{const r=e=>{const b=e.getBoundingClientRect();return [Math.round(b.top),Math.round(b.bottom),Math.round(b.height)]};const list=document.querySelector('#libraryListWrap');return {top:r(document.querySelector('.top')),lib:r(document.querySelector('#library')),bar:r(document.querySelector('.menu-library-bar')),title:r(document.querySelector('#library>.library-title')),list:r(list),head:r(list.querySelector('th')),last:r(list.querySelector('tbody tr:last-child')),scroll:list.scrollTop,max:list.scrollHeight-list.clientHeight,doc:document.documentElement.scrollHeight,w:document.documentElement.scrollWidth,win:innerHeight,y:scrollY}}""")
+   return pg.evaluate("""()=>{const r=e=>{const b=e.getBoundingClientRect();return [Math.round(b.top),Math.round(b.bottom),Math.round(b.height)]};const list=document.querySelector('#libraryListWrap');return {top:r(document.querySelector('.top')),lib:r(document.querySelector('#library')),bar:r(document.querySelector('.menu-library-bar')),title:r(document.querySelector('#library .menu-library-bar .library-title')),list:r(list),head:r(list.querySelector('th')),last:r(list.querySelector('tbody tr:last-child')),scroll:list.scrollTop,max:list.scrollHeight-list.clientHeight,doc:document.documentElement.scrollHeight,w:document.documentElement.scrollWidth,win:innerHeight,y:scrollY}}""")
   before=geometry();print('list',w,h,before,flush=True)
   assert before['list'][1]<=h+1 and before['list'][2]>=66 and before['y']==0,before
   pg.locator('#libraryListWrap').evaluate('e=>e.scrollTop=e.scrollHeight')
@@ -35,11 +35,10 @@ with sync_playwright() as pw:
   pg.locator('#libraryListOptionsDialog').wait_for()
   if not pg.locator('#libraryFilterPanel').get_attribute('open'):pg.locator('#libraryFilterSummary').click()
   assert pg.locator('#filters').is_visible()
-  pg.locator('#libraryListOptionsDone').click()
   pg.locator('[data-collection="folders"]').click()
   assert pg.locator('#libraryListOptionsDialog').is_visible() and pg.locator('#libraryFolders').is_visible()
-  pg.locator('#libraryListOptionsDone').click()
   pg.locator('[data-collection="all"]').click()
+  pg.locator('#libraryListOptionsDone').click()
   pg.locator('#search').fill('Ejercicio local 45')
   assert pg.locator('#libraryListRows tr').count()==1
   pg.locator('#search').fill('')
