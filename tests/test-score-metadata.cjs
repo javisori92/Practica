@@ -9,7 +9,11 @@ const doc={documentElement:E('score-partwise','',{},[
 ])};
 assert.deepEqual(M.fromDocument(doc,'Sonatina'),{title:'Sonatina',subtitle:'Op. 12 n.º 2',composer:'J. S. Bach'});
 doc.documentElement.children.pop();
-assert.equal(M.fromDocument(doc,'Sonatina').subtitle,'Andante');
+assert.equal(M.fromDocument(doc,'Sonatina').subtitle,''); // Movimiento ≠ subtítulo explícito.
+const native={documentElement:E('museScore','',{},[E('Score','',{},[E('metaTag','Incorrecto',{name:'composer'}),E('Staff','',{},[E('VBox','',{},[E('Text','',{},[E('style','Subtitle'),E('text','Subtítulo nativo')]),E('Text','',{},[E('style','Composer'),E('text','No usar como subtítulo')])]),E('Measure'),E('VBox','',{},[E('Text','',{},[E('style','Subtitle'),E('text','No es cabecera')])])])])])};
+assert.equal(M.fromNativeDocument(native,'Obra').subtitle,'Subtítulo nativo');
+doc.documentElement.children.push(E('credit','',{},[E('credit-type','composer'),E('credit-words','No extraer')]),E('credit','',{},[E('credit-words','Sin tipo')]),E('credit','',{},[E('credit-type','subtitle'),E('credit-words','Línea uno'),E('credit-words','línea dos')]),E('credit','',{},[E('credit-type','subtitle'),E('credit-words','Línea uno línea dos')]));
+assert.equal(M.fromDocument(doc,'Sonatina').subtitle,'Línea uno línea dos');
 assert.equal(M.fromDocument(doc,'Sonatina').composer,'J. S. Bach');
 assert.deepEqual(M.builtin({title:'Estrellita',author:'Melodía tradicional · fragmento'}),{title:'Estrellita',subtitle:'Fragmento',composer:'Tradicional'});
 assert.deepEqual(M.builtin({title:'Primeros pasos',author:'Ejercicio original · MIDI de prueba'}),{title:'Primeros pasos',subtitle:'MIDI de prueba',composer:'Práctica'});

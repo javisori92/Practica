@@ -1,5 +1,5 @@
 // Network-first for the public app; never intercept requests outside this app.
-const CACHE = 'practica-static-v1.1.94';
+const CACHE = 'practica-static-v1.1.95';
 const ENGINE_CACHE = 'practica-engine-v1.2.1';
 const BASE = new URL(self.registration.scope);
 const SHELL = [
@@ -19,6 +19,17 @@ self.addEventListener('fetch', event => {
   const request = event.request, url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== BASE.origin || !url.pathname.startsWith(BASE.pathname) || request.headers.has('range')) return;
   const relative = url.pathname.slice(BASE.pathname.length);
+  // Large versioned instrument banks are fetched only on first use and
+  // remain available offline across ordinary app upgrades.
+  if (/^sounds\/(?:msbasic-v1|salamander-v1)\/[a-z-]+\.json$/.test(relative)) {
+    event.respondWith((async()=>{
+      const key=new URL(relative,BASE).href;let cache;
+      try{cache=await caches.open('practica-sample-banks-v1');const saved=await cache.match(key);if(saved)return saved}catch{}
+      const response=await fetch(request);
+      if(cache&&response.ok&&response.type==='basic')try{await cache.put(key,response.clone())}catch{}
+      return response;
+    })());return;
+  }
   // The bundled engine is immutable under its versioned URL. Retain the
   // downloaded engine across app updates, and use it offline without fetch.
   if (/^engraving\/v1\.2\.1\/webmscore(?:\.js|\.lib(?:\.mem)?\.(?:wasm|data))$/.test(relative)) {

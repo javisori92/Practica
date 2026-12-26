@@ -17,7 +17,7 @@ const folderAdapter={categoryLabel:folders.categoryLabel,filmSubtitle:folders.fi
 const context=vm.createContext({window:{PracticaLibraryFolders:{init:()=>folderAdapter}},localStorage:{},namesByInstrument:new Map(),PracticaDifficulty:require('../dist/score-difficulty.js'),$:id=>els[id]||(els[id]=el('div')),item:el,qa:()=>[],selected(){},document:{querySelectorAll:()=>[]},
   safeGet:(k,f)=>profiles[who][k]??f,safeSet:(k,v)=>(profiles[who][k]=v,true),catalogBestRecord:()=>null,
   currentUser:{id:'qa'},page:'library',flowMode:'',arcadeBest:()=>9876,instrumentId:'piano',filter:'all',pieces:[{id:'one',title:'Àlpha',diff:'Fácil'},{id:'two',title:'Beta',diff:'Intermedio'}],piece:{id:'one'},catalogueIssue:p=>p.id==='two'?'No compatible':''});
-vm.runInContext(clip('function normalizeLibraryFilters(','function selectPiece(id)'),context);
+vm.runInContext(clip('function normalizeLibraryFilters(','function selectPiece(id,prepared'),context);
 const run=x=>vm.runInContext(x,context), rows=()=>els.pieces.children.map(x=>x.children[0]?.dataset.piece).filter(Boolean);
 run('renderLibrary()');assert.deepEqual(rows(),['one','two']);
 run("toggleLibraryFavorite('two');libraryCollection='favorites';renderLibrary()");assert.deepEqual(rows(),['two']);assert.equal(profiles.piano.libraryFavorites[0],'two');

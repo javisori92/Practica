@@ -15,3 +15,25 @@ No se incluyen código de MIDI.js ni una dependencia remota de reproducción.
 
 Ocarina: muestras aisladas de FluidR3_GM/ocarina-mp3.js, de la misma
 distribución CC BY 3.0 indicada arriba (no se incluyen canciones).
+
+MS Basic — banco general predeterminado (muestras locales msbasic-v1).
+Origen oficial: https://github.com/musescore/MuseScore/blob/37128c5ac8f9af804b63650610952414421828b8/share/sound/MS%20Basic.sf3
+SHA-256 del SF3: 5ea2375e8bd7d8e71def1036978c1621e85b66934169b6a2744b27b9b3c2d99c
+Nombre interno: MuseScore_General_HQ v0.2. Frank Wen, Michael Cowgill,
+S. Christian Collins y colaboradores. Licencia MIT completa en
+msbasic-v1/LICENSE.md. Se renderizaron notas aisladas de los presets GM
+mediante FluidSynth; se redujeron puntos de muestreo y capas de velocidad,
+se compensaron los niveles de las capas para no duplicar la dinámica
+escrita y se codificaron como MP3 a 32 kHz. No se distribuye el SF3 completo.
+
+Salamander Grand Piano V3 — opción de piano, descarga voluntaria.
+Yamaha C5, grabado por Alexander Holm; mapeo SFZ de kinwie.
+https://github.com/sfzinstruments/SalamanderGrandPiano/tree/3382bf9496bba2486f5ab0de55a264d1dfc38404
+CC BY 3.0 Unported: https://creativecommons.org/licenses/by/3.0/
+Aviso original en salamander-v1/UPSTREAM-README.md.
+Adaptación de Práctica: 16 raíces repartidas por las 88 teclas (21–108 MIDI,
+transposición máxima 3 semitonos), 3 de las 16 capas originales (4, 10, 14),
+recorte con fade, ajuste de nivel relativo y codificación MP3 32 kHz estéreo.
+No es el banco integral SFZ; no incluye ruidos mecánicos ni muestras de pedal.
+Los archivos contienen solamente notas aisladas, no grabaciones de canciones.
+Proveniencia y hashes por archivo: sample-banks-v1.json.

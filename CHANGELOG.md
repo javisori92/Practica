@@ -1,3 +1,10 @@
+## 1.1.95
+
+- Reproducción musical: recorrido nativo MuseScore de repeticiones, casillas, Da Capo, Dal Segno, Fine y Coda. Barras y Continuo desplegados; Partitura completa conserva escritura y saltos del cursor. Estrofas correspondientes a las pasadas cuando están escritas; archivos y estadísticas anteriores intactos; casos ambiguos no verificables identificados.
+- Sonido: MS Basic (MIT) por defecto en 22 instrumentos, con bancos locales compactos por timbre, múltiples intensidades y carga bajo demanda. Salamander Grand V3 (CC BY 3.0) opcional para piano (3 capas, 88 teclas cubiertas, unos 2,3 MB), aviso de primera elección y ajuste persistente; FluidR3 disponible como respaldo. Créditos y licencias incluidos.
+- Normalización previa de audio: análisis de picos, polifonía, intensidad y duraciones efectivas; ganancia estable durante reproducción, protección digital a 0 dBFS y objetivo aproximado de −5 dBFS, sin alterar dinámicas ni salida MIDI externa.
+- Notación: subtítulo explícito del archivo al importar, separado del título y de las categorías; edición previa preservada. Vista Partitura adaptable conserva tipografía y tamaños proporcionales disponibles en el motor nativo, digitaciones escritas; vista original, impresión y PDF desde fuente intacta. Marcas metronómicas ocultas conservan el tempo interno sin aparecer en la notación; visible el texto de tempo. Las importaciones antiguas con tempo oculto perdido pueden necesitar reimportación.
+
 ## 1.1.94
 
 - Representación de pedal de MuseScore: reparación de líneas nativas sin relleno en todas las vistas; cambios diagonales originales reconocidos en MSCZ y enlaces exactos de indicaciones importadas, sin alterar notas ni eventos de pedal. La ficha conserva el dibujo nativo cuando la fuente original está disponible.

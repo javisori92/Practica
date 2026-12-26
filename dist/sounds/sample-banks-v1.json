@@ -1,0 +1,543 @@
+[
+  {
+    "file": "msbasic-v1/piano.json",
+    "bytes": 2861299,
+    "sha256": "0c4bb2e3aafb77553e1ff9168de15e64f4150c0de191e4b8cd45403d5c14a3c9",
+    "program": 0,
+    "roots": [
+      21,
+      24,
+      28,
+      32,
+      36,
+      40,
+      44,
+      48,
+      52,
+      56,
+      60,
+      64,
+      68,
+      72,
+      76,
+      80,
+      84,
+      88,
+      92,
+      96,
+      100,
+      104,
+      108
+    ],
+    "layers": [
+      52,
+      88,
+      112
+    ],
+    "source": "MS Basic"
+  },
+  {
+    "file": "msbasic-v1/flute.json",
+    "bytes": 364324,
+    "sha256": "416ed642f0a01dd0effe0e91727178a168f333d903e18ff38046e15c42d7a331",
+    "program": 73,
+    "roots": [
+      34,
+      40,
+      46,
+      52,
+      58,
+      64,
+      70,
+      76,
+      82,
+      88
+    ],
+    "layers": [
+      64,
+      100
+    ],
+    "source": "MS Basic"
+  },
+  {
+    "file": "msbasic-v1/recorder.json",
+    "bytes": 364324,
+    "sha256": "d78be5199e6f6285ee56a9a69c6f52112e5f9f2d84ebedb5c0da546e56ce153d",
+    "program": 74,
+    "roots": [
+      34,
+      40,
+      46,
+      52,
+      58,
+      64,
+      70,
+      76,
+      82,
+      88
+    ],
+    "layers": [
+      64,
+      100
+    ],
+    "source": "MS Basic"
+  },
+  {
+    "file": "msbasic-v1/ocarina.json",
+    "bytes": 218640,
+    "sha256": "13842acacb48fecbe554781eea31b817b9da9d86f3a72b5643457ef7171d32ad",
+    "program": 79,
+    "roots": [
+      69,
+      72,
+      76,
+      80,
+      84,
+      89
+    ],
+    "layers": [
+      64,
+      100
+    ],
+    "source": "MS Basic"
+  },
+  {
+    "file": "msbasic-v1/clarinet.json",
+    "bytes": 364324,
+    "sha256": "95ed10591021dca016fc814f7a30e9b76b4aab2364074744cf4fdc4aec3630bb",
+    "program": 71,
+    "roots": [
+      34,
+      40,
+      46,
+      52,
+      58,
+      64,
+      70,
+      76,
+      82,
+      88
+    ],
+    "layers": [
+      64,
+      100
+    ],
+    "source": "MS Basic"
+  },
+  {
+    "file": "msbasic-v1/alto-sax.json",
+    "bytes": 327903,
+    "sha256": "5d4c4b30c9ec8c099433ae420dd86f3ee7fbd8add1e1f7d16a3624fb44aeaad5",
+    "program": 65,
+    "roots": [
+      34,
+      40,
+      46,
+      52,
+      58,
+      64,
+      70,
+      76,
+      82
+    ],
+    "layers": [
+      64,
+      100
+    ],
+    "source": "MS Basic"
+  },
+  {
+    "file": "msbasic-v1/tenor-sax.json",
+    "bytes": 364324,
+    "sha256": "adaf0ca4bce847f6ddb11559f0b1b27fa4abaa35ae1e49510fad840cfbda8a40",
+    "program": 66,
+    "roots": [
+      34,
+      40,
+      46,
+      52,
+      58,
+      64,
+      70,
+      76,
+      82,
+      88
+    ],
+    "layers": [
+      64,
+      100
+    ],
+    "source": "MS Basic"
+  },
+  {
+    "file": "msbasic-v1/trumpet.json",
+    "bytes": 364324,
+    "sha256": "b97fa9930713c7b2c495b1a517641200d7973e247c7dcf42cd4f7772b185efbe",
+    "program": 56,
+    "roots": [
+      34,
+      40,
+      46,
+      52,
+      58,
+      64,
+      70,
+      76,
+      82,
+      88
+    ],
+    "layers": [
+      64,
+      100
+    ],
+    "source": "MS Basic"
+  },
+  {
+    "file": "msbasic-v1/trombone.json",
+    "bytes": 364324,
+    "sha256": "6830303b11a6f8161656cc5fc429c0b5aa706359040eeee7275830e692358b33",
+    "program": 57,
+    "roots": [
+      34,
+      40,
+      46,
+      52,
+      58,
+      64,
+      70,
+      76,
+      82,
+      88
+    ],
+    "layers": [
+      64,
+      100
+    ],
+    "source": "MS Basic"
+  },
+  {
+    "file": "msbasic-v1/oboe.json",
+    "bytes": 364324,
+    "sha256": "bad715c8e3a4518c1b219b32b392ee2816c36af5778f13c80d9f22014bd24d20",
+    "program": 68,
+    "roots": [
+      34,
+      40,
+      46,
+      52,
+      58,
+      64,
+      70,
+      76,
+      82,
+      88
+    ],
+    "layers": [
+      64,
+      100
+    ],
+    "source": "MS Basic"
+  },
+  {
+    "file": "msbasic-v1/guitar.json",
+    "bytes": 439204,
+    "sha256": "5535310e9329e04ef948faf62fc51d1538127d12ce448cf8244e185f5894c645",
+    "program": 24,
+    "roots": [
+      34,
+      40,
+      46,
+      52,
+      58,
+      64,
+      70,
+      76,
+      82,
+      88
+    ],
+    "layers": [
+      64,
+      100
+    ],
+    "source": "MS Basic"
+  },
+  {
+    "file": "msbasic-v1/violin.json",
+    "bytes": 364324,
+    "sha256": "91d404130c16415b92cb7b39803a74665a6ef47fe50abb6f1a58a371b3f38a4f",
+    "program": 40,
+    "roots": [
+      34,
+      40,
+      46,
+      52,
+      58,
+      64,
+      70,
+      76,
+      82,
+      88
+    ],
+    "layers": [
+      64,
+      100
+    ],
+    "source": "MS Basic"
+  },
+  {
+    "file": "msbasic-v1/cello.json",
+    "bytes": 364324,
+    "sha256": "79ef2e7e689d1a6a4f966beccf7ab319f22bf8d45d4a1178246e9df942e747c9",
+    "program": 42,
+    "roots": [
+      34,
+      40,
+      46,
+      52,
+      58,
+      64,
+      70,
+      76,
+      82,
+      88
+    ],
+    "layers": [
+      64,
+      100
+    ],
+    "source": "MS Basic"
+  },
+  {
+    "file": "msbasic-v1/xylophone.json",
+    "bytes": 439204,
+    "sha256": "5ab4b1972786b1c2a187984457f6db6611f631cdfee1f07ac8e72f49831c286a",
+    "program": 13,
+    "roots": [
+      34,
+      40,
+      46,
+      52,
+      58,
+      64,
+      70,
+      76,
+      82,
+      88
+    ],
+    "layers": [
+      64,
+      100
+    ],
+    "source": "MS Basic"
+  },
+  {
+    "file": "msbasic-v1/marimba.json",
+    "bytes": 439204,
+    "sha256": "f1817eb7bc3ca483c2d1f1901e9c4dad35bb8f1f684bb012ad9679d14f4833da",
+    "program": 12,
+    "roots": [
+      34,
+      40,
+      46,
+      52,
+      58,
+      64,
+      70,
+      76,
+      82,
+      88
+    ],
+    "layers": [
+      64,
+      100
+    ],
+    "source": "MS Basic"
+  },
+  {
+    "file": "msbasic-v1/timpani.json",
+    "bytes": 439204,
+    "sha256": "da2b232a04e03903ee20aa956c7baef0860772900343b9d5e929c88aea081117",
+    "program": 47,
+    "roots": [
+      34,
+      40,
+      46,
+      52,
+      58,
+      64,
+      70,
+      76,
+      82,
+      88
+    ],
+    "layers": [
+      64,
+      100
+    ],
+    "source": "MS Basic"
+  },
+  {
+    "file": "msbasic-v1/bass.json",
+    "bytes": 439204,
+    "sha256": "5e8a1b3d366feee3d29057d667edfe2985fbb09eadc229e78741e48c86b43995",
+    "program": 32,
+    "roots": [
+      34,
+      40,
+      46,
+      52,
+      58,
+      64,
+      70,
+      76,
+      82,
+      88
+    ],
+    "layers": [
+      64,
+      100
+    ],
+    "source": "MS Basic"
+  },
+  {
+    "file": "msbasic-v1/bassoon.json",
+    "bytes": 327903,
+    "sha256": "bf37ebe8751e9f3c1ef0591a6411fda6728e1cef41497492a89d9e4b1b63716f",
+    "program": 70,
+    "roots": [
+      34,
+      40,
+      46,
+      52,
+      58,
+      64,
+      70,
+      76,
+      82
+    ],
+    "layers": [
+      64,
+      100
+    ],
+    "source": "MS Basic"
+  },
+  {
+    "file": "msbasic-v1/french-horn.json",
+    "bytes": 364324,
+    "sha256": "47cdac42755d08ea3ddef7e9c72a9a678c7a56c549e104b049adb577edd89ce1",
+    "program": 60,
+    "roots": [
+      34,
+      40,
+      46,
+      52,
+      58,
+      64,
+      70,
+      76,
+      82,
+      88
+    ],
+    "layers": [
+      64,
+      100
+    ],
+    "source": "MS Basic"
+  },
+  {
+    "file": "msbasic-v1/tuba.json",
+    "bytes": 255061,
+    "sha256": "7cf0164cec3422a81405673fae8e03282fc22a349bedb5c902e2a9107f9adbc5",
+    "program": 58,
+    "roots": [
+      34,
+      40,
+      46,
+      52,
+      58,
+      64,
+      70
+    ],
+    "layers": [
+      64,
+      100
+    ],
+    "source": "MS Basic"
+  },
+  {
+    "file": "msbasic-v1/piccolo.json",
+    "bytes": 364324,
+    "sha256": "035656ff1a5edff65b0a75474c30f68182640f638ee8bdc76feba9730696ef00",
+    "program": 72,
+    "roots": [
+      34,
+      40,
+      46,
+      52,
+      58,
+      64,
+      70,
+      76,
+      82,
+      88
+    ],
+    "layers": [
+      64,
+      100
+    ],
+    "source": "MS Basic"
+  },
+  {
+    "file": "msbasic-v1/organ.json",
+    "bytes": 364324,
+    "sha256": "b8a59c2604565deb5dcf1e4b6dbc9e4f70e8d05afbfd10cdba88beb64cafb9b4",
+    "program": 19,
+    "roots": [
+      34,
+      40,
+      46,
+      52,
+      58,
+      64,
+      70,
+      76,
+      82,
+      88
+    ],
+    "layers": [
+      64,
+      100
+    ],
+    "source": "MS Basic"
+  },
+  {
+    "file": "salamander-v1/piano.json",
+    "bytes": 2266567,
+    "sha256": "d53a2843230de16320628a66ea976660be11e9cebda3668b6c10aae4ba07a09e",
+    "program": 0,
+    "roots": [
+      21,
+      27,
+      33,
+      39,
+      45,
+      51,
+      57,
+      63,
+      69,
+      75,
+      81,
+      87,
+      93,
+      99,
+      105,
+      108
+    ],
+    "layers": [
+      40,
+      78,
+      110
+    ],
+    "source": "Salamander Grand Piano V3"
+  }
+]

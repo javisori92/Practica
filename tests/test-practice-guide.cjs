@@ -8,7 +8,7 @@ const env={$:get,notes:[{midi:60,beat:0,duration:4},{midi:62,beat:4,duration:2}]
  document:{createComment:()=>({after(){}}),body:{classList:{toggle(){}}},querySelector:()=>({prepend(){}}),activeElement:null},
  originalClock:()=>({bpm:120,secAt:b=>b/2,beatAt:t=>t*2}),currentBpm:()=>120,cap:(x,a,b)=>Math.max(a,Math.min(x,b)),showTarget(){},draw(){},tell(){},status(s){env.notice=s},session:null,piece:{id:'qa'},performance:{now:()=>1,timeOrigin:0},
  syncPianoReading(){},requestAnimationFrame(){},silence:n=>silenced.push(...n),resetRollEffects(){},updateTransport(){},getAudio:()=>audio,now:()=>clock,ensureAnim(){},
- PulsoTimbres:{current:'piano',wait:()=>wait()},playTone:(m,t,d)=>{const n={m,t,d};events.push(n);return n},
+ PulsoTimbres:{current:'piano',wait:()=>wait(),analysisReady:async()=>true,estimateTone:(_a,n)=>n},normalizationKey:()=> 'qa-guide',PracticaOutput:{performancePlan:()=>null},prepareFixedAudio(){},scoreAllowsLift:()=>false,playTone:(m,t,d)=>{const n={m,t,d};events.push(n);return n},
  window:{PracticaTiming:{outputTime:()=>clock}},playerPlaybackSource:async(p,n)=>n};
 const c=vm.createContext(env);
 vm.runInContext(read('let timbreGuideRequest=0,playerBeat=0,','let playbackSourceOwner=')+read('async function guide(){','function updateBeat('),c);

@@ -13,16 +13,37 @@
   const creators=descendants(r,'creator');
   const creator=creators.filter(n=>['composer','author'].includes((n.getAttribute('type')||'').toLowerCase())).map(text).filter(Boolean).join(' · ');
   function credit(kind){
-   return descendants(r,'credit').filter(c=>children(c,'credit-type').some(n=>text(n).toLowerCase()===kind))
-    .flatMap(c=>children(c,'credit-words').map(text)).filter(Boolean).join(' · ');
+   const values=descendants(r,'credit').filter(c=>{
+    const kinds=children(c,'credit-type').map(n=>text(n).toLowerCase());
+    return kinds.includes(kind)&&!kinds.some(k=>k!==kind);
+   }).map(c=>children(c,'credit-words').map(text).filter(Boolean).join(' ')).filter(Boolean);
+   return values.filter((v,i)=>values.findIndex(w=>same(v,w))===i).join(' · ');
   }
   const workTitle=text(descendants(r,'work-title')[0]),movementTitle=text(descendants(r,'movement-title')[0]);
   const finalTitle=clean(title||workTitle||movementTitle||credit('title'),140);
+  // A movement title identifies a movement, not necessarily a subtitle.
+  // Never infer a subtitle from untyped credits, lyrics, or another title.
   let subtitle=credit('subtitle');
-  if(!subtitle&&movementTitle&&!same(movementTitle,finalTitle))subtitle=movementTitle;
-  if(!subtitle&&workTitle&&movementTitle&&!same(workTitle,finalTitle))subtitle=workTitle;
   if(same(subtitle,finalTitle))subtitle='';
   return normalized({title:finalTitle,subtitle,composer:creator||credit('composer')||credit('author')});
+ }
+ function fromNativeDocument(doc,title){
+  const r=doc?.documentElement;
+  if(r?.localName!=='museScore')return normalized({title});
+  const score=children(r,'Score')[0];
+  if(!score)return normalized({title});
+  // Only header text frames preceding the first measure of the first staff.
+  const staff=children(score,'Staff')[0],frames=[];
+  for(const item of Array.from(staff?.children||[])){
+   if(item.localName==='Measure')break;
+   if(item.localName==='VBox')frames.push(item);
+  }
+  const values=frames.flatMap(frame=>children(frame,'Text'))
+    .filter(n=>same(text(children(n,'style')[0]),'Subtitle'))
+    .map(n=>text(children(n,'text')[0])).filter(Boolean);
+  const tags=children(score,'metaTag').filter(n=>same(n.getAttribute('name'),'subtitle')).map(text).filter(Boolean);
+  const distinct=v=>v.filter((x,i)=>!same(x,title)&&v.findIndex(y=>same(x,y))===i);
+  return normalized({title,subtitle:distinct(values).join(' · ')||distinct(tags).join(' · ')});
  }
  function fromNotation(notation,piece){
   if(notation?.format!=='musicxml'||!notation.bytes)return normalized({title:piece.title});
@@ -30,6 +51,16 @@
    const doc=new DOMParser().parseFromString(new TextDecoder().decode(notation.bytes),'application/xml');
    return fromDocument(doc,piece.title);
   }catch{return normalized({title:piece.title});}
+ }
+ async function fromSource(notation,piece){
+  const converted=fromNotation(notation,piece),raw=notation?.originalFile;
+  if(!raw?.bytes||!/\.msc[zx]$/i.test(raw.name||'')||!root.PulsoImport?.nativeScoreXml)return converted;
+  try{
+   const bytes=await root.PulsoImport.nativeScoreXml(raw.bytes,raw.name);
+   const doc=new DOMParser().parseFromString(new TextDecoder().decode(bytes),'application/xml');
+   const native=fromNativeDocument(doc,piece.title);
+   return {...converted,subtitle:native.subtitle||converted.subtitle};
+  }catch{return converted;}
  }
  function builtin(piece){
   const original=String(piece.author||''), split=original.split(' · '), label=split.shift()||'';
@@ -51,6 +82,6 @@
   const old=loadOverrides(storage);old[id]=normalized(metadata);if(['Muy fácil','Fácil','Intermedia','Difícil','Experta'].includes(metadata?.difficultyOverride))old[id].difficultyOverride=metadata.difficultyOverride;
   storage.setItem(KEY,JSON.stringify(old));
  }
- const api={normalized,fromDocument,fromNotation,builtin,missing,fillMissing,loadOverrides,override,KEY};
+ const api={normalized,fromDocument,fromNativeDocument,fromNotation,fromSource,builtin,missing,fillMissing,loadOverrides,override,KEY};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.PracticaScoreMetadata=Object.freeze(api);
 })(globalThis);

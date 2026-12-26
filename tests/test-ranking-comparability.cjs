@@ -57,3 +57,6 @@ const beforePartial=ctx.records.length;ctx.logAttempt(partial);assert.equal(ctx.
 const partialRow=ctx.attempts.find(r=>r.when===1050);assert.equal(partialRow.micDuration.measured,1);assert.equal(partialRow.micDuration.unavailable,1);
 assert(backup.make(profile,{scores:[],attempts:[{...JSON.parse(JSON.stringify(partialRow)),profileId:'a'}],expression:[]},['piano']).data.attempts[0].micDuration.unavailable===1);
 assert.throws(()=>backup.make(profile,{scores:[{...JSON.parse(JSON.stringify(partialRow)),profileId:'a'}],attempts:[],expression:[]},['piano']));
+
+const beforeNav=ctx.records.length;ctx.logAttempt({...base,navigation:true,when:1240});assert.equal(ctx.records.length,beforeNav+1,'unfolded route must not overwrite written-order record');assert(ctx.records.some(r=>r.evaluationVersion===114));assert.equal(ctx.scoringRevision({inst:'piano',mode:'pulse',input:'touch',navigation:true}),114);
+console.log('Unfolded performance revision distinct from written order.');

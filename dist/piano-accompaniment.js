@@ -402,7 +402,7 @@
    const inputs=ensemble?rows.map(n=>({...n,duration:n.writtenDuration})):rows;
    const originals=new Map(inputs.map((n,i)=>[n,rows[i]]));
    const planned=plan(inputs,b=>clock.secAt(b),endBeat,offset),done=!enabled?planned:!ensemble&&enhance?enhance({clock,endBeat,explicitPedal},planned,true):harmonicPlan(planned,{clock,endBeat,coverageEndBeat:coverageEndBeat??endBeat,offset,...local,backing:!ensemble}).events;
-   for(const e of done){const n=originals.get(e.note);if(!n)continue;mapped.set(n,{...n,duration:Math.max(.001,clock.beatAt(e.end)-n.beat),expression:{gain:e.gain,endGain:e.endGain,release:e.release,legatoIn:e.legatoIn,legatoOut:e.legatoOut,quickDecay:e.quickDecay}});}
+   for(const e of done){const n=originals.get(e.note);if(!n)continue;mapped.set(n,{...n,duration:Math.max(.001,clock.beatAt(e.end)-n.beat),expression:{gain:e.gain,endGain:e.endGain,sampleVelocity:e.note.playback?.velocity??undefined,release:e.release,legatoIn:e.legatoIn,legatoOut:e.legatoOut,quickDecay:e.quickDecay}});}
   }
   apply(piano,{coverageOverride,pedals,explicitPedal});
   // Do not mix unrelated piano parts into a single inferred harmony.

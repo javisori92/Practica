@@ -18,19 +18,33 @@ function limiterCurve(){
  }
  return curve;
 }
-// Only attenuate against a fixed user reference. Hold the reduction after
-// loud peaks and recover slowly on audible material, never on silence.
-function stepControl(previous,peak,base,dt,automatic=true,audibleRms=peak){
- const factor=clamp(Number(previous?.factor)||1,.001,1),hold=Math.max(0,Number(previous?.hold)||0);
- if(!automatic)return {factor:1,hold:0};
- if(!(peak>=.004)||!(base>0))return {factor,hold};
- dt=clamp(Number(dt)||0,.005,.25);
- const goal=clamp(TARGET/(peak*base),.001,1);
- if(goal<factor-.002)return {factor:goal+(factor-goal)*Math.exp(-dt/.045),hold:1.2};
- // Do not recover gain for an isolated transient or near-silent frame.
- if(!(audibleRms>=.001))return {factor,hold};
- if(hold>0)return {factor,hold:Math.max(0,hold-dt)};
- return {factor:Math.min(goal,factor+(1-factor)*(1-Math.exp(-dt/5))),hold:0};
+// A single static attenuation chosen before playback. The estimator
+// works on decoded-sample peak envelopes and actual scheduled note intervals.
+// Muted/unknown microphone input is never part of this signal path.
+const LIVE_FACTOR=.85;
+// Prefer a conservative crest estimate over worst-case coherent summation
+// of many unrelated piano/wind waveforms. The final limiter remains a hard
+// sample ceiling even when actual phase alignment exceeds this estimate.
+function estimatePerformance(events=[],{reserve=0,allowBoost=false}={}){
+ const edges=[];let count=0,last=0;
+ for(const e of events||[]){
+  if(!Number.isFinite(e.on)||!Number.isFinite(e.end)||e.end<=e.on)continue;
+  const segments=Array.isArray(e.segments)&&e.segments.length?e.segments:[{from:0,to:e.end-e.on,peak:e.peak}];
+  for(const x of segments){const p=clamp(Number(x.peak)||0,0,8),a=e.on+Math.max(0,Number(x.from)||0),b=Math.min(e.end,e.on+(Number(x.to)||0));
+   if(!(p>0)||!(b>a))continue;
+   edges.push([a,p,p*p],[b,-p,-p*p]);last=Math.max(last,b);
+  }count++;
+ }
+ edges.sort((a,b)=>a[0]-b[0]);let sum=0,squares=0,peak=0;
+ for(let i=0;i<edges.length;){const t=edges[i][0];let j=i;while(j<edges.length&&Math.abs(edges[j][0]-t)<1e-8){sum+=edges[j][1];squares+=edges[j][2];j++;}
+  sum=Math.max(0,sum);squares=Math.max(0,squares);peak=Math.max(peak,Math.min(sum,Math.sqrt(squares)*1.45+sum*.10));i=j;
+ }
+ // Reserve for unknown live keys and optional metronome. At 100% the
+ // player's loudest predicted passage targets -5 dBFS. Only a work
+ // with demonstrated medium/loud written or measured dynamics can
+ // receive a small fixed +2 dB lift; a quiet-only work never can.
+ const expected=peak+clamp(Number(reserve)||0,0,4);
+ return Object.freeze({factor:expected>0?clamp(TARGET/(baseGain({volume:100})*expected),.001,allowBoost?Math.pow(10,2/20):1):1,peak:expected,notes:count,duration:last});
 }
 const db=peak=>peak>0?20*Math.log10(peak):null;
 function create({storage,navigator:nav,schedule=root.setInterval?.bind(root),unschedule=root.clearInterval?.bind(root)}={}){
@@ -56,15 +70,15 @@ function create({storage,navigator:nav,schedule=root.setInterval?.bind(root),uns
   captureCount++;applySession();let released=false;
   return ()=>{if(released)return;released=true;captureCount=Math.max(0,captureCount-1);applySession()};
  }
- function gainFor(bus){return baseGain(active)*(active.automatic?bus.control.factor:1)/(bus.limited?4:1)}
+ function gainFor(bus){return baseGain(active)*(active.automatic?bus.factor:1)/(bus.limited?4:1)}
  function changeGain(ctx,bus,tc=.015){
-  try{const t=ctx.currentTime,param=bus.gain.gain;param.cancelScheduledValues(t);param.setTargetAtTime(gainFor(bus),t,tc)}
+  try{const t=ctx.currentTime,param=bus.gain.gain;param.cancelScheduledValues(t);if(typeof ctx.startRendering==='function'){param.setValueAtTime(gainFor(bus),t);}else param.setTargetAtTime(gainFor(bus),t,tc)}
   catch{try{bus.gain.gain.value=gainFor(bus)}catch{}}
  }
  function refresh(){
   for(const [ctx,bus] of buses){
    if(ctx.state==='closed'){buses.delete(ctx);continue}
-   bus.control={factor:1,hold:0};changeGain(ctx,bus);
+   changeGain(ctx,bus);
   }
  }
  function taps(ctx,source){
@@ -102,9 +116,7 @@ function create({storage,navigator:nav,schedule=root.setInterval?.bind(root),uns
    const t=ctx.currentTime,dt=t-bus.last;
    if(dt<=0)continue;bus.last=t;
    const pre=levelsOf(bus.pre),post=levelsOf(bus.post);bus.raw=pre.peak;bus.rawRms=pre.rms;bus.peak=post.peak;bus.rms=post.rms;
-   const before=bus.control.factor,base=baseGain(active);
-   bus.control=stepControl(bus.control,bus.raw,base,dt,active.automatic,bus.rawRms);
-   if(Math.abs(before-bus.control.factor)>.0005)changeGain(ctx,bus);
+   // Meter is observation only: no envelope follower, no gain riding.
   }
   if(!buses.size&&timer!==null){unschedule?.(timer);timer=null}
   return count;
@@ -114,10 +126,10 @@ function create({storage,navigator:nav,schedule=root.setInterval?.bind(root),uns
   if(timer===null&&schedule&&typeof ctx.startRendering!=='function')timer=schedule(sample,40);
  }
  function meter(){
-  let peak=0,rms=0,raw=0,reduction=0,available=false;
+  let peak=0,rms=0,raw=0,reduction=0,staticGainDb=0,available=false;
   for(const [ctx,bus] of buses){if(ctx.state!=='running'||!bus.post.length)continue;
-   available=true;peak=Math.max(peak,bus.peak);rms=Math.max(rms,bus.rms);raw=Math.max(raw,bus.raw*baseGain(active));reduction=Math.max(reduction,-20*Math.log10(bus.control.factor))}
-  return {available,peak,db:db(peak),rms,rmsDb:db(rms),preDb:db(raw),reducing:active.automatic&&reduction>.15,reduction,targetDb:-5,ceilingDb:0};
+   available=true;peak=Math.max(peak,bus.peak);rms=Math.max(rms,bus.rms);raw=Math.max(raw,bus.raw*baseGain(active));reduction=Math.max(reduction,active.automatic?-20*Math.log10(bus.factor):0);if(active.automatic)staticGainDb=20*Math.log10(bus.factor)}
+  return {available,peak,db:db(peak),rms,rmsDb:db(rms),preDb:db(raw),reducing:active.automatic&&reduction>.15,reduction,staticGainDb,targetDb:-5,ceilingDb:0};
  }
  function output(ctx){
   if(!ctx)return null;
@@ -129,11 +141,23 @@ function create({storage,navigator:nav,schedule=root.setInterval?.bind(root),uns
     limiter=ctx.createWaveShaper();limiter.curve=limiterCurve();limiter.oversample='none';
     gain.connect(limiter);limiter.connect(ctx.destination);
    }else gain.connect(ctx.destination);
-   const bus={input,gain,limited:!!limiter,limiter,control:{factor:1,hold:0},pre:[],post:[],raw:0,rawRms:0,peak:0,rms:0,last:ctx.currentTime};
+   const bus={input,gain,limited:!!limiter,limiter,factor:LIVE_FACTOR,plans:new Map(),plan:null,revision:0,pre:[],post:[],raw:0,rawRms:0,peak:0,rms:0,last:ctx.currentTime};
    try{bus.pre=taps(ctx,input);bus.post=taps(ctx,limiter||gain)}catch{}
    gain.gain.value=gainFor(bus);buses.set(ctx,bus);startMeter(ctx);return input;
   }catch{try{input?.disconnect();gain?.disconnect();limiter?.disconnect()}catch{}return ctx.destination}
  }
+ function preparePerformance(ctx,events,{key=null,reserve=0,allowBoost=false}={}){
+  if(!ctx)return null;output(ctx);const bus=buses.get(ctx);if(!bus)return null;
+  let plan=key!=null?bus.plans.get(key):null;
+  if(!plan){plan=estimatePerformance(events,{reserve,allowBoost});if(key!=null){bus.plans.set(key,plan);while(bus.plans.size>8)bus.plans.delete(bus.plans.keys().next().value);}}
+  bus.revision++;bus.plan=plan;bus.factor=plan.factor;changeGain(ctx,bus);
+  return plan;
+ }
+ function livePerformance(ctx,delay=0){const bus=buses.get(ctx);if(!bus||bus.plan===null)return;
+  const revision=++bus.revision,reset=()=>{if(bus.revision!==revision)return;bus.plan=null;bus.factor=LIVE_FACTOR;changeGain(ctx,bus);};
+  if(delay>0&&root.setTimeout)root.setTimeout(reset,delay);else reset();
+ }
+ function performancePlan(ctx,key){return buses.get(ctx)?.plans.get(key)||null;}
  function preview(value){const next=normalize(value),changed=next.volume!==active.volume||next.automatic!==active.automatic;active=next;if(changed)refresh();applySession();return {...active}}
  function commit(value){
   const next=normalize(value);
@@ -142,9 +166,9 @@ function create({storage,navigator:nav,schedule=root.setInterval?.bind(root),uns
  }
  function restore(){preview(saved)}
  if(saved.ignoreSilent)applySession();
- return Object.freeze({get:()=>({...saved}),preview,commit,restore,output,meter,sample,beginCapture,applySession,supportsSilent});
+ return Object.freeze({get:()=>({...saved}),preview,commit,restore,output,meter,sample,beginCapture,applySession,supportsSilent,preparePerformance,livePerformance,performancePlan});
 }
 let storage;try{storage=root.localStorage}catch{}
 const device=create({storage,navigator:root.navigator});
-root.PracticaOutput=Object.freeze({...device,create,normalize,migrate,limiterCurve,stepControl,DEFAULT,MAX,KEY,LEGACY_KEY,TARGET,CEILING});
+root.PracticaOutput=Object.freeze({...device,create,normalize,migrate,limiterCurve,estimatePerformance,LIVE_FACTOR,DEFAULT,MAX,KEY,LEGACY_KEY,TARGET,CEILING});
 })(typeof window==='object'?window:globalThis);
