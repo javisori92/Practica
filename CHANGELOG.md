@@ -1,3 +1,10 @@
+## 1.1.94
+
+- Representación de pedal de MuseScore: reparación de líneas nativas sin relleno en todas las vistas; cambios diagonales originales reconocidos en MSCZ y enlaces exactos de indicaciones importadas, sin alterar notas ni eventos de pedal. La ficha conserva el dibujo nativo cuando la fuente original está disponible.
+- Texto musical completo en Partitura y continuo: extensión de recortes verticales para indicaciones, dinámicas y símbolos ligados al sistema; eliminación de restos de créditos/encabezados ajenos a la vista. Se mantienen título y autor de vista por sistemas y los archivos originales. Caché derivada de notación renovada.
+- Interpretación expresiva automática: pedal compartido por ambas manos como norma, bajo sostenido como ancla armónica, patrones repetitivos de la derecha y cambios armónicos reales dentro del compás. Legato automático más suave en Reproductor, conservando ataques, duraciones evaluadas, matices, pedal/articulaciones escritos y datos MIDI del músico.
+- Añadir/editar partitura: categorías en desplegable, película solo en Banda sonora, estilo/periodo contextual; organización de libro/carpeta diferenciada. Subtítulo real intacto y origen de película visible de forma independiente. Conservación de metadatos anteriores y compatibilidad con copias, libros y lotes.
+
 ## 1.1.93
 
 - Gestión de usuarios: perfil en uso distinguido, cambiar y editar perfiles mediante acciones explícitas, alta accesible, copias de usuario separadas y eliminación protegida por confirmación centrada. Sin menús de tres puntos ambiguos.

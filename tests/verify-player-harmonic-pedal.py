@@ -43,10 +43,10 @@ with sync_playwright() as pw:
   for a,z in zip(wet,dry):
    assert abs(a['event']['on']-z['event']['on'])<1e-8
    assert abs(a['event']['keyEnd']-z['event']['keyEnd'])<1e-8
-   if a['midi']>=72: assert abs(a['event']['end']-z['event']['end'])<1e-8
+   if a['midi']>=72: assert a['event']['end']>=z['event']['end']-1e-8
   assert any(a['midi']<60 and a['event']['end']>z['event']['end']+.1 for a,z in zip(wet,dry)),(wet,dry)
   assert all(a['event']['end']<=1.00001 for a in wet if a['midi']==59 and a['event']['on']<1),wet
-  print(f'PASS {w}×{h}: Reproductor wet/dry exact 32 notes, attacks and key lengths; left-hand pedal and dry fast treble; same-bass chord change, control opt-out',flush=True)
+  print(f'PASS {w}×{h}: Reproductor wet/dry exact 32 notes, attacks and key lengths; left-hand pedal and smooth joint treble; same-bass chord change, control opt-out',flush=True)
   pg.locator('#exitFocus').click();pg.locator('#homeBrand').click()
   import_player('QA pedal escrito',True,True)
   pg.locator('#playerOptions').click();assert control.is_disabled() and not control.is_checked()

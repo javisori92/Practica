@@ -137,6 +137,101 @@
   }
   return result;
  }
+ // Long bass anchors under a recurring right-hand figure give stronger
+ // evidence than transient treble attacks. Analyze whole metric windows or
+ // real long bass changes, not each fast treble note as a new harmony.
+ function anchoredPatterns(sorted,actualBass,bassTest,clock,endBeat){
+  if(!actualBass.length)return [];
+  const edges=edgesFor(clock,endBeat),windows=[],right=sorted.filter(e=>!bassTest(e));
+  let li=0,ri=0,lh=[],rh=[];
+  const shape=(rows,a,b)=>{
+   const groups=new Map();
+   for(const e of rows){const n=e.note;if(n.beat<a-EPS||n.beat>=b-EPS)continue;const k=Math.round((n.beat-a)/(b-a)*96);groups.set(k,(groups.get(k)||0)+1);}
+   return [...groups].map(([k,v])=>k+':'+Math.min(v,4)).join('|');
+  };
+  for(let i=0;i<edges.length-1;i++){
+   const a=edges[i],b=edges[i+1];
+   while(li<actualBass.length&&actualBass[li].note.beat<b-EPS)lh.push(actualBass[li++]);
+   while(ri<right.length&&right[ri].note.beat<b-EPS)rh.push(right[ri++]);
+   lh=lh.filter(e=>e.note.beat+e.note.duration>a+EPS);rh=rh.filter(e=>e.note.beat+e.note.duration>a+EPS);
+   const length=b-a,anchors=lh.filter(e=>e.note.duration>=Math.min(2,length/2)-EPS);
+   windows.push({a,b,lh:[...lh],rh:[...rh],anchors,rhythm:shape(rh,a,b)});
+  }
+  const spans=[];
+  for(let i=0;i<windows.length;i++){
+   const {a,b,lh,rh,anchors,rhythm}=windows[i];if(!anchors.length||!rh.length)continue;
+   const near=windows.slice(Math.max(0,i-2),i+3).some((w,j)=>w!==windows[i]&&rhythm&&w.rhythm===rhythm);
+   // A clearly repeated figure inside the measure also works, without
+   // requiring an identical neighbouring measure or exact transposition.
+   const byPitch=new Map();for(const e of rh)byPitch.set(e.note.midi%12,(byPitch.get(e.note.midi%12)||0)+1);
+   const repeats=rh.length>=4&&[...byPitch.values()].some(x=>x>=2),stableFigure=rh.length>=6&&[...byPitch.values()].filter(x=>x>=2).length>=2;
+   if(!near&&!repeats)continue;
+   const cuts=[a];let low=null,until=a;
+   for(const e of anchors){const n=e.note,on=Math.max(a,n.beat);if(n.beat<a-EPS&&n.beat+n.duration<=a+EPS)continue;
+    if(low===null||on>=until-EPS||n.midi<low){if(on>a+EPS&&on<b-EPS&&(low===null||n.midi%12!==low%12)&&n.beat>=a-EPS)cuts.push(on);low=n.midi;until=n.beat+n.duration;}
+   }
+   // Even over a tied/whole bass, two substantial adjacent harmonies
+   // may differ. Test pulse and half-measure windows, requiring both to
+   // contain a resolved actual chord before accepting an interior lift.
+   const pulse=clock.pulseAt?.(a);
+   if(pulse&&pulse.unit>EPS){
+    const steps=[1,pulse.count===4?2:pulse.count>=6&&pulse.count%3===0?3:0].filter(Boolean);
+    for(const step of [...new Set(steps)]){
+     const boundaries=[a];for(let q=a+(step-pulse.index%step)*pulse.unit;q<b-EPS;q+=step*pulse.unit)boundaries.push(q);boundaries.push(b);
+     const recognized=boundaries.slice(0,-1).map((lo,k)=>{
+      const hi=boundaries[k+1],trs=rh.filter(e=>e.note.beat<hi-EPS&&e.note.beat+e.note.duration>lo+EPS);
+      const classes=new Set(trs.map(e=>e.note.midi%12));
+      return classes.size>=2?windowChord([...lh,...trs],lo,hi,clock):null;
+     });
+     for(let k=1;k<recognized.length;k++)if(recognized[k-1]&&recognized[k]&&recognized[k-1].mask!==recognized[k].mask)cuts.push(boundaries[k]);
+    }
+   }
+   cuts.push(b);const split=[...new Set(cuts)].sort((x,y)=>x-y);
+   for(let j=0;j<split.length-1;j++){
+    const from=split[j],to=split[j+1],overlap=e=>Math.max(0,Math.min(to,e.note.beat+e.note.duration)-Math.max(from,e.note.beat));
+    const active=anchors.filter(e=>overlap(e)>=Math.min(1,(to-from)*.55)-EPS);
+    if(!active.length)continue;
+    const bassRows=lh.filter(e=>overlap(e)>EPS),treble=rh.filter(e=>overlap(e)>EPS);
+    if(!treble.length)continue;
+    const anchor=Math.min(...active.map(e=>e.note.midi)),weight=new Map(),add=(e,w)=>{const p=e.note.midi%12;weight.set(p,(weight.get(p)||0)+overlap(e)*w);};
+    for(const e of bassRows)add(e,2.4);for(const e of treble)add(e,1);
+    const total=[...weight.values()].reduce((x,y)=>x+y,0),observed=[...weight.keys()].reduce((x,p)=>x|1<<p,0),bassMask=active.reduce((m,e)=>m|pc(e.note.midi),0);
+    // Require at least 3 observed chord tones, including all held bass
+    // anchors. A weak passing note may be dry; a substantial new LH
+    // harmony is never hidden by a guessed treble chord.
+    const options=CHORDS.filter(c=>(c.mask&bassMask)===bassMask&&(c.mask&observed)===c.mask).map(c=>({...c,score:[...weight].reduce((z,[p,w])=>z+(c.mask&(1<<p)?w:0),0)/Math.max(EPS,total)})).sort((x,y)=>y.score-x.score);
+    const c=options[0],stableAnchor=active.some(e=>overlap(e)>=(to-from)*.75-EPS);
+    let mask=0,root=null,kind=null;
+    if(c&&c.score>=(stableAnchor&&stableFigure?.72:.84)){
+     const competing=options.filter(x=>c.score-x.score<.035);
+     // Shared observed tones survive an ambiguous chord reading.
+     mask=competing.reduce((m,x)=>m&x.mask,c.mask);
+     if(competing.length===1){root=c.root;kind=c.kind;}
+    }else if(stableAnchor&&stableFigure){
+     // A stable written bass + cyclic figure can justify one measure of
+     // damper even if its exact chord is not identifiable. Support only
+     // recurrent actual pitch classes; isolated/dense chromatic excursions
+     // stay dry. Never invent a chord label or substitute notes.
+     const repeated=new Map();for(const e of treble){const p=e.note.midi%12,v=repeated.get(p)||{count:0,d:0};v.count++;v.d+=overlap(e);repeated.set(p,v);}
+     mask=bassMask;
+     for(const [p,v] of repeated){const interval=(p-anchor%12+12)%12;if(v.count>=2&&![1,6].includes(interval))mask|=1<<p;}
+     const trebleWeight=[...repeated].reduce((z,[p,v])=>z+v.d,0),supported=[...repeated].reduce((z,[p,v])=>z+(mask&(1<<p)?v.d:0),0);
+     if(supported<trebleWeight*.8-EPS||repeated.size>6)mask=0;
+    }
+    if(!mask||(mask&bassMask)!==bassMask||!(mask&~bassMask))continue;
+    // Chord mask guides harmonic changes; the damper can also retain
+    // recurrent tones of the same stable figure, rather than clipping
+    // every suspension/extension simply because it is not in the triad.
+    let resonanceMask=mask;
+    if(stableAnchor&&stableFigure){const counts=new Map();
+     for(const e of treble){const p=e.note.midi%12;counts.set(p,(counts.get(p)||0)+1);}
+     for(const [p,count] of counts){const interval=(p-anchor%12+12)%12;if(count>=2&&![1,6].includes(interval))resonanceMask|=1<<p;}
+    }
+    spans.push({startBeat:from,endBeat:to,mask,resonanceMask,root,kind,jointPattern:true});
+   }
+  }
+  return spans;
+ }
  function harmonicSegments(events,{clock,endBeat,bass,allowSingleVoice=true}={}){
   if(!clock?.secAt||!(endBeat>0)||!events.length)return [];
   const sorted=events.filter(e=>Number.isFinite(e.note?.beat)&&Number.isFinite(e.note?.duration)&&e.note.duration>0&&Number.isInteger(e.note?.midi)).slice().sort((a,b)=>a.note.beat-b.note.beat||a.note.midi-b.note.midi);
@@ -200,17 +295,34 @@
   // MIDI's global damper cannot selectively suppress a passing tone.
   // Digital piano output therefore uses only spans safe for every released
   // note, while internal samples can keep consonant chord tones alone.
+  const patterns=anchoredPatterns(sorted,actualBass,bassTest,clock,endBeat);
+  // Preserve genuine LH chord changes already established by the original
+  // detector. Pattern windows only fill missing or compatible regions.
+  const combined=subtractSpans(segments,patterns.map(s=>[s.startBeat,s.endBeat]),clock);
+  for(const p of patterns){
+   const conflicting=segments.some(s=>s.startBeat<p.endBeat-EPS&&s.endBeat>p.startBeat+EPS&&s.mask!==p.mask);
+   if(conflicting){combined.push(...subtractSpans([p],segments.map(s=>[s.startBeat,s.endBeat]),clock));combined.push(...segments.filter(s=>s.startBeat<p.endBeat-EPS&&s.endBeat>p.startBeat+EPS).map(s=>({...s,startBeat:Math.max(s.startBeat,p.startBeat),endBeat:Math.min(s.endBeat,p.endBeat)})));}
+   else combined.push(p);
+  }
+  const orderedSpans=combined.sort((a,b)=>a.startBeat-b.startBeat),resolvedSpans=[];
+  for(const s of orderedSpans){const prev=resolvedSpans.at(-1);if(prev&&prev.mask===s.mask&&!!prev.jointPattern===!!s.jointPattern&&Math.abs(prev.endBeat-s.startBeat)<=EPS&&!s.jointPattern)prev.endBeat=s.endBeat;else resolvedSpans.push(s);}
   let cursor=0,active=[];
-  for(const seg of segments){
+  for(const seg of resolvedSpans){
    const start=clock.secAt(seg.startBeat),end=clock.secAt(seg.endBeat);seg.start=start;seg.end=end;
    while(cursor<sorted.length&&sorted[cursor].on<start-EPS)active.push(sorted[cursor++]);
    active=active.filter(e=>e.keyEnd>start+EPS);
-   const incompatible=e=>e.keyEnd<end-EPS&&(!(seg.mask&pc(e.note.midi))||e.note.expr?.staccato||e.note.expr?.staccatissimo||actualBass.length&&!(typeof bass==='function'?bass(e.note):leftHand(e.note))&&e.note.duration<1-EPS);
+   const affected=[...active];
+   for(let j=cursor;j<sorted.length&&sorted[j].on<end-EPS;j++)affected.push(sorted[j]);
+   const fastTreble=affected.filter(e=>!bassTest(e)&&e.note.duration<1-EPS),ornamentalCount=fastTreble.filter(e=>!((seg.resonanceMask??seg.mask)&pc(e.note.midi))||e.note.expr?.staccato||e.note.expr?.staccatissimo).length,ornamental=fastTreble.length>0&&ornamentalCount/fastTreble.length>.25;
+   // Piano normally shares one damper. Only a demonstrably ornamental,
+   // detached fast voice may stay selectively dry in the virtual piano.
+   seg.joint=!!seg.jointPattern||!ornamental;
+   const incompatible=e=>e.keyEnd<end-EPS&&(!((seg.resonanceMask??seg.mask)&pc(e.note.midi))||e.note.expr?.staccato||e.note.expr?.staccatissimo||actualBass.length&&!seg.joint&&!(typeof bass==='function'?bass(e.note):leftHand(e.note))&&e.note.duration<1-EPS);
    let midiSafe=!active.some(incompatible);
    for(let j=cursor;j<sorted.length&&sorted[j].on<end-EPS;j++)if(incompatible(sorted[j]))midiSafe=false;
    seg.midiSafe=midiSafe;
   }
-  return segments;
+  return resolvedSpans;
  }
  function harmonicPlan(events,{clock,endBeat,coverageEndBeat=endBeat,sourceNotes=events.map(e=>e.note),coverageOverride=null,offset=0,pedals=[],explicitPedal=false,bass,allowSingleVoice=true,backing=false,enabled=true,shapeDynamics=false}={}){
   if(!enabled)return {events,spans:[]};
@@ -229,13 +341,13 @@
   let i=0;
   for(const e of order){
    const n=e.note,ex=n.expr||{};while(i<spans.length&&e.on>=spans[i].end-EPS)i++;const span=spans[i];
-   if(!span||e.on<span.start-EPS||!(span.mask&pc(n.midi))||ex.staccato||ex.staccatissimo||hasPedal(n))continue;
+   if(!span||e.on<span.start-EPS||!((span.resonanceMask??span.mask)&pc(n.midi))||ex.staccato||ex.staccatissimo||hasPedal(n))continue;
    // Do not lift the entire damper on repeated pitches. Crossfade this
    // individual sample into its exact re-attack, keeping the other tones.
    // At a harmony boundary the outgoing sound fades to silence just at
    // the incoming attack; a few milliseconds prevent incompatible overlap.
    const clear=span.end-.004,tail=Math.min(clear,e.on+8,nextByEvent.get(e)-.025);
-   if((!hasBass||bassTest(n)||n.duration>=1-EPS)&&tail>e.end+.012){e.end=tail;e.release=Math.max(e.release??.045,.055);}
+   if((!hasBass||span.joint||bassTest(n)||n.duration>=1-EPS)&&tail>e.end+.012){e.end=tail;e.release=Math.max(e.release??.045,.055);}
    if(shapeDynamics&&!marked(n)&&Number.isFinite(e.gain)){
     const x=Math.max(0,Math.min(1,(e.on-span.start)/Math.max(.05,span.end-span.start)));
     const strong=strongAttack(clock,n.beat)||x<.02,low=bassTest(n);
@@ -244,6 +356,28 @@
    }
   }
   return {events:out,spans,coverage};
+ }
+ // Automatic right-hand phrasing only for the Reproductor. It shapes
+ // audio tails and untouched attacks, never the written on/keyEnd, and
+ // never changes original expression flags or recorded MIDI velocity.
+ function smoothRightHand(events,{clock,bass=leftHand,shapeDynamics=false}={}){
+  if(!clock?.secAt||events.some(e=>measured(e.note)))return events;
+  const byVoice=new Map(),out=events.map(e=>({...e}));
+  for(const e of out){const n=e.note;if(bass(n))continue;const key=n.voiceKey||n.hand||'right';if(!byVoice.has(key))byVoice.set(key,[]);byVoice.get(key).push(e);}
+  const detached=n=>{const x=n.expr||{},p=n.playback||{};return hasPedal(n)||x.staccato||x.staccatissimo||x.tenuto||x.accent||x.strongAccent||x.tied||x.legato||x.slurStart||x.slurStop||p.legatoIn||p.legatoOut||p.accidentalDynamic||p.noteDynamic;};
+  for(const row of byVoice.values()){
+   row.sort((a,b)=>a.on-b.on||a.note.midi-b.note.midi);const groups=[];
+   for(const e of row){let g=groups.at(-1);if(!g||Math.abs(e.on-g[0].on)>EPS){g=[];groups.push(g);}g.push(e);}
+   for(let i=1;i<groups.length;i++){
+    const prev=groups[i-1],next=groups[i],on=next[0].on;
+    const source=prev.filter(e=>!detached(e.note)&&Math.abs(clock.secAt(e.note.beat+e.note.duration)-on)<.002&&!next.some(x=>x.note.midi===e.note.midi));
+    const target=next.filter(e=>!detached(e.note)&&!prev.some(x=>x.note.midi===e.note.midi));
+    if(!source.length||!target.length)continue;
+    for(const e of source){if(!hasPedal(e.note))e.end=Math.max(e.end,on);e.legatoOut=true;e.autoLegato=true;}
+    for(const e of target){e.legatoIn=true;e.autoLegato=true;if(shapeDynamics&&!marked(e.note)&&Number.isFinite(e.gain)){e.gain*=.92;e.velocityScale=(e.velocityScale??1)*.95;}}
+   }
+  }
+  return out;
  }
  function pedalControllers(spans,from,to){
   const out=[];for(const span of spans||[]){if(!span.midiSafe||span.end<=from+EPS||span.start>=to-EPS)continue;
@@ -329,5 +463,5 @@
   function startContinuous(start,seconds){halt();return arm(0,end,start,seconds);}
   return Object.freeze({end,stop:halt,tick,playSlice:arm,startContinuous,get until(){return Math.max(until,soundUntil)}});
  }
- return Object.freeze({prepare,create,reduceChords,express,harmonicSegments,harmonicPlan,pedalCoverage,pedalControllers,marked,authoredExpression,leftHand});
+ return Object.freeze({prepare,create,reduceChords,express,harmonicSegments,harmonicPlan,pedalCoverage,pedalControllers,marked,authoredExpression,leftHand,smoothRightHand});
 });

@@ -1,1 +1,45 @@
 #libraryFolders{display:grid;gap:8px;margin:12px 0}.folder-grid,.folder-actions,.folder-breadcrumb,#librarySheetActions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.folder-grid .button{flex:1 1 150px;text-align:left}.folder-breadcrumb .button,.folder-actions .button{min-height:36px;padding:6px 10px;font-size:12px}.library-folder-dialog form,#libraryMetaFields{display:grid;gap:10px}.library-folder-dialog label,#libraryMetaFields>label{display:grid;gap:5px;font-weight:600}.library-folder-dialog textarea,#libraryMetaFields textarea{min-height:72px;width:100%;resize:vertical}.library-folder-dialog input,.library-folder-dialog select,#libraryMetaFields input:not([type=checkbox]),#libraryMetaFields select{width:100%;min-width:0}.library-folder-dialog{max-width:min(94vw,540px);max-height:88dvh;overflow:auto}#libraryMetaFields fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:7px;min-width:0}#libraryMetaFields fieldset[hidden]{display:none}#sheetDescription,#scoreIntroDescription{white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto}
+
+/* Metadata: the same scoped, responsive sheet for importing and editing. */
+html:has(#scoreMetadataDialog[open]),body:has(#scoreMetadataDialog[open]){overflow:hidden;overscroll-behavior:none}
+#scoreMetadataDialog[open]{position:fixed;inset:0;transform:none;display:flex;flex-direction:column;box-sizing:border-box;width:min(570px,calc(100vw - 32px));height:max-content;max-width:100%;max-height:min(88dvh,calc(100dvh - 24px));padding:0;margin:auto;gap:0;overflow:hidden;border:1px solid var(--ruta-line);border-radius:20px;background:var(--paper);color:var(--ink);box-shadow:0 12px 40px #101b3240}
+#scoreMetadataForm{min-height:0;min-width:0;display:flex;flex-direction:column;flex:1 1 auto;gap:0;padding:0;margin:0;overflow:hidden}
+#scoreMetadataDialog .score-meta-head{flex:none;padding:15px 20px 12px;border-bottom:1px solid var(--ruta-line);background:var(--paper)}
+#scoreMetadataDialog .score-meta-head h2{color:var(--ink);font-size:clamp(20px,4.5vw,25px);line-height:1.16;letter-spacing:-.02em;margin:4px 0 0;outline:none}
+#scoreMetadataDialog .score-meta-head .overline{font-size:.77rem;line-height:1.2;color:var(--muted)}
+#scoreMetadataHint{margin:5px 0 0;line-height:1.35;font-size:.84rem;overflow-wrap:anywhere}
+#scoreMetadataDialog .score-meta-scroll{min-height:0;max-height:100%;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;padding:16px 20px;display:grid;grid-template-columns:minmax(0,1fr);gap:20px;scroll-padding:8px}
+#scoreMetadataDialog #libraryMetaFields{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;min-width:0}
+#scoreMetadataDialog .score-meta-section{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+#scoreMetadataDialog .score-meta-section-title{font-size:.83rem;color:var(--muted);font-weight:750;margin:0 0 1px;letter-spacing:.015em}
+#scoreMetadataDialog .score-meta-field{display:grid;gap:5px;min-width:0;font-weight:650;font-size:.86rem;color:var(--ink);margin:0}
+#scoreMetadataDialog .score-meta-field[hidden],#scoreMetadataDialog fieldset[hidden]{display:none!important}
+#scoreMetadataDialog .score-meta-field :is(input,select,textarea){box-sizing:border-box;display:block;width:100%;min-width:0;max-width:100%;min-height:48px;padding:8px 10px;border:1px solid var(--ruta-line);border-radius:8px;background:var(--paper);color:var(--ink);font-family:inherit;font-weight:500;font-size:16px;line-height:1.3}
+#scoreMetadataDialog .score-meta-field select{appearance:auto;-webkit-appearance:menulist}
+#scoreMetadataDialog .score-meta-field textarea{min-height:84px;resize:vertical}
+#scoreMetadataDialog .score-meta-explanation,#scoreMetadataDifficultyHint{font-size:.8rem;line-height:1.4;margin:0;color:var(--muted);font-weight:400;overflow-wrap:anywhere}
+#scoreMetadataDialog .score-meta-instruments{margin:0;padding:8px 10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px;min-width:0;border:1px solid var(--ruta-line);border-radius:8px}
+#scoreMetadataDialog .score-meta-instruments legend{padding-inline:6px;color:var(--ink);font-size:.82rem;font-weight:650}
+#scoreMetadataDialog .score-meta-instruments label{display:flex;gap:9px;align-items:center;min-height:48px;margin:0;color:var(--ink);font-size:.86rem;overflow-wrap:anywhere;cursor:pointer}
+#scoreMetadataDialog .score-meta-instruments input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--accent)}
+#scoreMetadataDialog .score-meta-footer{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;align-items:stretch;padding:12px 20px 14px;margin:0;border-top:1px solid var(--ruta-line);background:var(--paper)}
+#scoreMetadataDialog .score-meta-footer button{min-height:48px;margin:0;width:100%;min-width:0;white-space:normal;font-weight:650}
+#scoreMetadataDialog :is(button,input,select,textarea):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#scoreMetadataError{margin:0}
+#sheetViewer #sheetOrigin{margin:2px 0;font-size:12px;line-height:1.3;overflow-wrap:anywhere;white-space:normal}
+#pieces .piece-origin,#libraryList .list-origin{display:block;color:var(--muted);font-size:.82rem;line-height:1.3;overflow-wrap:anywhere;font-weight:600}
+@media (max-width:600px) and (orientation:portrait){
+ #scoreMetadataDialog[open]{inset:auto 0 0;margin:0;width:100%;max-width:100%;border-radius:20px 20px 0 0;max-height:calc(100dvh - max(12px,env(safe-area-inset-top)))}
+ #scoreMetadataDialog .score-meta-head{padding:14px 16px 12px}
+ #scoreMetadataDialog .score-meta-scroll{padding:14px 16px;gap:18px}
+ #scoreMetadataDialog .score-meta-footer{padding:12px 16px max(12px,env(safe-area-inset-bottom))}
+ #scoreMetadataDialog .score-meta-instruments{grid-template-columns:minmax(0,1fr)}
+}
+@media (orientation:landscape) and (max-height:500px){
+ #scoreMetadataDialog[open]{width:min(580px,calc(100vw - 24px));max-height:calc(100dvh - 16px);border-radius:14px}
+ #scoreMetadataDialog .score-meta-head{padding:8px 14px}
+ #scoreMetadataDialog .score-meta-head h2{font-size:19px}
+ #scoreMetadataHint{font-size:.78rem}
+ #scoreMetadataDialog .score-meta-scroll{padding:10px 14px;gap:16px}
+ #scoreMetadataDialog .score-meta-footer{padding:7px 14px}
+}

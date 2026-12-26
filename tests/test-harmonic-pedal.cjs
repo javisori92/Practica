@@ -11,7 +11,7 @@ const before=plan(notes,8),result=E.harmonicPlan(before,{clock,endBeat:8,bass:E.
 assert.deepEqual(result.spans.map(s=>[s.startBeat,s.endBeat,s.root,s.kind]),[[0,2,4,'minor'],[2,8,0,'major']]);
 assert(result.events[0].end>before[0].end);
 for(let i=0;i<before.length;i++){assert.equal(result.events[i].note,before[i].note);assert.equal(result.events[i].on,before[i].on);assert.equal(result.events[i].keyEnd,before[i].keyEnd);assert(result.events[i].end>=before[i].end);}
-const high=notes.find(x=>x.hand==='right'&&x.duration===.25),hi=notes.indexOf(high);assert.equal(result.events[hi].end,before[hi].end,'fast RH not prolonged');assert(!result.spans[0].midiSafe||!result.spans[1].midiSafe,'shared physical pedal not used for dry melody');
+const high=notes.find(x=>x.hand==='right'&&x.duration===.25),hi=notes.indexOf(high);assert(result.events[hi].end>before[hi].end,'consonant fast RH shares piano damper');assert(!result.spans[0].midiSafe||!result.spans[1].midiSafe,'shared physical pedal not used for dry melody');
 const firstB=notes.findIndex(x=>x.midi===59);assert(result.events[firstB].end<=clock.secAt(2)+1e-8&&clock.secAt(2)-result.events[firstB].end<.015,'release incompatible B at C-major onset');
 assert(result.events.some(e=>e.velocityScale!==undefined&&e.velocityScale!==1));
 const chords=[[48,52,55],[50,53,57],[52,55,59],[55,59,62]].flatMap((a,i)=>a.map(m=>n(m,i,1)));
@@ -67,3 +67,23 @@ assert.ok(wet.some((n,i)=>n.trackId==='piano-a'&&n.duration>dryMix[i].duration),
 assert.match(html,/defaultEnabled=eligible;/);
 assert.match(html,/flowMode==='player'\?\(\(\)=>\{const t=originalClock\(\),scale=t.bpm\/currentBpm\(\)/);
 console.log('PASS ensemble expression: separate piano tracks, identical note attacks/written durations/volume, exact measured MIDI, other timbres/drums untouched, written pedal honored with automatic option off, shared player clock and default enabled with local authored marks.');
+const waves=[...Array.from({length:3},(_,m)=>[
+ n(m===2?50:48,m*4,4),
+ ...Array.from({length:16},(_,i)=>n((m===2?[65,69,74,69]:[64,67,72,67])[i%4],m*4+i*.25,.25,'right'))
+]).flat()].sort((a,b)=>a.beat-b.beat||a.midi-b.midi);
+const wavesPlan=plan(waves,12),wavesWet=E.harmonicPlan(wavesPlan,{clock,endBeat:12,bass:E.leftHand,allowSingleVoice:false});
+assert.deepEqual(wavesWet.spans.map(s=>[s.startBeat,s.endBeat,s.jointPattern]),[[0,4,true],[4,8,true],[8,12,true]]);
+assert(wavesWet.events.some((e,i)=>e.note.hand==='right'&&e.end>wavesPlan[i].end+.05));
+assert(wavesWet.spans.every(s=>s.midiSafe),'consonant figure can use physical shared CC64');
+const chromatic=[n(48,0,4),...Array.from({length:16},(_,i)=>n(60+i%12,i*.25,.25,'right'))];
+assert(!E.harmonicPlan(plan(chromatic,4),{clock,endBeat:4,bass:E.leftHand,allowSingleVoice:false}).spans.some(s=>s.jointPattern));
+const articulated=[n(48,0,4),n(64,0,.5,'right'),n(67,.5,.5,'right'),n(67,1,.5,'right'),n(64,1.5,.5,'right',{staccato:true}),n(65,2,.5,'right'),n(69,2.5,.5,'right')].sort((a,b)=>a.beat-b.beat||a.midi-b.midi);
+const artPlan=plan(articulated,4),smooth=E.smoothRightHand(artPlan,{clock,bass:E.leftHand,shapeDynamics:true});
+for(let i=0;i<artPlan.length;i++){assert.equal(smooth[i].on,artPlan[i].on);assert.equal(smooth[i].keyEnd,artPlan[i].keyEnd);assert.equal(smooth[i].note,artPlan[i].note);}
+assert(smooth[1].legatoOut&&smooth[2].legatoIn);assert.equal(smooth[2].end,artPlan[2].end,'repeated pitches not legato-overlapped');assert.equal(smooth[4].end,artPlan[4].end,'authored staccato unchanged');
+assert.deepEqual(E.smoothRightHand(recorded,{clock,bass:E.leftHand}),recorded);
+console.log('PASS pattern: stable bass with repeated right-hand chord tones, per-measure shared damper, actual bass change, chromatic ambiguity dry; separate optional right-hand legato, same pitch, written marks and measured unchanged.');
+const heldChange=[n(52,0,4),...Array.from({length:16},(_,i)=>n((i<8?[64,67,71,67]:[64,67,72,67])[i%4],i*.25,.25,'right'))];
+const heldChangePlan=E.harmonicPlan(plan(heldChange,4),{clock,endBeat:4,bass:E.leftHand,allowSingleVoice:false});
+assert.deepEqual(heldChangePlan.spans.map(s=>[s.startBeat,s.endBeat,s.root,s.kind]),[[0,2,4,'minor'],[2,4,0,'major']]);
+console.log('PASS repeated figure over unchanged whole bass: genuine mid-measure harmonic change, no micro-lifts on every treble attack.');
