@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.62
+
+- Modo Arcade de piano: acceso junto a Práctica y Recital, catálogo compartido, melodía superior de la mano derecha con acompañamiento automático a tempo original, cascada y registro táctil sin ayudas anticipadas. Cuenta previa métrica con compás adicional cuando la espera de anacrusa es menor que medio compás. Reglas fijas, ataque y 50 % de duración en figuras cortas, casi duración completa en blancas, redondas y última nota (staccato al toque), puntuación de 10.000, rachas y mejores marcas locales por partitura y edición. Comparte resultado con código de reto; copias de usuario incluyen marcas Arcade.
+
 ## 1.1.61
 
 - Piano: asistencia de teclado opcional en Ajustes y en la vista de práctica. Al desactivarla desaparecen los resaltados anticipados y las digitaciones anticipadas de las teclas; las pulsaciones reales siguen iluminándose. El reproductor, el sonido y la evaluación no cambian. Preferencia por usuario, incluida en las copias de seguridad.

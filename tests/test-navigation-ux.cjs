@@ -15,7 +15,7 @@ const folders=require('../dist/library-folders.js'),organization=folders.empty()
 const folderAdapter={entry:folders.entry,scope:()=>false,state:()=>organization,draw(){},filterFolder:folders.filterFolder,current:()=>null,idMeta:id=>folders.entry(organization,id),sortPieces:folders.sortPieces,sortChoice:()=> 'default',matchesCollection:folders.matchesCollection,path:folders.path,setFolder(){}};
 const context=vm.createContext({window:{PracticaLibraryFolders:{init:()=>folderAdapter}},localStorage:{},namesByInstrument:new Map(),$:id=>els[id],item:el,qa:()=>[],selected(){},document:{querySelectorAll:()=>[]},
   safeGet:(k,f)=>profiles[who][k]??f,safeSet:(k,v)=>(profiles[who][k]=v,true),catalogBestRecord:()=>null,
-  page:'library',instrumentId:'piano',filter:'all',pieces:[{id:'one',title:'Àlpha',diff:'Fácil'},{id:'two',title:'Beta',diff:'Intermedio'}],piece:{id:'one'},catalogueIssue:p=>p.id==='two'?'No compatible':''});
+  page:'library',flowMode:'',arcadeBest:()=>9876,instrumentId:'piano',filter:'all',pieces:[{id:'one',title:'Àlpha',diff:'Fácil'},{id:'two',title:'Beta',diff:'Intermedio'}],piece:{id:'one'},catalogueIssue:p=>p.id==='two'?'No compatible':''});
 vm.runInContext(clip("let libraryCollection='all';","function selectPiece(id)"),context);
 const run=x=>vm.runInContext(x,context), rows=()=>els.pieces.children.map(x=>x.children[0]?.dataset.piece).filter(Boolean);
 run('renderLibrary()');assert.deepEqual(rows(),['one','two']);

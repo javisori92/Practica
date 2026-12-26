@@ -1,0 +1,84 @@
+"""Actual Arcade entry, user score import, touch hit, accompaniment, replay and local ranking."""
+import sys,tempfile
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+xml='''<?xml version="1.0"?><score-partwise version="4.0"><work><work-title>QA Arcade melodía</work-title></work><part-list><score-part id="P1"><part-name>Piano</part-name><score-instrument id="P1-I1"><instrument-name>Piano</instrument-name></score-instrument><midi-instrument id="P1-I1"><midi-channel>1</midi-channel><midi-program>1</midi-program></midi-instrument></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>4</divisions><key><fifths>0</fifths></key><time><beats>2</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes><direction><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>120</per-minute></metronome></direction-type><sound tempo="120"/></direction>
+<note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note><chord/><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type><staff>1</staff></note>
+<note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>4</duration><voice>1</voice><type>quarter</type><staff>1</staff><notations><articulations><staccato/></articulations></notations></note>
+<backup><duration>8</duration></backup><note><pitch><step>C</step><octave>3</octave></pitch><duration>8</duration><voice>2</voice><type>half</type><staff>2</staff></note></measure>
+<measure number="2"><note><pitch><step>G</step><octave>4</octave></pitch><duration>8</duration><voice>1</voice><type>half</type><staff>1</staff></note><backup><duration>8</duration></backup><note><pitch><step>G</step><octave>3</octave></pitch><duration>8</duration><voice>2</voice><type>half</type><staff>2</staff></note></measure></part></score-partwise>'''
+init="""
+window.qaArcade={audio:null,starts:[],presses:[]};
+for(const type of ['pointerdown','pointerup'])document.addEventListener(type,e=>{if(e.target.closest?.('#arcadeKeyboard')&&qaArcade.audio)qaArcade.presses.push({type,m:document.elementFromPoint(e.clientX,e.clientY)?.dataset.midi,time:PracticaTiming.outputTime(qaArcade.audio,e.timeStamp,performance.now(),performance.timeOrigin)})},true);
+for(const name of ['createOscillator','createBufferSource']){
+ const C=window.AudioContext||window.webkitAudioContext,old=C.prototype[name];
+ C.prototype[name]=function(...args){qaArcade.audio=this;const src=old.apply(this,args),start=src.start;src.start=function(...args){qaArcade.starts.push({at:args[0],type:name,hz:src.frequency?.value||0});return start.apply(this,args)};return src}
+}
+"""
+def create(pg,name='QA local',instrument='piano'):
+    pg.locator('input[name=name]').fill(name);pg.locator('select[name=instrument]').select_option(instrument)
+    with pg.expect_navigation(wait_until='domcontentloaded'):pg.get_by_role('button',name='Crear usuario').click()
+with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
+    path=Path(temp)/'arcade.musicxml';path.write_text(xml)
+    browser=p.webkit.launch()
+    for w,h in [(414,896),(896,414),(1024,768),(1366,768)]:
+        pg=browser.new_page(viewport={'width':w,'height':h},device_scale_factor=1,has_touch=w<1300,is_mobile=w<1300)
+        pg.set_default_timeout(12000);errors=[];pg.on('pageerror',lambda e: errors.append(str(e)))
+        pg.add_init_script(init);pg.goto(sys.argv[1],wait_until='domcontentloaded');create(pg)
+        assert pg.locator('#homeArcade').is_visible()
+        # Full-width one-column on phones, aligned three-card row on spacious layouts.
+        if w>=640:
+            b=[pg.locator(x).bounding_box() for x in ['#newLesson','.home-study-recital button','#homeArcade']]
+            assert max(x['y'] for x in b)-min(x['y'] for x in b)<2,b
+            assert max(x['height'] for x in b)-min(x['height'] for x in b)<2,b
+        pg.locator('#homePage [data-page=library]').click();pg.locator('#files').set_input_files(str(path));pg.locator('#scoreMetadataDialog').wait_for(timeout=30000);pg.locator('#scoreMetadataSave').click();pg.locator('#sheetViewer').wait_for(timeout=30000)
+        pg.locator('#sheetViewer').evaluate('d=>d.close()');pg.locator('#navHome').click();pg.locator('#homeArcade').click()
+        pg.locator('#pieces [data-piece]').filter(has_text='QA Arcade melodía').click()
+        pg.locator('#arcadeDialog').wait_for();assert '3 notas' in pg.locator('#arcadeDetails').inner_text(),pg.locator('#arcadeDetails').inner_text()
+        assert pg.locator('#arcadeStart').is_enabled()
+        # no look-ahead illumination and a real hit on a black key
+        pg.evaluate('qaArcade.starts=[]');pg.locator('#arcadeStart').click()
+        pg.locator('#arcadeGame').wait_for(timeout=15000)
+        pg.wait_for_function("qaArcade.starts.length>0")
+        first=pg.evaluate("qaArcade.starts[0].at")
+        assert pg.evaluate('qaArcade.starts[0].hz')==2900,pg.evaluate('qaArcade.starts[:2]')
+        start=first+1
+        assert pg.locator('#arcadeKeyboard .is-held').count()==0
+        # only E4, F#4 and G4 are playable targets; accompaniment includes C4 and low C3/G3
+        assert pg.locator('#arcadeKeyboard [data-midi="48"]').count()==0
+        # Schedule all six events in-page on the output clock. Remote Playwright
+        # round-trips are not a meaningful source of human tap latency.
+        events=pg.evaluate("""async anchor=>{const held=[],times=[];const wait=t=>new Promise(resolve=>{const poll=()=>{if(PracticaTiming.outputTime(qaArcade.audio,null,performance.now(),performance.timeOrigin)>=t)resolve();else setTimeout(poll,3)};poll()});
+          for(const [m,on,hold] of [[64,0,.30],[66,.5,.065],[67,1,.99]]){const k=document.querySelector('#arcadeKeyboard [data-midi="'+m+'"]'),r=k.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height*.86;
+            const fire=type=>k.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:10,button:0,pointerType:'touch',clientX:x,clientY:y}));
+            await wait(anchor+on);fire('pointerdown');held.push(k.classList.contains('is-held'));await wait(anchor+on+hold);fire('pointerup');held.push(!k.classList.contains('is-held'));
+          }return held}""",start)
+        assert all(events),events
+        pg.locator('#arcadeResult').wait_for(timeout=10000)
+        summary=pg.locator('#arcadeSummary').inner_text();points=pg.locator('#arcadeFinalPoints').inner_text();print('result',w,h,summary,points,'anchor',start,'presses',pg.evaluate('qaArcade.presses'),flush=True)
+        assert '3 / 3 notas correctas' in summary,summary
+        assert '10.000 / 10.000'==points or int(points.split(' / ')[0].replace('.',''))>=9500,points
+        assert 'QA local' in pg.locator('#arcadeResultRanks').inner_text()
+        # two keys in the initial accompaniment plus click and player presses must produce queued audio
+        starts=pg.evaluate('qaArcade.starts')
+        assert len(starts)>=8,starts
+        pg.locator('#arcadeBack').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
+        pg.locator('#navHome').click();pg.reload(wait_until='domcontentloaded');pg.locator('#homeArcade').click()
+        pg.locator('#pieces [data-piece]').filter(has_text='QA Arcade melodía').click();assert 'QA local' in pg.locator('#arcadeRanks').inner_text()
+        if w==414:
+            pg.screenshot(path='/tmp/arcade-lobby-414.png')
+            pg.evaluate('qaArcade.starts=[];qaArcade.presses=[]');pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for();pg.screenshot(path='/tmp/arcade-game-414.png')
+            pg.locator('#arcadeResult').wait_for(timeout=10000)
+            assert pg.locator('#arcadeFinalPoints').inner_text()=='0 / 10.000'
+            assert len(pg.evaluate('qaArcade.starts'))>=5,'count-in and automatic accompaniment even if player misses every note'
+            assert '10.000 pts' in pg.locator('#arcadeResultRanks').inner_text()
+            pg.locator('#arcadeBack').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
+            pg.locator('#pieces [data-piece]').filter(has_text='QA Arcade melodía').click()
+        pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for();pg.locator('#arcadeExit').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
+        assert not errors,errors
+        print('PASS',w,h,'catalog / chord reduction / timing / accompaniment / ranking / abort',flush=True)
+        pg.close()
+    pg=browser.new_page(viewport={'width':414,'height':896},has_touch=True,is_mobile=True)
+    pg.goto(sys.argv[1],wait_until='domcontentloaded');create(pg,'QA viento','flute');assert not pg.locator('#homeArcade').is_visible()
+    print('PASS non-piano profile hides Arcade',flush=True);browser.close()
