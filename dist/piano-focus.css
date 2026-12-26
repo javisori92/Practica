@@ -461,7 +461,24 @@ body.focus-mode[data-ios-touch-device="true"][data-instrument="piano"][data-inpu
 #keyboard.show-key-staff .pkey.white .key-study-staff{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;max-width:100%;width:var(--mini-staff-width,46px);flex-shrink:0}
 #keyboard.show-key-staff .key-mini-staff{display:block;width:100%;height:auto;overflow:visible;flex-shrink:0}
 #keyboard.show-key-staff.show-key-names .pkey.white .key-name{position:static;inset:auto;flex-shrink:0;font-size:var(--mini-staff-name,14px);line-height:1;overflow:visible;color:inherit}
-#keyboard.show-key-staff .pkey.white .key-finger{bottom:calc(38% + 3px)}
+/* The badge and optional solfège name form one vertically centred stack
+   in the actual white-key surface below the black keys. A miniature
+   staff yields temporarily on that active key so it cannot cover the badge. */
+#keyboard .pkey.white.has-key-finger .key-study{
+ display:flex;position:absolute;inset:var(--black-key-depth) 1px 0;align-items:center;justify-content:center;flex-direction:column;gap:2px;pointer-events:none;color:inherit
+}
+#keyboard .pkey.white.has-key-finger .key-study-staff{display:none}
+#keyboard .pkey.white.has-key-finger .key-finger{
+ position:static;inset:auto;transform:none;flex:none;box-sizing:border-box;min-height:0;
+ --badge-diameter:var(--key-finger-size,18px);
+ width:max-content;min-width:var(--badge-diameter);max-width:100%;height:var(--badge-diameter);padding:0 2px;
+ font-size:clamp(4px,calc(var(--badge-diameter)*.68),15px);line-height:1;overflow:hidden;border-radius:999px
+}
+#keyboard.show-key-names .pkey.white.has-key-finger .key-finger{--badge-diameter:var(--key-finger-with-name,16px)}
+#keyboard.show-key-names .pkey.white.has-key-finger .key-name{
+ position:static;inset:auto;flex:none;width:100%;height:auto;max-height:none;overflow:hidden;white-space:nowrap;
+ font-size:var(--key-finger-label,var(--key-name-size,11px));line-height:1;text-align:center;justify-content:center;align-items:center
+}
 #keyboard.show-key-staff .pkey.middle-c::before{display:none}
 
 .written-harmony-controls{display:grid;gap:.55rem;min-width:0;margin-block:.6rem;padding:.75rem;border-radius:12px;border:1px solid var(--border,rgba(100,116,139,.28));}

@@ -1,3 +1,7 @@
+## 1.1.108
+
+- Piano: digitaciones centradas vertical y horizontalmente en la superficie libre de las teclas blancas, entre las teclas negras y su borde inferior. Si están activos los nombres de las notas, el círculo y el nombre forman un conjunto compacto centrado, con el número encima. El tamaño se adapta al espacio disponible. El minipentagrama cede temporalmente en la tecla con digitación para evitar superposiciones; las demás teclas y las negras mantienen su diseño. No cambia la interacción ni la evaluación.
+
 ## 1.1.107
 
 - Práctica, Recital y Reproductor: selector nativo de instrumento en la cabecera de Elegir partitura. Comienza con el instrumento habitual, permite probar cualquiera (también Voz), lista agrupada por familia y últimos instrumentos usados en la sesión. No modifica el perfil. El catálogo y la entrada/visualización se adaptan automáticamente.
