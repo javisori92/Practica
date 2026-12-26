@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
     pg.locator('#homePage [data-page=library]').click();pg.locator('#files').set_input_files(str(path));pg.locator('#scoreMetadataDialog').wait_for(timeout=30000);pg.locator('#scoreMetadataSave').click();pg.locator('#sheetViewer').wait_for(timeout=30000)
     pg.locator('#sheetViewer').evaluate('d=>d.close()');pg.locator('#navHome').click();pg.locator('#homeArcade').click()
     pg.locator('#pieces [data-piece]').filter(has_text='QA anacrusa C partida').click();pg.locator('#arcadeDialog').wait_for()
-    assert 'AR5-' in pg.locator('#arcadeCode').inner_text()
+    assert 'AR5-' not in pg.locator('#arcadeLobby').inner_text() and pg.locator('#arcadeCode').count()==0
     pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for(timeout=15000)
     pg.wait_for_function('qaClicks.length>=3',timeout=8000)
     clicks=pg.evaluate('qaClicks')

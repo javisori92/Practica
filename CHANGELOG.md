@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.68
+
+- Arcade: ocultar el identificador técnico del reto en la preparación y los resultados. El código AR5, las normas, los récords y la comparación al compartir permanecen intactos.
+
 ## 1.1.67
 
 - Arcade (AR5): blancas, redondas y última nota válidas al mantener el 85 % de la duración objetivo, conservando la racha. La duración sigue puntuando proporcionalmente hasta el 100 %; notas cortas, staccato, saltos y ausencia de descuentos sin cambios. Récords AR1–AR4 conservados por separado.

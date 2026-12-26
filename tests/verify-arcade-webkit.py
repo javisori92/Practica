@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
         pg.locator('#sheetViewer').evaluate('d=>d.close()');pg.locator('#navHome').click();pg.locator('#homeArcade').click()
         pg.locator('#pieces [data-piece]').filter(has_text='QA Arcade melodía').click()
         pg.locator('#arcadeDialog').wait_for();assert '3 notas' in pg.locator('#arcadeDetails').inner_text(),pg.locator('#arcadeDetails').inner_text()
-        assert pg.locator('#arcadeStart').is_enabled();assert 'AR5-' in pg.locator('#arcadeCode').inner_text()
+        assert pg.locator('#arcadeStart').is_enabled();assert 'AR5-' not in pg.locator('#arcadeLobby').inner_text() and pg.locator('#arcadeCode').count()==0
         # The default spectacular mode is reversible. Classic uses exactly the same chart.
         fx=pg.locator('#arcadeEffects');assert fx.get_attribute('aria-pressed')=='true'
         fx.click();assert fx.get_attribute('aria-pressed')=='false'
@@ -63,6 +63,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
           }return held}""",start)
         assert all(events),(events,pg.evaluate('qaArcade.presses'),start)
         pg.locator('#arcadeResult').wait_for(timeout=10000)
+        assert 'AR5-' not in pg.locator('#arcadeResult').inner_text() and not pg.locator('#arcadeShareStatus').is_visible()
         summary=pg.locator('#arcadeSummary').inner_text();points=pg.locator('#arcadeFinalPoints').inner_text();print('result',w,h,summary,points,'anchor',start,'presses',pg.evaluate('qaArcade.presses'),flush=True)
         assert '3 / 3 notas correctas' in summary,summary
         # Verify the exact fixed scoring formula against the measured event
