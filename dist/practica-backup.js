@@ -120,6 +120,12 @@
       if(has(p,'nextNoteColor')){if(!validColor(p.nextNoteColor))fail('Color de nota no válido.');c.nextNoteColor=p.nextNoteColor.toLowerCase();}
       if(has(p,'cascadeColors')){const v=p.cascadeColors;if(inst!=='piano'||!object(v)||!['left','right','other'].every(k=>validColor(v[k])))fail('Colores de cascada no válidos.');c.cascadeColors={left:v.left.toLowerCase(),right:v.right.toLowerCase(),other:v.other.toLowerCase()};}
       if(has(p,'touchLatencyMs')){if(inst!=='piano'||!Number.isInteger(p.touchLatencyMs)||!num(p.touchLatencyMs,-250,250))fail('Corrección táctil no válida.');c.touchLatencyMs=p.touchLatencyMs;}
+      if(has(p,'ensembleMix')){
+        const v=p.ensembleMix,validKey=k=>typeof k==='string'&&k.length>0&&k.length<=512&&!['__proto__','constructor','prototype'].includes(k);
+        if(!object(v)||Object.keys(v).length>100)fail('Mezcla de conjunto no válida.');c.ensembleMix={};
+        for(const [id,rows] of Object.entries(v)){if(!validKey(id)||!object(rows)||Object.keys(rows).length>128)fail('Mezcla de conjunto no válida.');c.ensembleMix[id]={};
+          for(const [track,x] of Object.entries(rows)){if(!validKey(track)||!object(x)||!Number.isInteger(x.volume)||!num(x.volume,0,100)||typeof x.mute!=='boolean'||typeof x.solo!=='boolean')fail('Pista de mezcla no válida.');c.ensembleMix[id][track]={volume:x.volume,mute:x.mute,solo:x.solo};}}
+      }
       if(has(p,'accompaniment')) {if(typeof p.accompaniment!=='boolean')fail('Acompañamiento no válido.');c.accompaniment=p.accompaniment;}
       if(has(p,'cascadeVerticalZoom')){if(inst!=='piano'||!Number.isInteger(p.cascadeVerticalZoom)||!num(p.cascadeVerticalZoom,60,150))fail('Zoom de cascada no válido.');c.cascadeVerticalZoom=p.cascadeVerticalZoom;}
       if(has(p,'scoreSystemCount')){if(!Number.isInteger(p.scoreSystemCount)||!num(p.scoreSystemCount,0,8))fail('Distribución de sistemas no válida.');c.scoreSystemCount=p.scoreSystemCount;}

@@ -1,5 +1,13 @@
 # Cambios de Práctica
 
+## 1.1.79
+
+- Mis interpretaciones: vista Partitura sincronizada cuando la edición original coincide; colores de evaluación y notas reales, alternativa Barras siempre disponible. Exportación a Grabador para practicar la interpretación propia o compartida, sin inventar finales de notas.
+
+- Importación y reproducción multinstrumental: identidad independiente de pistas MusicXML/MIDI, programas y velocidades MIDI, percusión como acompañamiento sin puntuación, selección de parte principal en práctica, recital, voz, reproductor y Arcade; mezclador por pista, con silencio, solo y volumen. Los timbres y percusión del conjunto utilizan el sonido de la aplicación.
+- Piano a cuatro manos: selección independiente de Primo/Secondo (manos separadas o juntas), partitura nativa de la parte elegida y otra parte como acompañamiento. El editor permite crear ambas partes, grabar y editar cada mano por separado y guardar la obra conjunta en MusicXML o MSCZ. Compás y tempo común configurados al crear; se mantienen en cada editor individual.
+- Conservación de la selección y del mezclador por obra/perfil, sin cambiar las reglas de puntuación de Arcade para obras ordinarias. Los recitales guardan el acompañamiento multinstrumental utilizado.
+
 ## 1.1.78
 
 - Recital: grabación opcional de interpretaciones desde MIDI, teclado táctil o micrófono, con eventos reales, velocity, pedal, afinación detectada y audio comprimido cuando el navegador lo permite y el usuario lo activa expresamente.

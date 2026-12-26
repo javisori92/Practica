@@ -115,6 +115,18 @@
   for(const p of doc.querySelectorAll('part-list > score-part')){const title=child(p,'part-name');if(title)title.textContent=labels[instrument]||instrument;for(const old of kids(p))if(['part-abbreviation','score-instrument','midi-instrument','midi-device'].includes(old.localName))old.remove();}
   return new TextEncoder().encode(new XMLSerializer().serializeToString(doc));
  }
- root.PracticaPrincipal={extract,transpose};
+ function extractPart(bytes,id){
+  const doc=new DOMParser().parseFromString(new TextDecoder().decode(bytes),'application/xml'),root=doc.documentElement;
+  if(doc.querySelector('parsererror')||!['score-partwise','score-timewise'].includes(root.localName))throw Error('MusicXML no válido');
+  const list=child(root,'part-list'),entry=kids(list,'score-part').find(n=>n.getAttribute('id')===id);if(!entry)throw Error('La parte de piano no está disponible.');
+  if(root.localName==='score-partwise'){const keep=kids(root,'part').find(n=>n.getAttribute('id')===id);if(!keep)throw Error('La parte de piano no tiene pentagramas.');
+   for(const p of kids(root,'part'))if(p!==keep)p.remove();
+  }else for(const measure of kids(root,'measure')){const keep=kids(measure,'part').find(n=>n.getAttribute('id')===id);if(!keep)throw Error('Falta la parte de piano en un compás.');for(const p of kids(measure,'part'))if(p!==keep)p.remove();}
+  for(const n of kids(list))if(n!==entry)n.remove();
+  // This is a disposable view only. Original global tempo/time map is kept
+  // by Práctica; do not fabricate markings in a part that did not contain them.
+  return new TextEncoder().encode(new XMLSerializer().serializeToString(doc));
+ }
+ root.PracticaPrincipal={extract,transpose,extractPart};
 
 })(globalThis);

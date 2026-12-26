@@ -6,7 +6,7 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const pc=m=>((m%12)+12)%12;
 const noteNames=['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'];
 const valid=n=>Number.isInteger(n?.midi)&&n.midi>=0&&n.midi<=127&&Number.isFinite(n.beat)&&Number.isFinite(n.duration)&&n.duration>0;
-const key=n=>[n.voiceKey||'',n.beat,n.midi,n.duration].join('|');
+const key=n=>n.sourceEventId||[n.voiceKey||'',n.beat,n.midi,n.duration].join('|');
 const name=n=>n.writtenLabel||noteNames[pc(n.midi)];
 const syllables=n=>Array.isArray(n.lyrics)?n.lyrics.filter(l=>l&&typeof l.text==='string'&&l.text.trim()):[];
 const verses=tracks=>[...new Set(tracks.flatMap(t=>t.notes.flatMap(n=>syllables(n).map(l=>l.verse||'1'))))];
@@ -65,19 +65,24 @@ function sungLine(track){
  }
  return upper(out);
 }
-function melody(piece){
- const indexed=(piece?.tracks||[]).map((t,index)=>({t,index})).filter(({t,index})=>!t.compositeTrack&&!t.pianoHand&&!t.reduction&&t.notes?.some(valid)&&(piece.id!=='chords'||index===0));
+function sourceChoices(piece){return (piece?.tracks||[]).map((t,index)=>({t,index})).filter(({t,index})=>!t.compositeTrack&&!t.pianoHand&&!t.reduction&&!t.playbackOnly&&t.notes?.some(valid)&&(piece.id!=='chords'||index===0)).map(x=>x.index)}
+function melody(piece,selectedIndex){
+ const indexed=sourceChoices(piece).map(index=>({index,t:{...piece.tracks[index],notes:piece.tracks[index].notes.map((n,j)=>({...n,sourceEventId:n.sourceEventId||JSON.stringify(['legacy',index,j])}))}}));
  if(!indexed.length)return null;
- const counts=indexed.map(({t,index})=>({t,index,count:t.notes.filter(n=>syllables(n).length).length}));
- counts.sort((a,b)=>b.count-a.count);
- const sung=counts[0].count>0?counts[0]:null;
- const pool=sung?[sung.t]:piece.midiFormat===2?[indexed[0].t]:
-   piece.id==='chords'?[piece.tracks[0]]:indexed.map(x=>x.t);
+ const counts=indexed.map(({t,index})=>({t,index,count:t.notes.filter(n=>syllables(n).length).length})).sort((a,b)=>b.count-a.count);
+ const explicit=Number.isInteger(selectedIndex)?indexed.find(x=>x.index===selectedIndex):null;
+ if(Number.isInteger(selectedIndex)&&!explicit)return null;
+ const lyricTrack=counts[0].count>0?counts[0]:null;
+ // New imports select an independent source. Old archives retain their former
+ // automatic melody as a separate variant so recorded scores do not change.
+ const chosenTrack=explicit||lyricTrack||(piece.playbackRevision>=2&&!piece.legacySourceSelection?indexed.find(x=>x.t.soundInstrument==='voice')||indexed[0]:piece.midiFormat===2||indexed.length===1?indexed[0]:null);
+ const sung=chosenTrack?.t.notes.some(n=>syllables(n).length)?chosenTrack:null;
+ const pool=chosenTrack?[chosenTrack.t]:piece.id==='chords'?[indexed[0].t]:indexed.map(x=>x.t);
  const chosen=sung?sungLine(sung.t):upper(pool.flatMap(t=>t.notes));
  if(!chosen.length)return null;
  const selected=new Map(chosen.map(n=>[n.sourceKey||key(n),n]));
- const remaining=indexed.filter(x=>piece.midiFormat!==2||x.index===indexed[0].index).map(({t})=>({...t,notes:t.notes.flatMap(n=>{const sung=selected.get(key(n));if(!sung)return [n];const end=sung.beat+sung.duration,originalEnd=n.beat+n.duration;return originalEnd>end+1e-5?[{...n,beat:end,duration:originalEnd-end}]:[];})})).filter(t=>t.notes.length);
- return {notes:chosen,remaining,verses:verses(sung?[sung.t]:pool),hasLyrics:!!sung,source:sung?.t.name||'Voz superior'};
+ const remaining=indexed.filter(x=>piece.midiFormat!==2||x.index===(chosenTrack?.index??indexed[0].index)).map(({t})=>({...t,notes:t.notes.flatMap(n=>{const sung=selected.get(key(n));if(!sung)return [n];const end=sung.beat+sung.duration,originalEnd=n.beat+n.duration;return originalEnd>end+1e-5?[{...n,beat:end,duration:originalEnd-end}]:[];})})).filter(t=>t.notes.length);
+ return {notes:chosen,remaining,verses:verses(sung?[sung.t]:pool),hasLyrics:!!sung,source:chosenTrack?.t.name||'Voz superior',sourceIndex:chosenTrack?.index};
 }
 function pitchRange(notes,height,zoom=100){
  const scale=clamp((Number(zoom)||100)/100,.7,1.5);
@@ -431,6 +436,6 @@ function draw(ctx,w,h,state){
  ctx.fillText(target,8,2);
  return {reference:ref,line:left};
 }
-const api={melody,sungLine,pitchRange,activeWindow,nextVocal,upper,lyric,verses,phrases,phraseAt,lyricPresentation,name,pc,projectPitch,referenceAt,displayPitch,attackTarget,attackPitch,tolerance,quality,applyTuning,createNoteGate,createVisualPitchFilter,canJoinTrace,sungBars,draw};
+const api={melody,sourceChoices,sungLine,pitchRange,activeWindow,nextVocal,upper,lyric,verses,phrases,phraseAt,lyricPresentation,name,pc,projectPitch,referenceAt,displayPitch,attackTarget,attackPitch,tolerance,quality,applyTuning,createNoteGate,createVisualPitchFilter,canJoinTrace,sungBars,draw};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PracticaVoice=api;
 })(typeof globalThis==='object'?globalThis:this);

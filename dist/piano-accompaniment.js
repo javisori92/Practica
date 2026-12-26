@@ -8,15 +8,16 @@
  function prepare(tracks,start=0,end=Infinity){
   const events=new Map();
   for(const track of tracks||[]){
-   const trans=Number.isInteger(track.transpose)?track.transpose:0,timbre=track.timbre||'piano';
+   const trans=Number.isInteger(track.transpose)?track.transpose:0;
    for(const n of track.notes||[]){
+    const timbre=track.ensemble&&n.timbre||track.timbre||'piano';
     if(!Number.isFinite(n.beat)||!Number.isFinite(n.duration)||n.duration<=0||!Number.isInteger(n.midi))continue;
-    const midi=n.midi+trans;if(midi<0||midi>127)continue;
-    const lo=Math.max(start,n.beat),hi=Math.min(end,n.beat+n.duration);
+    const midi=n.midi+(track.percussion?0:trans);if(midi<0||midi>127)continue;
+    const lo=Math.max(start,n.beat),hi=Math.min(end,track.ensemble&&!track.percussion?Math.max(n.beat+n.duration,Number(n.playback?.sustainUntil)||0):n.beat+n.duration);
     if(!(hi>lo))continue;
-    const beat=lo-start,duration=hi-lo,key=JSON.stringify([beat,midi,timbre]);
+    const beat=lo-start,duration=hi-lo,key=JSON.stringify(track.ensemble?[track.trackId,n.sourceEventId||n.beat,midi,timbre]:[beat,midi,timbre]);
     const old=events.get(key);
-    if(!old||old.duration<duration)events.set(key,{beat,duration,midi,timbre,...(n.playback?{playback:n.playback}:{}),...(n.expr?{expr:n.expr}:{})});
+    if(!old||old.duration<duration)events.set(key,{beat,duration,midi,timbre,...(n.playback?{playback:n.playback}:{}),...(n.expr?{expr:n.expr}:{}),...(track.ensemble?{ensemble:true,trackId:track.trackId,volume:track.volume??100,velocity:n.playback?.velocity??79,percussion:!!track.percussion,program:n.playback?.program??null}:{})});
    }
   }
   return [...events.values()].sort((a,b)=>a.beat-b.beat||a.midi-b.midi);

@@ -194,3 +194,22 @@ const rest=api.quantizedTake(monoDraft,[{midi:60,start:0,end:.5},{midi:62,start:
 assert.equal(api.monoTranspose(api.parse(monoBlank({instrument:'voice',title:'QA',measures:1}),{mono:true})),0);
 console.log('Mono microphone: count-in, calibrated acoustic event times, written transposition, unknown endpoint omitted, one voice, human 2:1:1, real rest, later position, no destructive overwrite, voice blank.');
 }
+
+// Independent synthetic grand staves, no user musical content.
+{
+ const files=require('../dist/score-files.js'),raw=files.blankFourHands({title:'QA cuatro manos',bpm:95,meter:'3/4',key:'0:major',measures:2});
+ let four=api.parseFourHands(raw);assert(api.fourHandsCandidate(raw));assert.deepEqual(four.rows.map(r=>r.id),['P1','P2']);assert.deepEqual(four.rows.map(r=>r.score.measures.length),[2,2]);assert.equal(four.rows[1].score.measure(0).tempoMarks.length,0);assert.equal(api.parse(api.fourPartProjection(four,'P2')).measure(0).tempo,95);
+ const original=api.fourDocumentXML(four),right=api.quantizedTake(api.parse(api.fourPartProjection(four,'P1')),[{midi:60,start:0,end:1}],{startBeat:0,grid:'eighth',staff:1});
+ const left=api.quantizedTake(right.score,[{midi:45,start:0,end:2}],{startBeat:0,grid:'eighth',staff:2});
+ four=api.mergeFourPart(four,'P1',api.serialize(left.score));assert(four.rows[0].score.measure(0).notes.some(n=>n.staff===1&&n.midi===60));assert(four.rows[0].score.measure(0).notes.some(n=>n.staff===2&&n.midi===45));assert(four.rows[1].score.measures.every(m=>m.notes.every(n=>n.rest)));assert(api.parseFourHands(original).rows.every(r=>r.score.measures.every(m=>!m.notes.length)));
+ const primo=api.serialize(four.rows[0].score);let second=api.parse(api.fourPartProjection(four,'P2'));
+ second=api.quantizedTake(second,[{midi:72,start:0,end:1}],{startBeat:0,grid:'eighth',staff:1}).score;
+ second=api.quantizedTake(second,[{midi:36,start:0,end:1}],{startBeat:5,grid:'eighth',staff:2}).score;
+ four=api.mergeFourPart(four,'P2',api.serialize(second));assert.equal(api.serialize(four.rows[0].score),primo);assert.equal(four.rows[1].score.measure(0).tempoMarks.length,0);assert(four.rows[1].score.measures[0].notes.some(n=>n.staff===1&&n.midi===72));assert(four.rows[1].score.measures[1].notes.some(n=>n.staff===2&&n.midi===36));
+ const saved=api.fourDocumentXML(four,'Título QA definitivo');assert(saved.includes('Título QA definitivo'));const reopened=api.parseFourHands(saved);assert.equal(api.parse(api.fourPartProjection(reopened,'P2')).measure(0).tempo,95);assert.deepEqual(reopened.rows.map(r=>r.score.measures.flatMap(m=>m.notes.filter(n=>!n.rest).map(n=>n.midi)).sort((a,b)=>a-b)),[[45,60],[36,72]]);
+ let extended=api.parse(api.fourPartProjection(reopened,'P1'));api.appendMeasure(extended);extended=api.parse(api.serialize(extended));const aligned=api.mergeFourPart(reopened,'P1',api.serialize(extended));assert.deepEqual(aligned.rows.map(r=>r.score.measures.length),[3,3]);assert.equal(aligned.rows[1].score.measure(2).notes.length,0);
+ const changed=api.parse(api.fourPartProjection(reopened,'P1'));api.applyTempo(changed.measure(0),100);assert.throws(()=>api.mergeFourPart(reopened,'P1',api.serialize(changed)),/tempo escrito es común/);
+ assert.throws(()=>api.mergeFourPart(reopened,'P2',api.serialize(changed)),/no pertenece/);
+ const mismatch=raw.replace(/<part id="P2">[\s\S]*?<\/part>/,p=>p.replace('<beats>3</beats>','<beats>4</beats>').replaceAll('<duration>1440</duration>','<duration>1920</duration>'));assert(api.candidate(api.fourPartProjection(api.parseFourHands(raw),'P2')));assert(!api.fourHandsCandidate(mismatch));assert(!saved.includes('data-practica-tempo-projection'));
+ console.log('Four hands: two independent grand staves, four hands quantized separately, exact other-part preservation, inherited common tempo projection, common meter safeguard, aligned extension, reopen full MusicXML.');
+}
