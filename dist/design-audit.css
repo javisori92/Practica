@@ -1,0 +1,81 @@
+/* Shared touch ergonomics. Musical surfaces (piano keys, note bars and timing
+   rulers) keep their own geometry; these rules apply to ordinary controls. */
+:root{--ui-hit:48px}
+.top .users-top #help,.top #help{min-width:var(--ui-hit)!important;width:var(--ui-hit)!important;min-height:var(--ui-hit)!important;height:var(--ui-hit)!important}
+.top .users-top .users-trigger,.top #navHome{min-height:var(--ui-hit)!important}
+.top .brand{min-height:var(--ui-hit)}
+/* The page already contains a labelled back action. Make the compact top
+   bar use its space for the actual profile rather than a duplicate button. */
+@media(max-width:600px){
+ body:is([data-page="catalog"],[data-page="library"],[data-page="ranking"],[data-page="instruments"]) .top #navHome{display:none!important}
+ body:is([data-page="catalog"],[data-page="library"],[data-page="ranking"],[data-page="instruments"]) .top .users-top{grid-template-columns:minmax(0,1fr) minmax(0,.88fr) auto!important}
+}
+body:not(.focus-mode) :is(.flow-back,.lesson-advanced>summary,#libraryViewSwitch button,#library .catalog-scope button,#library .library-disclosure>summary,#librarySortControls select,#library .library-heading-action,#librarySearch,#search,#rankFilterPanel>summary,.result-disclosure>summary,.measure-review>summary,#settingsBack,#micSettingsDialog .settings-help>summary,#masterVolumeReset,#micLatencyReset,#touchLatencyReset,#micSettingsSave,#micSettingsCancel,#micSettingsClose,#micSettingsDialog input[type="color"],#micSettingsDialog button.button,#micSettingsDialog button.text-button,#setupStart,.stage-top .segments button,.stage-top #noteNamesToggle,.stage-top .reading-guide,.stage-top .reading-guide-stop,.engraved-tools select,#pianoRangeOpen){min-height:var(--ui-hit)!important}
+#library .library-heading-action:not([hidden]),body:not(.focus-mode) :is(#pianoRangeOpen,#noteNamesToggle,.reading-guide,.reading-guide-stop){min-width:var(--ui-hit)!important}
+#library .library-heading-action:not([hidden]){width:auto}
+#library .piece-favorite,#libraryList .piece-favorite{min-width:var(--ui-hit);min-height:var(--ui-hit)}
+#pieces>li:not(.catalog-empty){grid-template-columns:minmax(0,1fr) var(--ui-hit)}
+#libraryList .list-favorite{width:var(--ui-hit)}
+#librarySortControls select,#library .folder-actions select,#library .folder-breadcrumb .button{min-height:var(--ui-hit)}
+#library .library-disclosure summary,.lesson-advanced>summary,.settings-help>summary{box-sizing:border-box;align-content:center}
+#libraryViewSwitch button{font-size:.875rem}
+#library .catalog-scope button{font-size:.875rem}
+#library .piece-data small,#library .list-mobile-meta,#library .list-subtitle{font-size:.8125rem}
+#library input::placeholder{color:var(--muted);opacity:1}
+#micSettingsDialog input[type="color"]{min-width:var(--ui-hit)}
+#micSettingsDialog button.settings-tab{min-height:var(--ui-hit)}
+#micSettingsDialog #settingsBack,#micSettingsDialog .settings-help>summary{padding-block:10px}
+#micSettingsDialog label.metro-switch{min-height:44px}
+#micSettingsDialog input[type="checkbox"],#micSettingsDialog input[type="radio"]{flex:none}
+#setupQuickStart #setupStart{min-height:var(--ui-hit)}
+@media(max-width:600px),(orientation:landscape) and (max-width:950px) and (max-height:500px){
+ body[data-page="practice"][data-flow="lesson"]:not(.focus-mode):not(.live-session):not(.listening) .work{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+ html:has(body[data-page="practice"][data-flow="lesson"]:not(.focus-mode):not(.live-session):not(.listening)){scroll-padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+ #library .library-heading-row .library-heading-action:not([hidden]){width:var(--ui-hit);height:var(--ui-hit);padding:0}
+}
+#studioView{color:#f3f6fc!important;background:#263a54!important;border-color:#63768f!important}
+#studioMore svg,#playerOptions svg{width:22px;height:22px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#studioMore,#playerOptions{color:#f3f6fc}
+#playerOptions{color:#172641}
+#playerOptions.loop-active{color:#172641}
+.focus-mode[data-instrument="piano"] .play-deck{--piano-toolbar-height:52px!important}
+.focus-mode[data-instrument="piano"] .piano-toolbar:not([hidden])>:is(.transport,.focus-heading,.stage-foot){height:48px;max-height:48px}
+.focus-mode[data-instrument="piano"] .piano-toolbar:not([hidden]) :is(button,select){min-height:48px!important;height:48px!important;flex-shrink:0}
+.focus-mode[data-instrument="piano"] .piano-toolbar:not([hidden]) :is(.icon,.studio-more,#stop,#restart,#exitFocus,#start,#guide,#metroLive,#pianoRangeOpen){min-width:48px!important;width:48px!important;padding-inline:0!important}
+.focus-mode[data-instrument="piano"] .piano-toolbar:not([hidden]) :is(#studioView,.reading-toggle,.adaptive-quick){min-width:48px!important}
+.focus-mode[data-instrument="piano"] .piano-toolbar:not([hidden]) #playerTransport button{min-width:48px!important;min-height:48px!important;flex-shrink:0;padding-inline:5px}
+.focus-mode[data-instrument="piano"] .piano-toolbar:not([hidden]) #playerTransport #playerSpeed{min-width:60px!important}
+.focus-mode[data-instrument="piano"] .piano-toolbar:not([hidden]) #playerTransport .player-main-controls button{width:48px!important;min-width:48px!important}
+.focus-mode[data-instrument="piano"] .piano-toolbar:not([hidden])>.stage-foot{max-height:48px}
+.focus-mode:not([data-instrument="piano"]) .play-deck{grid-template-columns:52px minmax(0,1fr) max-content;grid-template-rows:52px minmax(0,1fr)}
+.focus-mode:not([data-instrument="piano"]) .focus-heading,.focus-mode:not([data-instrument="piano"]) .transport{height:52px;max-height:52px}
+.focus-mode:not([data-instrument="piano"]) .transport :is(button,select),.focus-mode:not([data-instrument="piano"]) #exitFocus{min-height:48px!important;min-width:48px!important;flex-shrink:0}
+body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) .play-deck{grid-template-columns:52px minmax(0,1fr);grid-template-rows:52px 18px minmax(0,1fr)}
+@media(orientation:portrait){
+ .focus-mode:not([data-instrument="piano"]) .play-deck{grid-template-columns:52px minmax(0,1fr);grid-template-rows:52px minmax(0,1fr) auto}
+}
+@media(max-width:600px) and (orientation:portrait){
+ body.focus-mode[data-flow="player"][data-instrument="piano"] .play-deck{--piano-toolbar-height:104px!important}
+ body.focus-mode[data-flow="player"][data-instrument="piano"] .piano-toolbar>#playerTransport:not([hidden]){height:52px;max-height:52px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+ body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) .play-deck{grid-template-rows:104px 18px minmax(0,1fr)}
+ body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) .transport{height:104px;max-height:104px}
+ body.focus-mode[data-flow="player"]:not([data-instrument="piano"]) #playerTransport:not([hidden]){height:52px;max-height:52px;width:100%;overflow-x:auto;overflow-y:hidden}
+}
+#studioOptionsDialog :is(button,select):not([hidden]),#playerOptionsDialog :is(button,select):not([hidden]){min-height:48px;min-width:48px}
+#studioOptionsDialog .score-zoom-controls label{font-size:.875rem}
+#playerOptionsDialog button#playerOptionsDone{width:100%}
+#studioOptionsDialog [aria-pressed=true]:focus-visible,#playerOptionsDialog button:focus-visible,body:not(.focus-mode) :is(button,a,summary,select,input):focus-visible{outline:2px solid #3475bf;outline-offset:2px}
+/* Compact note/timing readouts must remain readable. Preserve the white musical paper. */
+#staffLiveMark{font-size:clamp(16px,2rem,30px)}
+#guideDiagram{color:#172641}
+#library .list-mobile-meta,.detail-list li{overflow-wrap:anywhere}
+/* A wide list can use a dedicated filter column without touching score
+   opening, folder state, card view or the sticky table heading. */
+@media(min-width:1220px){
+ body:is([data-page="library"],[data-page="catalog"]) #library:has(#libraryListWrap:not([hidden])){display:grid;grid-template-columns:minmax(235px,250px) minmax(0,1fr);column-gap:18px;align-items:start}
+ body:is([data-page="library"],[data-page="catalog"]) #library:has(#libraryListWrap:not([hidden]))>.flow-library{grid-column:1/-1}
+ body:is([data-page="library"],[data-page="catalog"]) #library:has(#libraryListWrap:not([hidden]))>#catalogControls{grid-column:1;grid-row:2;display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
+ body:is([data-page="library"],[data-page="catalog"]) #library:has(#libraryListWrap:not([hidden]))>#libraryListWrap{grid-column:2;grid-row:2;margin-block:0;max-height:min(65dvh,720px)}
+ body:is([data-page="library"],[data-page="catalog"]) #library:has(#libraryListWrap:not([hidden])) .library-note{grid-column:1/-1}
+ body:is([data-page="library"],[data-page="catalog"]) #library:has(#libraryListWrap:not([hidden])) .list-folder{display:none}
+}

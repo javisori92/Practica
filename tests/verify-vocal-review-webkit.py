@@ -22,7 +22,7 @@ with sync_playwright() as pw:
  if(opts.onFrame)opts.onFrame(f);if(lit&&!active)opts.onNoteOn?.(62,now,{freshAttack:true});if(!lit&&active)opts.onNoteOff?.(62,now,{evidence:'acoustic'});
  active=lit;opts.onReading?.(f);window.qaFrames++}},16);return Promise.resolve()},stop(){clearInterval(timer);try{source.stop();source.disconnect();muted.disconnect()}catch{}window.qaMicStops++}}}
  }""")
- pg.locator('#navHome').click()
+ pg.locator('#homeBrand').click()
  if mode=='recital':pg.locator('[data-flow="recital"]').first.click()
  else:pg.locator('#newLesson').click()
  pg.locator('#pieces').get_by_text('QA voz aislada',exact=True).click()

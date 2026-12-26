@@ -85,3 +85,45 @@
  #arcadeDialog .arcade-score-hud{justify-self:end}
  #arcadeDialog #arcadeFeedback{grid-column:1/-1;text-align:center;min-height:1em}
 }
+
+/* Accessible disclosure and a compact result hierarchy: rating, score, replay. */
+#arcadeDialog .arcade-head button,#arcadeDialog .arcade-intro .button{min-height:48px;min-width:48px}
+#arcadeDialog .arcade-lobby{padding-bottom:max(16px,env(safe-area-inset-bottom))}
+#arcadeDialog .arcade-disclosure{width:100%;max-width:55ch;text-align:left;background:#12273d;border:1px solid #547395;border-radius:12px;box-sizing:border-box}
+#arcadeDialog .arcade-disclosure summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:8px 13px;color:#e5f1ff;cursor:pointer;font-size:.95rem;font-weight:750;list-style:none}
+#arcadeDialog .arcade-disclosure summary::-webkit-details-marker{display:none}
+#arcadeDialog .arcade-disclosure summary::after{content:'＋';color:#97e9dc;font-size:1.1rem;flex:none}
+#arcadeDialog .arcade-disclosure[open] summary::after{content:'−'}
+#arcadeDialog .arcade-disclosure p{padding:0 13px 10px;font-size:.9rem}
+#arcadeDialog .arcade-disclosure .arcade-rules{padding:0 12px 12px;justify-content:flex-start}
+#arcadeDialog .arcade-disclosure summary:focus-visible,#arcadeDialog .arcade-head button:focus-visible,#arcadeDialog .arcade-result-actions button:focus-visible,#arcadeDialog #arcadeStart:focus-visible{outline:2px solid #97e9dc;outline-offset:2px}
+#arcadeDialog .arcade-intro .arcade-record-badge{display:inline-flex;align-items:center;justify-content:center;max-width:100%;padding:5px 13px;border:1px solid #f3cf86;border-radius:999px;background:#42351f;color:#fff4bb;font-size:.76rem;font-weight:850;letter-spacing:.07em}
+#arcadeDialog .arcade-result-hero h3{font-size:clamp(1.6rem,5vw,2.4rem);line-height:1.1;color:#d9f9ee;outline:none}
+#arcadeDialog .arcade-result-hero[data-rating="gold"] h3{color:#ffe8a3}
+#arcadeDialog .arcade-score-panel{width:100%;max-width:340px;padding:12px 10px;border-radius:15px;background:#12273d;border:1px solid #557391;box-sizing:border-box;display:grid;justify-items:center;gap:7px}
+#arcadeDialog .arcade-score-panel small{color:#bdd8ed;font-size:.76rem;letter-spacing:.09em;font-weight:800}
+#arcadeDialog .arcade-score-panel .arcade-final-points{font-size:clamp(1.7rem,6.8vw,2.9rem);color:#fff;font-weight:850;line-height:1.1;font-variant-numeric:tabular-nums}
+#arcadeDialog #arcadeFinalMeter{display:block;width:94%;height:8px;border:0;border-radius:5px;overflow:hidden;background:#354b65;color:#80deca;appearance:none}
+#arcadeDialog #arcadeFinalMeter::-webkit-progress-bar{background:#354b65;border-radius:5px}
+#arcadeDialog #arcadeFinalMeter::-webkit-progress-value{background:linear-gradient(90deg,#61cbc0,#b8edd4);border-radius:5px}
+#arcadeDialog #arcadeFinalMeter::-moz-progress-bar{background:#80deca;border-radius:5px}
+#arcadeDialog .arcade-result-hero[data-rating="gold"] #arcadeFinalMeter::-webkit-progress-value{background:#f3cf86}
+#arcadeDialog .arcade-result-hero[data-rating="gold"] #arcadeFinalMeter::-moz-progress-bar{background:#f3cf86}
+#arcadeDialog #arcadeLegacy summary{min-height:48px;display:flex;align-items:center}
+@media(min-width:740px) and (min-height:520px){#arcadeDialog #arcadeResult{align-content:start}}
+/* The tertiary action sits on a dark blue surface, not on the light app menu. */
+#arcadeDialog .arcade-result-actions .button.plain{color:#e5f1ff;background:#172b44;border-color:#6484a4}
+#arcadeDialog .arcade-result-actions .button.plain:hover{background:#263f5a;color:#fff}
+@media(min-width:700px) and (max-height:500px) and (orientation:landscape){
+ #arcadeDialog .arcade-lobby{padding:10px 18px;gap:12px}
+ #arcadeDialog .arcade-intro{padding:12px;gap:8px}
+ #arcadeDialog .arcade-result-hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"piece piece" "record record" "rating actions" "score actions" "message actions" "share share" "details details";align-items:center}
+ #arcadeDialog #arcadeResultPiece{grid-area:piece}
+ #arcadeDialog #arcadeRecordBadge{grid-area:record}
+ #arcadeDialog #arcadeResultLabel{grid-area:rating}
+ #arcadeDialog .arcade-score-panel{grid-area:score;padding:8px}
+ #arcadeDialog #arcadeResultMessage{grid-area:message;font-size:.85rem}
+ #arcadeDialog .arcade-result-actions{grid-area:actions}
+ #arcadeDialog #arcadeShareStatus{grid-area:share}
+ #arcadeDialog #arcadeResultDetails{grid-area:details;max-width:none}
+}

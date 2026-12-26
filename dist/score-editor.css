@@ -119,3 +119,42 @@
 .pse-record-panel{padding:18px;display:grid;gap:12px}.pse-record-panel h2{margin:0;font-size:1.3rem}.pse-record-pulse{padding:15px;text-align:center;border-radius:13px;background:#edf2f8;color:#ad3535;font-size:clamp(1rem,3vw,1.3rem);font-weight:bold}.pse-record-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pse-record-panel [hidden]{display:none!important}.pse-record-keys{display:grid;gap:8px}.pse-record-keyboard{position:relative;width:100%;height:clamp(85px,20dvh,155px);background:#172641;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden;border-radius:6px}.pse-rec-key{position:absolute;top:0;border:1px solid #677585;touch-action:none;border-radius:0 0 4px 4px;padding:0}.pse-rec-key.white{height:100%;background:#fafafa;z-index:1}.pse-rec-key.black{height:62%;background:#172641;z-index:2}.pse-rec-key.down{background:#58bfa6!important}.pse-record-dialog::backdrop{background:#17264199}
 @media(max-height:500px){.pse-record-panel{padding:10px;gap:6px}.pse-record-panel .pse-fields{grid-template-columns:repeat(3,minmax(0,1fr))}.pse-record-pulse{padding:5px}.pse-record-dialog{max-height:calc(100dvh - 8px)}}
 .pse-record-panel .pse-record-keyboard{height:clamp(100px,24dvh,180px)}.pse-record-keys .pse-fields{min-width:0}.pse-record-panel .pse-record-actions .pse-button{flex:1 1 auto}.pse-record-panel .pse-message{min-height:0;margin:0}
+
+/* Accessible editing surface: keep the common tools adjacent to the roll;
+   detailed numerical edits and structure have their own disclosure. */
+.pse-piano-dialog .pse-roll-toolbar{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:6px}
+.pse-piano-dialog .pse-roll-primary{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
+.pse-piano-dialog .pse-roll-primary .pse-roll-hands{margin-left:0;gap:4px}
+.pse-piano-dialog .pse-roll-primary .pse-edit-undo,.pse-piano-dialog .pse-roll-primary .pse-edit-redo{min-width:48px}
+.pse-piano-dialog .pse-roll-advanced{grid-column:1/-1;min-width:0;border:1px solid #dfe5e7;border-radius:9px;padding-inline:8px;background:var(--paper,#fff)}
+.pse-piano-dialog .pse-roll-advanced summary,.pse-piano-dialog .pse-roll-inspector>summary{cursor:pointer;min-height:48px;display:list-item;padding:13px 4px;font-weight:720;font-size:.85rem;color:var(--ink,#172641)}
+.pse-piano-dialog .pse-roll-advanced-content,.pse-piano-dialog .pse-roll-advanced-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
+.pse-piano-dialog .pse-roll-advanced-content{padding-bottom:8px}
+.pse-piano-dialog .pse-roll-advanced-content .pse-roll-add-tools{margin:0}
+.pse-piano-dialog .pse-roll-toolbar .pse-button,.pse-piano-dialog .pse-roll-toolbar select,.pse-piano-dialog .pse-header .pse-button,.pse-piano-dialog .pse-footer .pse-button,.pse-piano-dialog .pse-exports summary,.pse-piano-dialog .pse-roll-add-tools select{min-height:48px}
+.pse-piano-dialog .pse-roll-toolbar .pse-navigation .pse-button{min-width:48px}
+.pse-piano-dialog .pse-roll-context .pse-button,.pse-piano-dialog .pse-roll-inspector .pse-button,.pse-piano-dialog .pse-roll-inspector select,.pse-piano-dialog .pse-roll-inspector input{min-height:48px}
+.pse-roll-main,.pse-roll-inspector,.pse-roll-inspector-body{min-width:0}
+.pse-piano-dialog .pse-roll-inspector{border:1px solid #dfe5e7;background:var(--paper,#fff);border-radius:10px;padding:0 10px}
+.pse-piano-dialog .pse-roll-inspector .pse-copy{overflow-wrap:anywhere}
+.pse-piano-dialog .pse-roll-inspector .pse-field>input{width:100%;max-width:100%}
+.pse-piano-dialog .pse-roll-inspector summary{min-height:48px}
+@media(min-width:1050px) and (min-height:600px){
+ .pse-piano-dialog .pse-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,28%);column-gap:12px;align-items:start}
+ .pse-piano-dialog .pse-body> :not(.pse-roll-main):not(.pse-roll-inspector){grid-column:1/-1}
+ .pse-piano-dialog .pse-roll-inspector{max-height:min(65dvh,720px);overflow:auto;overscroll-behavior:contain}
+}
+@media(max-width:680px){
+ .pse-piano-dialog .pse-roll-toolbar{grid-template-columns:minmax(0,1fr)}
+ .pse-piano-dialog .pse-roll-primary{justify-content:flex-start}
+ .pse-piano-dialog .pse-roll-primary .pse-button{padding-inline:7px}
+ .pse-piano-dialog .pse-piano-grid{height:max(190px,calc(100dvh - 325px))}
+ .pse-piano-dialog .pse-export-row{bottom:56px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .pse-piano-dialog .pse-roll-toolbar{grid-template-columns:auto minmax(0,1fr)}
+ .pse-piano-dialog .pse-roll-toolbar .pse-button,.pse-piano-dialog .pse-roll-toolbar select,.pse-piano-dialog .pse-header .pse-button,.pse-piano-dialog .pse-footer .pse-button,.pse-piano-dialog .pse-exports summary{min-height:44px}
+ .pse-piano-dialog .pse-roll-advanced summary{min-height:44px;padding-block:11px}
+ .pse-piano-dialog .pse-piano-grid{height:max(125px,calc(100dvh - 235px))}
+}
+.pse-piano-dialog .pse-roll-nav-group{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}

@@ -41,3 +41,21 @@
  #pianoFreeDialog[data-mode="idle"] #pfDetails[open]{grid-column:1/-1}
  #pianoFreeDialog .pf-register{min-height:25px}
 }
+
+/* Keep the saved-take name visible rather than squeezing it beside actions. */
+#pianoFreeDialog .pf-row button,#pianoFreeDialog .pf-row select,#pianoFreeDialog .pf-head button{min-height:48px}
+#pianoFreeDialog .pf-fields input:not([type=checkbox]),#pianoFreeDialog .pf-fields select,#pianoFreeDialog .pf-fields button{min-height:48px}
+#pianoFreeDialog .pf-fields label:has(input[type=checkbox]){min-height:48px;align-items:center;grid-template-columns:auto 1fr}
+#pianoFreeDialog #pfDetails summary{min-height:48px;padding-block:12px;box-sizing:border-box}
+#pianoFreeDialog .pf-register button{min-width:48px;min-height:48px}
+#pfLibrary{flex:1 1 260px;min-width:min(100%,240px);text-overflow:ellipsis}
+@media(max-width:680px){
+ #pianoFreeDialog .pf-actions>.pf-row:nth-child(2){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #pianoFreeDialog .pf-actions>.pf-row:nth-child(2)>#pfLibrary{grid-column:1/-1;width:100%;min-width:0}
+ #pianoFreeDialog .pf-actions>.pf-row:nth-child(2)>button{min-width:0;padding-inline:5px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #pianoFreeDialog .pf-head button,#pianoFreeDialog .pf-row button,#pianoFreeDialog .pf-row select,#pianoFreeDialog .pf-register button,#pianoFreeDialog #pfDetails summary{min-height:44px}
+ #pianoFreeDialog[data-mode="idle"] .pf-actions{max-height:36%}
+ #pianoFreeDialog #pfDetails summary{padding-block:10px}
+}

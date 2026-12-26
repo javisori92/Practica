@@ -1,0 +1,70 @@
+/* Appearance preferences are scoped to chrome, dialogs and collection surfaces.
+   Viewer paper, piano keys, roll lanes and score geometry keep their own palettes. */
+html{font-size:var(--appearance-font,100%)}
+.appearance-field{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;flex-wrap:wrap;font-size:.95rem;font-weight:650;margin-block:8px}
+#micSettingsDialog .appearance-field select{flex:1 1 11rem;max-width:100%;min-height:48px;font-size:1rem}
+html[data-appearance=dark]{--bg:#111c30;--paper:#202e45;--ink:#f4f6fb;--muted:#c0ccdf;--soft:#263750;--line:#52617a;--ruta-paper:#111c30;--ruta-line:#52617a;--ruta-dark-coral:#ffb19b;--ruta-green:#90e4bb;--accent:#ff9b7f;--accent-dark:#ffb19b;--tint:#3b3038;--shadow:0 3px 14px #0003}
+html[data-appearance=dark] body{background:var(--bg);color:var(--ink)}
+html[data-appearance=dark] :is(#homePage,#library,#rankingPage,#instrumentsPage,#micSettingsDialog,#helpDialog,#sheetViewer,#scoreFilesDialog,#addScoreDialog,#scoreMetadataDialog,#duplicateScoreDialog,#tunerDialog,#playerOptionsDialog,#studioOptionsDialog) :is(.card,.settings-card,.score-reading-settings,.library-disclosure,.settings-pane,.settings-tabs,.settings-panes,.tuner-actions,.library-search,.entry-direct,.mic-note,.pract-choice,.instrument,.piece,.folder-card,.folder-grid .button,.settings-scope,.rank-row,.rank-tab,.ruta-nav-row,.ruta-utility,.home-resume-card){background-color:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] :is(#library,#rankingPage,#micSettingsDialog,#sheetViewer,#scoreFilesDialog,#addScoreDialog,#scoreMetadataDialog,#duplicateScoreDialog,#tunerDialog,#playerOptionsDialog,#studioOptionsDialog,#helpDialog,#instrumentsPage){background:var(--bg);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] :is(#homePage,#library,#rankingPage,#micSettingsDialog,#sheetViewer,#helpDialog,#scoreFilesDialog,#addScoreDialog,#scoreMetadataDialog,#tunerDialog,#instrumentsPage) :is(h1,h2,h3,h4,label,.settings-tab,.settings-tab-copy strong,.settings-tab-chevron,.folder-breadcrumb .button:last-child){color:var(--ink)}
+html[data-appearance=dark] :is(#homePage,#library,#rankingPage,#micSettingsDialog,#helpDialog,#sheetViewer,#instrumentsPage) :is(.muted,small,.settings-pane-header p,.settings-tab-copy small,.settings-scope){color:var(--muted)}
+html[data-appearance=dark] :is(#library,#rankingPage,#micSettingsDialog,#instrumentsPage,#scoreFilesDialog,#sheetViewer,#studioOptionsDialog,#scoreMetadataDialog,#addScoreDialog) :is(select,input:not([type=color]):not([type=checkbox]):not([type=radio]):not([type=range]),textarea,.button.secondary,.button.plain,.icon,.text-button){background:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] :is(#library,#rankingPage,#micSettingsDialog,#instrumentsPage) :is(button[aria-pressed=true]:not(.primary),.selected,.active){background:#3a465d;color:#fff;border-color:#94b1d5}
+html[data-appearance=dark] #micSettingsDialog .tuner-head,html[data-appearance=dark] #homePage .ruta-hero h1{color:#fff}
+html[data-appearance=dark] #micSettingsDialog .settings-pane output,html[data-appearance=dark] #micSettingsDialog .settings-help summary{color:#9bc9ff}
+html[data-appearance=dark] #micSettingsDialog .settings-tab[aria-pressed=true] small{color:#e2ebfb}
+html[data-appearance=dark] #homePage .home-mode-button.is-primary{background:var(--ruta-coral);color:#18243a}
+html[data-appearance=dark] #homePage .home-mode-button.is-primary small{color:#3f302c}
+html[data-appearance=dark] #homePage .arcade-card{background:#304567;color:#f4f6fb}
+html[data-appearance=dark] #homePage .arcade-card small{color:#d5e4fa}
+html[data-appearance=dark] #library :is(#libraryFolders,#libraryViewSwitch,#catalogControls,#libraryList thead th,#libraryList tbody tr:nth-child(even)){background-color:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] #library #libraryList tbody tr:hover{background:#364761}
+html[data-appearance=dark] #library #libraryList .list-best{color:#ffb19b}
+html[data-appearance=dark] #library #libraryViewSwitch button[aria-pressed=true]{color:var(--ink);background:#445978;border-color:#91a7c7}
+html[data-appearance=dark] #library .piece.selected,html[data-appearance=dark] #library .piece:hover{background:#344664;border-color:#9ab0d2}
+html[data-appearance=dark] body:not(.focus-mode) :is(.work-head,#modePanel,#recitalPanel,#lessonAdvanced,#entryPanel){background:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] body:not(.focus-mode) :is(#modePanel,#recitalPanel,#lessonAdvanced,#entryPanel) :is(.pract-choice,select,.button.secondary,.text-button){background:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] body:not(.focus-mode) .pract-choice[aria-pressed=true]{background:#3a465d;color:#fff;border-color:#94b1d5}
+html[data-appearance=dark] :is(.engraved,#engravedScore,#engravedVertical,.pse-staff,.pse-roll-content){color-scheme:light;--ink:#172641;color:#172641}
+html[data-appearance=dark] :is(.pse-piano-dialog,#pianoFreeDialog,#windFreeDialog,#arcadeDialog){color-scheme:light}
+html[data-appearance=dark] #arcadeDialog{color-scheme:dark;--ink:#f4f6fb;--accent:#ff9b7f}
+html[data-appearance-contrast=high]{--line:#66717e;--ruta-line:#66717e;--muted:#394456;--accent-dark:#692012}
+html[data-appearance=dark][data-appearance-contrast=high]{--line:#a4b7ce;--ruta-line:#a4b7ce;--muted:#f2f6ff;--accent-dark:#ffd3c4}
+html[data-appearance-contrast=high] :is(button,select,input,summary):focus-visible{outline:3px solid #2878c7!important;outline-offset:2px!important}
+html[data-appearance=dark][data-appearance-contrast=high] :is(button,select,input,summary):focus-visible{outline-color:#a9d8ff!important}
+html[data-appearance-contrast=high] :is(#micSettingsDialog,.ruta-utility,#library,#rankingPage) :is(.small,.muted,small,.settings-tab-copy small){color:var(--ink)}
+html[data-appearance-transparency=reduce] :is(.top,.piano-toolbar,.stage-top,.transport,.score-intro-card){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-appearance-transparency=reduce] .ruta-ribbon{display:none}
+html[data-appearance-transparency=reduce] :is(.top,.focus-mode .piano-toolbar,.focus-mode .stage-top,.focus-mode .transport){background:#172641!important}
+html[data-appearance-motion=reduce] :is(.ruta-ribbon,.score-intro-card,.toast,.ruta-nav-row,.home-mode-button){animation:none!important;transition:none!important}
+html[data-appearance-motion=reduce] *{scroll-behavior:auto!important}
+html:not([data-appearance-text="100"]) :is(#homePage,#library,#rankingPage,#instrumentsPage,#micSettingsDialog) :is(button,select,input,summary,label,.small,.muted,small,.piece-data small){font-size:max(.82rem,1em)}
+html:not([data-appearance-text="100"]) #library .piece-data small{font-size:.82rem}
+html:is([data-appearance-text="150"],[data-appearance-text="200"]) #homePage :is(.home-menu-grid,.ruta-lane,.home-menu-group .ruta-nav){grid-template-columns:minmax(0,1fr)}
+html:is([data-appearance-text="150"],[data-appearance-text="200"]) #micSettingsDialog .settings-tab{min-height:60px;height:auto;white-space:normal}
+html:is([data-appearance-text="150"],[data-appearance-text="200"]) #micSettingsDialog .tuner-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+html:is([data-appearance-text="150"],[data-appearance-text="200"]) .top .users-top{grid-template-columns:minmax(0,1fr) auto!important}
+html:is([data-appearance-text="150"],[data-appearance-text="200"]) .top .users-top button{font-size:.8rem;white-space:normal;overflow-wrap:anywhere;min-width:0}
+/* Editor and free-recorder chrome follows appearance; their drawing panes remain light. */
+html[data-appearance=dark] :is(.users-dialog,.pse-dialog,#pianoFreeDialog,.wf-dialog){background:var(--bg);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] .pse-dialog :is(.pse-header,.pse-footer,.pse-photos,.pse-edit){background:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] .pse-dialog :is(.pse-field,.pse-message,.pse-exports summary,.pse-confirm){color:var(--ink)}
+html[data-appearance=dark] .pse-dialog :is(.pse-field>select,.pse-field>input,.pse-navigation select,.pse-button:not(.pse-primary):not([aria-pressed=true])){background:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] .pse-dialog .pse-primary{background:var(--ruta-coral);color:#18243a}
+html[data-appearance=dark] .pse-dialog :is(.pse-staff,.pse-piano-grid,.pse-roll-content){background:white;color:#172641;color-scheme:light}
+html[data-appearance=dark] .pse-record-dialog .pse-record-panel{background:var(--paper);color:var(--ink)}
+html[data-appearance=dark] :is(.users-dialog,#pianoFreeDialog,.wf-dialog) :is(.pf-head,.pf-actions,.wf-edit,.users-body){background:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] :is(.users-dialog,#pianoFreeDialog,.wf-dialog) :is(.users-button:not(.users-primary):not(.users-danger),.users-label input,.users-label select,.pf-actions select,.pf-actions input:not([type=checkbox]),.pf-actions .button.plain,.pf-actions .button.secondary,.wf-select,.wf-title,.wf-field input,.wf-field select,.wf-label select){background:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] :is(.users-dialog,.wf-dialog) :is(.users-hint,.users-message,.users-info small,.wf-intro,.wf-status,.wf-kicker){color:var(--muted)}
+html[data-appearance=dark] .users-dialog .users-primary{color:#18243a}
+html[data-appearance=dark] .wf-dialog :is(.wf-canvas-wrap,.wf-canvas){background:#fff;color:#172641;color-scheme:light}
+html[data-appearance=dark] :is(#rankFilterPanel,#rankFilterPanel>summary){background:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] #rankFilterPanel>summary :is(strong,small){color:var(--ink)}
+/* In preview the score toolbar has a light panel, unlike session chrome. */
+html[data-appearance=dark] body:not(.focus-mode) :is(.stage-top,.engraved-tools){color-scheme:light;--ink:#172641;--muted:#565f74;--accent:#a23622;--accent-dark:#7d2c20}
+html[data-appearance=dark] body:not(.focus-mode) .stage-top :is(button,.icon){color:#172641}
+html[data-appearance=dark] body:not(.focus-mode) .stage-top .segments button.selected{color:#7d2c20}
+html[data-appearance=dark] :is(.pse-dialog,#pianoFreeDialog,.wf-dialog){color-scheme:dark}
+html[data-appearance=dark] :is(.pse-dialog,#pianoFreeDialog,.wf-dialog) :is(select,input:not([type=checkbox]):not([type=range]):not([type=color]),textarea){background:var(--paper)!important;color:var(--ink)!important;border-color:var(--line)!important;color-scheme:dark}
+html[data-appearance=dark] :is(#pfKeyboard,.pse-staff,.pse-roll-content,.wf-canvas){color-scheme:light}

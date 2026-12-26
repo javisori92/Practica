@@ -12,7 +12,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
     pg.locator('input[name=name]').fill('QA separaciones');pg.locator('select[name=instrument]').select_option('piano')
     with pg.expect_navigation(wait_until='domcontentloaded'):pg.get_by_role('button',name='Crear usuario').click()
     pg.locator('#homePage [data-page=library]').click();pg.locator('#files').set_input_files(str(path));pg.locator('#scoreMetadataDialog').wait_for(timeout=30000);pg.locator('#scoreMetadataSave').click();pg.locator('#sheetViewer').wait_for(timeout=30000)
-    pg.locator('#sheetViewer').evaluate('d=>d.close()');pg.locator('#navHome').click();pg.locator('#homeArcade').click()
+    pg.locator('#sheetViewer').evaluate('d=>d.close()');pg.locator('#homeBrand').click();pg.locator('#homeArcade').click()
     def choose():
         pg.locator('#pieces [data-piece]').filter(has_text='QA repetidas Arcade').click()
         pg.locator('#arcadeDialog').wait_for();assert '3 notas' in pg.locator('#arcadeDetails').inner_text()

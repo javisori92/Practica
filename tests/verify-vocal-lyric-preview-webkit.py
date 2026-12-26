@@ -14,7 +14,7 @@ with sync_playwright() as pw:
   with pg.expect_navigation(wait_until='domcontentloaded'):pg.get_by_role('button',name='Crear usuario').click()
   pg.locator('[data-page=library]').click();pg.locator('#files').set_input_files(str(score));pg.locator('#scoreMetadataDialog').wait_for(state='visible',timeout=20000);pg.locator('#scoreMetadataSave').click();pg.locator('#sheetViewer').wait_for(state='visible',timeout=30000);pg.locator('#sheetViewer').evaluate('d=>d.close()')
   pg.evaluate("""()=>{PulsoAudio.createMic=opts=>{let timer=null,osc=null,muted=null;return {start(){osc=opts.audioContext.createOscillator();muted=opts.audioContext.createGain();muted.gain.value=0;osc.connect(muted);muted.connect(opts.audioContext.destination);osc.start();timer=setInterval(()=>{let t=opts.audioContext.currentTime;opts.onReading?.({at:t,t,midi:null,cents:null,confidence:0,level:0,rms:0,quietThreshold:.003});},16);return Promise.resolve()},stop(){clearInterval(timer);try{osc.stop();osc.disconnect();muted.disconnect()}catch{}}}}}""")
-  pg.locator('#navHome').click();pg.locator('#newLesson').click();pg.locator('#pieces').get_by_text('QA anticipación',exact=True).click();pg.wait_for_function("document.body.dataset.page==='practice'")
+  pg.locator('#homeBrand').click();pg.locator('#newLesson').click();pg.locator('#pieces').get_by_text('QA anticipación',exact=True).click();pg.wait_for_function("document.body.dataset.page==='practice'")
   pg.locator('[data-pract-mode=pulse]').click();pg.locator('#setupStart').click();pg.locator('#scoreIntroStart').wait_for(state='visible',timeout=20000);pg.locator('#scoreIntroStart').click()
   # Watch the DOM rather than seek or inject any lyric state.
   for text,waiting in [('Lu',True),('Lu',False),('Na',True),('Na',False)]:

@@ -33,9 +33,13 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
             assert max(x['y'] for x in b)-min(x['y'] for x in b)<2,b
             assert max(x['height'] for x in b)-min(x['height'] for x in b)<2,b
         pg.locator('#homePage [data-page=library]').click();pg.locator('#files').set_input_files(str(path));pg.locator('#scoreMetadataDialog').wait_for(timeout=30000);pg.locator('#scoreMetadataSave').click();pg.locator('#sheetViewer').wait_for(timeout=30000)
-        pg.locator('#sheetViewer').evaluate('d=>d.close()');pg.locator('#navHome').click();pg.locator('#homeArcade').click()
+        pg.locator('#sheetViewer').evaluate('d=>d.close()');pg.locator('#homeBrand').click();pg.locator('#homeArcade').click()
         pg.locator('#pieces [data-piece]').filter(has_text='QA Arcade melodía').click()
         pg.locator('#arcadeDialog').wait_for();assert '3 notas' in pg.locator('#arcadeDetails').inner_text(),pg.locator('#arcadeDetails').inner_text()
+        rules=pg.locator('#arcadeLobbyRules')
+        assert not rules.evaluate('e=>e.open') and not rules.locator('p').is_visible()
+        rules.locator('summary').click();assert rules.evaluate('e=>e.open') and rules.locator('p').is_visible()
+        rules.locator('summary').click();assert not rules.evaluate('e=>e.open')
         assert pg.locator('#arcadeStart').is_enabled();assert 'AR5-' not in pg.locator('#arcadeLobby').inner_text() and pg.locator('#arcadeCode').count()==0
         # The default spectacular mode is reversible. Classic uses exactly the same chart.
         fx=pg.locator('#arcadeEffects');assert fx.get_attribute('aria-pressed')=='true'
@@ -64,6 +68,10 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
         assert all(events),(events,pg.evaluate('qaArcade.presses'),start)
         pg.locator('#arcadeResult').wait_for(timeout=10000)
         assert 'AR5-' not in pg.locator('#arcadeResult').inner_text() and not pg.locator('#arcadeShareStatus').is_visible()
+        details=pg.locator('#arcadeResultDetails')
+        assert not details.evaluate('e=>e.open') and not pg.locator('#arcadeSummary').is_visible()
+        assert pg.locator('#arcadeResultLabel').is_visible() and pg.locator('#arcadeRecordBadge').is_visible()
+        details.locator('summary').click();assert details.evaluate('e=>e.open') and pg.locator('#arcadeSummary').is_visible()
         summary=pg.locator('#arcadeSummary').inner_text();points=pg.locator('#arcadeFinalPoints').inner_text();print('result',w,h,summary,points,'anchor',start,'presses',pg.evaluate('qaArcade.presses'),flush=True)
         assert '3 / 3 notas correctas' in summary,summary
         # Verify the exact fixed scoring formula against the measured event
@@ -80,18 +88,24 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
         expected_points=round(sum(v*w for v,w in zip(values,weights))*5100/sum(weights))+round(sum(v*w for v,w in zip(holds,weights))*3400/sum(weights))+1500
         actual_points=int(points.split(' / ')[0].replace('.',''))
         assert abs(actual_points-expected_points)<=100,(actual_points,expected_points,measured)
+        assert pg.locator('#arcadeFinalMeter').evaluate('e=>e.value')==actual_points
+        assert pg.locator('#arcadeResultLabel').inner_text()==pg.evaluate('p=>PracticaArcade.performanceRating(p).label',actual_points)
         assert 'QA local' in pg.locator('#arcadeResultRanks').inner_text();breakdown=pg.locator('#arcadePointsBreakdown').inner_text();assert 'Racha: 1.500 / 1.500' in breakdown,breakdown;assert 'ataques' in breakdown and 'duración' in breakdown,breakdown;assert 'Dorados sin fallos: 1/1' in breakdown,breakdown
+        details.locator('summary').click();assert not details.evaluate('e=>e.open') and not pg.locator('#arcadeSummary').is_visible()
+        pg.screenshot(path=f'/tmp/arcade-169-result-{w}-{h}.png')
         # two keys in the initial accompaniment plus click and player presses must produce queued audio
         starts=pg.evaluate('qaArcade.starts')
         assert len(starts)>=8,starts
         pg.locator('#arcadeBack').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
-        pg.locator('#navHome').click();pg.reload(wait_until='domcontentloaded');pg.locator('#homeArcade').click()
+        pg.locator('#homeBrand').click();pg.reload(wait_until='domcontentloaded');pg.locator('#homeArcade').click()
         pg.locator('#pieces [data-piece]').filter(has_text='QA Arcade melodía').click();assert 'QA local' in pg.locator('#arcadeRanks').inner_text();assert pg.locator('#arcadeEffects').get_attribute('aria-pressed')==expected_fx
         if w==414:
             pg.screenshot(path='/tmp/arcade-lobby-414.png')
             pg.evaluate('qaArcade.starts=[];qaArcade.presses=[]');pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for();pg.screenshot(path='/tmp/arcade-game-414.png')
             pg.locator('#arcadeResult').wait_for(timeout=10000)
             assert pg.locator('#arcadeFinalPoints').inner_text()=='0 / 10.000'
+            assert pg.locator('#arcadeResultLabel').inner_text()=='¡A seguir practicando!'
+            assert not pg.locator('#arcadeRecordBadge').is_visible() and not pg.locator('#arcadeResultDetails').evaluate('e=>e.open')
             assert len(pg.evaluate('qaArcade.starts'))>=5,'count-in and automatic accompaniment even if player misses every note'
             assert points.split(' / ')[0]+' pts' in pg.locator('#arcadeResultRanks').inner_text()
             pg.locator('#arcadeBack').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
@@ -114,5 +128,25 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
         print('PASS',w,h,'catalog / chord reduction / timing / accompaniment / ranking / abort',flush=True)
         pg.close()
     pg=browser.new_page(viewport={'width':414,'height':896},has_touch=True,is_mobile=True)
-    pg.goto(sys.argv[1],wait_until='domcontentloaded');create(pg,'QA viento','flute');assert not pg.locator('#homeArcade').is_visible()
-    print('PASS non-piano profile hides Arcade',flush=True);browser.close()
+    pg.add_init_script("navigator.mediaDevices.getUserMedia=()=>{window.qaMicRequested=true;return Promise.reject(new Error('QA mic must not be used by Arcade'))}")
+    pg.goto(sys.argv[1],wait_until='domcontentloaded');create(pg,'QA viento','flute');assert pg.locator('#homeArcade').is_visible()
+    pg.locator('#homeArcade').click();pg.locator('#pieces [data-piece=demo]').click();pg.locator('#arcadeDialog').wait_for()
+    assert 'Flauta' in pg.locator('#arcadeTimbre').inner_text()
+    fx=pg.locator('#arcadeEffects')
+    assert fx.get_attribute('aria-pressed')=='true'
+    # A reduced-motion preference temporarily supersedes persisted FX and restores it afterwards.
+    pg.evaluate("()=>{window.PracticaAppearance={reduceMotion:()=>true};document.dispatchEvent(new CustomEvent('practicaappearancechange'))}")
+    assert fx.is_disabled() and fx.get_attribute('aria-pressed')=='false'
+    pg.evaluate("()=>{window.PracticaAppearance={reduceMotion:()=>false};document.dispatchEvent(new CustomEvent('practicaappearancechange'))}")
+    assert fx.is_enabled() and fx.get_attribute('aria-pressed')=='true'
+    pg.evaluate("()=>{window.qaTimbres=[];const old=PulsoTimbres.play;PulsoTimbres.play=function(...a){qaTimbres.push({instrument:a[8]||PulsoTimbres.current,kind:a[4]});return old.apply(this,a)}}")
+    pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for(timeout=15000)
+    assert pg.locator('#arcadeKeyboard .arcade-key').count()>0 and not pg.evaluate('!!window.qaMicRequested')
+    key=pg.locator('#arcadeKeyboard .arcade-key.white').first
+    rect=key.bounding_box();x=rect['x']+rect['width']/2;y=rect['y']+rect['height']*.85
+    pg.mouse.move(x,y);pg.mouse.down();pg.mouse.up()
+    assert pg.evaluate("qaTimbres.some(t=>t.instrument==='flute'&&t.kind==='key')"),pg.evaluate('qaTimbres')
+    pg.locator('#arcadeExit').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
+    pg.locator('#homeBrand').click()
+    assert 'Flauta' in pg.locator('#rutaProfile').inner_text()
+    print('PASS flute profile plays same tactile piano Arcade without microphone, reduced motion overrides/restores FX',flush=True);browser.close()

@@ -1,5 +1,11 @@
 # Cambios de Práctica
 
+## 1.1.69
+
+- Auditoría de interfaz: controles táctiles de referencia de 48 px, contraste del visor, iconos diferenciados, temas claro/oscuro/automático, texto ajustable y opciones de accesibilidad. Ajustes de editor y grabador adaptados a pantalla.
+- Arcade: mismo juego táctil para todos los perfiles; el timbre de las teclas se adapta al instrumento, con piano de referencia en Voz. Mismo catálogo compatible, acompañamiento de piano, tiempos, AR5 y récords compartidos por reto.
+- Resultados Arcade: mensaje según rendimiento, puntos destacados y «Ver detalles» plegable. Reglas de preparación resumidas. El movimiento reducido controla los efectos decorativos.
+
 ## 1.1.68
 
 - Arcade: ocultar el identificador técnico del reto en la preparación y los resultados. El código AR5, las normas, los récords y la comparación al compartir permanecen intactos.

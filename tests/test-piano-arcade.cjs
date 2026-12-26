@@ -91,3 +91,14 @@ const delayed=A.judge(c);delayed.on(64,0,'a');delayed.on(63,.20,'wrong');delayed
 const backup=require('../dist/practica-backup.js'),profile={id:'a',name:'Ana',instrument:'piano',createdAt:'2026-03-01T10:00:00Z'},record={code:c.code,title:'QA',points:10000,best:4,when:1},prior={...record,code:c.previousCode,points:9999},prior2={...record,code:c.previousProgressCode,points:9998},prior3={...record,code:c.previousHoldCode,points:9997},prior4={...record,code:c.previousNoPenaltyCode,points:9996},data={scores:[],attempts:[],expression:[],prefs:{piano:{arcadeRecords:[record,prior,prior2,prior3,prior4]}}};
 const copy=backup.make(profile,data,['piano']);assert.deepEqual(copy.data.prefs.piano.arcadeRecords,[record,prior,prior2,prior3,prior4]);assert.deepEqual(backup.parse(JSON.stringify(copy),['piano']),copy);assert.throws(()=>backup.make(profile,{...data,prefs:{piano:{arcadeRecords:[{...record,points:10001}]}}},['piano']));
 console.log('Arcade: score-derived accompaniment, sustained upper voice, pickup/full measure, 50%/85%/staccato, repeated attacks, no extra deduction, edition code and backup.');
+
+// UltraStar-inspired tiers give independent, encouraging feedback on the same AR5 score.
+{
+ const {performanceRating}=require('../dist/piano-arcade.js');
+ const bands=[0,2000,4000,6000,8000,9000,9800,10000];
+ const ratings=bands.map(performanceRating);
+ require('node:assert/strict').equal(new Set(ratings.map(r=>r.label)).size,bands.length);
+ require('node:assert/strict').equal(performanceRating(9999).label,'¡Estrella del piano!');
+ require('node:assert/strict').equal(performanceRating(10000).label,'¡Interpretación perfecta!');
+ require('node:assert/strict').equal(performanceRating(-5).label,'¡A seguir practicando!');
+}

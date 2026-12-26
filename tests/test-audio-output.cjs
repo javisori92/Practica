@@ -31,7 +31,7 @@ const html=fs.readFileSync('dist/index.html','utf8'),mono=html.slice(html.indexO
 assert.match(mono,/releaseAudioSession=root\.PracticaOutput\?\.beginCapture/);assert.match(mono,/releaseAudioSession\?\.\(\);releaseAudioSession=null/);
 const poly=fs.readFileSync('dist/piano-polyphonic.js','utf8');assert.match(poly,/releaseAudioSession=root\.PracticaOutput\?\.beginCapture/);assert.match(poly,/releaseAudioSession\?\.\(\);releaseAudioSession=null/);
 assert.match(html,/const output=globalThis\.PracticaOutput\?\.output\(audio\)\|\|audio\.destination/);
-assert.match(html,/PulsoTimbres\.play\(audio,m,t,d,kind,id!=null,expression,output\)/);
+assert.match(html,/PulsoTimbres\.play\(audio,m,t,d,kind,id!=null,expression,output,preferred\)/);
 assert.match(html,/v\.connect\(output\);o\.start\(t\)/);
 assert.match(html,/PulsoTimbres\.play\(context,pitch,time,duration,'guide',false,event,destination,timbre\)/,'video output not changed');
 assert.match(fs.readFileSync('dist/wind-free.js','utf8'),/g\.connect\(root\.PracticaOutput\?\.output\(audio\)\|\|audio\.destination\)/);
