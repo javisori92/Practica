@@ -51,7 +51,7 @@ with sync_playwright() as pw:
   pg.locator('.folder-grid button').filter(has_text='Unidad 1').click()
   assert pg.locator('#libraryListRows [data-piece="demo"]').is_visible()
   pg.locator('#libraryFilterPanel summary').click()
-  pg.locator('[data-filter="Intermedio"]').click();assert pg.locator('#libraryListRows tr').count()==0
+  pg.locator('[data-filter="Intermedia"]').click();assert pg.locator('#libraryListRows tr').count()==0
   pg.locator('[data-filter="all"]').click();assert pg.locator('#libraryListRows tr').count()==1
   pg.locator('[data-collection="folders"]').click()
   pg.locator('.folder-grid button').filter(has_text='Método QA').click()

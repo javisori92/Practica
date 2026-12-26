@@ -78,6 +78,7 @@ assert.equal(ctx.accompanimentTracks(imported,5,'piano')[0].name,'Mano derecha')
 const nodes=new Map();
 ctx.$=id=>{if(!nodes.has(id))nodes.set(id,{label:{},replaceChildren(...args){this.children=args},querySelector(){return this.label},showModal(){this.open=true}});return nodes.get(id)};
 ctx.item=(tag,text)=>({tag,text});
+ctx.PracticaDifficulty=require('../dist/score-difficulty.js');ctx.pieceClassification=p=>({durationText:'Corta'});
 ctx.ensureScoreMetadata=p=>Promise.resolve(p);
 ctx.PulsoEngrave={original:()=>Promise.resolve(null)};
 for(const callback of ['cancelSession','stopGuide','renderLibrary','prepNotes','renderSheet','rememberLibraryPiece'])ctx[callback]=()=>{};

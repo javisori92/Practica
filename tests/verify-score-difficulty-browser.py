@@ -1,11 +1,11 @@
-"""Synthetic import/legacy migration in the real Práctica UI."""
+"""Synthetic imports, legacy auto migration, manual metadata and Arcade filters."""
 import json, os, sys
 from playwright.sync_api import sync_playwright
-base=sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:8777/index.html'
+base=sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:8778/index.html'
 def xml(title,step,duration,kind):
  return f'''<?xml version="1.0"?><score-partwise version="4.0"><work><work-title>{title}</work-title></work><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>4</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes><note><pitch><step>{step}</step><octave>4</octave></pitch><duration>{duration}</duration><type>{kind}</type></note></measure></part></score-partwise>'''
 def p(id,d,level):
- return {'id':id,'title':id,'subtitle':'Fixture','composer':'QA','author':'Partitura importada','diff':level,'bpm':120,'meter':[4,4],'tracks':[{'name':'Melodía','notes':[{'midi':60,'beat':0,'duration':d}]}],'warnings':[]}
+ return {'id':id,'title':id,'subtitle':'Fixture','composer':'QA','author':'Partitura importada','diff':level,'difficultyRuleVersion':1,'bpm':120,'meter':[4,4],'tracks':[{'name':'Melodía','notes':[{'midi':60,'beat':0,'duration':d}]}],'warnings':[]}
 legacy=[p('legacyEasy',1,'Intermedio'),p('legacyMedium',.25,'Fácil')]
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.environ['PRACTICA_CHROMIUM_PATH'],args=['--no-sandbox']) if os.environ.get('PRACTICA_CHROMIUM_PATH') else pw.webkit.launch(**({'executable_path':os.environ['PRACTICA_WEBKIT_PATH']} if os.environ.get('PRACTICA_WEBKIT_PATH') else {}))
@@ -15,26 +15,47 @@ with sync_playwright() as pw:
  pg.add_init_script(f"""if(!sessionStorage.getItem('seedDifficulty')){{sessionStorage.setItem('seedDifficulty','yes');localStorage.setItem('pulso.v1.pieces',{json.dumps(seed)});localStorage.setItem('unrelated-app','keep');}}""")
  pg.goto(base,wait_until='domcontentloaded')
  migrated=pg.evaluate("JSON.parse(localStorage.getItem('pulso.v1.pieces'))")
- assert [x['diff'] for x in migrated]==['Fácil','Intermedio'],migrated
- assert [x['difficultyRuleVersion'] for x in migrated]==[1,1]
+ assert [x['difficultyRuleVersion'] for x in migrated]==[2,2]
+ assert [x['diff'] for x in migrated]==pg.evaluate("JSON.parse(localStorage.getItem('pulso.v1.pieces')).map(x=>PracticaDifficulty.classify(x))")
  for old,new in zip(legacy,migrated):
-  assert {k:v for k,v in old.items() if k!='diff'}=={k:v for k,v in new.items() if k not in ('diff','difficultyRuleVersion')}
+  assert {k:v for k,v in old.items() if k not in ('diff','difficultyRuleVersion')}=={k:v for k,v in new.items() if k not in ('diff','difficultyRuleVersion')}
  assert pg.evaluate("localStorage.getItem('unrelated-app')")=='keep'
  pg.locator('input[name=name]').fill('QA local');pg.locator('select[name=instrument]').select_option('piano')
  with pg.expect_navigation(wait_until='domcontentloaded'):pg.get_by_role('button',name='Crear usuario').click()
  pg.locator('#homePage [data-page=library]').click()
  pg.locator('#files').set_input_files({'name':'SyntheticSingle.musicxml','mimeType':'application/xml','buffer':xml('SyntheticSingle','D',4,'quarter').encode()})
- pg.locator('#scoreMetadataSave').click()
+ pg.locator('#scoreMetadataDifficulty').select_option('Experta');pg.locator('#scoreMetadataSave').click()
  pg.wait_for_function("JSON.parse(localStorage.getItem('pulso.v1.pieces')).some(x=>x.title==='SyntheticSingle')")
  single=pg.evaluate("JSON.parse(localStorage.getItem('pulso.v1.pieces')).find(x=>x.title==='SyntheticSingle')")
- assert single['difficultyRuleVersion']==1 and single['diff']=='Fácil',single
- batch=pg.evaluate("""async xs=>PracticaPortableBooks.packBatch(xs.map(x=>({meta:{title:x.title,subtitle:'',composer:'QA',performer:'',description:'',style:'',film:'',type:'',instruments:null,order:1},source:{format:'musicxml',bytes:new TextEncoder().encode(x.xml)}})),new Set(['piano']))""",[{'title':'SyntheticBatchMedium','xml':xml('SyntheticBatchMedium','E',1,'16th')},{'title':'SyntheticBatchEasy','xml':xml('SyntheticBatchEasy','F',4,'quarter')}])
+ assert single['difficultyRuleVersion']==2 and single['diff']=='Experta' and single['difficultyOverride']=='Experta',single
+ # import dialog may open native preview automatically
+ if pg.locator('#sheetViewer').is_visible():pg.locator('#sheetViewer').evaluate('d=>d.close()')
+ pg.locator('#pieces [data-piece="'+single['id']+'"]').click();pg.locator('#sheetEditMenu').click();pg.locator('#sheetEditMetadata').click()
+ pg.locator('#scoreMetadataDifficulty').select_option('auto');pg.locator('#scoreMetadataSave').click()
+ pg.wait_for_function("JSON.parse(localStorage.getItem('pulso.v1.pieces')).find(x=>x.title==='SyntheticSingle').difficultyOverride===undefined")
+ automatic=pg.evaluate("JSON.parse(localStorage.getItem('pulso.v1.pieces')).find(x=>x.title==='SyntheticSingle')")
+ assert automatic['id']==single['id'] and automatic['tracks']==single['tracks'] and automatic['diff']=='Muy fácil'
+ pg.locator('#sheetViewer').evaluate('d=>d.close()')
+ batch=pg.evaluate("""async xs=>PracticaPortableBooks.packBatch(xs.map(x=>({meta:{title:x.title,subtitle:'',composer:'QA',performer:'',description:'',style:'',film:'',type:'',instruments:null,order:1,...(x.manual?{difficultyOverride:x.manual}:{})},source:{format:'musicxml',bytes:new TextEncoder().encode(x.xml)}})),new Set(['piano']))""",[{'title':'SyntheticBatchManual','xml':xml('SyntheticBatchManual','E',4,'quarter'),'manual':'Difícil'},{'title':'SyntheticBatchAuto','xml':xml('SyntheticBatchAuto','F',1,'16th')}])
  pg.locator('#files').set_input_files({'name':'synthetic.practica-partituras','mimeType':'application/json','buffer':batch.encode()})
- pg.locator('#batchScoreAccept').click()
- pg.wait_for_function("JSON.parse(localStorage.getItem('pulso.v1.pieces')).some(x=>x.title==='SyntheticBatchMedium')")
- grades=pg.evaluate("Object.fromEntries(JSON.parse(localStorage.getItem('pulso.v1.pieces')).map(x=>[x.title,[x.diff,x.difficultyRuleVersion]]))")
- assert grades['SyntheticBatchMedium']==['Intermedio',1] and grades['SyntheticBatchEasy']==['Fácil',1],grades
- assert grades['legacyEasy']==['Fácil',1] and grades['legacyMedium']==['Intermedio',1]
+ pg.locator('#batchScoreAccept').click();pg.wait_for_function("JSON.parse(localStorage.getItem('pulso.v1.pieces')).some(x=>x.title==='SyntheticBatchAuto')")
+ grades=pg.evaluate("Object.fromEntries(JSON.parse(localStorage.getItem('pulso.v1.pieces')).map(x=>[x.title,[x.diff,x.difficultyRuleVersion,x.difficultyOverride]]))")
+ assert grades['SyntheticBatchManual']==['Difícil',2,'Difícil'],grades
+ assert grades['SyntheticBatchAuto'][1]==2 and grades['SyntheticBatchAuto'][2] is None
+ pg.locator('#libraryListOptions').click();pg.locator('#libraryFilterPanel summary').click();pg.locator('[data-filter="Difícil"]').click();pg.locator('[data-duration-filter="Corta"]').click()
+ pg.wait_for_function("""()=>{const x=JSON.parse(localStorage.getItem('pulso.users.v1'));return x.profiles.find(p=>p.id===x.activeId).data.prefs.piano.libraryFilters.difficulty==='Difícil'}""")
+ pg.locator('#libraryListOptionsDone').click();pg.locator('#homeBrand').click();pg.locator('#homeArcade').click()
+ assert pg.locator('#arcadeFilterGate').is_visible() and pg.locator('#arcadeFilterTitle').inner_text()=='Elige dificultad'
+ assert not pg.locator('#pieces').is_visible()
+ pg.locator('[data-arcade-filter="Muy fácil"]').click();assert pg.locator('#arcadeFilterTitle').inner_text()=='Elige duración'
+ pg.locator('[data-arcade-filter="Corta"]').click()
+ assert pg.locator('#arcadeFilterSummary').is_visible()
+ # Manual general difficulty of a one-note work is not used for Arcade.
+ assert pg.locator('#pieces').get_by_text('SyntheticBatchManual',exact=True).is_visible()
+ pg.locator('#arcadeFilterChange').click();pg.locator('[data-arcade-filter="Experta"]').click();pg.locator('[data-arcade-filter="Larga"]').click()
+ assert 'No hay partituras' in pg.locator('#pieces').inner_text()
+ pg.locator('#arcadeFilterShowAll').click();assert pg.locator('#pieces [data-piece]').count()>0
+ pg.locator('#homeBrand').click();pg.locator('#homePage [data-page=library]').click();assert pg.locator('[data-filter="Difícil"]').get_attribute('aria-pressed')=='true';assert pg.locator('[data-duration-filter="Corta"]').get_attribute('aria-pressed')=='true'
  assert not errors,errors
- print('PASS browser: migrated legacy catalog; actual individual MusicXML import and batch import use same versioned classification; original fields untouched')
+ print('PASS browser: versioned legacy migration, manual override/reset auto, portable batch metadata, 5-level/duration filters, Arcade sequence and actual target level, regular filter prefs isolated')
  b.close()

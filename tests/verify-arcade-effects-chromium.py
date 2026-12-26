@@ -32,7 +32,7 @@ with sync_playwright() as pw:
   pg.add_init_script(init);pg.goto(url,wait_until='domcontentloaded')
   pg.locator('input[name=name]').fill('QA Efectos');pg.locator('select[name=instrument]').select_option('piano');pg.get_by_role('button',name='Crear usuario').click()
   pg.locator('#homePage [data-page="library"]').click();pg.locator('#files').set_input_files(str(path));pg.locator('#scoreMetadataDialog').wait_for(state='visible',timeout=20000);pg.locator('#scoreMetadataSave').click();pg.locator('#sheetViewer').wait_for(state='visible')
-  pg.locator('#sheetViewer').evaluate('d=>d.close()');pg.locator('#homeBrand').click();pg.locator('#homeArcade').click();pg.locator('#pieces [data-piece]').filter(has_text='QA Efectos').click()
+  pg.locator('#sheetViewer').evaluate('d=>d.close()');pg.locator('#homeBrand').click();pg.locator('#homeArcade').click();pg.locator('#arcadeFilterAll').click();pg.locator('#pieces [data-piece]').filter(has_text='QA Efectos').click()
   assert '40 notas' in pg.locator('#arcadeDetails').inner_text();assert pg.locator('#arcadeEffects').get_attribute('aria-pressed')=='true'
   pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for(timeout=15000)
   # Audit worst-case counts without changing underlying data or waiting for a long chart.
@@ -68,7 +68,7 @@ with sync_playwright() as pw:
    pg.locator('#arcadeEffects').click();assert pg.locator('#arcadeEffects').get_attribute('aria-pressed')=='false'
    pg.evaluate('qaFX.drawCalls=0;qaFX.frames=[]');pg.locator('#arcadeRetry').click();pg.locator('#arcadeGame').wait_for();pg.wait_for_timeout(350)
    assert pg.evaluate('qaFX.drawCalls')==0,'FX off must not render sprites'
-   pg.locator('#arcadeExit').click();pg.locator('#arcadeConfirmApply').click();pg.locator('#homeBrand').click();pg.locator('#homeArcade').click();pg.locator('#pieces [data-piece]').filter(has_text='QA Efectos').click()
+   pg.locator('#arcadeExit').click();pg.locator('#arcadeConfirmApply').click();pg.locator('#homeBrand').click();pg.locator('#homeArcade').click();pg.locator('#arcadeFilterAll').click();pg.locator('#pieces [data-piece]').filter(has_text='QA Efectos').click()
    pg.emulate_media(reduced_motion='reduce')
    pg.wait_for_function("document.documentElement.dataset.appearanceMotion==='reduce' && document.querySelector('#arcadeEffects').disabled && document.querySelector('#arcadeEffects').getAttribute('aria-pressed')==='false'",timeout=5000)
   pg.close()

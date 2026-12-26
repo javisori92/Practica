@@ -1,3 +1,15 @@
+## 1.1.91
+
+- Clasificación musical explicable en cinco niveles según tempo, densidad, saltos, repetición, ritmo, acordes y coordinación; duración independiente, corrección manual y migración automática. Arcade filtra dificultad de la melodía real y duración antes de mostrar las obras, sin modificar puntuación ni reglas.
+- En Partitura, una práctica a una mano recorre el silencio inicial, los silencios internos y los compases finales de la otra mano al tempo musical sin añadir objetivos ni penalizaciones. Barras iniciadas directamente conserva su comportamiento anterior.
+
+- Iconografía de Lucide integrada localmente (SVG seleccionados, licencia ISC/MIT, sin CDN); alineación vertical y coherencia de controles en menú, biblioteca, ajustes, reproductor y editor.
+
+- Reproductor de piano: el cursor prioriza las columnas de la voz superior mientras dura la nota, recorre la izquierda durante silencios reales y conserva la continuidad entre compases.
+- En continuo, la barra inicial del gran pentagrama se obtiene de los segmentos colineales nativos de MuseScore, sin duplicados al desplazar.
+
+- Vista por sistemas: cada pentagrama conserva la misma escala. Se equilibran finales huérfanos según densidad y anchura nativa, incluso con saltos escritos si la legibilidad lo requiere; se reevalúa al rotar y no se modifica el archivo original. Se renueva únicamente la caché derivada de la representación.
+
 ## 1.1.90
 
 - La interfaz utiliza «Barras» en lugar de «Cascada» en los modos, ajustes y exportación. Se mantienen los identificadores y preferencias internas.

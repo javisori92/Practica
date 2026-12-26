@@ -72,7 +72,7 @@ window.__visibility=(hidden)=>{Object.defineProperty(document,'hidden',{configur
   pg.evaluate("()=>document.querySelector('#navHome').click()")
   print('PASS player resume',w,h,p0,flush=True)
   if w<h or w>=650 and h>=550:
-   pg.locator('#homeArcade').click()
+   pg.locator('#homeArcade').click();pg.locator('#arcadeFilterAll').click()
    pg.locator('#pieces [data-piece="qa-pause"],#libraryListRows [data-piece="qa-pause"]').first.click()
    pg.locator('#arcadeStart').click()
    pg.locator('#arcadeGame').wait_for()

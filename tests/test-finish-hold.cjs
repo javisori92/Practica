@@ -13,5 +13,5 @@ assert.deepEqual(ids(advice({...base,mode:'pulse',result:{pitch:100,rhythm:0,pul
 assert.deepEqual(ids(advice({...base,mode:'pulse',detailNotes:[{beat:0},{beat:1}],result:{pitch:100,rhythm:80,pulse:95,details:[{index:0,status:'hit',elapsedMs:10,durationUnavailable:true},{index:1,status:'hit',elapsedMs:15,durationScore:50}]}})),['Duración','Ritmo']);
 assert.deepEqual(ids(advice({...base,mode:'pulse',result:{pitch:100,details:[],intonation:{score:0,measured:0,unavailable:2}}})),[]);
 assert.deepEqual(ids(advice({...base,expr:{captureInterrupted:true}})),[]);
-assert.match(html,/s\.finishAt&&t>=s\.finishAt\)finish\(true\)/);assert.match(html,/movementClock>=s\.rollTail\.endAt\)finish\(true\)/);
+assert.match(html,/s\.finishAt&&t>=s\.finishAt&&\(!s\.staffTail\|\|timeBeat>=s\.motion\.to-1e-6\)\)finish\(true\)/);assert.match(html,/movementClock>=s\.rollTail\.endAt\)finish\(true\)/);
 console.log('Final hold: 2400 ms, no duplicate saving or navigation, no redundant banner, reveal/cancel, evidence-only tips, natural endings counted as complete.');

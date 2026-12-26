@@ -9,7 +9,7 @@ with sync_playwright() as pw:
  with pg.expect_navigation(wait_until='domcontentloaded'):pg.get_by_role('button',name='Crear usuario').click()
  def enter():
   pg.evaluate("""()=>{window.qaChart=null;const old=PracticaArcade.challenge;PracticaArcade.challenge=(...a)=>{const c=old(...a);qaChart={code:c.code,duration:c.duration,notes:c.notes.map(n=>[n.midi,n.on,n.end,n.weight]),lead:c.lead};return c;}}""")
-  pg.locator('#homeArcade').click()
+  pg.locator('#homeArcade').click();pg.locator('#arcadeFilterAll').click()
   ids=pg.locator('#pieces [data-piece]').evaluate_all('es=>es.map(e=>e.dataset.piece)')
   pg.locator('#pieces [data-piece=demo]').click();pg.locator('#arcadeDialog').wait_for()
   return ids,pg.evaluate('qaChart')

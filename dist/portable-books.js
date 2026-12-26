@@ -91,9 +91,10 @@ function tempoChoices(v){
 }
 function meta(v,known){
  if(!obj(v))fail('Faltan los datos de una lección.');
+ const difficultyOverride=v.difficultyOverride==='Intermedio'?'Intermedia':v.difficultyOverride;if(difficultyOverride!==undefined&&!['Muy fácil','Fácil','Intermedia','Difícil','Experta'].includes(difficultyOverride))fail('Dificultad manual no válida.');
  const instruments=v.instruments===null?null:v.instruments;
  if(instruments!==null&&(!Array.isArray(instruments)||!instruments.length||instruments.length>64||instruments.some(x=>!identifier(x)||known&&!known.has(x))))fail('El libro contiene un instrumento no reconocido.');
- return {title:plain(v.title,140,true),subtitle:plain(v.subtitle||'',140),composer:plain(v.composer||'',100),performer:plain(v.performer||'',100),description:plain(v.description||'',5000,false,true),style:plain(v.style||'',100),film:plain(v.film||'',100),type:plain(v.type||'',100),instruments:instruments===null?null:[...new Set(instruments)],order:v.order===null?null:integer(v.order,1,10000000)?v.order:fail('Orden de lección no válido.'),museScoreNative:v.museScoreNative===true,scanEdited:v.scanEdited===true,scanNavigation:v.scanNavigation===true,scanInst:v.scanInst&&(!known||known.has(v.scanInst))&&identifier(v.scanInst)?v.scanInst:'',...(v.tempoChoices!==undefined?{tempoChoices:tempoChoices(v.tempoChoices)}:{})};
+ return {...(difficultyOverride!==undefined?{difficultyOverride}:{}),title:plain(v.title,140,true),subtitle:plain(v.subtitle||'',140),composer:plain(v.composer||'',100),performer:plain(v.performer||'',100),description:plain(v.description||'',5000,false,true),style:plain(v.style||'',100),film:plain(v.film||'',100),type:plain(v.type||'',100),instruments:instruments===null?null:[...new Set(instruments)],order:v.order===null?null:integer(v.order,1,10000000)?v.order:fail('Orden de lección no válido.'),museScoreNative:v.museScoreNative===true,scanEdited:v.scanEdited===true,scanNavigation:v.scanNavigation===true,scanInst:v.scanInst&&(!known||known.has(v.scanInst))&&identifier(v.scanInst)?v.scanInst:'',...(v.tempoChoices!==undefined?{tempoChoices:tempoChoices(v.tempoChoices)}:{})};
 }
 function folder(v){
  if(!obj(v))fail('Faltan los datos del libro.');

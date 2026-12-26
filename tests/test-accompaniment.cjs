@@ -38,7 +38,7 @@ assert.equal(context.accompanimentTracks(p,1,'piano')[0].name,'right');
 assert.equal(context.accompanimentTracks(p,2,'piano').length,0);
 assert.equal(context.accompanimentTracks(p,0,'flute')[0].timbre,'clarinet');
 assert.match(html,/accEnabled&&input==='mic'&&!\$\('accompHeadphones'\).checked/);
-assert.match(html,/s\.accomp\.playSlice\(g\.beat,next,begin,b=>b\*s\.beatSeconds\)/);
+assert.match(html,/s\.accomp\.playSlice\(g\.beat,next,begin,b=>staffClock\?staffClock\.secAt\(b\):b\*s\.beatSeconds\)/);
 assert.match(html,/s\.accomp\.startContinuous\(s\.start,b=>s\.clock\?s\.clock\.secAt\(b\):b\*beatSeconds\)/);
 assert.match(html,/s\.mic\?\.stop\(\);s\.midi\?\.stop\(\);s\.accomp\?\.stop\(\)/);
 // Exercise the real scoring input path: wrong notes and partial chords never trigger

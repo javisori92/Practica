@@ -139,3 +139,19 @@ body:not([data-page=library]) #library .library-heading-row .catalog-import-acti
 .batch-dialog-actions{display:flex;gap:8px;flex-wrap:wrap}
 .batch-dialog-actions button{flex:1;min-height:48px}
 @media(max-width:600px){#libraryBatchActions>button,#libraryBatchSelection button{flex:1 1 44%;min-width:0}#libraryBatchCount{flex-basis:100%}}
+/* Difficulty is independent of length; the Arcade chooser uses the same labels. */
+#filters,#durationFilters{display:flex;flex-wrap:wrap;gap:5px}
+#filters button,#durationFilters button{white-space:normal;min-height:44px}
+.list-level-tag.level-0{background:#e2f4e7;color:#235b39}
+.list-level-tag.level-1{background:#e2eef9;color:#204e76}
+.list-level-tag.level-2{background:#f7ecd9;color:#805117}
+.list-level-tag.level-3{background:#f7e3df;color:#8b352e}
+.list-level-tag.level-4{background:#eee3f9;color:#643d86}
+#libraryList .list-duration{display:block;font-size:.73rem;margin-top:3px;white-space:normal;color:var(--muted,#617079)}
+.arcade-filter-gate:not([hidden]){display:grid;gap:10px;margin:12px 0}
+#arcadeFilterOptions{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+#arcadeFilterOptions button{display:grid;place-items:center;gap:4px;min-height:54px}
+#arcadeFilterOptions button small{font-weight:400;opacity:.8}
+.arcade-filter-summary:not([hidden]){display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:8px}
+#arcadeFilterSummaryText{flex:1;min-width:120px;font-size:.86rem;font-weight:650}
+@media(max-width:600px) and (orientation:portrait){#arcadeFilterOptions{grid-template-columns:1fr}}

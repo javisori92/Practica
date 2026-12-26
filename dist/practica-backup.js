@@ -145,8 +145,8 @@
       if(has(p,'libraryView')){if(!['cards','list'].includes(p.libraryView))fail('Vista de repertorio no válida.');c.libraryView=p.libraryView;}
       if(has(p,'libraryFilters')){
         const f=p.libraryFilters;
-        if(!object(f)||!['all','folders','books','favorites','recent'].includes(f.collection)||!(f.folder===null||(['folders','books'].includes(f.collection)&&id(f.folder)))||!['all','Fácil','Intermedio'].includes(f.difficulty)||!['default','title','composer','style','film','type'].includes(f.sort)||typeof f.scope!=='boolean')fail('Filtros de repertorio no válidos.');
-        c.libraryFilters={collection:f.collection,folder:f.folder,difficulty:f.difficulty,sort:f.sort,scope:f.scope};
+        if(!object(f)||!['all','folders','books','favorites','recent'].includes(f.collection)||!(f.folder===null||(['folders','books'].includes(f.collection)&&id(f.folder)))||!['all','Muy fácil','Fácil','Intermedio','Intermedia','Difícil','Experta'].includes(f.difficulty)||f.duration!==undefined&&!['all','Corta','Media','Larga'].includes(f.duration)||!['default','title','composer','style','film','type'].includes(f.sort)||typeof f.scope!=='boolean')fail('Filtros de repertorio no válidos.');
+        c.libraryFilters={collection:f.collection,folder:f.folder,difficulty:f.difficulty==='Intermedio'?'Intermedia':f.difficulty,...(f.duration!==undefined?{duration:f.duration}:{}),sort:f.sort,scope:f.scope};
       }
       for(const field of ['libraryFavorites','libraryRecents'])if(has(p,field)){
         if(!Array.isArray(p[field])||p[field].length>500||!p[field].every(id))fail('Selección de repertorio no válida.');

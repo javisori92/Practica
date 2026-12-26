@@ -18,7 +18,7 @@ function boot(){
    if(mic)catalog.prepend(mic);back.setAttribute('aria-label','Menú principal');
    const tools=D.createElement('div');tools.className='library-header-actions';tools.append(by('libraryViewSwitch'));
    const options=D.createElement('button');options.type='button';options.id='libraryListOptions';options.className='button secondary';
-   options.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg>';
+   options.innerHTML='<svg data-lucide="sliders-horizontal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 5H3" /><path d="M12 19H3" /><path d="M14 3v4" /><path d="M16 17v4" /><path d="M21 12h-9" /><path d="M21 19h-5" /><path d="M21 5h-7" /><path d="M8 10v4" /><path d="M8 12H3" /></svg>';
    const baseLabel='Filtros, carpetas y opciones de partituras';options.setAttribute('aria-label',baseLabel);options.title=baseLabel;options.setAttribute('aria-haspopup','dialog');options.setAttribute('aria-expanded','false');
    const panel=D.createElement('dialog');panel.id='libraryListOptionsDialog';panel.setAttribute('aria-labelledby','libraryListOptionsTitle');options.setAttribute('aria-controls',panel.id);
    panel.innerHTML='<header><h2 id="libraryListOptionsTitle">Opciones de partituras</h2><button class="button secondary" id="libraryListOptionsDone" type="button">Listo</button></header>';
@@ -30,6 +30,7 @@ function boot(){
       const labels=[],collection=catalog.querySelector('[data-collection][aria-pressed="true"]'),difficulty=catalog.querySelector('[data-filter][aria-pressed="true"]'),sort=catalog.querySelector('#librarySortControls select');
       if(collection&&collection.dataset.collection!=='all')labels.push(collection.textContent.trim());
       if(difficulty&&difficulty.dataset.filter!=='all')labels.push(difficulty.textContent.trim());
+      const duration=catalog.querySelector('[data-duration-filter][aria-pressed="true"]');if(duration&&duration.dataset.durationFilter!=='all')labels.push(duration.textContent.trim());
       if(sort&&sort.value!=='default')labels.push('Orden: '+sort.selectedOptions[0]?.textContent.trim());
       if(catalog.querySelector('#librarySortControls input:checked'))labels.push('Solo mi instrumento');
       if(by('libraryBatchToggle')?.getAttribute('aria-pressed')==='true')labels.push('Selección de lote');
