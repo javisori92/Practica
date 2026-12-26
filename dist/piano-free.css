@@ -24,7 +24,7 @@
 #pfKeyboard .pf-key{position:absolute;top:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;appearance:none;border:1px solid #aeb8c2;padding:0 0 7px;border-radius:0 0 5px 5px;display:flex;align-items:flex-end;justify-content:center;font-size:clamp(7px,1.3vw,12px);font-weight:650}
 #pfKeyboard .pf-key.white{height:100%;z-index:1;background:linear-gradient(to bottom,#ededef,#fff 70%,#e0e0e0);color:#435164}
 #pfKeyboard .pf-key.black{height:61%;z-index:2;border-color:#0b0b0b;border-bottom:4px solid #0b0b0b;background:linear-gradient(to right,#1a1b1c,#45484b,#252727);box-shadow:0 2px 3px #0007}
-#pfKeyboard .pf-key.down{background:#b3bfff!important}#pfKeyboard .pf-key.lit{background:var(--key-light)!important}
+#pfKeyboard .pf-key.down,#pfKeyboard .pf-key.lit{background:var(--key-light)!important}
 #pfKeyboard[data-input=midi] .pf-key{pointer-events:none}
 @media(max-height:500px) and (orientation:landscape){#pianoFreeDialog .pf-head{padding-block:3px}#pianoFreeDialog .pf-head button,#pianoFreeDialog .pf-row button,#pianoFreeDialog .pf-row select{min-height:34px;padding:4px 8px}#pianoFreeDialog .pf-actions{max-height:32%;padding-block:4px}#pianoFreeDialog .pf-status{font-size:11px;padding-block:4px}#pfKeyboard{height:clamp(60px,calc(100vw / var(--pf-white-count,15) * 6.2),29dvh)}}
 /* While playing or capturing, maximize the cascade. Other controls return

@@ -31,10 +31,8 @@ body[data-flow="player"] #modePanel,body[data-flow="player"] #recitalPanel,body[
  .instrument-guide-visible #engravedScore,.instrument-guide-visible #engravedVertical,.instrument-guide-visible #guitarTab{margin-left:0;width:100%}
 }
 body:not(.focus-mode)[data-flow="player"][data-instrument="piano"] #keyboard{display:block!important;height:clamp(110px,22vh,205px);pointer-events:none}
-body[data-flow="player"] #keyboard .target{filter:brightness(.93);background:#88cfae}
-body[data-flow="player"] #keyboard .target-left{background:#70aef7}
-body[data-flow="player"] #keyboard .target-right{background:#7ddbb1}
-body[data-flow="player"] #keyboard .target-both{background:#9e87dd}
+/* Player key colors inherit the shared cascade palette from index.html,
+   including single voices and simultaneous hands. No fixed colors here. */
 body[data-flow="player"] #instrumentPositionsToggle,body[data-flow="player"] #guitarTabToggle{display:inline-flex}
 body[data-flow="player"] #instrumentPositionsToggle[hidden],body[data-flow="player"] #guitarTabToggle[hidden]{display:none}
 #instrumentGuide svg text{font-family:system-ui,sans-serif}

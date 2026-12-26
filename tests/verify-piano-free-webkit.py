@@ -11,7 +11,19 @@ with sync_playwright() as p:
   pg.add_init_script('('+MIDI_MOCK+')()')
   pg.goto(sys.argv[1],wait_until='domcontentloaded');pg.locator('input[name=name]').fill('QA local');pg.locator('select[name=instrument]').select_option('piano')
   with pg.expect_navigation(wait_until='domcontentloaded'):pg.get_by_role('button',name='Crear usuario').click()
+  pg.locator('#micSettingsOpen').click();pg.locator('#settingsTab-piano').click()
+  pg.locator('#cascadeLeft').fill('#22d96a');pg.locator('#cascadeRight').fill('#186af4');pg.locator('#micSettingsSave').click()
   pg.locator('#pianoFreeOpen').click();pg.locator('#pianoFreeDialog').wait_for()
+  def key_rgb(m):return pg.locator(f'#pfKeyboard [data-midi="{m}"]').evaluate('k=>getComputedStyle(k).backgroundColor')
+  for m,color in [(55,'rgb(34, 217, 106)'),(60,'rgb(24, 106, 244)')]:
+   k=pg.locator(f'#pfKeyboard [data-midi="{m}"]');r=k.bounding_box();pg.mouse.move(r['x']+r['width']/2,r['y']+r['height']*.85);pg.mouse.down()
+   assert key_rgb(m)==color,(m,key_rgb(m),color)
+   pg.wait_for_timeout(120)
+   # Ascending-bar pixel (near the left edge, away from the glass reflection).
+   pix=k.evaluate('''k=>{const c=document.querySelector('#pfCanvas'),r=c.getBoundingClientRect(),q=k.getBoundingClientRect();return [...c.getContext('2d').getImageData(Math.round((q.x-r.x+q.width*.15)*c.width/r.width),c.height-5,1,1).data]}''')
+   assert pix[:3].index(max(pix[:3]))==(1 if m==55 else 2),pix
+   pg.mouse.up()
+
   assert pg.locator('#homeListenTitle').text_content()=='Escuchar y tocar'
   assert not pg.locator('#pfVelocity').is_enabled() and not pg.locator('#pfPedal').is_enabled()
   gg=pg.evaluate("""()=>{const b=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}},q=s=>document.querySelector(s),d=q('#pianoFreeDialog');return {card:b(d),canvas:b(q('#pfCanvas')),keyboard:b(q('#pfKeyboard')),actions:b(q('.pf-actions')),width:innerWidth,height:innerHeight,scroll:d.scrollWidth,client:d.clientWidth}}""")
@@ -36,7 +48,7 @@ with sync_playwright() as p:
   with pg.expect_download() as e:pg.locator('#pfExport').click()
   f=e.value;assert f.suggested_filename.endswith('.record');contents=Path(f.path()).read_text()
   assert json.loads(contents)==r
-  pg.locator('#pfDetails summary').click();pg.locator('#pfPlay').click();pg.wait_for_timeout(200)
+  pg.locator('#pfDetails summary').click();pg.locator('#pfPlay').click();pg.wait_for_function("document.querySelector('#pfKeyboard [data-midi=\"60\"]').classList.contains('lit')");assert key_rgb(60)=='rgb(34, 217, 106)'
   assert pg.locator('#pfStop').is_enabled();pg.wait_for_timeout(int((r['duration']+0.3)*1000));assert pg.locator('#pfPlay').is_enabled()
   pg.locator('#pfPractice').click();pg.wait_for_timeout(int((r['duration']+2.6)*1000));assert '1000 puntos' in pg.locator('#pfStatus').inner_text()
   pg.locator('#pfClose').click();pg.reload(wait_until='domcontentloaded');pg.locator('#pianoFreeOpen').click();pg.locator('#pfLibrary').select_option(r['id'])

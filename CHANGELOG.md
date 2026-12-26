@@ -1,5 +1,11 @@
 # Cambios de Práctica
 
+## 1.1.71
+
+- Reproductor: elimina la paleta fija que sobrescribía los colores de las teclas. Cascada, partitura y teclado comparten los colores elegidos, incluso en pausa y en notas simultáneas de ambas manos.
+
+- Grabador: las barras ascendentes y descendentes y las teclas iluminadas comparten la paleta elegida, con colores de ambas manos en unísonos. Arcade no se modifica.
+
 ## 1.1.70
 
 - Piano: las teclas que se mantienen pulsadas conservan el color de la barra correspondiente hasta soltarlas, incluso sin asistencia o al avanzar en Solo notas. Respeta las tres preferencias de color y los unísonos de ambas manos; ajuste puramente visual.
