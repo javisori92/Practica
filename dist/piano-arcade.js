@@ -437,7 +437,7 @@ function arcadePhone({ua='',mobile=false,touch=false,screenWidth=0,screenHeight=
  return !!touch&&short>0&&short<600;
 }
 // WebKit sometimes copies the first, still-held touch's timestamp onto a
-// new contact. Only repair an exact reuse on a distinct live contact and
+// new contact or its release. Only repair an exact reuse on a live contact and
 // a large age discrepancy; real delayed events keep their own timestamp.
 // No melody-aware selection: the observed receipt clock alone is used.
 function repairTouchAttack(rawAt,receivedAt,stamp,heldStamps,latencies=[]){
@@ -575,7 +575,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   while(ci<clicks.length&&clicks[ci].at<look){const c=clicks[ci++];if(c.at>=t-.045)rememberNode(sound(c.strong?1:0,c.at,.025,'click',null,null),c.at+.1)}
   while(q<queue.length&&start+queue[q].on<look){const e=queue[q++],at=start+e.on,end=start+e.end;if(end>t+.005)rememberNode(sound(e.note.midi,Math.max(t,at),Math.max(.01,end-Math.max(t,at)),'guide',null,e.mixEnvelope?{...e,mixOffset:Math.max(0,t-at)}:e),end)}
  }
- function releaseAll(){for(const id of presses.keys())release(heldId(id));presses.clear();paintKeys()}
+ function releaseAll(){for(const [id,p] of presses){cancelGlide(p);release(heldId(id));}presses.clear();paintKeys()}
  function cleanup(){chart?.stopHarmonyPreview?.();epoch++;starting=false;const paused=interruption;interruption=null;if($('arcadeInterrupted').open)$('arcadeInterrupted').close();if(paused)paused.suspension?.then(()=>paused.audio.resume()).catch(()=>{});clearActionPrompt();clearInterval(timer);cancelAnimationFrame(frame);fx.reset();$('arcadeCombo').hidden=true;$('arcadeCombo').textContent='';$('arcadeGold').hidden=true;releaseAll();stopSound(nodes.map(n=>n.node));nodes=[];queue=[];if(audio)endVolume?.(audio);}
  function stop(){diagEnd(false);cleanup();game=null;}
  function finish(){if(mode!=='playing')return;result=game.finish(chart.duration+.22);diagEnd(true);cleanup();let saved=false;
@@ -603,12 +603,17 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   if(!Number.isFinite(x)||x<0||x>=1||!Number.isFinite(y)||y<0||y>=1)return null;
   return chart?.register.keys.find(k=>!k.dark&&x>=k.x&&x<k.x+k.w)?.m??null;
  }
- function down(id,m,e,point=e){if(mode!=='playing'||pausedAt!==null||presses.has(id)){diagLog('downIgnored',{id,m,mode,paused:pausedAt!==null,duplicate:presses.has(id)});return;}if(rotatedPhone()){interruptRotation();return}
- const rawAt=current(e),receipt=current(),isNativeStart=nativeTouch&&e?.type==='touchstart',stamp=e?.timeStamp;
- const at=isNativeStart?repairTouchAttack(rawAt,receipt,stamp,[...presses.entries()].filter(([k])=>k.startsWith('t')).map(([,p])=>p.startStamp),touchLatencies):rawAt;
- if(isNativeStart&&at===rawAt&&receipt-rawAt>=0&&receipt-rawAt<=.06){touchLatencies.push(receipt-rawAt);if(touchLatencies.length>32)touchLatencies.shift();}
- presses.set(id,{m,x:point?.clientX,y:point?.clientY,startStamp:stamp});const matched=game.on(m,at,id);diagLog('down',{id,m,eventAt:roundMs(at),eventTimestamp:roundMs(e?.timeStamp),rawEventAt:roundMs(rawAt),timingRepaired:at!==rawAt,active:[...presses.keys()],matched:matched?.i??null,recovered:!!matched?.recovered,quality:matched?.quality??null});presses.get(id).gold=!!matched?.gold&&!matched.recovered;sound(m,audio.currentTime,.25,'key',heldId(id),null);if(intense){const k=chart.register.keys.find(k=>k.m===m);if(k)fx.attack(k.c,!!matched&&!matched.recovered,!!matched?.gold&&!matched.recovered)}paintKeys();feedback(current());}
- function up(id,e){if(!presses.has(id)){diagLog('upIgnored',{id,eventAt:roundMs(current(e))});return;}const at=current(e),m=presses.get(id).m;game?.off(id,at);diagLog('up',{id,m,eventAt:roundMs(at),eventTimestamp:roundMs(e?.timeStamp),active:[...presses.keys()]});release(heldId(id));presses.delete(id);paintKeys();if(mode==='playing'&&pausedAt===null)feedback(current());}
+ function cancelGlide(p){if(p?.glide){clearTimeout(p.glide.timer);p.glide=null;}}
+ function contactTime(e,id){
+  const rawAt=current(e),receipt=current(),native=nativeTouch&&e?.type?.startsWith('touch'),stamp=e?.timeStamp;
+  const at=native?repairTouchAttack(rawAt,receipt,stamp,[...presses.entries()].filter(([k])=>k.startsWith('t')&&k!==id).flatMap(([,p])=>[p.startStamp,p.lastStamp]),touchLatencies):rawAt;
+  if(native&&at===rawAt&&receipt-rawAt>=0&&receipt-rawAt<=.06){touchLatencies.push(receipt-rawAt);if(touchLatencies.length>32)touchLatencies.shift();}
+  return {at,rawAt,stamp};
+ }
+ function down(id,m,e,point=e,timing=null,startStamp=null){if(mode!=='playing'||pausedAt!==null||presses.has(id)){diagLog('downIgnored',{id,m,mode,paused:pausedAt!==null,duplicate:presses.has(id)});return;}if(rotatedPhone()){interruptRotation();return}
+ const {at,rawAt,stamp}=timing||contactTime(e,id);
+ presses.set(id,{m,x:point?.clientX,y:point?.clientY,startStamp:startStamp??stamp,lastStamp:stamp});const matched=game.on(m,at,id);diagLog('down',{id,m,eventAt:roundMs(at),eventTimestamp:roundMs(stamp),rawEventAt:roundMs(rawAt),timingRepaired:at!==rawAt,active:[...presses.keys()],matched:matched?.i??null,recovered:!!matched?.recovered,quality:matched?.quality??null});presses.get(id).gold=!!matched?.gold&&!matched.recovered;sound(m,audio.currentTime,.25,'key',heldId(id),null);if(intense){const k=chart.register.keys.find(k=>k.m===m);if(k)fx.attack(k.c,!!matched&&!matched.recovered,!!matched?.gold&&!matched.recovered)}paintKeys();feedback(current());}
+ function up(id,e,timing=null){if(!presses.has(id)){diagLog('upIgnored',{id,eventAt:roundMs(current(e))});return;}const p=presses.get(id),{at,rawAt,stamp}=timing||contactTime(e,id),m=p.m;cancelGlide(p);game?.off(id,at);diagLog('up',{id,m,eventAt:roundMs(at),eventTimestamp:roundMs(stamp),rawEventAt:roundMs(rawAt),timingRepaired:at!==rawAt,active:[...presses.keys()]});release(heldId(id));presses.delete(id);paintKeys();if(mode==='playing'&&pausedAt===null)feedback(current());}
  // The Touch Events path is authoritative on actual touch devices. Safari
  // can retarget captured PointerEvents and cancel secondary pointer streams
  // around native gestures. Each changed touch has a stable, independent ID;
@@ -616,14 +621,20 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  const nativeTouch='ontouchstart' in root&&Number(root.navigator?.maxTouchPoints)>0;
  function moveContact(id,point,event,touch){
   const p=presses.get(id);if(!p)return;
-  const m=keyAt(point);
-  if(m!==p.m)diagLog('moveHit',{id,from:p.m,m,x:roundMs(point.clientX),y:roundMs(point.clientY),distance:Math.hypot(point.clientX-p.x,point.clientY-p.y)});
-  if(m==null){up(id,event);return}
-  if(m===p.m)return;
-  // Resting fingertips can shift a few CSS pixels while another finger
-  // attacks. Avoid manufacturing a glide attack from that small movement.
-  if(touch&&Math.hypot(point.clientX-p.x,point.clientY-p.y)<5)return;
-  up(id,event);down(id,m,event,point);
+  const m=keyAt(point),distance=Math.hypot(point.clientX-p.x,point.clientY-p.y);
+  if(m!==p.m)diagLog('moveHit',{id,from:p.m,m,x:roundMs(point.clientX),y:roundMs(point.clientY),distance});
+  if(m===p.m||touch&&m!=null&&distance<5){cancelGlide(p);if(touch)p.lastStamp=event.timeStamp;return;}
+  if(!touch){up(id,event);if(m!=null)down(id,m,event,point);return;}
+  // A fingertip often crosses a key edge during lift-off. Require a
+  // deliberate 35 ms residence on the new key; quick release/return
+  // cancels the tentative slide. The original crossing time is retained.
+  if(p.glide?.m===m){p.lastStamp=event.timeStamp;return;}
+  cancelGlide(p);const timing=contactTime(event,id),startStamp=p.startStamp,candidate={m,timer:0};p.glide=candidate;p.lastStamp=event.timeStamp;
+  candidate.timer=setTimeout(()=>{
+   if(presses.get(id)!==p||p.glide!==candidate||mode!=='playing'||pausedAt!==null)return;
+   diagLog('glideConfirmed',{id,from:p.m,m,eventAt:roundMs(timing.at)});
+   up(id,event,timing);if(m!=null)down(id,m,event,point,timing,startStamp);
+  },35);
  }
  const fromNativeTouch=e=>nativeTouch&&e.pointerType==='touch';
  keyboard.addEventListener('pointerdown',e=>{

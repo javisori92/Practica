@@ -1,3 +1,7 @@
+## 1.1.104
+
+- Arcade, Práctica y Recital táctiles: ampliar la reparación de marcas temporales duplicadas de WebKit a las sueltas y transiciones, conservando el reloj automático y los márgenes de puntuación. Un contacto no se convierte en otro por cruzar brevemente el borde al levantar el dedo: los deslizamientos requieren 35 ms de permanencia, se cancelan si se suelta o vuelve antes y conservan la hora original del cruce. Las pulsaciones nuevas físicas siguen siendo inmediatas. No se altera el criterio AR9 ni el diagnóstico temporal.
+
 ## 1.1.103
 
 - Resultado: «Ver detalle por nota» y «Precisión por compás» muestran únicamente la partitura continua coloreada y la partitura con barras de precisión, respectivamente. Se eliminan las listas duplicadas inferiores, conservando el cálculo, el resumen y las ayudas breves. Cuando no puede asociarse la notación de forma fiable se informa, sin inventar notas.
