@@ -70,7 +70,7 @@ with sync_playwright() as p:
    assert len(solo)==4 and all(e['midi']==60 for e in solo),solo
    assert not any(e['midi']==53 and e['timbre']=='piano' for e in plans),plans # selected F3 left excluded
    print('PASS',mode,w,h,'clarinet backing',len(solo),'events',len(plans),flush=True)
-   pg.locator('#exitFocus').click()
+   pg.locator('#exitFocus').click();pg.wait_for_timeout(60);pg.locator('#sessionConfirmApply').click() if pg.locator('#sessionConfirm').is_visible() else None
    pg.locator('#navHome').click()
   pg.locator('#homePage [data-flow=player]').click();pg.locator('#pieces [data-piece]').filter(has_text='QA pianista').click()
   chooser=pg.locator('.ensemble-source-dialog');chooser.wait_for(timeout=30000);chooser.get_by_role('button',name='Continuar').click()

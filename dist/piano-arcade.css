@@ -202,9 +202,9 @@
    confirmation cannot be used to peek at upcoming notes while time is frozen. */
 #arcadeDialog .arcade-action-icon{display:inline-flex;align-items:center;justify-content:center;width:48px;min-width:48px;padding-inline:0}
 #arcadeDialog .arcade-action-icon svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-#arcadeConfirm:not([open]){display:none!important}
-#arcadeConfirm[open]{display:block;position:fixed;inset:0;width:min(410px,calc(100vw - 32px));max-width:100%;height:auto;max-height:calc(100dvh - 28px);margin:auto;padding:0;box-sizing:border-box;border:1px solid #6b819d;background:#213952;color:#f8fbff;border-radius:20px;box-shadow:0 12px 40px #060e1a88;overflow:auto;z-index:10}
-#arcadeConfirm::backdrop{background:#101d31;opacity:1}
+#arcadeConfirm:not([open]),#arcadeInterrupted:not([open]){display:none!important}
+#arcadeConfirm[open],#arcadeInterrupted[open]{display:block;position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(360px,calc(100vw - 32px));max-width:calc(100vw - 32px);height:max-content;max-height:calc(100dvh - 32px);margin:0;padding:0;box-sizing:border-box;border:1px solid #6b819d;background:#213952;color:#f8fbff;border-radius:20px;box-shadow:0 12px 40px #060e1a88;overflow:auto;z-index:10}
+#arcadeConfirm::backdrop,#arcadeInterrupted::backdrop{background:#101d31;opacity:1}
 #arcadeDialog .arcade-confirm-body{padding:24px;display:grid;gap:12px}
 #arcadeDialog .arcade-confirm-body h3{margin:0;color:#fff;font-size:1.25rem}
 #arcadeDialog .arcade-confirm-body p{margin:0;color:#e5f1ff;line-height:1.4;font-size:.95rem}

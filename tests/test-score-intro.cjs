@@ -30,12 +30,12 @@ readyState='error';context.refreshScoreIntroReadiness();assert.equal($('scoreInt
 $('scoreIntroRetry').handlers.click();assert.equal(readyState,'pending');
 readyState='ready';assert.equal(context.refreshScoreIntroReadiness(),true);assert.equal($('scoreIntroStart').disabled,false);context.continueFromScoreIntro();assert.equal(starts.length,1);
 context.view='roll';readyState='pending';context.presentScoreIntro(false);assert.equal($('scoreIntroStart').disabled,false,'waterfall does not depend on engraving');context.hideScoreIntro();
-assert.match(h,/function cancelSession\([^)]*\)\{\s*hideScoreIntro\(\);clearPendingResult\(\)/);
+assert.match(h,/function cancelSession\([^)]*\)\{\s*clearPerformancePause\(\);hideScoreIntro\(\);clearPendingResult\(\)/);
 assert.match(h,/if\(!options\.introAccepted\)\{presentScoreIntro\(recital\);return\}[\s\S]*?const a=getAudio/);
 assert.match(h,/runSession\(s,track,met\);\s*\}\s*function expressionPhase/);
 assert.match(h,/s\.calAt=null;\s*runSession\(s,piece\.tracks\[part\],s\.met\)/);
 assert.doesNotMatch(h,/introUntil|advanceScoreIntro/,'no automatic time-based gate');
-assert.match(h,/if\(!s\|\|s\.pending\|\|s\.done/);
+assert.match(h,/if\(!s\|\|s\.paused\|\|s\.pending\|\|s\.done/);
 assert.match(h,/introAwaiting\|\|preparingIntroStart\)return/);
 assert.match(h,/s\.countAt=now\(\)\+\.20/,'count-in anchored only after explicit start and preparation');
 assert.match(h,/id="scoreIntroStart">Toca para comenzar/);

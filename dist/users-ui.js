@@ -66,6 +66,7 @@ function mount(app){
   const r=get(), mandatory=gate(), p=r.profiles.find(o=>o.id===target);
   close.hidden=mandatory;
   d.dataset.mandatory=String(mandatory);
+  d.classList.toggle('confirmation-dialog',state==='delete'&&!!p);if(state==='delete'&&p)d.setAttribute('role','alertdialog');else d.removeAttribute('role');
   body.replaceChildren();focusNext=close;
   if(state==='delete'&&p){
    title.textContent='Eliminar usuario';

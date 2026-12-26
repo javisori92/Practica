@@ -52,7 +52,7 @@ def test_case(b,w,h,custom,url,path):
  pg.locator('#playerPlay').click();both()
  pg.locator('#studioView').click();both()
  pg.locator('#playerStop').click();color(55,'left');color(60,'right')
- pg.locator('#exitFocus').click();pg.locator('#homeBrand').click();pg.locator('#homePage [data-flow=player]').click();pg.locator('#pieces [data-piece=demo]').click();pg.locator('#playerPlay').wait_for()
+ pg.locator('#exitFocus').click();pg.wait_for_timeout(60);pg.locator('#sessionConfirmApply').click() if pg.locator('#sessionConfirm').is_visible() else None;pg.locator('#homeBrand').click();pg.locator('#homePage [data-flow=player]').click();pg.locator('#pieces [data-piece=demo]').click();pg.locator('#playerPlay').wait_for()
  k=pg.locator('#keyboard .pkey.target').first
  assert k.evaluate('k=>getComputedStyle(k).backgroundColor')==rgb(palette['other']),(palette,k.evaluate('k=>getComputedStyle(k).backgroundColor'))
  pg.locator('#studioView').click()

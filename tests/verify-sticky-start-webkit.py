@@ -35,7 +35,7 @@ with sync_playwright() as p:
         pg.locator('#scoreIntroStart').click()
         pg.wait_for_function("document.body.classList.contains('live-session')")
         assert not start.is_visible()
-        pg.locator('#exitFocus').click()
+        pg.locator('#exitFocus').click();pg.wait_for_timeout(60);pg.locator('#sessionConfirmApply').click() if pg.locator('#sessionConfirm').is_visible() else None
         assert start.is_visible()
         pg.locator('#navHome').click()
         pg.locator('#homePage [data-flow=recital]').click();pg.locator('#pieces [data-piece=demo]').click()

@@ -28,7 +28,7 @@ with sync_playwright() as pw:
   pg.locator('#pieces [data-piece=demo]').click();pg.locator('#setupStart').wait_for();target(pg,'#setupStart');target(pg,'#lessonAdvanced summary')
   pg.locator('#viewOptions [data-view=roll]').click();pg.locator('#setupStart').click();pg.locator('#scoreIntroStart').click(timeout=45000);pg.wait_for_function("document.body.classList.contains('live-session')")
   target(pg,'#stop');target(pg,'#restart');bounds(pg)
-  pg.locator('#exitFocus').click();pg.locator('#homeBrand').click();pg.locator('#homePage [data-flow=player]').click();pg.locator('#pieces [data-piece=demo]').click()
+  pg.locator('#exitFocus').click();pg.wait_for_timeout(60);pg.locator('#sessionConfirmApply').click() if pg.locator('#sessionConfirm').is_visible() else None;pg.locator('#homeBrand').click();pg.locator('#homePage [data-flow=player]').click();pg.locator('#pieces [data-piece=demo]').click()
   pg.locator('#playerPlay').wait_for();target(pg,'#playerPlay');target(pg,'#playerStop');bounds(pg)
   assert pg.locator('#studioMore svg').count()==1 and pg.locator('#playerOptions svg').count()==1
   assert pg.locator('#studioMore svg').inner_html()!=pg.locator('#playerOptions svg').inner_html()

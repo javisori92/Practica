@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
         pg.locator('#rangeKeyboardAssistance').uncheck();no_prediction()
         pg.locator('#pianoRangeClose').click()
         # The independent player must still show sounding notes.
-        pg.locator('#exitFocus').click()
+        pg.locator('#exitFocus').click();pg.wait_for_timeout(60);pg.locator('#sessionConfirmApply').click() if pg.locator('#sessionConfirm').is_visible() else None
         pg.locator('#navHome').click();pg.locator('#homePage [data-flow=player]').click()
         pg.locator('#pieces [data-piece]').filter(has_text='QA teclado sin asistencia').click()
         pg.locator('#playerPlay').wait_for();pg.locator('#playerPlay').click()

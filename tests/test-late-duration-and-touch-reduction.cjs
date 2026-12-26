@@ -1,0 +1,33 @@
+'use strict';
+const assert=require('node:assert/strict');
+require('../dist/score-evaluation.js');
+const {grade,createLive}=globalThis.PulsoScore;
+const a=require('../dist/piano-accompaniment.js'),arcade=require('../dist/piano-arcade.js');
+for(const level of ['pulse','rhythm'])for(const mode of ['touch','midi','mic']){
+ const opts={level,mode,beatSeconds:1,fixedRhythm:true,recoverLate:true};
+ const notes=[{midi:60,time:0,duration:2},{midi:62,time:2,duration:1}];
+ const late=[{midi:60,time:.8,duration:1.2}];
+ const r=grade(notes,late,opts);
+ assert(r.total>0&&r.total<100);assert.equal(r.pitch,0);assert.equal(r.matched,0);assert.equal(r.extra,0);
+ assert.equal(r.details[0].recovered,true);assert.equal(r.details[0].durationPercent,60);
+ assert(grade(notes,[{...late[0],duration:.6}],opts).total<r.total);
+ assert.equal(grade(notes,[{...late[0],time:2.1}],opts).total,0);
+ assert.equal(grade([{...notes[0],expr:{staccato:true}}],late,opts).total,0);
+ assert.equal(grade(notes,notes,opts).total,100);
+ const repeated=[notes[0],{midi:60,time:2,duration:1}];
+ const timely=grade(repeated,[{midi:60,time:1.95,duration:1.05}],opts);
+ assert.equal(timely.details[1].status,'hit');assert(!timely.details[0].recovered);
+ const live=createLive(notes,opts);live.tick(.8);const ev={midi:60,time:.8,duration:null};live.attack(ev);assert.equal(live.state(0).value,'timing');
+ ev.duration=1.2;live.release(ev);assert.match(live.state(0).caption,/60%/);
+}
+const notes=[{midi:40,beat:0,duration:2,hand:'left'},{midi:47,beat:0,duration:2,hand:'left'},{midi:60,beat:0,duration:1,hand:'right'},{midi:64,beat:0,duration:1,hand:'right'},{midi:67,beat:0,duration:1,hand:'right'},{midi:72,beat:1,duration:1,hand:'right'}];
+const reduced=a.reduceChords(notes,n=>n.hand);assert.deepEqual(reduced.notes.map(n=>n.midi),[40,67,72]);assert.deepEqual(reduced.backing.map(n=>n.midi),[47,60,64]);assert.equal(notes.length,6);
+assert.deepEqual(a.reduceChords(notes.filter(n=>n.hand==='left'),n=>n.hand).notes.map(n=>n.midi),[40]);
+assert.deepEqual(a.reduceChords(notes.filter(n=>n.hand==='right'),n=>n.hand).notes.map(n=>n.midi),[67,72]);
+const clock={secAt:b=>b*.5,beatAt:s=>s/.5,pulseAt:b=>({next:b+1,index:b%4})};
+const events=[{midi:48,beat:0,duration:.5,timbre:'piano'},{midi:52,beat:0,duration:1,timbre:'piano'},{midi:55,beat:0,duration:1,timbre:'piano'},{midi:50,beat:1,duration:1,timbre:'clarinet'}];
+const plan=(ns,secAt)=>ns.map(note=>({note,on:secAt(note.beat),end:secAt(note.beat+note.duration),gain:.5,release:.045}));
+const express=a.express(events,{clock,plan,enhance:arcade.expressiveBacking});
+assert.equal(express[0].expression.gain,.4);assert(express[0].duration>events[0].duration);assert.equal(express[3],events[3]);assert.equal(events[0].duration,.5);
+assert.equal(a.express(events,{clock,plan,enhance:arcade.expressiveBacking,explicitPedal:true})[0].duration,.5);
+console.log('Recuperación tardía: seis combinaciones, ataques intactos, staccato, repetición y feedback. Reducción por mano y acompañamiento armónico verificados.');

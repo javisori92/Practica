@@ -45,7 +45,7 @@ with sync_playwright() as p:
     play(57);expect(55,'bass');expect(59,'bass')
     play(59);expect(55,'bass')
     play(57);expect(55,'treble')
-    pg.locator('#exitFocus').click()
+    pg.locator('#exitFocus').click();pg.wait_for_timeout(60);pg.locator('#sessionConfirmApply').click() if pg.locator('#sessionConfirm').is_visible() else None
     enter('derecha')
     expect(55,'treble');expect(60,'treble')
     play(55);play(57);play(55)

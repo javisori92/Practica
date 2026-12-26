@@ -78,7 +78,7 @@ with sync_playwright() as pw:
   pg.locator('#navHome').click();pg.locator('#homePage [data-page=library]').click()
   pg.locator('#pieces [data-piece]').filter(has_text='QA Lectura').click();viewer.wait_for()
   pg.locator('#sheetListen').click();pg.locator('#playerPlay').wait_for(timeout=30000)
-  pg.locator('#exitFocus').click()
+  pg.locator('#exitFocus').click();pg.wait_for_timeout(60);pg.locator('#sessionConfirmApply').click() if pg.locator('#sessionConfirm').is_visible() else None
   if w==1366:
    pg.locator('#navHome').click();pg.locator('#homePage [data-page=library]').click()
    pg.locator('#pieces [data-piece]').filter(has_text='QA Lectura').click();viewer.wait_for()

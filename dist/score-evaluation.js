@@ -271,12 +271,12 @@
     }
     return matches.reverse();
   }
-  function gradeFree(eNotes, aNotes, details, beat, level, mic, tactile=false,fixedTempo=false,difficulty='balanced',strictDuration=false,intonation=false) {
+  function gradeFree(eNotes, aNotes, details, beat, level, mic, tactile=false,fixedTempo=false,difficulty='balanced',strictDuration=false,intonation=false,recoverLate=false) {
     const eGroups = groupNotes(eNotes, 0), eCount = eNotes.length, aCount = aNotes.length;
     const byIndex = new Map(details.map(d => [d.index, d]));
     const tagged = aCount > 0 && aNotes.some(a => Number.isInteger(a.group) && a.group >= 0);
     const mode=mic?'mic':tactile?'touch':'midi',limits=level==='rhythm'&&fixedTempo&&!tagged?localTimingLimits(eNotes,mode,beat,difficulty):null;
-    let aligned,timedAlignment=null;
+    let aligned,timedAlignment=null,recovered=new Map();
     if (tagged) {
       const aGroups = new Map();
       for (const a of aNotes) {
@@ -290,6 +290,7 @@
       // sequence/LCS would accept a correct melody minutes out of place,
       // or fuse two adjacent written attacks into one player's chord.
       timedAlignment=alignTimed(eNotes,aNotes,mode,beat,limits);
+      if(recoverLate&&!strictDuration)recovered=recoverLateDurations(eNotes,aNotes,timedAlignment,mode);
       const {matches,wrong}=timedAlignment;
       aligned=eGroups.map(e=>[e,{notes:e.notes.flatMap(n=>{
         const a=matches.get(n.index)||wrong.get(n.index);return a?[a]:[];
@@ -329,7 +330,7 @@
       }
       if (pairs.length) groupResults.push({time:e.time, actual:median(pairs.map(([,p])=>p.time)), pairs});
     }
-    const missed = eCount - matched, extra = aCount - matched;
+    const missed = eCount - matched, extra = aCount - matched - recovered.size;
     const p = eCount + aCount ? 2 * matched / (eCount + aCount) : 0;
     let r = null;
     if (level === 'rhythm') {
@@ -342,10 +343,11 @@
         }
         prev = g;
       }
-      if (ratios.length||fixedTempo&&matched) {
+      if (ratios.length||fixedTempo&&(matched||recovered.size)) {
         const following=followingNotes(eNotes),match=new Map(groupResults.flatMap(g=>g.pairs.map(([e,a])=>[e.index,a])));
         const speed = fixedTempo?1:clamp(median(ratios), 0.2, 5);
         let points = 0,unmeasurable=0;
+        for(const e of eNotes){const r=recovered.get(e.index);if(r){recoveryDetail(byIndex.get(e.index),e,r,mode,false);points+=.62*r.fit;}}
         prev = null;
         for (const g of groupResults) {
           const gap = prev ? (g.time - prev.time) * speed : null;
@@ -453,6 +455,38 @@
     for(const [midi,written] of groupsByMidi(eNotes))alignPitch(written,inputByPitch.get(midi)||[],limits,beat,matches,used);
     return {matches,used,wrong:nearestWrongs(eNotes,aNotes,matches,used,limits),limits};
   }
+  // A missed attack can earn ONLY the sustained fraction inside its own
+  // written interval. Timely attacks are assigned first, so repeated notes
+  // and chords never steal an upcoming valid attack. No inferred mic length.
+  function recoverable(e,a,limit,mode,next=Infinity){
+    if(!(e.duration>EPS)||e.expr?.staccato&&!e.expr?.tied||e.expr?.staccatissimo&&!e.expr?.tied||
+       a.time<=e.time+limit.window+EPS||a.time>=Math.min(e.time+e.duration,next)-EPS)return 0;
+    if(!(a.duration>EPS)||mode==='mic'&&a.durationEvidence==='unknown')return 0;
+    return clamp((Math.min(a.time+a.duration,e.time+e.duration,next)-a.time)/e.duration);
+  }
+  function recoverLateDurations(eNotes,aNotes,alignment,mode){
+    const {matches,used,limits,wrong}=alignment,byPitch=groupsByMidi(eNotes),recovered=new Map();
+    for(const a of aNotes){
+      if(used.has(a.index))continue;
+      const list=byPitch.get(a.midi)||[],end=lowerBound(list,a.time+EPS);
+      // Only the latest written onset of this pitch can still own the
+      // physical key. Earlier onsets end at that next attack.
+      const j=end-1,e=list[j];if(!e||matches.has(e.index)||recovered.has(e.index))continue;
+      const next=list[j+1]?.time??Infinity,fit=recoverable(e,a,limits.get(e.index),mode,next);
+      if(fit<=EPS)continue;
+      recovered.set(e.index,{a,fit});used.add(a.index);wrong.delete(e.index);
+    }
+    const recoveredInput=new Set([...recovered.values()].map(r=>r.a.index));
+    for(const [index,w] of wrong)if(recoveredInput.has(w.index))wrong.delete(index);
+    return recovered;
+  }
+  function recoveryDetail(d,e,r,mode,detailAlignment){
+    d.status='late';d.recovered=true;d.elapsedMs=Math.round((r.a.time-e.time)*1000);
+    d.durationScore=d.durationPercent=Math.round(r.fit*100);
+    if(detailAlignment)d.actualIndex=r.a.index;
+    if(mode==='mic')d.durationEstimated=true;
+    if(Number.isFinite(r.a.cents))d.cents=r.a.cents;
+  }
   function rhythmGood(mode,gap,difficulty='balanced'){const scale=timingScale(difficulty),base=(Math.max(mode==='mic'?.052:.036,Math.min(.13,gap*.14))+(mode==='touch'?.020:0))*scale;return Math.min(base,Math.max(inputResolution(mode)*scale,gap*timingSpacing(difficulty)))}
   function chordTiming(mode,limit,offset,difficulty='balanced'){
     // Relative to the median attack: honest simultaneity independent of an
@@ -463,11 +497,11 @@
   }
   // Incremental live advice, not a second definitive scoring system. The
   // whole performance is still aligned by grade() after the last note.
-  function createLive(expected,{level='pulse',mode='touch',beatSeconds=.6,timingDifficulty='balanced',strictDuration=false}={}){
+  function createLive(expected,{level='pulse',mode='touch',beatSeconds=.6,timingDifficulty='balanced',strictDuration=false,recoverLate=false}={}){
     const beat=clamp(number(beatSeconds,.6),.12,4),{window}=pulseWindows(mode,beat,timingDifficulty);
     const eNotes=sortedNotes(expected,0),byPitch=groupsByMidi(eNotes),gs=groupNotes(eNotes,0),limits=localTimingLimits(eNotes,mode,beat,timingDifficulty);
     const deadlines=eNotes.map(e=>({e,at:e.time+limits.get(e.index).window})).sort((a,b)=>a.at-b.at);
-    const groupOf=new Map(),states=new Map(),matches=new Map(),ownership=new Map(),released=new Set();
+    const groupOf=new Map(),states=new Map(),matches=new Map(),ownership=new Map(),released=new Set(),lateOwnership=new Map(),lateTargets=new Set();
     const changes=new Map(),following=followingNotes(eNotes),previousOf=new Map(),lastPitch=new Map();
     let expireIndex=0,notice=null,maxMatchedGroup=-1;
     for(const [i,g] of gs.entries())for(const e of g.notes)groupOf.set(e.index,i);
@@ -537,6 +571,16 @@
         // Prior reassessments are useful colours, but describe the latest attack.
         notice=states.get(e.index);return;
       }
+      // The note has already missed its attack window; it may still be
+      // visibly corrected for its remaining duration, never marked as a hit.
+      if(recoverLate&&!strictDuration){
+        const end=lowerBound(list,a.time+EPS);
+        const j=end-1,n=list[j],next=list[j+1]?.time??Infinity;
+        if(n&&!matches.has(n.index)&&!lateTargets.has(n.index)&&n.time+EPS>=(lastPitch.get(a.midi)??-Infinity)&&recoverable(n,{...a,duration:Math.min(n.duration,1)},limits.get(n.index),mode,next)>EPS){
+          ownership.set(a,n);lateOwnership.set(a,{n,next});lateTargets.add(n.index);lastPitch.set(a.midi,n.time);
+          update(n,'timing','≈ Ataque tardío · recuperando duración');return;
+        }
+      }
       ownership.set(a,null);
       const start=lowerBound(eNotes,a.time-window),end=lowerBound(eNotes,a.time+window+EPS);
       let wrong=null,delta=Infinity;
@@ -552,7 +596,7 @@
     }
     function release(a){
       if(!a||!(Number.isFinite(a.duration)&&a.duration>=0||mode==='mic'&&a.durationEvidence==='unknown')||released.has(a))return;
-      released.add(a);const e=ownership.get(a);if(e)assess(e);
+      released.add(a);const late=lateOwnership.get(a);if(late){const fit=recoverable(late.n,a,limits.get(late.n.index),mode,late.next);update(late.n,fit>EPS?'timing':'miss',fit>EPS?'≈ Duración recuperada · '+Math.round(fit*100)+'%':'× Duración no medible');return;}const e=ownership.get(a);if(e)assess(e);
     }
     function tick(time){
       if(!(time>=0))return;
@@ -580,14 +624,15 @@
     const details = eNotes.map(e => ({index:e.index, status:'miss'})).sort((a,b)=>a.index-b.index);
     const expectedCount = eNotes.length, playedCount = aNotes.length;
     if (level==='notes'&&opts.firstAttempt===true) return gradeFirstTry(eNotes,aNotes,details,opts.polyphonic===true);
-    if (level !== 'pulse') return gradeFree(eNotes, aNotes, details, beat, level, mic, opts.mode==='touch',opts.fixedRhythm===true,opts.timingDifficulty,opts.strictDuration===true,opts.evaluateIntonation===true);
+    if (level !== 'pulse') return gradeFree(eNotes, aNotes, details, beat, level, mic, opts.mode==='touch',opts.fixedRhythm===true,opts.timingDifficulty,opts.strictDuration===true,opts.evaluateIntonation===true,opts.recoverLate===true);
     if (!expectedCount || !playedCount) {
       return {total:0, pitch:0, rhythm:0, pulse:0, matched:0, missed:expectedCount, extra:playedCount, details};
     }
 
     const difficulty=opts.timingDifficulty,scale=timingScale(difficulty);
     const {good}=pulseWindows(opts.mode,beat,difficulty);
-    const {matches,used,wrong,limits}=alignTimed(eNotes,aNotes,opts.mode,beat,localTimingLimits(eNotes,opts.mode,beat,difficulty));
+    const alignment=alignTimed(eNotes,aNotes,opts.mode,beat,localTimingLimits(eNotes,opts.mode,beat,difficulty));
+    const {matches,used,wrong,limits}=alignment,recovered=opts.recoverLate&&!opts.strictDuration?recoverLateDurations(eNotes,aNotes,alignment,opts.mode):new Map();
 
     // The median attack gives one reference onset per expected chord. Relative
     // intervals describe rhythm independently of overall lead/lag. Absolute
@@ -616,6 +661,7 @@
       for (const e of g.notes) {
         const d = byIndex.get(e.index), a = matches.get(e.index);
         if (!a) {
+          const recovery=recovered.get(e.index);if(recovery){recoveryDetail(d,e,recovery,opts.mode,opts.detailAlignment);rhythmPoints+=.64*recovery.fit;continue;}
           const w = wrong.get(e.index);
           if (w) {
             d.status = 'wrong';
@@ -653,7 +699,7 @@
     const matched = matches.size, missed = expectedCount - matched;
     // A wrong pitch consumes one missing expected note and is also an input
     // that did not match; the F1 numerator counts only verified pitches.
-    const extra = playedCount - matched;
+    const extra = playedCount - matched - recovered.size;
     const pitch = (2 * matched) / (expectedCount + playedCount);
     const penalty = expectedCount / (expectedCount + 0.25 * extra);
     const rhythm = (rhythmPoints / expectedCount) * penalty;

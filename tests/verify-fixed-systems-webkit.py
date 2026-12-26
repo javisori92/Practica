@@ -39,7 +39,7 @@ with sync_playwright() as p:
   print(w,h,data,errors,flush=True)
   assert len(data)==4 and max(d['right'] for d in data)-min(d['right'] for d in data)<2,data
   # Return to library; import explicit layout as distinct copy.
-  pg.locator('#exitFocus').click();pg.locator('#catalogBack').click();pg.locator('[data-page="library"]').click();pg.locator('#files').set_input_files(str(explicit))
+  pg.locator('#exitFocus').click();pg.wait_for_timeout(60);pg.locator('#sessionConfirmApply').click() if pg.locator('#sessionConfirm').is_visible() else None;pg.locator('#catalogBack').click();pg.locator('[data-page="library"]').click();pg.locator('#files').set_input_files(str(explicit))
   if pg.locator('#duplicateScoreDialog').is_visible():pg.locator('#duplicateScoreDialog button[value=keep]').click()
   else:
    try:pg.locator('#duplicateScoreDialog').wait_for(timeout=2000);pg.locator('#duplicateScoreDialog button[value=keep]').click()

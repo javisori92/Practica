@@ -88,3 +88,24 @@ body.library-list-viewport #libraryList .list-folder{display:table-cell}
 }
 body.library-list-viewport #library>.library-title #libraryViewSwitch{padding:2px}
 body.library-list-viewport #library>.library-title #libraryViewSwitch button{min-height:44px}
+
+/* Compact alerts: fit their content, never stretch to the full viewport.
+   Native browser confirms retain their operating-system presentation. */
+dialog.confirmation-dialog[open],dialog[role="alertdialog"][open]:not(#arcadeConfirm):not(#arcadeInterrupted){
+ position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);margin:0;
+ width:min(390px,calc(100vw - 32px));max-width:calc(100vw - 32px);height:max-content;max-height:calc(100dvh - 32px);
+ box-sizing:border-box;overflow:auto;overscroll-behavior:contain;border-radius:20px;
+ border:1px solid var(--line);background:var(--paper);color:var(--ink);box-shadow:0 12px 45px #06101f55
+}
+dialog.confirmation-dialog:not([open]){display:none!important}
+dialog.confirmation-dialog::backdrop{background:#101d31a8}
+#sessionConfirm{padding:0}
+#sessionConfirm .session-confirm-body{padding:22px;display:grid;gap:12px}
+#sessionConfirm h2{font-size:clamp(1.05rem,4vw,1.35rem);line-height:1.24;margin:0;color:var(--ink)}
+#sessionConfirm p{font-size:.92rem;line-height:1.45;margin:0;color:var(--muted)}
+#sessionConfirm .session-confirm-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+#sessionConfirm .session-confirm-actions button{min-height:48px;white-space:normal;overflow-wrap:anywhere;justify-content:center;text-align:center;padding:8px}
+html[data-appearance=dark] #sessionConfirm .button.secondary{color:var(--ink);background:var(--bg);border-color:var(--line)}
+html[data-appearance=dark] #deleteScoreDialog .button.secondary,html[data-appearance=dark] #duplicateScoreDialog .button.plain,html[data-appearance=dark] #tempoConflictDialog select{color:var(--ink);background:var(--bg);border-color:var(--line)}
+html[data-appearance=dark] #duplicateScoreDialog #duplicateScoreReplace{color:#ffb6b9!important}
+@media(max-height:400px){#sessionConfirm .session-confirm-body{padding:15px;gap:8px}#sessionConfirm .session-confirm-actions{margin-top:0}}

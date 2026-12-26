@@ -67,7 +67,7 @@ assert.throws(()=>backup.make(profile,{...data,prefs:{violin:{pianoMicMode:'norm
 assert.throws(()=>backup.make(profile,{...data,prefs:{piano:{pianoMicMode:'invalid'}}},['piano','violin']));
 const switches=[];
 const inputCtx={input:'touch',instrumentId:'piano',page:'practice',session:null,hearing:null,introAwaiting:null,preparingIntroStart:false,$,
- safeSet:(key,value)=>{switches.push([key,value]);return true},updateSettings(){},showTarget(){},draw(){}};
+ safeGet:()=>false,safeSet:(key,value)=>{switches.push([key,value]);return true},updateSettings(){},showTarget(){},draw(){}};
 vm.runInNewContext(read('function changeInput(','/* A recent lesson'),inputCtx);
 inputCtx.changeInput('mic-normal');assert.equal(inputCtx.input,'mic');assert.deepEqual(switches.at(-1),['input','mic-normal']);
 assert.equal($('micRequest').hidden,false);

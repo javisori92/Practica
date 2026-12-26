@@ -43,7 +43,7 @@ export function evaluate(score,expected,actual,config){
  if(!score?.grade||!modes.has(config.mode)||!levels.has(config.level)||!difficulties.has(config.difficulty)||!Number.isFinite(config.beatSeconds)||config.beatSeconds<.12||config.beatSeconds>4)throw Error('Configuración de evaluación no válida.');
  const e=validateEvents(expected,true),a=validateEvents(actual);
  if(config.level==='notes'&&a.some(n=>!Number.isInteger(n.group)))throw Error('Solo notas necesita el grupo de intento (group, número desde 0) en cada evento.');
- return score.grade(e,a,{mode:config.mode,level:config.level,beatSeconds:config.beatSeconds,firstAttempt:config.level==='notes',polyphonic:config.mode!=='touch',fixedRhythm:true,timingDifficulty:config.difficulty,detailAlignment:true});
+ return score.grade(e,a,{mode:config.mode,level:config.level,beatSeconds:config.beatSeconds,firstAttempt:config.level==='notes',polyphonic:config.mode!=='touch',fixedRhythm:true,recoverLate:true,timingDifficulty:config.difficulty,detailAlignment:true});
 }
 export function spread(values){
  const a=values.filter(Number.isFinite).sort((a,b)=>a-b); if(!a.length)return {n:0,median:null,p95:null};

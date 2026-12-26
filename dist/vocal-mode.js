@@ -232,7 +232,7 @@ function quality(cents,d){const t=tolerance(d);return clamp(1-Math.max(0,Math.ab
 function applyTuning(result,actual,difficulty,level,notes){
  const aligned=notes&&Array.isArray(result.details)?new Set(result.details.filter(d=>['hit','early','late'].includes(d.status)).map(d=>notes[d.index]?.beat)):null;
  const measured=actual.filter(a=>a.voiceMatched&&Number.isFinite(a.cents)&&(!aligned||aligned.has(a.voiceTarget)));
- const expected=result.matched||0,missing=Math.max(0,expected-measured.length);
+ const expected=(result.matched||0)+(result.details||[]).filter(d=>d.recovered).length,missing=Math.max(0,expected-measured.length);
  // Keep at most one measurement for each expected attack (the first hit).
  const unique=new Map();for(const a of measured){const k=a.voiceTarget??a.time;if(!unique.has(k))unique.set(k,a)}
  const rows=[...unique.values()].slice(0,expected),score=rows.length?Math.round(rows.reduce((sum,a)=>sum+quality(a.cents,difficulty),0)*100/rows.length):null;

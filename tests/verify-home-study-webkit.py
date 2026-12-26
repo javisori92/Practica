@@ -36,7 +36,7 @@ with sync_playwright() as pw:
     pg.locator('[data-pract-mode=rhythm]').click();pg.locator('#bpm').fill('96');pg.locator('#bpm').dispatch_event('change')
    pg.locator('#setupStart').click()
    pg.locator('#scoreIntroStart').click();pg.wait_for_function("document.body.classList.contains('live-session')")
-   pg.locator('#exitFocus').click()
+   pg.locator('#exitFocus').click();pg.wait_for_timeout(60);pg.locator('#sessionConfirmApply').click() if pg.locator('#sessionConfirm').is_visible() else None
    pg.locator('#navHome').click()
    assert pg.locator('#homePracticeHeading').inner_text()=='Modo Práctica'
    assert pg.locator('#homeResumeInfo h2').inner_text()=='Seguir practicando'
@@ -49,7 +49,7 @@ with sync_playwright() as pw:
    pg.locator('#resumeLesson').click();pg.locator('#scoreIntroStart').wait_for(state='visible',timeout=20000);assert 'Primeros pasos' in pg.locator('#pieceTitle').inner_text()
    if w==1366:assert pg.locator('#bpm').input_value()=='96' and pg.locator('[data-pract-mode=rhythm]').get_attribute('aria-pressed')=='true'
    pg.locator('#scoreIntroCancel').click()
-   if pg.locator('#exitFocus').is_visible():pg.locator('#exitFocus').click()
+   if pg.locator('#exitFocus').is_visible():pg.locator('#exitFocus').click();pg.wait_for_timeout(60);pg.locator('#sessionConfirmApply').click() if pg.locator('#sessionConfirm').is_visible() else None
    pg.locator('#navHome').click();pg.locator('#homePage [data-flow=recital]').click();assert pg.locator('#libraryTitleText').inner_text()=='Elegir partitura'
    pg.locator('#catalogBack').click();pg.locator('#homePage [data-flow=player]').click();assert pg.locator('#libraryTitleText').inner_text()=='Elegir partitura'
   if w==1366:

@@ -69,16 +69,16 @@ const read=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 vm.runInNewContext(read('function scoringRevision(','function persistResult('),c);
 for(const input of ['touch','midi'])for(const mode of ['pulse','rhythm'])for(const timingDifficulty of ['flexible','balanced','expert']){
  const row={input,mode,timingDifficulty,inst:'piano',pieceId:'qa',part:'Piano',bpm:120,segment:'all'};
- const revision=input==='touch'?7:6;assert.equal(c.scoringRevision(row),revision);assert.equal(c.scoringRevision({...row,recital:true}),revision);
- for(const evaluationVersion of [2,4,6,7]){
+ const revision=input==='touch'?14:15;assert.equal(c.scoringRevision(row),revision);assert.equal(c.scoringRevision({...row,recital:true}),revision);
+ for(const evaluationVersion of [2,4,6,7,14,15]){
   const a={...row,evaluationVersion};
   assert.equal(c.rankCriterionMatches(a,'current'),evaluationVersion===revision);
   assert.equal(c.sameRankConfiguration(a,{...row,evaluationVersion:revision}),evaluationVersion===revision);
  }
  assert.equal(c.scoringRevision({...row,mode:'notes'}),2);
 }
-assert.equal(c.scoringRevision({input:'mic',mode:'pulse',timingDifficulty:'expert',inst:'oboe'}),5);
-assert.equal(c.scoringRevision({input:'mic',mode:'pulse',timingDifficulty:'balanced',inst:'oboe'}),3);
+assert.equal(c.scoringRevision({input:'mic',mode:'pulse',timingDifficulty:'expert',inst:'oboe'}),13);
+assert.equal(c.scoringRevision({input:'mic',mode:'pulse',timingDifficulty:'balanced',inst:'oboe'}),16);
 // Call the real settings synchronization function with a DOM fixture, not a
 // separate implementation: verify that mic labels do not advertise piano thresholds.
 const setting={options:[{},{},{}]},panel={},hint={};c.$=id=>({timingDifficulty:setting,timingDifficultyPanel:panel,timingDifficultyHint:hint})[id];c.safeGet=()=>c.selected;c.flowMode='recital';c.level='pulse';c.session=c.hearing=c.introAwaiting=c.preparingIntroStart=null;c.instrumentId='piano';

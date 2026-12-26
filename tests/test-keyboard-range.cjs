@@ -29,7 +29,7 @@ assert.deepEqual(Array.from(vmctx.fitPianoRange(48,69,1)),[48,69]);
 assert.match(html,/Math.max\(pianoRange.octaves,minPianoOctaves\(\)\)/);
 assert.match(html,/pianoRangeSpan'\)\.min=String\(minimum\)/);
 vmctx.updateGuideHands(4);assert.equal(vmctx.handForNote(vmctx.notes[0]),'right');
-assert.match(html,/function touchDown\(m,id,e\)\{[\s\S]*?if\(session\?\.resultPending\)return;/);
+assert.match(html,/function touchDown\(m,id,e\)\{[\s\S]*?if\(session\?\.resultPending\|\|session\?\.paused\)return;/);
 assert.match(html,/if\(input!=='touch'\|\|introAwaiting\|\|preparingIntroStart\)return;\s*const a=getAudio/);
 assert.match(html,/\$\('pianoGuidePrev'\)\.hidden=\$\('pianoGuideNext'\)\.hidden=true/);
 assert.match(html,/const keys=\$\('keyboard'\).getBoundingClientRect\(\);[\s\S]*?left=keys.left-canvas.getBoundingClientRect\(\).left;[\s\S]*?width=keys.width;/);

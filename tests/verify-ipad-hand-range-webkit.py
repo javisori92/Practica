@@ -46,7 +46,7 @@ with sync_playwright() as p:
             pg.wait_for_timeout(250)
             return snapshot()
         def exit():
-            pg.locator('#exitFocus').click()
+            pg.locator('#exitFocus').click();pg.wait_for_timeout(60);pg.locator('#sessionConfirmApply').click() if pg.locator('#sessionConfirm').is_visible() else None
             pg.locator('#setupStart').wait_for()
         def contains(s,lo,hi):
             assert s['min']<=lo<=hi<=s['max'],s

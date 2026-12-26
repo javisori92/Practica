@@ -29,7 +29,7 @@ c.startContinuous(10,clock);c.tick(9);c.tick(9.9);c.tick(10.9);c.tick(11.9);
 assert.deepEqual(played.map(([m,t,d])=>[m,Number(t.toFixed(2)),Number(d.toFixed(2))]),[[48,10,1.5],[50,11,.5],[60,11,.5],[52,12,.25]]);
 const html=fs.readFileSync('dist/index.html','utf8');
 for(const script of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(script[1]);
-const hands=html.slice(html.indexOf('function accompanimentTracks('),html.indexOf('function accompanimentEvents('));
+const hands=html.slice(html.indexOf('function baseAccompanimentTracks('),html.indexOf('function accompanimentEvents('));
 const p={tracks:[{name:'right',notes:[{}]},{name:'left',notes:[{}]},{name:'both',notes:[{}]}]};
 const context={pianoHands:()=>[0,1,2],principalAccompanimentTracks:()=>[{notes:[{}],soundInstrument:'clarinet',transpose:-2}]};
 vm.createContext(context);vm.runInContext(hands,context);

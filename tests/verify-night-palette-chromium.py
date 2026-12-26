@@ -21,12 +21,12 @@ with sync_playwright() as pw:
   inspect('#homePage','inicio')
   pg.locator('#newLesson').click();pg.locator('#pieces [data-piece=demo]').click();pg.locator('#setupStart').click()
   pg.locator('#scoreIntroStart').click();pg.wait_for_function("document.body.classList.contains('live-session')")
-  pg.locator('#exitFocus').click();pg.locator('#navHome').click()
+  pg.locator('#exitFocus').click();pg.wait_for_timeout(60);pg.locator('#sessionConfirmApply').click() if pg.locator('#sessionConfirm').is_visible() else None;pg.locator('#navHome').click()
   assert pg.locator('#resumeLessonTitle').inner_text()=='Primeros pasos'
   assert pg.locator('#homeResumeInfo').is_visible()
   assert not pg.locator('#homeResumeInfo').evaluate(contrast)
   pg.locator('#resumeLesson').click();pg.locator('#scoreIntroStart').wait_for();pg.locator('#scoreIntroCancel').click()
-  if pg.locator('#exitFocus').is_visible():pg.locator('#exitFocus').click()
+  if pg.locator('#exitFocus').is_visible():pg.locator('#exitFocus').click();pg.wait_for_timeout(60);pg.locator('#sessionConfirmApply').click() if pg.locator('#sessionConfirm').is_visible() else None
   pg.locator('#navHome').click()
   pg.locator('#micSettingsOpen').click()
   inspect('#micSettingsDialog','ajustes')

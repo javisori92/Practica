@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
   assert key(63).get_attribute('data-pressed-hand')=='both',key(63).get_attribute('data-pressed-hand')
   bg=key(63).evaluate('e=>getComputedStyle(e).backgroundImage');assert 'rgb(18, 120, 227)' in bg and 'rgb(223, 36, 110)' in bg,bg
   press(63,'pointerup',12)
-  pg.locator('#exitFocus').click();pg.locator('#homeBrand').click();pg.locator('#newLesson').click();pg.locator('#pieces [data-piece=demo]').click();pg.locator('#viewOptions [data-view=roll]').click();pg.locator('#setupStart').click();pg.locator('#scoreIntroStart').click(timeout=45000);pg.wait_for_function("document.body.classList.contains('live-session')")
+  pg.locator('#exitFocus').click();pg.wait_for_timeout(60);pg.locator('#sessionConfirmApply').click() if pg.locator('#sessionConfirm').is_visible() else None;pg.locator('#homeBrand').click();pg.locator('#newLesson').click();pg.locator('#pieces [data-piece=demo]').click();pg.locator('#viewOptions [data-view=roll]').click();pg.locator('#setupStart').click();pg.locator('#scoreIntroStart').click(timeout=45000);pg.wait_for_function("document.body.classList.contains('live-session')")
   press(60,'pointerdown',13);check(60,'other','rgb(184, 171, 50)');press(60,'pointerup',13)
   print('PASS',w,h,'custom right, left, simultaneous hand split and melody, no predictive highlight',flush=True)
   pg.close()

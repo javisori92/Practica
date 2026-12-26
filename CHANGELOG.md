@@ -1,3 +1,11 @@
+## 1.1.88
+
+- Interrupciones móviles: Práctica, Recital y Arcade pasan a pausa al cambiar de aplicación, mantienen la sesión y permiten continuar de forma explícita. El Reproductor conserva su posición. Los intentos con captura interrumpida no se consideran marcas completas; un cierre forzado del sistema no permite recuperar una sesión en memoria.
+- Avisos de confirmación centrados y compactos: salida, reinicio, finalización parcial, eliminación y decisiones de importación; los cambios reversibles no requieren confirmación adicional.
+- Práctica y Recital: recuperación de la duración restante de una nota atacada tarde, sin puntos de ataque; una nota futura no puede reutilizarse. El laboratorio comparte el motor y los récords rítmicos anteriores se mantienen separados.
+- Piano táctil: reducción opcional por mano (superior derecha, inferior izquierda, o ambas), registro adaptado a los objetivos y acompañamiento de notas restantes. Marcas diferenciadas; MIDI y micrófono conservan las notas completas.
+- Acompañamiento expresivo por defecto en Práctica y Recital, con opción de desactivarlo. Suaviza el piano e infiere pedal armónico conservador solo si no existe pedal escrito.
+
 ## 1.1.87
 
 - Modo noche: contraste coherente en tarjetas, Continuar práctica, ajustes, biblioteca, diálogos y resultados. Se mantiene la presentación de partitura y teclado, sin modificar Arcade.

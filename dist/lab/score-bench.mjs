@@ -1,4 +1,4 @@
-import {FIXTURES,validateEvents,scenario,evaluate,spread,summary} from './score-bench-core.mjs';
+import {FIXTURES,validateEvents,scenario,evaluate,spread,summary} from './score-bench-core.mjs?v=1.1.88';
 const $=id=>document.getElementById(id),score=globalThis.PulsoScore,clock=globalThis.PracticaTiming;
 const name=m=>['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'][m%12]+(Math.floor(m/12)-1);
 const json=x=>JSON.stringify(x,null,2);const el=(tag,text,cls)=>{const a=document.createElement(tag);if(text!=null)a.textContent=text;if(cls)a.className=cls;return a};

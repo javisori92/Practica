@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
     for m,i in [(55,1),(60,2)]:
      key(m).evaluate("""(k,i)=>{const r=k.getBoundingClientRect();k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch',pointerId:i,button:0,clientX:r.x+r.width/2,clientY:r.y+r.height*.86}))}""",i)
     assert rgb(55)=='rgb(34, 217, 106)' and rgb(60)=='rgb(24, 106, 244)'
-   pg.locator('#exitFocus').click()
+   pg.locator('#exitFocus').click();pg.wait_for_timeout(60);pg.locator('#sessionConfirmApply').click() if pg.locator('#sessionConfirm').is_visible() else None
    pg.locator('#homeBrand').click()
    print('PASS',w,h,mode,flush=True)
   assert not errors,errors

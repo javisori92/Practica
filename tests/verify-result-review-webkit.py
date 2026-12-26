@@ -40,7 +40,7 @@ with sync_playwright() as pw:
    pg.get_by_role('button',name='Repetir',exact=True).click()
    if pg.locator('#scoreIntroStart').is_visible():pg.locator('#scoreIntroStart').click()
    pg.wait_for_timeout(400)
-   strike(60);pg.locator('#stop').click();pg.locator('#resultIntroHeading').wait_for(timeout=15000)
+   strike(60);pg.locator('#stop').click();pg.wait_for_timeout(60);pg.locator('#sessionConfirmApply').click() if pg.locator('#sessionConfirm').is_visible() else None;pg.locator('#resultIntroHeading').wait_for(timeout=15000)
    pg.get_by_role('button',name='Ver resultados').click();pg.get_by_text('Ver detalle por nota',exact=True).click()
    pg.locator('.result-score-scroll svg').first.wait_for(timeout=40000)
    flags=pg.locator('[data-result-verdict]').evaluate_all('xs=>xs.map(x=>x.dataset.resultVerdict)')

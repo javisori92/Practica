@@ -114,7 +114,7 @@
       }
       for(const field of ['showScoreLine','showBlueNote','showFingerings','showNoteNames'])if(has(p,field)){if(typeof p[field]!=='boolean')fail('Ajustes de partitura no válidos.');c[field]=p[field];}
       if(has(p,'scoreLineMode')){if(!['auto','always','never'].includes(p.scoreLineMode))fail('Modo de línea no válido.');c.scoreLineMode=p.scoreLineMode;}
-      for(const field of ['showScoreLyrics','showKeyNames','showKeyStaff','showKeyboardGuide','keyboardAssistance','arcadeEffects','showCascadeMicGuide','showCascadeMidiGuide','cascadeVerticalGuides','cascadeHorizontalGuides','cascadeDimUnused','cascadeShowFingerings','cascadeEffects'])if(has(p,field)){if(inst!=='piano'||typeof p[field]!=='boolean')fail('Ayudas de piano no válidas.');c[field]=p[field];}
+      for(const field of ['showScoreLyrics','showKeyNames','showKeyStaff','showKeyboardGuide','keyboardAssistance','touchChordReduction','arcadeEffects','showCascadeMicGuide','showCascadeMidiGuide','cascadeVerticalGuides','cascadeHorizontalGuides','cascadeDimUnused','cascadeShowFingerings','cascadeEffects'])if(has(p,field)){if(inst!=='piano'||typeof p[field]!=='boolean')fail('Ayudas de piano no válidas.');c[field]=p[field];}
       if(has(p,'arcadeRecords')){if(inst!=='piano'||!Array.isArray(p.arcadeRecords)||p.arcadeRecords.length>1000)fail('Récords Arcade no válidos.');const seen=new Set();c.arcadeRecords=p.arcadeRecords.map(r=>{if(!object(r)||typeof r.code!=='string'||!/^AR[0-9]+-[a-f0-9]{16}$/.test(r.code)||seen.has(r.code)||!text(r.title,140)||!Number.isInteger(r.points)||!num(r.points,0,10000)||!Number.isInteger(r.best)||!num(r.best,0,30000)||!Number.isFinite(r.when)||r.when<0)fail('Récord Arcade no válido.');seen.add(r.code);return {code:r.code,title:r.title,points:r.points,best:r.best,when:r.when};});}
       const validColor=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
       if(has(p,'nextNoteColor')){if(!validColor(p.nextNoteColor))fail('Color de nota no válido.');c.nextNoteColor=p.nextNoteColor.toLowerCase();}
@@ -127,6 +127,7 @@
           for(const [track,x] of Object.entries(rows)){if(!validKey(track)||!object(x)||!Number.isInteger(x.volume)||!num(x.volume,0,100)||typeof x.mute!=='boolean'||typeof x.solo!=='boolean')fail('Pista de mezcla no válida.');c.ensembleMix[id][track]={volume:x.volume,mute:x.mute,solo:x.solo};}}
       }
       if(has(p,'accompaniment')) {if(typeof p.accompaniment!=='boolean')fail('Acompañamiento no válido.');c.accompaniment=p.accompaniment;}
+      if(has(p,'expressiveAccompaniment')){if(typeof p.expressiveAccompaniment!=='boolean')fail('Acompañamiento expresivo no válido.');c.expressiveAccompaniment=p.expressiveAccompaniment;}
       if(has(p,'cascadeVerticalZoom')){if(inst!=='piano'||!Number.isInteger(p.cascadeVerticalZoom)||!num(p.cascadeVerticalZoom,60,150))fail('Zoom de cascada no válido.');c.cascadeVerticalZoom=p.cascadeVerticalZoom;}
       if(has(p,'scoreSystemCount')){if(!Number.isInteger(p.scoreSystemCount)||!num(p.scoreSystemCount,0,8))fail('Distribución de sistemas no válida.');c.scoreSystemCount=p.scoreSystemCount;}
       if(has(p,'scoreZoom')){if(!Number.isInteger(p.scoreZoom)||!num(p.scoreZoom,0,100))fail('Zoom de partitura no válido.');c.scoreZoom=p.scoreZoom;}
