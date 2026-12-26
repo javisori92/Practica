@@ -59,7 +59,7 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
   with pg.expect_download() as dl:
    pg.locator('#arcadeDiagnosticExport').click()
   data=json.loads(Path(dl.value.path()).read_text())
-  assert data['version']=='1.1.100' and len(data['attempts'])==3 and len(data['chart']['notes'])==8,data
+  assert data['version']==pg.locator('meta[name=application-version]').get_attribute('content') and len(data['attempts'])==3 and len(data['chart']['notes'])==8,data
   assert 'profile' not in data and not data['interrupted']
   for a in data['attempts']:
    assert a['completed'] and a['dropped']==0 and len(a['notes'])==8 and a['result']['correct']==8,a

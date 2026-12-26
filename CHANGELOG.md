@@ -1,3 +1,7 @@
+## 1.1.102
+
+- Práctica y Recital táctiles usan por defecto la misma sincronización automática del reloj de salida que Arcade (0 ms adicional). Los valores de calibración manual anteriores se conservan, pero solo se aplican si se activa explícitamente el nuevo ajuste avanzado «Usar corrección manual». La prueba rítmica sigue disponible para detectar un desfase residual. Copias de seguridad conservan tanto el valor como la opción. No se toca Arcade ni la precisión del micrófono o MIDI.
+
 ## 1.1.101
 
 - Práctica y Recital con piano táctil adoptan el mismo reconocimiento de contactos simultáneos y la reparación de marcas temporales duplicadas de Arcade. Mantienen la corrección de desfase guardada por el usuario; Arcade conserva su reloj común sin calibración individual.

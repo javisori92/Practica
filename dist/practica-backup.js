@@ -119,6 +119,7 @@
       const validColor=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
       if(has(p,'nextNoteColor')){if(!validColor(p.nextNoteColor))fail('Color de nota no válido.');c.nextNoteColor=p.nextNoteColor.toLowerCase();}
       if(has(p,'cascadeColors')){const v=p.cascadeColors;if(inst!=='piano'||!object(v)||!['left','right','other'].every(k=>validColor(v[k])))fail('Colores de barras no válidos.');c.cascadeColors={left:v.left.toLowerCase(),right:v.right.toLowerCase(),other:v.other.toLowerCase()};}
+      if(has(p,'touchLatencyManual')){if(inst!=='piano'||typeof p.touchLatencyManual!=='boolean')fail('Modo de sincronización táctil no válido.');c.touchLatencyManual=p.touchLatencyManual;}
       if(has(p,'touchLatencyMs')){if(inst!=='piano'||!Number.isInteger(p.touchLatencyMs)||!num(p.touchLatencyMs,-250,250))fail('Corrección táctil no válida.');c.touchLatencyMs=p.touchLatencyMs;}
       if(has(p,'writtenHarmony')){const v=p.writtenHarmony;if(!object(v)||Object.keys(v).length>200)fail('Acompañamiento armonizado no válido.');c.writtenHarmony={};for(const [id,x] of Object.entries(v)){if(!text(id,512)||['__proto__','constructor','prototype'].includes(id)||!object(x)||typeof x.enabled!=='boolean'||!['sustained','half','quarter','arpeggio','ballad','waltz','pop'].includes(x.style)||!Number.isInteger(x.volume)||!num(x.volume,0,100))fail('Ajustes de acompañamiento armonizado no válidos.');c.writtenHarmony[id]={enabled:x.enabled,style:x.style,volume:x.volume};}}
       if(has(p,'ensembleMix')){

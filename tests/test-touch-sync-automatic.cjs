@@ -1,0 +1,10 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const h=fs.readFileSync('dist/index.html','utf8'),read=(a,b)=>h.slice(h.indexOf(a),h.indexOf(b,h.indexOf(a)));
+const c={prefs:{touchLatencyMs:65},safeGet:(k,f)=>c.prefs[k]??f};vm.createContext(c);vm.runInContext(read('function effectiveTouchLatency(){','function signedMs('),c);
+assert.equal(c.effectiveTouchLatency(),0);c.prefs.touchLatencyManual=true;assert.equal(c.effectiveTouchLatency(),65);c.prefs.touchLatencyManual=false;assert.equal(c.effectiveTouchLatency(),0);assert.equal(c.prefs.touchLatencyMs,65);
+const backup=require('../dist/practica-backup.js'),profile={id:'a',name:'QA',instrument:'piano',createdAt:'2026-03-01T10:00:00Z'},data={scores:[],attempts:[],expression:[],prefs:{piano:{touchLatencyMs:65,touchLatencyManual:true}}};
+assert.equal(backup.make(profile,data,['piano']).data.prefs.piano.touchLatencyManual,true);
+assert.throws(()=>backup.make(profile,{...data,prefs:{piano:{touchLatencyManual:'true'}}},['piano']));
+assert.match(h,/touchOffsetMs:input==='touch'\?effectiveTouchLatency\(\):0/);
+console.log('PASS saved offset retained but disabled by default; optional manual override and backup validation.');
