@@ -22,7 +22,7 @@ assert.match(html,/const at=touchScoreTime\(e\);markKeyDown\(m,at\);playTone[\s\
 assert.match(html,/captureOff\(touchScoreTime\(e\),id\)/);
 // Grading: an actual -40 or +40 ms offset can be removed with calibration
 // without changing the note duration or intervals.
-const score=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].find(x=>x[1].includes('function gradeFirstTry(')),ctx={};
+const score=[null,fs.readFileSync('dist/score-evaluation.js','utf8')],ctx={};
 vm.runInNewContext(score[1],ctx);
 const notes=[{midi:60,time:0,duration:.5},{midi:62,time:.5,duration:.5}];
 const shifted=notes.map(n=>({...n,time:n.time+.095}));

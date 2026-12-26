@@ -1,3 +1,8 @@
+## 1.1.84
+
+- Práctica Lab: banco de puntuación separado del historial y rankings. Comparación de reglas de Solo notas, Ritmo y Completa/Recital en entradas táctil, MIDI y eventos acústicos etiquetados. Ejercicios originales, captura táctil y MIDI cuando disponible, simulación de fallos, resultados por nota, resumen y exportación JSON/CSV. Tres ejercicios × tres entradas × tres modos × tres exigencias: 81 ejecuciones ideales al 100 % y 81 omisiones detectadas. No mide la precisión acústica real.
+- El motor de evaluación de producción se extrae de index.html sin modificar sus reglas, compartido con el laboratorio; las pruebas existentes cargan el mismo módulo.
+
 ## 1.1.83
 
 - Arcade: efectos de contacto por capas, cañones de confeti con física y acabado metálico, estrellas doradas de racha y récord; presupuesto adaptativo de partículas y movimiento reducido. No cambian criterios de puntuación, audio ni controles.

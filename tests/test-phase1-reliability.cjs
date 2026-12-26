@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const h=fs.readFileSync('dist/index.html','utf8'),code=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-const c={};vm.runInNewContext(code.find(x=>x[1].includes('function detectPitch(samples'))[1],c);vm.runInNewContext(code.find(x=>x[1].includes('function gradeFirstTry('))[1],c);
+const c={};vm.runInNewContext(code.find(x=>x[1].includes('function detectPitch(samples'))[1],c);vm.runInNewContext(fs.readFileSync('dist/score-evaluation.js','utf8'),c);
 const d=c.PulsoAudio.detectRegisterPitch;let count=0,harmonicCount=0;
 for(const rate of [44100,48000,96000])for(const ref of [440,442]){
  let pure=0,harmonic=0;const len=rate>=85000?16384:8192;

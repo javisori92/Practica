@@ -30,7 +30,7 @@ assert.match(html,/children\(n,'lyric'\)/);assert.match(html,/minimumLevel:s\.vo
 assert.match(html,/instrumentId==='voice'\)view='roll'/);
 console.log('Voz: reducción con y sin texto, mezcla residual, octavas, tolerancia, gráficos responsive, preferencias y umbral.');
 const detectorScript=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].find(x=>x[1].includes('function detectPitch(samples'))[1];
-const scoreScript=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].find(x=>x[1].includes('function gradeWithIntonation'))[1];
+const scoreScript=fs.readFileSync('dist/score-evaluation.js','utf8');
 const sim={};vm.createContext(sim);vm.runInContext(detectorScript+scoreScript,sim);
 for(const [m,cents] of [[48,12],[60,-17],[72,33],[43,8],[79,-12]]){
  const hz=440*2**((m-69+cents/100)/12),rate=48000;

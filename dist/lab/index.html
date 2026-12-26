@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172641"><title>Práctica Lab · Reconocimiento de piano</title>
+<link rel="icon" href="../practica.svg"><link rel="stylesheet" href="./lab.css"></head>
+<body><header class="top"><a href="../" class="brand"><img src="../practica.svg" alt=""><span>Práctica <b>Lab</b><small>EXPERIMENTAL</small></span></a><a href="../" class="back">Volver a Práctica ↗</a></header>
+<main>
+<section class="hero"><div><p class="eyebrow">LABORATORIO · PIANO</p><h1>Tu piano, tu prueba.</h1><p>Entrena firmas acústicas, escucha los acordes y compara motores con tomas independientes. Antes de incorporarlos a Práctica, comprueba cómo funcionan con tu instrumento.</p></div><div class="hero-badge"><span aria-hidden="true">♫</span><strong>Solo en este dispositivo</strong><small>Sin enviar audio ni alterar tus rankings.</small></div></section>
+<section class="card" style="margin-bottom:14px"><h2>Banco de puntuación</h2><p>Comprueba el máximo alcanzable, simula fallos y registra pulsaciones MIDI o táctiles con el mismo motor de evaluación de Práctica.</p><a class="back" href="score-bench.html">Abrir banco de puntuación ↗</a></section><nav class="lab-steps" aria-label="Pasos del laboratorio">
+<ol>
+<li><button type="button" class="lab-step" data-lab-step="0" aria-controls="lab-step-1" aria-current="step"><span>1</span><strong>Ejercicio</strong></button></li>
+<li><button type="button" class="lab-step" data-lab-step="1" aria-controls="lab-step-2"><span>2</span><strong>Toma</strong></button></li>
+<li><button type="button" class="lab-step" data-lab-step="2" aria-controls="lab-step-3"><span>3</span><strong>Referencia</strong></button></li>
+<li><button type="button" class="lab-step" data-lab-step="3" aria-controls="lab-step-4"><span>4</span><strong>Evaluación</strong></button></li>
+<li><button type="button" class="lab-step" data-lab-step="4" aria-controls="lab-step-5"><span>5</span><strong>Perfil</strong></button></li>
+</ol></nav>
+<div id="labMicNotice" class="lab-mic-notice" hidden><span>Micrófono activo</span><button type="button" class="secondary" id="labMicControls">Ver controles</button></div>
+<p class="lab-progress" id="labProgress" aria-live="polite">Paso 1 de 5 · Elegir ejercicio</p>
+<div class="grid lab-workspace">
+<section id="lab-step-1" class="card setup lab-stage" aria-labelledby="setupTitle"><div class="cardhead"><span class="step">01</span><h2 id="setupTitle">Elige un ejercicio</h2></div>
+<div class="seg" role="group" aria-label="Tipo de toma"><button id="modeEval" class="selected" aria-pressed="true">Evaluar</button><button id="modeTrain" aria-pressed="false">Entrenar firma</button></div>
+<p class="hint" id="modeHint">La evaluación usa una toma no utilizada para entrenar. Confirma las notas que realmente tocaste para medir el motor.</p>
+<label for="exercise">Ejercicio</label><select id="exercise"><option value="single">Una nota</option><option value="major">Do mayor · Do4 Mi4 Sol4</option><option value="minor">La menor · La3 Do4 Mi4</option><option value="octave">Octavas · Do3 Do4</option><option value="four">Dominante · Sol3 Si3 Re4 Fa4</option><option value="twotones">Dos manos · Do3 Mi4</option><option value="custom">Acorde personalizado</option><option value="score" disabled>Partitura importada</option></select>
+<div id="singleWrap"><label for="singlePitch">Nota objetivo</label><select id="singlePitch"></select></div><div id="trainingPlan" hidden><p id="planInfo" class="hint"></p><button id="nextTraining" class="secondary">Siguiente tecla sin firma</button></div>
+<div id="customWrap" hidden><label for="customPitch">Teclas MIDI (21–108)</label><input id="customPitch" placeholder="48,60,64" value="60,64,67"></div>
+<div class="target"><span class="eyebrow">OBJETIVO DE LA PARTITURA / EJERCICIO</span><strong id="target">Do4</strong><small id="targetInfo">Esta guía nunca concede aciertos automáticamente.</small></div>
+<div class="score-box"><label for="scoreFile">Importar una partitura</label><input id="scoreFile" type="file" accept=".mid,.midi,.xml,.musicxml,.mxl,.mscx,.mscz"><p class="hint" id="importStatus">MusicXML, MIDI y archivos de MuseScore. Las notas se agrupan por ataque; puedes elegir una voz o todas.</p>
+<div id="scoreControls" hidden><label for="scoreTrack">Pista</label><select id="scoreTrack"></select><div class="row"><button id="prevGroup" class="secondary">‹ Anterior</button><span id="scorePosition"></span><button id="nextGroup" class="secondary">Siguiente ›</button></div></div></div>
+</section>
+<section id="lab-step-2" class="card live lab-stage" hidden aria-labelledby="liveTitle"><div class="cardhead"><span class="step">02</span><h2 id="liveTitle">Escuchar y grabar</h2><span class="statusdot" id="micDot">Micrófono apagado</span></div>
+<div class="row"><button class="primary" id="micStart">Activar micrófono</button><button class="secondary" id="micStop" disabled>Apagar</button><button class="secondary" id="restartDetector" disabled>Reactivar detector continuo</button></div>
+<p class="hint" id="micStatus" role="status">Abre Lab en HTTPS y concede acceso. Los audios no salen del navegador.</p>
+<div class="meter" aria-label="Nivel de la señal"><i id="signal"></i></div>
+<div class="engine-live"><div><small>PitchPlease en directo</small><strong id="livePP">—</strong><span id="ppStats">Motor piano · 3.2.0</span></div><div><small>Firma acústica</small><strong id="liveGuided">—</strong><span id="guidedStats">Sin firma entrenada</span></div><div class="hybridlive"><small>Híbrido provisional</small><strong id="liveHybrid">—</strong><span id="hybridHint">Solo evidencia acústica</span></div></div>
+<div class="row"><button id="recordStart" class="primary" disabled>Grabar toma</button><button id="recordStop" class="danger" disabled>Detener toma</button><strong id="recordTimer">0,0 s</strong></div>
+<p class="hint">Máximo 8 segundos. Deja una breve pausa antes de tocar; no hace falta seguir un metrónomo.</p>
+<div class="row spaced"><label class="filelabel">Cargar audio local<input id="audioFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac"></label><button id="demo" class="secondary">Toma de demostración</button></div>
+
+</section>
+<div id="labTakeReview" class="lab-take-review" hidden><div id="takePanel" hidden><div class="row"><strong id="takeInfo">Toma lista</strong><button id="discard" class="text">Descartar</button></div><audio id="audioPlayer" controls preload="metadata"></audio><canvas id="wave" height="74" aria-label="Forma de onda de la toma"></canvas><p class="hint" id="demoHint" hidden>Audio generado con muestras de piano: demostración, no se guarda en entrenamiento ni historial.</p></div></div>
+<section id="lab-step-3" class="card reference lab-stage" hidden aria-labelledby="refTitle"><div class="cardhead"><span class="step">03</span><h2 id="refTitle">Referencia real</h2></div>
+<p>Escucha la toma y etiqueta <strong>qué sonó de verdad</strong>, incluso las notas equivocadas. El objetivo anterior no rellena este campo.</p>
+<label for="labels">Notas realmente tocadas (MIDI)</label><textarea id="labels" rows="2" placeholder="60,64,67 — o 60@0.41,64@0.43 si conoces los ataques"></textarea>
+<div id="parsedLabels" class="chips"></div><div class="row"><button id="labelOne" class="secondary">Añadir nota</button><select id="labelPitch" aria-label="Nota para añadir"></select><button id="labelTime" class="secondary" title="Usa posición del reproductor como referencia aproximada">Añadir con tiempo actual</button></div>
+<div class="checkrow"><input type="checkbox" id="silenceLabel"><label for="silenceLabel">La toma es silencio / ninguna nota</label></div>
+<div class="checkrow"><input type="checkbox" id="confirmed"><label for="confirmed">He comprobado la toma; las etiquetas indican lo que realmente toqué.</label></div>
+<div class="row"><button id="midiStart" class="secondary">Etiquetar con MIDI</button><button id="midiOff" disabled class="secondary">Desconectar MIDI</button></div><p class="hint" id="midiStatus">Opcional. En navegadores con Web MIDI, los ataques del teclado conectados durante la toma completan la referencia (los tiempos son aproximados respecto al micrófono).</p>
+</section>
+<section id="lab-step-4" class="card evaluate lab-stage" hidden aria-labelledby="analysisTitle"><div class="cardhead"><span class="step">04</span><h2 id="analysisTitle">Evaluar o entrenar</h2></div>
+<p class="hint">Cada motor analiza exactamente el mismo audio. El sistema no convierte las notas esperadas en aciertos.</p>
+<div class="checkrow"><input id="googleToggle" type="checkbox"><label for="googleToggle">También Google Onsets and Frames (modelo completo, local, puede tardar varios segundos y descargar pesos públicos).</label></div>
+<div class="row"><button id="evaluate" class="primary" disabled>Comparar motores</button><button id="train" class="primary" disabled>Guardar firma acústica</button></div>
+<p class="hint" id="analysisStatus" role="status">Graba o carga una toma y confirma sus etiquetas.</p>
+<div id="results"></div><button id="saveEval" class="secondary" disabled>Guardar evaluación independiente</button>
+<p class="hint">F1 de alturas únicas mide el equilibrio entre aciertos, notas extra y omitidas. Los resultados con tiempos distinguen error del ataque, retraso estimado de disponibilidad y tiempo de procesamiento offline. No son mediciones directas de la latencia física del micrófono.</p>
+</section>
+<section id="lab-step-5" class="card profile lab-stage" hidden aria-labelledby="profileTitle"><div class="cardhead"><span class="step">05</span><h2 id="profileTitle">Perfil acústico local</h2></div>
+<div class="profilehead"><label for="profileName">Nombre de este piano</label><input id="profileName" value="Mi piano" maxlength="80"><button id="saveName" class="secondary">Guardar nombre</button><span id="profileCount"></span></div>
+<p>Entrena hasta cinco tomas independientes por tecla. Sirve con tu piano y micrófono; si cambias de dispositivo o acústica conviene repetir. Las grabaciones no se guardan: solo firmas numéricas y métricas.</p>
+<div id="templates" class="chips"></div><div class="row"><button id="export" class="secondary">Exportar perfil JSON</button><label class="filelabel">Importar perfil<input id="profileFile" type="file" accept=".json,application/json"></label><button id="clearProfile" class="text dangertext">Borrar perfil</button></div>
+<h3>Historial de evaluación</h3><div id="history"></div><button id="clearHistory" class="text dangertext">Limpiar historial</button>
+<p id="storageStatus" class="hint" role="status"></p></section>
+</div>
+<nav class="lab-navigation" aria-label="Navegar por el laboratorio"><button type="button" id="labPrev" class="secondary" disabled>‹ Anterior</button><button type="button" id="labNext" class="primary">Grabar o cargar ›</button></nav>
+<section class="card methods"><h2>Qué está probando Lab</h2><details><summary>PitchPlease · continuo</summary><p>Versión 3.2.0, modelo piano. Sus autores midieron F1 de notas por trama de 0,729 y latencia mediana de 40 ms en 25 fragmentos MAESTRO reservados para prueba. No son mediciones en tu iPhone. Lab usa el motor continuo real mediante AudioWorklet y sus pesos locales.</p><p><a href="https://github.com/markusstrasser/pitchplease" target="_blank" rel="noopener noreferrer">Código y metodología</a> · <a href="./vendor/pitchplease-3.2.0/LICENSE.txt">Licencia MIT</a></p></details>
+<details><summary>Firma guiada · y combinación híbrida</summary><p>Compara espectros de sonido con firmas de teclas entrenadas por ti. Busca todas las notas entrenadas, no solo el objetivo, y señala energía no explicada. Una nota no entrenada puede quedar indeterminada. El híbrido exige evidencia real de PitchPlease y/o de las firmas; las discrepancias quedan visibles. Google revisa después con un tercer motor, no sustituye tus etiquetas comprobadas.</p></details>
+<details><summary>Privacidad y límites</summary><p>Los análisis se hacen localmente. Google solo descarga pesos públicos del modelo si lo eliges. Los audios duran como máximo ocho segundos y se mantienen en memoria hasta descartarlos. El perfil exportado incluye firmas, identificadores y métricas, nunca el audio. Evalúa tomas distintas de las de entrenamiento. Lab no modifica los ejercicios, el reconocimiento ni los rankings de la aplicación estable.</p></details></section>
+</main><footer>Práctica Lab · Beta experimental · no cambia la aplicación estable.</footer>
+<script type="module" src="./wizard.mjs"></script><script src="./score-import.js"></script><script type="module" src="./lab.mjs"></script>
+</body></html>

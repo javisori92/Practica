@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const h=fs.readFileSync('dist/index.html','utf8'),read=(a,b)=>h.slice(h.indexOf(a),h.indexOf(b,h.indexOf(a)));
-const code=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].find(x=>x[1].includes('function gradeFirstTry('))[1],c={};vm.runInNewContext(code,c);
+const code=fs.readFileSync('dist/score-evaluation.js','utf8'),c={};vm.runInNewContext(code,c);
 const n=(midi,time,duration=.5,expr,voiceKey)=>({midi,time,duration,expr,voiceKey}),a=(midi,time,duration=0)=>({midi,time,duration});
 const one=(xs,options={})=>c.PulsoScore.createLive(xs,{level:'pulse',mode:'touch',beatSeconds:.5,...options});
 const values=(l,t)=>Array.from(l.drain(t)?.updates||[],x=>[x.index,x.value]);

@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const html=fs.readFileSync('dist/index.html','utf8'),code=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].find(x=>x[1].includes('function gradeFirstTry('))[1],c={};
+const html=fs.readFileSync('dist/index.html','utf8'),code=fs.readFileSync('dist/score-evaluation.js','utf8'),c={};
 vm.runInNewContext(code,c);const score=c.PulsoScore;
 // Synthetic isolated events; no musical repertoire or recording required.
 const note=(time,duration,expr,midi=60)=>({midi,time,duration,expr});

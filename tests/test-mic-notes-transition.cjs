@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const h=fs.readFileSync('dist/index.html','utf8'),read=(a,b)=>h.slice(h.indexOf(a),h.indexOf(b,h.indexOf(a)));
-const scoreCode=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].find(x=>x[1].includes('function gradeFirstTry('))[1];
+const scoreCode=fs.readFileSync('dist/score-evaluation.js','utf8');
 let wall=10,feedback=[],statuses=[];
 const groups=[60,62,62,64].map((midi,beat)=>({beat,notes:[{midi,beat,duration:1}]}));
 const fake={instrumentId:'flute',groups,notes:groups.flatMap(g=>g.notes),segment:'all',timeBeat:0,

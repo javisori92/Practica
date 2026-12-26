@@ -30,7 +30,7 @@ const fast=V.createNoteGate({difficulty:'medium'});
 stream(fast,0,.16,pitched(60));stream(fast,.176,.24,quiet);assert(!stream(fast,.256,.48,pitched(60)).some(x=>x.locked),'long dropout resets hold');
 const exact=V.createNoteGate({exact:true,difficulty:'easy'});assert(stream(exact,0,.42,pitched(48)).some(x=>x.missedNow));assert.equal(exact.state.phase,'tune');
 const easy=V.createNoteGate({difficulty:'easy'}),intermediate=V.createNoteGate({difficulty:'medium'});assert(stream(easy,0,.42,pitched(60,40)).some(x=>x.locked));assert(!stream(intermediate,0,.42,pitched(60,40)).some(x=>x.locked));
-const h=fs.readFileSync('dist/index.html','utf8'),code=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].find(x=>x[1].includes('function gradeWithIntonation'))[1];
+const h=fs.readFileSync('dist/index.html','utf8'),code=fs.readFileSync('dist/score-evaluation.js','utf8');
 const c={};vm.createContext(c);vm.runInContext(code,c);
 const expected=[{midi:60,time:0,duration:.5},{midi:60,time:.5,duration:.5}];
 const done=c.PulsoScore.grade(expected,[{midi:60,time:.2,group:0,voiceAttemptMiss:true},{midi:60,time:.7,group:0},{midi:60,time:1.6,group:1}],{level:'notes',mode:'mic',firstAttempt:true});
