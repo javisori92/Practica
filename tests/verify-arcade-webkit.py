@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
         pg.locator('#sheetViewer').evaluate('d=>d.close()');pg.locator('#navHome').click();pg.locator('#homeArcade').click()
         pg.locator('#pieces [data-piece]').filter(has_text='QA Arcade melodía').click()
         pg.locator('#arcadeDialog').wait_for();assert '3 notas' in pg.locator('#arcadeDetails').inner_text(),pg.locator('#arcadeDetails').inner_text()
-        assert pg.locator('#arcadeStart').is_enabled();assert 'AR3-' in pg.locator('#arcadeCode').inner_text()
+        assert pg.locator('#arcadeStart').is_enabled();assert 'AR4-' in pg.locator('#arcadeCode').inner_text()
         # The default spectacular mode is reversible. Classic uses exactly the same chart.
         fx=pg.locator('#arcadeEffects');assert fx.get_attribute('aria-pressed')=='true'
         fx.click();assert fx.get_attribute('aria-pressed')=='false'
@@ -99,9 +99,13 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
             pg.locator('#arcadeStart').click()
             pg.locator('#arcadeGame').wait_for()
             pg.wait_for_function("qaArcade.starts.length>0")
-            data=pg.evaluate("""async ()=>{const anchor=qaArcade.starts[0].at+4/3,wait=t=>new Promise(resolve=>{const poll=()=>{if(PracticaTiming.outputTime(qaArcade.audio,null,performance.now(),performance.timeOrigin)>=t)resolve();else setTimeout(poll,3)};poll()});
-             const k=document.querySelector('#arcadeKeyboard [data-midi="64"]'),r=k.getBoundingClientRect();await wait(anchor);k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:10,button:0,pointerType:'touch',clientX:r.x+r.width/2,clientY:r.y+r.height*.86}));await wait(anchor+.24);return document.querySelector('#arcadeCanvas').toDataURL('image/png')}""")
-            Path('/tmp/arcade163-intense-hit.png').write_bytes(base64.b64decode(data.split(',')[1]))
+            wrong=pg.evaluate("""async ()=>{const anchor=qaArcade.starts[0].at+4/3,wait=t=>new Promise(resolve=>{const poll=()=>{if(PracticaTiming.outputTime(qaArcade.audio,null,performance.now(),performance.timeOrigin)>=t)resolve();else setTimeout(poll,3)};poll()});
+             const fire=(m,type,target)=>{const k=document.querySelector('#arcadeKeyboard [data-midi="'+m+'"]'),r=k.getBoundingClientRect(),e=new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:10,button:0,pointerType:'touch',clientX:r.x+r.width/2,clientY:r.y+r.height*.86});const now=performance.now(),at=PracticaTiming.outputTime(qaArcade.audio,null,now,performance.timeOrigin);Object.defineProperty(e,'timeStamp',{value:now+(target-at)*1000});k.dispatchEvent(e);};
+             await wait(anchor);fire(64,'pointerdown',anchor);await wait(anchor+.40);fire(64,'pointerup',anchor+.40);
+             const before=document.querySelector('#arcadePoints').textContent,streakBefore=document.querySelector('#arcadeStreak').textContent;
+             await wait(anchor+.46);fire(65,'pointerdown',anchor+.46);const after=document.querySelector('#arcadePoints').textContent,streakAfter=document.querySelector('#arcadeStreak').textContent;fire(65,'pointerup',anchor+.51);return {before,after,streakBefore,streakAfter}}""")
+            assert wrong['before']==wrong['after'] and wrong['streakBefore']=='1' and wrong['streakAfter']=='0',wrong
+            print('PASS wrong key does not subtract earned points, breaks streak',wrong,flush=True)
             pg.locator('#arcadeExit').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
             pg.locator('#pieces [data-piece]').filter(has_text='QA Arcade melodía').click()
         pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for();pg.locator('#arcadeExit').click();pg.locator('#arcadeDialog').wait_for(state='hidden')

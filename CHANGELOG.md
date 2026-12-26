@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.66
+
+- Arcade (AR4): las pulsaciones incorrectas adicionales no descuentan puntos ya ganados; no aportan precisión y rompen la racha. Se mantiene la puntuación proporcional de ataque y duración y el máximo de 10.000. Récords AR1, AR2 y AR3 se conservan en grupos separados.
+
 ## 1.1.65
 
 - Arcade (AR3): ataque y sostenimiento independientes; la duración puntúa proporcionalmente al tiempo completo objetivo, incluso después de superar el umbral de acierto del 50 % de las notas cortas. Blancas, redondas y finales conservan su criterio más exigente; staccato sigue siendo un ataque. Saltos de al menos una quinta: recorte visual y de duración objetivo de 65–185 ms cuando no hay descanso suficiente, limitado al 25 % de la nota; sin modificar ataques ni acompañamiento. Si la anacrusa deja un único pulso (incluido 2/2 con blanca), la cuenta añade un compás completo. Récords AR1 y AR2 siguen disponibles aparte.
