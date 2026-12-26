@@ -1,3 +1,8 @@
+## 1.1.86
+
+- Biblioteca y selección de partituras: modo lista adaptado a la altura útil, cabecera y acciones fijas, desplazamiento exclusivo de la tabla y acceso a filtros, carpetas, libros y selección por lote mediante un panel de opciones.
+- Asistencia de teclado: explicación visible junto a los controles de práctica y ajustes, vinculada también a lectores de pantalla.
+
 ## 1.1.85
 
 - Práctica y recital: desaparece la franja «Interpretación finalizada», manteniendo la breve cola musical y pasando automáticamente a la pantalla de puntuación. La navegación superior permanece fija también en configuración, referencia y resultados cuando está visible.

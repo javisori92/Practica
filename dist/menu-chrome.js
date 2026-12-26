@@ -19,6 +19,46 @@ function boot(){
    for(const id of ['catalogMic','catalogInstrument']){const node=by(id);if(node)catalog.prepend(node);}
    back.setAttribute('aria-label','Menú principal');
  }
+ // In list view the repertoire is one viewport, not a document with a nested
+ // scrolling table. Keep the existing controls (and their handlers) in a
+ // modal options panel so filters/folders never steal the list's height.
+ const list=by('libraryListWrap'),title=catalog?.querySelector('.library-title');
+ if(library&&catalog&&list&&title){
+   const titlePlace=D.createComment('library title position');
+   const catalogPlace=D.createComment('catalog controls position');
+   title.before(titlePlace);catalog.before(catalogPlace);
+   const options=D.createElement('button');options.type='button';options.id='libraryListOptions';options.className='button secondary';options.hidden=true;
+   options.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg><span>Opciones</span>';
+   options.setAttribute('aria-label','Filtros, carpetas y opciones de partituras');options.title='Filtros, carpetas y opciones';options.setAttribute('aria-haspopup','dialog');
+   const panel=D.createElement('dialog');panel.id='libraryListOptionsDialog';panel.setAttribute('aria-labelledby','libraryListOptionsTitle');options.setAttribute('aria-controls',panel.id);
+   panel.innerHTML='<header><h2 id="libraryListOptionsTitle">Opciones de partituras</h2><button class="button secondary" id="libraryListOptionsDone" type="button">Listo</button></header>';
+   library.append(panel);title.append(options);
+   panel.querySelector('button').onclick=()=>panel.close();
+   options.onclick=()=>{if(!panel.open){panel.showModal();panel.scrollTop=0;}};
+   const visible=()=>['library','catalog'].includes(D.body.dataset.page)&&!list.hidden&&!D.body.classList.contains('focus-mode');
+   let active=false;
+   function syncListViewport(){
+     const next=visible();if(next===active)return;active=next;
+     if(active){
+       catalogPlace.after(title);panel.append(catalog);options.hidden=false;D.body.classList.add('library-list-viewport');
+       window.scrollTo(0,0);
+     }else{
+       if(panel.open)panel.close();
+       catalogPlace.after(catalog);titlePlace.after(title);options.hidden=true;D.body.classList.remove('library-list-viewport');
+     }
+   }
+   new MutationObserver(syncListViewport).observe(list,{attributes:true,attributeFilter:['hidden']});
+   new MutationObserver(syncListViewport).observe(D.body,{attributes:true,attributeFilter:['data-page','class']});
+   flow?.addEventListener('click',e=>{
+     if(!active)return;
+     const scope=e.target.closest('[data-collection]');
+     if(scope&&['folders','books'].includes(scope.dataset.collection))options.click();
+   });
+   // The user selects rows in the table, not in the options dialog. Reopen
+   // the same panel to export/clear the selection at any moment.
+   by('libraryBatchToggle')?.addEventListener('click',()=>{if(active&&panel.open&&by('libraryBatchToggle').getAttribute('aria-pressed')==='true')panel.close();});
+   syncListViewport();
+ }
  const rankTabs=rank?.querySelector('.rank-tabs');
  let rankBar=rank?.querySelector('.menu-rank-bar');
  if(rank&&rankTabs&&!rankBar){

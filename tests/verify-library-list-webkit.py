@@ -31,7 +31,7 @@ with sync_playwright() as pw:
   assert not pg.locator('#pieces').is_visible()
   assert pg.locator('#libraryListRows [data-piece="demo"]').is_visible()
   assert pg.locator('#libraryListRows tr').count()>30
-  if pg.locator('#libraryManagement').get_attribute('open') is not None:pg.locator('#libraryManagement summary').click()
+  assert not pg.locator('#libraryListOptionsDialog').is_visible()
   geom=pg.evaluate("""()=>{const wrap=document.querySelector('#libraryListWrap'),head=document.querySelector('#libraryList th');wrap.scrollTop=180;const box=wrap.getBoundingClientRect(),hr=head.getBoundingClientRect();return {size:[wrap.clientWidth,wrap.scrollWidth],scroll:wrap.scrollTop,y:hr.top-box.top,head:hr.width,doc:[document.documentElement.clientWidth,document.documentElement.scrollWidth]}}""")
   assert geom['size'][1]<=geom['size'][0]+1 and geom['doc'][1]<=geom['doc'][0]+1 and geom['scroll']>50 and abs(geom['y'])<3 and geom['head']>=100,geom
   pg.locator('#search').fill('Método QA')
@@ -49,10 +49,12 @@ with sync_playwright() as pw:
   pg.locator('#libraryFilterPanel summary').click()
   pg.locator('[data-filter="Intermedio"]').click();assert pg.locator('#libraryListRows tr').count()==0
   pg.locator('[data-filter="all"]').click();assert pg.locator('#libraryListRows tr').count()==1
+  pg.locator('#libraryListOptionsDone').click()
   pg.locator('[data-collection="folders"]').click()
   pg.locator('.folder-grid button').filter(has_text='Método QA').click()
   pg.locator('.folder-grid button').filter(has_text='Unidad 1').click()
   assert pg.locator('#libraryListRows [data-piece="demo"]').is_visible()
+  pg.locator('#libraryListOptionsDone').click()
   pg.locator('[data-library-view="cards"]').click()
   assert pg.locator('#pieces [data-piece="demo"]').is_visible()
   pg.locator('[data-library-view="list"]').click()
@@ -70,6 +72,7 @@ with sync_playwright() as pw:
    pg.locator('.folder-grid button').filter(has_text='Método QA').click()
    pg.locator('.folder-grid button').filter(has_text='Unidad 1').click()
    assert pg.locator('#libraryListRows [data-piece="demo"]').is_visible()
+   pg.locator('#libraryListOptionsDone').click()
   assert not errors,errors
   print(f'PASS {w}x{h}: sticky header, no overflow, book/folder navigation, filters, favorites, persisted view, all three catalog modes. {geom}',flush=True)
   pg.close()
