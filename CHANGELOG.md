@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.61
+
+- Piano: asistencia de teclado opcional en Ajustes y en la vista de práctica. Al desactivarla desaparecen los resaltados anticipados y las digitaciones anticipadas de las teclas; las pulsaciones reales siguen iluminándose. El reproductor, el sonido y la evaluación no cambian. Preferencia por usuario, incluida en las copias de seguridad.
+
 ## 1.1.60
 
 - Inicio: cuadrícula de ancho común con márgenes de cabecera, contenido y pie alineados, tarjetas de práctica y recital equivalentes, continuación a ancho completo y grupos de herramientas alineados por filas. Dos grupos por fila en pantallas amplias con accesos internos adaptables, y una columna en móvil vertical. Cabecera y presentación compactas en horizontal de poca altura. Sin cambios en los flujos.
