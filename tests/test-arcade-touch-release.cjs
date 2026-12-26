@@ -20,5 +20,14 @@ g=single(long);assert.equal(g.on(60,.75,'a'),null);assert.equal(g.finish(2).poin
 g=single(long);g.on(60,0,'a');g.tick(.95);g.off('a',.7);assert.equal(g.metrics().missed,1,'real release timestamp corrects queued render');
 const repeat=A.challenge(p,[n(60,0,.25),n(60,.25,.25),n(60,.5,.25)],[],clock);
 for(const x of repeat.notes){const visual=A.repeatGeometry(x,400);assert(visual.end+1e-9>=x.at+x.targetDuration*x.fullRatio);}
-assert.match(c.code,/^AR8-/);assert.match(c.previousGoldCode,/^AR6-/);
+assert.match(c.code,/^AR9-/);assert.match(c.previousGoldCode,/^AR6-/);
 console.log('PASS rapid touch tolerance, 75% long full points, partial sustain, late hit no double penalty, recovery ends at written threshold, no reused attacks, repeat geometry and rule isolation.');
+// 40 ms release grace only for long notes with a valid attack.
+g=single(long);g.on(60,0,'a');g.off('a',.71);assert.equal(g.metrics().correct,1);assert.equal(g.metrics().points,10000);
+g=single(long);g.on(60,0,'a');g.off('a',.709);assert.equal(g.metrics().missed,1);assert(g.metrics().durationPoints<3400);
+g=single(long);g.on(60,0,'a');g.tick(.98);g.off('a',.71);assert.equal(g.metrics().correct,1);assert.equal(g.metrics().points,10000);
+g=single(long);g.on(60,.5,'a');g.off('a',.71);assert.equal(g.metrics().correct,0);assert.equal(g.metrics().attackPoints,0);assert(g.metrics().durationPoints<1700);
+const shortFinal={...long,end:.2,length:.2,targetDuration:.2,minimum:.15};
+g=single(shortFinal);g.on(60,0,'a');g.off('a',.129);assert.equal(g.metrics().missed,1,'grace capped at 10% of available length');
+g=single(shortFinal);g.on(60,0,'a');g.off('a',.13);assert.equal(g.metrics().correct,1);
+console.log('PASS 40 ms grace, short-note cap, late recovery unchanged and corrected delayed release.');

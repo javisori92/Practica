@@ -1,3 +1,9 @@
+## 1.1.100
+
+- Arcade corrige una anomalía táctil observada en iPhone: cuando un segundo contacto llega con una marca temporal exactamente igual a la del dedo que continúa pulsado y la diferencia con el reloj de recepción supera 100 ms, se usa el reloj de recepción con la latencia táctil habitual medida. No se amplía la ventana de ataque ni se asigna automáticamente una nota esperada.
+- Arcade AR9: conserva el objetivo del 75 % en blancas, notas largas y nota final, con hasta 40 ms de margen al soltar (máximo 10 % del tiempo disponible). Si el ataque fue válido y la suelta queda en ese margen, se conserva la racha y la puntuación completa de sostenimiento. Recuperaciones tardías y notas cortas no cambian. Récords AR8 y anteriores siguen separados.
+- El diagnóstico temporal continúa disponible para comprobar el arreglo en un iPhone real.
+
 ## 1.1.99
 
 - Diagnóstico temporal de Arcade, voluntario y exclusivamente local en memoria: registra tres intentos completos de la misma partitura, señales táctiles y Pointer Events originales, coordenadas, identificadores, contactos simultáneos, eventos ignorados, asignación de notas, tiempo de llegada y reloj musical, saltos de fotogramas, resultado por nota y puntuación. Exporta JSON (comprimido en sesiones grandes si el navegador lo admite), sin grabar audio, perfil ni enviar datos automáticamente. Reglas AR8 y clasificación intactas.
