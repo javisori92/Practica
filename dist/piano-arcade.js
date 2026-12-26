@@ -237,43 +237,65 @@ function judge(chart){
 }
 /* All effects are presentation only: time, scoring and hit regions are untouched.
    Use bounded particles and short local glows rather than large strobing flashes. */
-const FX_LIMIT=220,FX_RINGS=18;
+const FX_LIMIT=220,FX_RINGS=18,FX_CELEBRATIONS=64;
+const FX_PALETTES={miss:['#ff717e','#ffad8c'],combo:['#ffd674','#ffffff','#ffad49'],hit:['#a8fff1','#fff','#6df9de','#72c8ff','#b99cff'],foil:['#60eecf','#f4bd45','#d9a8ff','#60bef8','#ff92b0'],gold:['#ffe68a','#fff7c0','#ffc34b']};
 function arcadeEffects(random=Math.random){
- const particles=[],rings=[],celebrations=[],awards=new Set();let last=null,emission=0,streak=0,comboUntil=-Infinity,combo=0;
+ const particles=[],rings=[],celebrations=[],awards=new Set();
+ let last=null,emission=0,streak=0,comboUntil=-Infinity,combo=0,goldActive=false,goldAt=-Infinity,recordSeen=false,quality=1;
  function burst(x,kind,count,force=1){
-  const palette=kind==='miss'?['#ff717e','#ffad8c']:kind==='combo'?['#ffd674','#ffffff','#ffad49']:['#a8fff1','#fff','#6df9de','#72c8ff','#b99cff'];
-  for(let i=0;i<count&&particles.length<FX_LIMIT;i++){
-   const life=(.38+random()*.62)*Math.sqrt(force),speed=(100+random()*260)*force,dot=random()<.80;
-   particles.push({x:x+(random()-.5)*.032,y:-2-random()*9,vx:(random()-.5)*speed*1.7,vy:-(.55+random()*.65)*speed,life,max:life,size:dot?.85+random()*1.35:1.3+random()*2.2,dot,color:palette[Math.floor(random()*palette.length)]});
+  const palette=FX_PALETTES[kind];
+  const limit=Math.round(FX_LIMIT*(.55+.45*quality)),amount=Math.max(1,Math.round(count*quality));
+  for(let i=0;i<amount&&particles.length<limit;i++){
+   const life=(.38+random()*.62)*Math.sqrt(force),speed=(100+random()*260)*force,dot=random()<.70;
+   const angle=(random()-.5)*Math.PI*.82;
+   particles.push({x:x+(random()-.5)*.032,y:-2-random()*9,vx:Math.sin(angle)*speed,vy:-Math.cos(angle)*speed,life,max:life,size:dot?.85+random()*1.35:1.3+random()*2.2,dot,color:palette[Math.floor(random()*palette.length)]});
   }
  }
  function ring(x,kind,strength=1){if(rings.length>=FX_RINGS)rings.shift();rings.push({x,kind,age:0,life:kind==='combo'?.7:.45,strength})}
  function attack(x,correct,gold=false){const kind=correct?(gold?'combo':'hit'):'miss';burst(x,kind,correct?34:7,correct?1.15:.6);ring(x,kind,correct?1:.6)}
  function award(i,x,gold=false){if(awards.has(i))return false;awards.add(i);const kind=gold?'combo':'hit';burst(x,kind,42,1.4);ring(x,kind,1.45);return true;}
- function seed(states){for(const n of states||[])if(n.status==='good')awards.add(n.i);}
- function confetti(width,height,golden){
-  const palette=golden?['#ffe68a','#fff7c0','#ffc34b']:['#60eecf','#f4bd45','#d9a8ff','#60bef8','#ff92b0'];
-  for(let i=0;i<(golden?22:36)&&celebrations.length<64;i++){
-   const left=i%2===0,life=.90+random()*.70;
-   celebrations.push({x:golden?random():left?-.025:1.025,y:golden?-height-8+random()*16:-height*(.45+random()*.25),vx:golden?(random()-.5)*70:(left?1:-1)*width*(.20+random()*.26),vy:golden?80+random()*160:-50+random()*110,life,max:life,size:golden?1.5+random()*2:2.5+random()*2.6,color:palette[Math.floor(random()*palette.length)],golden});
+ function seed(states,comboCount=0,flags={}){for(const n of states||[])if(n.status==='good')awards.add(n.i);streak=comboCount;goldActive=!!flags.gold;recordSeen=!!flags.record;}
+ // Opposed, upward-pointing launch cones, rather than floating horizontal
+ // dots. Foil has angular velocity and flutter; golden sparks fall from above.
+ function confetti(width,height,golden,count=golden?22:42){
+  const palette=golden?FX_PALETTES.gold:FX_PALETTES.foil,amount=Math.max(1,Math.round(count*quality));
+  if(celebrations.length+amount>FX_CELEBRATIONS)celebrations.splice(0,celebrations.length+amount-FX_CELEBRATIONS);
+  for(let i=0;i<amount;i++){
+   const left=i%2===0,life=golden?1.05+random()*.7:.94+random()*.74;
+   const angle=.43+random()*.66,speed=Math.min(width*1.65,height*1.8)*( .58+random()*.52),sign=left?1:-1;
+   celebrations.push({x:golden?.08+random()*.84:left?-.025:1.025,y:golden?-height-8+random()*12:-height*(.36+random()*.16),
+    vx:golden?(random()-.5)*width*.20:sign*Math.cos(angle)*speed,
+    vy:golden?height*(.13+random()*.25):-Math.sin(angle)*speed,
+    gravity:golden?height*.32:Math.max(170,height*.74),drag:golden?.85:1.28,
+    life,max:life,size:golden?1.8+random()*2.7:3.0+random()*3.8,color:palette[Math.floor(random()*palette.length)],golden,
+    rotation:random()*Math.PI*2,spin:(random()-.5)*12,phase:random()*Math.PI*2,flutter:6+random()*8});
   }
  }
- function step(t,contacts=[],comboCount=0,width=400,height=600){
-  const dt=last===null?0:Math.min(.045,Math.max(0,t-last));last=t;
-  for(let i=particles.length-1;i>=0;i--){const a=particles[i];a.life-=dt;if(a.life<=0){particles.splice(i,1);continue}a.x+=a.vx*dt/Math.max(1,width);a.y+=a.vy*dt;a.vy+=265*dt;a.vx*=Math.pow(.82,dt)}
-  for(let i=celebrations.length-1;i>=0;i--){const a=celebrations[i];a.life-=dt;if(a.life<=0||a.y>-height*.16){celebrations.splice(i,1);continue}a.x+=a.vx*dt/Math.max(1,width);a.y+=a.vy*dt;a.vy+=90*dt;a.vx*=Math.pow(.74,dt)}
-  for(let i=rings.length-1;i>=0;i--){rings[i].age+=dt;if(rings[i].age>=rings[i].life)rings.splice(i,1);}
-  // Dense little dots continually rise from the contact, with a fixed cap.
-  if(contacts.length){emission+=dt*155;const n=Math.min(10,Math.floor(emission));emission-=n;for(let i=0;i<n;i++){const c=contacts[i%contacts.length];burst(c.x+(random()-.5)*c.width*.46,'hit',1,.75)}}else emission=0;
+ function step(t,contacts=[],comboCount=0,width=400,height=600,flags={},fidelity=1){
+  quality=clamp(Number(fidelity)||1,.5,1);
+  // Expire against real elapsed time, not a frame count. On a render stall
+  // cap physics integration, but never leave old particles hanging around.
+  const elapsed=last===null?0:Math.max(0,t-last),dt=Math.min(.09,elapsed);last=t;
+  for(let i=particles.length-1;i>=0;i--){const a=particles[i];a.life-=elapsed;if(a.life<=0){particles.splice(i,1);continue}a.x+=a.vx*dt/Math.max(1,width);a.y+=a.vy*dt+.5*340*dt*dt;a.vy+=340*dt;a.vx*=Math.exp(-1.22*dt);}
+  for(let i=celebrations.length-1;i>=0;i--){const a=celebrations[i];a.life-=elapsed;if(a.life<=0||a.y>-height*.16){celebrations.splice(i,1);continue}
+   a.phase+=a.flutter*dt;a.rotation+=a.spin*dt;
+   a.x+=(a.vx+Math.sin(a.phase)*22)*dt/Math.max(1,width);a.y+=a.vy*dt+.5*a.gravity*dt*dt;a.vy+=a.gravity*dt;a.vx*=Math.exp(-a.drag*dt);}
+  for(let i=rings.length-1;i>=0;i--){rings[i].age+=elapsed;if(rings[i].age>=rings[i].life)rings.splice(i,1);}
+  // Fixed-frequency friction particles; no backlog after a delayed frame.
+  if(contacts.length){emission=Math.min(12,emission+dt*155*quality);const n=Math.min(10,Math.floor(emission));emission-=n;for(let i=0;i<n;i++){const c=contacts[i%contacts.length];burst(c.x+(random()-.5)*c.width*.46,c.gold?'combo':'hit',1,.75)}}else emission=0;
   if(comboCount>streak&&Math.floor(comboCount/5)>Math.floor(streak/5)){
-   combo=Math.floor(comboCount/5)*5;comboUntil=t+.86;for(const x of [.18,.5,.82]){burst(x,'combo',17,1.3);ring(x,'combo',1.8)}
-   if(Math.floor(comboCount/10)>Math.floor(streak/10)){celebrations.length=0;confetti(width,height,false);}
+   combo=Math.floor(comboCount/5)*5;comboUntil=t+.96;
+   for(const x of [.18,.5,.82]){burst(x,'combo',17,1.3);ring(x,'combo',1.8)}
+   if(Math.floor(comboCount/10)>Math.floor(streak/10))confetti(width,height,false);
    if(Math.floor(comboCount/30)>Math.floor(streak/30))confetti(width,height,true);
   }
   streak=comboCount;
-  return {particles,rings,celebrations,combo:t<comboUntil?combo:0};
+  if(flags.gold&&!goldActive)goldAt=t;
+  goldActive=!!flags.gold;
+  if(flags.record&&!recordSeen){recordSeen=true;confetti(width,height,true,14);}
+  return {particles,rings,celebrations,combo:t<comboUntil?combo:0,gold:goldActive,goldGlow:goldActive?clamp(1-(t-goldAt)/.7,0,1):0,quality};
  }
- function reset(){particles.length=rings.length=celebrations.length=0;awards.clear();last=null;emission=0;streak=combo=0;comboUntil=-Infinity;}
+ function reset(){particles.length=rings.length=celebrations.length=0;awards.clear();last=null;emission=0;streak=combo=0;comboUntil=goldAt=-Infinity;goldActive=recordSeen=false;quality=1;}
  return {attack,award,seed,step,reset,particles,rings,celebrations};
 }
 function roundedBar(ctx,x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();}
@@ -288,37 +310,83 @@ function neonBar(ctx,x,y,w,h,status,near,gold=false){
  ctx.restore();
 }
 function glowSprites(){
- const out={};
+ const out={foil:{}};
+ const make=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')]};
  for(const [kind,color] of [['hit','79,249,230'],['miss','255,100,132'],['combo','255,203,89'],['core','102,245,219']]){
-  const c=document.createElement('canvas');c.width=c.height=96;const gctx=c.getContext('2d');if(!gctx)continue;
-  const g=gctx.createRadialGradient(48,48,0,48,48,48);g.addColorStop(0,'rgba(255,255,239,.99)');if(kind==='core'){g.addColorStop(.24,'rgba(255,250,184,.98)');g.addColorStop(.40,'rgba(255,234,120,.80)');g.addColorStop(.66,'rgba('+color+',.45)')}else{g.addColorStop(.12,'rgba('+color+',.82)');g.addColorStop(.42,'rgba('+color+',.32)')};g.addColorStop(1,'rgba('+color+',0)');gctx.fillStyle=g;gctx.fillRect(0,0,96,96);out[kind]=c;
+  const [c,gctx]=make(96,96);if(!gctx)continue;
+  const g=gctx.createRadialGradient(48,48,0,48,48,48);
+  g.addColorStop(0,'rgba(255,255,239,.99)');
+  if(kind==='core'){g.addColorStop(.24,'rgba(255,250,184,.98)');g.addColorStop(.40,'rgba(255,234,120,.80)');g.addColorStop(.66,'rgba('+color+',.30)')}
+  else{g.addColorStop(.12,'rgba('+color+',.82)');g.addColorStop(.42,'rgba('+color+',.26)')}
+  g.addColorStop(1,'rgba('+color+',0)');gctx.fillStyle=g;gctx.fillRect(0,0,96,96);out[kind]=c;
+ }
+ for(const [kind,base] of [['starHit','#b8fff4'],['starGold','#ffe4a0']]){
+  const [c,gctx]=make(96,96);if(!gctx)continue;
+  gctx.drawImage(out[kind==='starGold'?'combo':'hit'],10,10,76,76);
+  const blade=gctx.createRadialGradient(48,48,0,48,48,46);blade.addColorStop(0,'#ffffff');blade.addColorStop(.22,base);blade.addColorStop(1,base+'00');
+  gctx.fillStyle=blade;gctx.beginPath();
+  const rays=[[48,1],[52,42],[95,48],[52,54],[48,95],[44,54],[1,48],[44,42]];
+  for(let i=0;i<rays.length;i++)gctx[i?'lineTo':'moveTo'](...rays[i]);gctx.closePath();gctx.fill();
+  gctx.fillStyle='#fff';gctx.beginPath();gctx.arc(48,48,3.8,0,Math.PI*2);gctx.fill();out[kind]=c;
+ }
+ for(const color of [...FX_PALETTES.foil,...FX_PALETTES.gold]){
+  const [c,gctx]=make(12,20);if(!gctx)continue;
+  const gradient=gctx.createLinearGradient(0,1,12,19);gradient.addColorStop(0,color);gradient.addColorStop(.28,'#fff');gradient.addColorStop(.48,color);gradient.addColorStop(1,'#243154');
+  gctx.fillStyle=gradient;gctx.fillRect(1,1,10,18);gctx.fillStyle='#ffffffa0';gctx.fillRect(1,1,10,2);out.foil[color]=c;
  }
  return out;
 }
 function drawArcadeGlow(ctx,w,h,hit,contacts,fx,sprites){
  ctx.save();
- // Use small pre-rendered glow sprites: no expensive full-canvas blur or
- // additive compositing on the mobile WebKit rendering path.
- const rail=ctx.createLinearGradient(0,hit-16,0,hit+2);rail.addColorStop(0,'rgba(25,132,205,0)');rail.addColorStop(.75,'rgba(68,177,255,.18)');rail.addColorStop(1,'rgba(154,236,255,.72)');ctx.fillStyle=rail;ctx.fillRect(0,hit-16,w,18);
- for(const c of contacts){const x=c.x*w,r=Math.max(26,c.width*w*.75),y=hit-2;
-  if(sprites.hit){ctx.globalAlpha=.88;ctx.drawImage(sprites.hit,x-r,y-r,r*2,r*2);ctx.globalAlpha=1;}
-  if(sprites.core){const core=clamp(c.width*w*.33,17,29);ctx.drawImage(sprites.core,x-core,y-core*1.52,core*2,core*2);}
-  ctx.strokeStyle='#e7ffff';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(x-c.width*w*.42,hit-1);ctx.lineTo(x+c.width*w*.42,hit-1);ctx.stroke();
+ // The celebrations are drawn behind the bars: a burst never obscures an
+ // upcoming attack. One composite pass, small reused textures, no blur filter.
+ ctx.globalCompositeOperation='destination-over';
+ for(const p of fx.celebrations){
+  const x=p.x*w,y=hit-4+p.y,fade=Math.min(1,p.life/.22,Math.max(0,-p.y-h*.16)/Math.max(24,h*.065)),alpha=fade*(p.golden?.70:.86);
+  if(y<-20||y>hit-20||x<-20||x>w+20||alpha<=0)continue;
+  ctx.globalAlpha=alpha;
+  if(p.golden){
+   const sprite=sprites.starGold,sz=p.size*(3.3+Math.sin(p.phase)*.24);
+   if(sprite)ctx.drawImage(sprite,x-sz,y-sz,sz*2,sz*2);
+  }else{
+   const foil=sprites.foil[p.color],face=.20+.80*Math.abs(Math.cos(p.phase)),sz=p.size;
+   ctx.save();ctx.translate(x,y);ctx.rotate(p.rotation);ctx.scale(face,1);
+   if(foil)ctx.drawImage(foil,-sz*.62,-sz,sz*1.24,sz*2);else{ctx.fillStyle=p.color;ctx.fillRect(-sz*.62,-sz,sz*1.24,sz*2)}
+   ctx.restore();
+  }
  }
- for(const r of fx.rings){const p=r.age/r.life,alpha=(1-p)**1.5,x=r.x*w,y=hit-1,rad=(8+p*72)*r.strength;
+ if(fx.gold&&sprites.combo){
+  // Low-opacity edge wash only. The golden bars keep their original colour,
+  // position and contrast; no full-screen flash.
+  const size=Math.min(w*.38,190),alpha=.09+fx.goldGlow*.12;ctx.globalAlpha=alpha;
+  ctx.drawImage(sprites.combo,-size,0,size*2,size*2);
+  ctx.drawImage(sprites.combo,w-size,0,size*2,size*2);
+ }
+ ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+ const rail=ctx.createLinearGradient(0,hit-14,0,hit+2);rail.addColorStop(0,'rgba(25,132,205,0)');rail.addColorStop(.75,'rgba(68,177,255,.18)');rail.addColorStop(1,'rgba(154,236,255,.62)');ctx.fillStyle=rail;ctx.fillRect(0,hit-14,w,16);
+ for(const c of contacts){const x=c.x*w,r=clamp(c.width*w*.73,22,50),y=hit-2,kind=c.gold?'combo':'hit';
+  if(sprites[kind]){ctx.globalAlpha=.76;ctx.drawImage(sprites[kind],x-r,y-r,r*2,r*2);ctx.globalAlpha=1;}
+  if(sprites.core){const core=clamp(c.width*w*.24,11,19);ctx.globalAlpha=.85;ctx.drawImage(sprites.core,x-core,y-core*1.30,core*2,core*2);ctx.globalAlpha=1;}
+  // Smooth friction line along the held bar's width.
+  ctx.strokeStyle=c.gold?'#fff0ac':'#e7ffff';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(x-c.width*w*.42,hit-1);ctx.lineTo(x+c.width*w*.42,hit-1);ctx.stroke();
+ }
+ for(const r of fx.rings){const p=r.age/r.life,alpha=(1-p)**1.55,x=r.x*w,y=hit-1,rad=(8+p*72)*r.strength;
   ctx.globalAlpha=alpha*.85;ctx.strokeStyle=r.kind==='combo'?'#ffcf70':r.kind==='miss'?'#ff7084':'#81ffe5';ctx.lineWidth=2.5*(1-p)+.5;ctx.beginPath();ctx.ellipse(x,y,rad,Math.max(1,rad*.48),0,Math.PI,Math.PI*2);ctx.stroke();
-  if(p<.44&&sprites[r.kind]){const size=rad*.78;ctx.globalAlpha=alpha*.72;ctx.drawImage(sprites[r.kind],x-size,y-size,size*2,size*2);if(r.kind!=='miss'&&sprites.core&&p<.24){const core=15+11*(1-p);ctx.globalAlpha=alpha;ctx.drawImage(sprites.core,x-core,y-core*1.5,core*2,core*2);}}
+  // A second fine delayed ring preserves the effect Javi likes; both are
+  // short local arcs, never a screen-wide flash.
+  if(r.kind!=='miss'&&p>.12){const radius=rad*.67;ctx.globalAlpha=alpha*.45;ctx.lineWidth=.9;ctx.beginPath();ctx.ellipse(x,y,radius,Math.max(1,radius*.48),0,Math.PI,Math.PI*2);ctx.stroke();}
+  if(p<.44&&sprites[r.kind]){const size=Math.min(54,rad*.7);ctx.globalAlpha=alpha*.58;ctx.drawImage(sprites[r.kind],x-size,y-size,size*2,size*2);}
+  if(r.kind!=='miss'&&p<.30){const star=sprites[r.kind==='combo'?'starGold':'starHit'],size=(17+14*(1-p))*Math.min(1.25,r.strength);if(star){ctx.globalAlpha=alpha*.86;ctx.drawImage(star,x-size,y-size*1.23,size*2,size*2);}}
  }
- // Batch the bright streaks by palette + opacity bands, reducing canvas
- // draw calls even in a dense passage. Their white tips remain distinct.
- const bands=new Map();
- for(const p of fx.particles){const alpha=Math.max(0,p.life/p.max),x=p.x*w,y=hit-4+p.y;if(y>h||x<-20||x>w+20)continue;const bin=Math.max(1,Math.ceil(alpha*4)),key=p.color+'|'+bin;if(!bands.has(key))bands.set(key,{color:p.color,alpha:bin/4,rows:[]});bands.get(key).rows.push({p,x,y});}
- for(const b of bands.values()){ctx.globalAlpha=b.alpha;ctx.strokeStyle=b.color;ctx.lineWidth=2;ctx.beginPath();for(const {p,x,y} of b.rows){if(!p.dot){ctx.moveTo(x,y);ctx.lineTo(x-p.vx*.028,y-p.vy*.028);}}ctx.stroke();ctx.fillStyle=b.color;ctx.beginPath();for(const {p,x,y} of b.rows)ctx.rect(x-p.size*.55,y-p.size*.55,p.size*1.1,p.size*1.1);ctx.fill();}
- // Confetti enters from the sides on ten-note milestones. Every thirty
- // adds golden sparks descending from the top; all fade before the rail.
- for(const p of fx.celebrations||[]){const x=p.x*w,y=hit-4+p.y,alpha=Math.max(0,p.life/p.max)*.82;if(y<0||y>hit-30||x<-10||x>w+10)continue;ctx.globalAlpha=alpha;ctx.fillStyle=p.color;if(p.golden){ctx.fillRect(x-1,y-p.size,p.size*.65,p.size*2);ctx.fillRect(x-p.size,y-1,p.size*2,p.size*.65)}else ctx.fillRect(x,y,p.size,p.size*.72);}
- ctx.restore();
- ctx.fillStyle='#f2feff';ctx.fillRect(0,hit,w,2);
+ // Batch finite-width tapered streaks and dots by palette and opacity.
+ const bands=new Map();let i=0;
+ for(const p of fx.particles){if(fx.quality<.8&&i++%2)continue;const alpha=Math.max(0,p.life/p.max),x=p.x*w,y=hit-4+p.y;if(y>h||x<-20||x>w+20)continue;const bin=Math.max(1,Math.ceil(alpha*4)),key=p.color+'|'+bin;if(!bands.has(key))bands.set(key,{color:p.color,alpha:bin/4,rows:[]});bands.get(key).rows.push({p,x,y});}
+ for(const b of bands.values()){
+  ctx.globalAlpha=b.alpha*.86;ctx.strokeStyle=b.color;ctx.lineCap='round';ctx.lineWidth=1.6;
+  ctx.beginPath();for(const {p,x,y} of b.rows)if(!p.dot){ctx.moveTo(x,y);ctx.lineTo(x-p.vx*.028,y-p.vy*.028);}ctx.stroke();
+  ctx.fillStyle=b.color;ctx.beginPath();for(const {p,x,y} of b.rows){const r=Math.max(.6,p.size*.56);ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,Math.PI*2);}ctx.fill();
+ }
+ ctx.restore();ctx.fillStyle='#f2feff';ctx.fillRect(0,hit,w,2);
 }
 
 // Presentation only: rating tiers never participate in AR5 scoring or records.
@@ -346,17 +414,17 @@ function arcadePhone({ua='',mobile=false,touch=false,screenWidth=0,screenHeight=
 function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,sound,release,stopSound,plan,outputTime,notify,onClose,readEffects,writeEffects,timbreLabel}){
  if(!profile)return null;
  const d=document.createElement('dialog');d.id='arcadeDialog';d.setAttribute('aria-labelledby','arcadeTitle');
- d.innerHTML=`<header class="arcade-head"><div class="arcade-heading"><small>TECLADO TÁCTIL · MODO ARCADE</small><h2 id="arcadeTitle"></h2></div><div class="arcade-head-actions"><button id="arcadeEffects" class="button secondary arcade-fx-toggle" type="button" aria-pressed="false" aria-label="Efectos intensos" title="Activar o desactivar efectos intensos">✦ FX</button><button id="arcadeExit" class="button secondary" type="button" aria-label="Salir de Arcade">Salir</button></div></header>
+ d.innerHTML=`<header class="arcade-head"><div class="arcade-heading"><small>TECLADO TÁCTIL · MODO ARCADE</small><h2 id="arcadeTitle"></h2></div><div class="arcade-head-actions"><button id="arcadeEffects" class="button secondary arcade-fx-toggle" type="button" aria-pressed="false" aria-label="Efectos intensos" title="Activar o desactivar efectos intensos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4zM19 3v4m-2-2h4"/></svg><span>FX</span></button><button id="arcadeExit" class="button secondary" type="button" aria-label="Salir de Arcade">Salir</button></div></header>
  <section id="arcadeRotate" class="arcade-rotate" hidden aria-labelledby="arcadeRotateTitle"><div class="arcade-rotate-card"><svg aria-hidden="true" width="56" height="56" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="22" y="12" width="24" height="40" rx="4"/><path d="M31 46h6M8 32a19 19 0 0 1 11-17M8 32l-4-7m4 7 7-4M56 32a19 19 0 0 1-7 15"/></svg><h3 id="arcadeRotateTitle">Gira el dispositivo para jugar</h3><p>En el móvil, Arcade se juega en vertical.</p><p id="arcadeRotateNotice" role="status" hidden>Partida interrumpida. Tu récord anterior se conserva.</p></div></section>
  <section id="arcadeLobby" class="arcade-lobby"><div class="arcade-intro"><span class="arcade-tag">RETO DE PRECISIÓN</span><h3 id="arcadeIntroTitle"></h3><p id="arcadeDetails"></p><p id="arcadeTimbre"></p><p>Toca la melodía superior y supera tu marca.</p><details class="arcade-disclosure" id="arcadeLobbyRules"><summary>Cómo se juega</summary><p>Solo toca la melodía superior. El acompañamiento suena a tempo original, aunque falles una nota. En blancas, redondas y la última nota, mantén al menos el 85 % de la duración objetivo para conservar la racha. En staccato, basta tocar a tiempo. Los compases dorados y los ataques rápidos tienen más peso. Ataque y duración puntúan por separado; media duración da media puntuación de sostenimiento. En saltos grandes las barras dejan espacio para mover el dedo. Los errores no descuentan puntos, solo rompen la racha.</p><div class="arcade-rules"><span>8.500 precisión</span><span>1.500 racha</span><span>Compases dorados</span><span>Cortas ≥ 50 %</span><span>Largas y final ≥ 85 %</span><span>Sin ayudas</span></div><label class="arcade-backing-option" id="arcadeBackingOption"><input id="arcadeExpressiveBacking" type="checkbox" checked><span>Acompañamiento expresivo de piano<small>Pedal automático prudente si no hay pedal escrito. Conserva los matices y las notas.</small></span></label></details><p class="arcade-warning" id="arcadeWarning" hidden></p><button id="arcadeStart" type="button" class="button primary">▶ Jugar</button></div><section class="arcade-ranks"><h3>Récords de esta partitura</h3><p class="arcade-local">Clasificación de los usuarios de este dispositivo.</p><ol id="arcadeRanks"></ol><details id="arcadeLegacy" hidden><summary>Récords de reglas anteriores</summary><div id="arcadeLegacy4Wrap" hidden><h4>AR4 · duración larga casi completa, sin descuentos</h4><ol id="arcadeLegacy4Ranks"></ol></div><div id="arcadeLegacy3Wrap" hidden><h4>AR3 · duración proporcional con descuento por extras</h4><ol id="arcadeLegacy3Ranks"></ol></div><div id="arcadeLegacy2Wrap" hidden><h4>AR2 · puntuación progresiva anterior</h4><ol id="arcadeLegacy2Ranks"></ol></div><div id="arcadeLegacy1Wrap" hidden><h4>AR1 · reglas originales</h4><ol id="arcadeLegacyRanks"></ol></div></details></section></section>
- <section id="arcadeGame" class="arcade-game" hidden><div class="arcade-hud"><div class="arcade-streak-hud"><small>RACHA</small><strong id="arcadeStreak">0</strong></div><div class="arcade-score-hud"><small>PUNTOS</small><strong id="arcadePoints">0</strong><small> / 10.000</small></div><span id="arcadeFeedback" aria-live="polite"></span><div id="arcadeRecordHud" class="arcade-record-hud"><small id="arcadeRecordLabel" role="status">Récord:</small><strong id="arcadeRecordValue">—</strong></div></div><progress id="arcadeProgress" max="1" value="0" aria-label="Progreso de la partitura"></progress><div class="arcade-stage"><canvas id="arcadeCanvas" aria-label="Cascada de la melodía"></canvas><div id="arcadeCount" class="arcade-count" hidden></div><div id="arcadeGold" class="arcade-gold" aria-hidden="true" hidden>✦ COMPÁS DORADO ✦</div><div id="arcadeCombo" class="arcade-combo" aria-hidden="true" hidden></div></div><div id="arcadeKeyboard" aria-label="Piano táctil Arcade"></div></section>
+ <section id="arcadeGame" class="arcade-game" hidden><div class="arcade-hud"><div class="arcade-streak-hud"><small>RACHA</small><strong id="arcadeStreak">0</strong></div><div class="arcade-score-hud" role="group" aria-label="Puntos de 10.000"><small>PUNTOS</small><strong id="arcadePoints">0</strong><small> / 10.000</small></div><span id="arcadeFeedback" aria-live="polite"></span><div id="arcadeRecordHud" class="arcade-record-hud"><small id="arcadeRecordLabel" role="status">Récord:</small><strong id="arcadeRecordValue">—</strong></div></div><progress id="arcadeProgress" max="1" value="0" aria-label="Progreso de la partitura"></progress><div class="arcade-stage"><canvas id="arcadeCanvas" aria-label="Cascada de la melodía"></canvas><div id="arcadeCount" class="arcade-count" hidden></div><div id="arcadeGold" class="arcade-gold" aria-hidden="true" hidden>✦ COMPÁS DORADO ✦</div><div id="arcadeCombo" class="arcade-combo" aria-hidden="true" hidden></div></div><div id="arcadeKeyboard" aria-label="Piano táctil Arcade"></div></section>
  <section id="arcadeResult" class="arcade-lobby" hidden><div class="arcade-intro arcade-result-hero" id="arcadeResultHero"><p id="arcadeResultPiece" class="arcade-piece-name"></p><span class="arcade-record-badge" id="arcadeRecordBadge" hidden>✦ ¡NUEVO RÉCORD!</span><h3 id="arcadeResultLabel" tabindex="-1"></h3><div class="arcade-score-panel"><small>PUNTUACIÓN FINAL</small><p id="arcadeFinalPoints" class="arcade-final-points"></p><progress id="arcadeFinalMeter" max="10000" value="0" aria-label="Puntuación final"></progress></div><p id="arcadeResultMessage"></p><div class="arcade-result-actions"><button class="button primary" id="arcadeRetry" type="button">Volver a jugar</button><button class="button secondary" id="arcadeShare" type="button">Compartir resultado</button><button class="button plain" id="arcadeBack" type="button">Elegir otra partitura</button></div><small id="arcadeShareStatus" role="status" hidden></small><details id="arcadeResultDetails" class="arcade-disclosure"><summary>Ver detalles</summary><p id="arcadeSummary"></p><p id="arcadePointsBreakdown"></p></details></div><section class="arcade-ranks"><h3>Récords de esta partitura</h3><ol id="arcadeResultRanks"></ol></section></section>`;
  document.body.append(d);
  const $=id=>d.querySelector('#'+id);$('arcadeTimbre').textContent='Teclado táctil · Timbre: '+(String(timbreLabel||'Piano'));const canvas=$('arcadeCanvas'),keyboard=$('arcadeKeyboard'),ctx=canvas.getContext('2d');
  let chart=null,mode='idle',audio=null,game=null,start=0,queue=[],q=0,clicks=[],ci=0,timer=0,frame=0,epoch=0,renderKeys=new Map(),presses=new Map(),nodes=[],lastHit='',result=null,recordAtStart=null,starting=false;
  const fmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.'),heldId=id=>'arcade:'+id;
  const fx=arcadeEffects(),sprites=glowSprites();let intense=false,lastDraw=-Infinity,slowUntil=-Infinity;
- function syncFx(value){intense=value===true;d.dataset.effects=intense?'intense':'classic';$('arcadeEffects').setAttribute('aria-pressed',String(intense));fx.reset();lastDraw=slowUntil=-Infinity;if(game)fx.seed(game.states);$('arcadeCombo').hidden=true;}
+ function syncFx(value){intense=value===true;d.dataset.effects=intense?'intense':'classic';$('arcadeEffects').setAttribute('aria-pressed',String(intense));fx.reset();lastDraw=slowUntil=-Infinity;if(game)fx.seed(game.states,game.metrics().streak,{gold:!$('arcadeGold').hidden,record:recordAtStart!==null&&game.metrics().points>recordAtStart});$('arcadeCombo').hidden=true;}
  function motionReduced(){return root.PracticaAppearance?.reduceMotion?.()??root.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;}
  function preferredFx(){if(motionReduced())return false;const v=readEffects?.();return typeof v==='boolean'?v:true;}
  function refreshFx(){const reduce=motionReduced(),button=$('arcadeEffects');button.disabled=reduce;button.title=reduce?'Efectos intensos desactivados por la preferencia de movimiento reducido':'Activar o desactivar efectos intensos';button.setAttribute('aria-label',reduce?'Efectos intensos · movimiento reducido':'Efectos intensos');syncFx(preferredFx());}
@@ -384,7 +452,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,sound,
  function buildKeys(){keyboard.replaceChildren();renderKeys=new Map();for(const k of chart.register.keys){const b=document.createElement('button');b.type='button';b.className='arcade-key '+(k.dark?'black':'white');b.dataset.midi=k.m;b.style.left=(k.x*100)+'%';b.style.width=(k.w*100)+'%';b.setAttribute('aria-label',name(k.m));keyboard.append(b);renderKeys.set(k.m,b);}
   sizeKeys();paintKeys();
  }
- function draw(t){if(!chart||!ctx||mode!=='playing')return;if(intense&&Number.isFinite(lastDraw)&&t-lastDraw>.082)slowUntil=t+1.25;const economy=intense&&t<slowUntil,interval=economy?1/24:intense&&(root.devicePixelRatio>1||root.innerWidth<1100)?1/30:0;if(t-lastDraw<interval-.002)return;lastDraw=t;const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const dpr=intense?1:Math.min(2,root.devicePixelRatio||1);if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ function draw(t){if(!chart||!ctx||mode!=='playing')return;if(intense&&Number.isFinite(lastDraw)&&t-lastDraw>.075)slowUntil=t+1.35;const economy=intense&&t<slowUntil,interval=economy?1/30:intense?1/60:0;if(t-lastDraw<interval-.002)return;lastDraw=t;const renderStarted=root.performance?.now?.()??0,w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const dpr=intense?Math.max(1,Math.min(1.5,root.devicePixelRatio||1,Math.sqrt(600000/(w*h)))):Math.min(2,root.devicePixelRatio||1);if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
   // The static background is a CSS gradient, so it is composited without
   // a full-size canvas readback/copy. A CSS-pixel effects layer keeps the
   // render cost independent of the phone's Retina pixel density.
@@ -396,12 +464,12 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,sound,
     const gap=Math.min(3,k.w*w*.08),x=k.x*w+gap,bw=Math.max(3,k.w*w-gap*2);
     neonBar(ctx,x,top,bw,height,n.status,Math.abs(n.at-t)<.40||n.status==='held'||n.status==='good',n.gold);
     if(n.status==='good')fx.award(n.i,k.c,n.gold);
-    if(held.has(n.midi)&&['held','good'].includes(n.status)&&t>=n.at-.018&&t<=(n.displayEnd??n.end)+.018)contacts.push({x:k.c,width:k.w});
+    if(held.has(n.midi)&&['held','good'].includes(n.status)&&t>=n.at-.018&&t<=(n.displayEnd??n.end)+.018)contacts.push({x:k.c,width:k.w,gold:n.gold});
    }else{const x=k.x*w+1,bw=Math.max(3,k.w*w-2);const base=n.status==='good'?'#43d7a1':n.status==='miss'?'#e26d70':n.status==='held'?(n.gold?'#ffe486':'#a7f5de'):n.gold?'#dca436':'#4cadd9';const g=ctx.createLinearGradient(x,0,x+bw,0);g.addColorStop(0,base);g.addColorStop(.52,n.status==='waiting'?(n.gold?'#fff1a4':'#96ddf7'):base);g.addColorStop(1,base);ctx.fillStyle=g;ctx.fillRect(x,top,bw,height);ctx.fillStyle='#ffffff60';ctx.fillRect(x+1,top+1,Math.max(1,bw-2),2);}
   }
   ctx.fillStyle='#061017';for(const g of separators){const top=Math.max(0,g.top),bottom=Math.min(hit,g.bottom);if(bottom>top)ctx.fillRect(g.x,top,g.width,bottom-top)}
   const activeGold=chart.goldMeasures.some(g=>t>=g.start&&t<g.end);if($('arcadeGold').hidden===activeGold)$('arcadeGold').hidden=!activeGold;
-  if(intense){const state=fx.step(t,contacts,game.metrics().streak,w,h);drawArcadeGlow(ctx,w,h,hit,contacts,economy?{...state,particles:state.particles.filter((_,i)=>i%2===0)}:state,sprites);const combo=$('arcadeCombo');if(combo.hidden!==!state.combo)combo.hidden=!state.combo;if(state.combo&&combo.textContent!=='✦ RACHA '+state.combo+' ✦')combo.textContent='✦ RACHA '+state.combo+' ✦';}
+  if(intense){const metrics=game.metrics(),state=fx.step(t,contacts,metrics.streak,w,h,{gold:activeGold,record:recordAtStart!==null&&metrics.points>Math.max(0,recordAtStart)},economy?.62:1);drawArcadeGlow(ctx,w,h,hit,contacts,state,sprites);if((root.performance?.now?.()??renderStarted)-renderStarted>10)slowUntil=t+1.35;const combo=$('arcadeCombo');if(combo.hidden!==!state.combo)combo.hidden=!state.combo;if(state.combo&&combo.textContent!=='✦ RACHA '+state.combo+' ✦'){combo.textContent='✦ RACHA '+state.combo+' ✦';if(typeof combo.animate==='function'){combo.getAnimations?.().forEach(a=>a.cancel());combo.animate([{opacity:.60,transform:'translateX(-50%) scale(.94)'},{opacity:1,transform:'translateX(-50%) scale(1)'}],{duration:300,easing:'cubic-bezier(.2,.8,.2,1)'});}}}
   else{ctx.fillStyle='#e6f4ff';ctx.fillRect(0,hit,w,2);}
  }
  // This HUD is a view of the existing local challenge ranking. The
@@ -419,7 +487,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,sound,
   while(q<queue.length&&start+queue[q].on<look){const e=queue[q++],at=start+e.on,end=start+e.end;if(end>t+.005)rememberNode(sound(e.note.midi,Math.max(t,at),Math.max(.01,end-Math.max(t,at)),'guide',null,e),end)}
  }
  function releaseAll(){for(const id of presses.keys())release(heldId(id));presses.clear();paintKeys()}
- function cleanup(){epoch++;starting=false;clearInterval(timer);cancelAnimationFrame(frame);fx.reset();$('arcadeCombo').hidden=true;$('arcadeGold').hidden=true;releaseAll();stopSound(nodes.map(n=>n.node));nodes=[];queue=[];}
+ function cleanup(){epoch++;starting=false;clearInterval(timer);cancelAnimationFrame(frame);fx.reset();$('arcadeCombo').hidden=true;$('arcadeCombo').textContent='';$('arcadeGold').hidden=true;releaseAll();stopSound(nodes.map(n=>n.node));nodes=[];queue=[];}
  function stop(){cleanup();game=null;}
  function finish(){if(mode!=='playing')return;result=game.finish(chart.duration+.22);cleanup();let saved=false;
   try{const old=readRecords(profile.id).find(x=>x.code===chart.code);if(!old||result.points>old.points||result.points===old.points&&result.best>old.best){writeRecord({code:chart.code,title:chart.title.slice(0,140),points:result.points,best:result.best,when:Date.now()});saved=true}}catch{notify('No se pudo guardar la marca en este dispositivo.');}
@@ -464,5 +532,5 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,sound,
  function open(c){stop();$('arcadeRotateNotice').hidden=true;chart=c;mode='idle';$('arcadeBackingOption').hidden=!c.backing.length||!!c.ensemble;refreshFx();$('arcadeTitle').textContent='Arcade';$('arcadeIntroTitle').textContent=c.title;$('arcadeDetails').textContent=Math.round(c.bpm)+' ppm de inicio · '+c.notes.length+' notas · '+name(c.register.lo)+'–'+name(c.register.hi);$('arcadeStart').disabled=$('arcadeRetry').disabled=false;show('lobby');$('arcadeLobbyRules').open=false;$('arcadeLobby').scrollTop=0;printRanks('arcadeRanks');const old1=ranks(c.previousCode).length,old2=ranks(c.previousProgressCode).length,old3=ranks(c.previousHoldCode).length,old4=ranks(c.previousNoPenaltyCode).length;$('arcadeLegacy').hidden=!old1&&!old2&&!old3&&!old4;$('arcadeLegacy4Wrap').hidden=!old4;if(old4)printRanks('arcadeLegacy4Ranks',c.previousNoPenaltyCode);$('arcadeLegacy1Wrap').hidden=!old1;$('arcadeLegacy2Wrap').hidden=!old2;$('arcadeLegacy3Wrap').hidden=!old3;if(old1)printRanks('arcadeLegacyRanks',c.previousCode);if(old2)printRanks('arcadeLegacy2Ranks',c.previousProgressCode);if(old3)printRanks('arcadeLegacy3Ranks',c.previousHoldCode);d.showModal();checkWidth();requestAnimationFrame(checkWidth);}
  return {open,active:()=>d.open};
 }
-return {RULES,MAX_POINTS,MIN_WHITE,arcadePhone,performanceRating,expressiveBacking,melody,countIn,register,challenge,judge,arcadeMeasures,arcadeDifficulty,repeatGeometry,jumpRelease,arcadeEffects,FX_LIMIT,FX_RINGS,mount};
+return {RULES,MAX_POINTS,MIN_WHITE,arcadePhone,performanceRating,expressiveBacking,melody,countIn,register,challenge,judge,arcadeMeasures,arcadeDifficulty,repeatGeometry,jumpRelease,arcadeEffects,FX_LIMIT,FX_RINGS,FX_CELEBRATIONS,mount};
 });

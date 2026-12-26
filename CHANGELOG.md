@@ -1,3 +1,8 @@
+## 1.1.83
+
+- Arcade: efectos de contacto por capas, cañones de confeti con física y acabado metálico, estrellas doradas de racha y récord; presupuesto adaptativo de partículas y movimiento reducido. No cambian criterios de puntuación, audio ni controles.
+- Cabeceras de menús fijas, acciones adaptables y descripciones contextuales para ratón y foco de teclado.
+
 # Cambios de Práctica
 
 ## 1.1.82

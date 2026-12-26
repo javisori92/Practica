@@ -1,0 +1,48 @@
+/* Sticky menu chrome only: not the musical viewport or its transports. */
+body:is([data-page="home"],[data-page="library"],[data-page="catalog"],[data-page="ranking"],[data-page="instruments"]):not(.focus-mode)>.top{position:sticky;top:0;z-index:16;padding-top:env(safe-area-inset-top,0px);box-shadow:0 2px 8px #17264116}
+body:is([data-page="home"],[data-page="library"],[data-page="catalog"],[data-page="ranking"],[data-page="instruments"]):not(.focus-mode) .top .users-top{grid-template-columns:minmax(0,1fr) repeat(3,auto)!important}
+body[data-page="home"]:not(.focus-mode) .top .users-top{grid-template-columns:minmax(0,1fr) auto auto!important}
+body:is([data-page="home"],[data-page="library"],[data-page="catalog"],[data-page="ranking"],[data-page="instruments"]):not(.focus-mode) .top .users-trigger{width:auto;max-width:none;min-width:48px;overflow:visible;text-overflow:clip;white-space:nowrap;font-size:.86rem;padding-inline:10px}
+body:is([data-page="home"],[data-page="library"],[data-page="catalog"],[data-page="ranking"],[data-page="instruments"]):not(.focus-mode) .top .menu-profile-icon .users-trigger{width:48px;min-width:48px;padding:0;display:grid;place-items:center;font-size:0;overflow:hidden}
+body:is([data-page="home"],[data-page="library"],[data-page="catalog"],[data-page="ranking"],[data-page="instruments"]):not(.focus-mode) .top .menu-profile-icon .users-trigger::before{content:"";width:22px;height:22px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21v-2a7 7 0 0 1 7-7h2a7 7 0 0 1 7 7v2'/%3E%3C/svg%3E") center/contain no-repeat;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21v-2a7 7 0 0 1 7-7h2a7 7 0 0 1 7 7v2'/%3E%3C/svg%3E") center/contain no-repeat}
+body:is([data-page="home"],[data-page="library"],[data-page="catalog"],[data-page="ranking"],[data-page="instruments"]):not(.focus-mode) .top .brand>span:last-child{overflow:visible;text-overflow:clip}
+html:has(body:is([data-page="home"],[data-page="library"],[data-page="catalog"],[data-page="ranking"],[data-page="instruments"]):not(.focus-mode)){scroll-padding-top:var(--menu-scroll-clearance,70px)}
+body:is([data-page="library"],[data-page="catalog"]) #library .menu-library-bar{position:sticky;top:var(--menu-top-height,60px);z-index:6;background:var(--paper);padding:5px 0 9px;display:grid;gap:7px;box-shadow:0 4px 8px #1726410a}
+body:is([data-page="library"],[data-page="catalog"]) #library #catalogControls{position:static;top:auto;z-index:auto;box-shadow:none}
+#library .menu-library-head{display:flex;align-items:center;gap:10px;min-width:0}
+#library .menu-library-head .library-heading-row{margin:0;min-width:0;flex:1}
+#library .menu-library-head .library-heading-row h1{font-size:clamp(23px,4vw,36px);line-height:1.04}
+#library .menu-library-head #catalogBack{flex:0 0 auto;min-height:44px;white-space:nowrap;margin:0}
+#library .menu-library-head #catalogStep,#rankingPage .menu-rank-head>.overline{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#library .menu-library-tools{display:grid;gap:6px;min-width:0}
+#library .menu-library-tools .library-search{margin:0;min-width:0}
+#library .menu-library-tools .catalog-scope{margin:0;min-width:0;max-width:100%;display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;overscroll-behavior-x:contain;padding:2px 1px}
+#library .menu-library-tools .catalog-scope button{flex:1 0 auto;white-space:nowrap;min-width:fit-content;padding-inline:12px}
+#library #catalogControls>:is(#catalogInstrument,#catalogMic){grid-column:1/-1;margin:4px 0}
+#library #libraryListWrap{scroll-padding-top:50px}
+body[data-page="ranking"] #rankingPage .menu-rank-bar{position:sticky;top:var(--menu-top-height,60px);z-index:6;background:var(--paper);padding:5px 0 8px;display:grid;gap:7px;box-shadow:0 4px 8px #1726410a}
+#rankingPage .menu-rank-head{display:flex;align-items:center;gap:12px;min-width:0}
+#rankingPage .menu-rank-head h1{margin:0;min-width:0;font-size:clamp(23px,4vw,36px)}
+#rankingPage .menu-rank-head .flow-back{white-space:nowrap;margin:0;min-height:44px}
+#rankingPage .menu-rank-bar .rank-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-width:100%;margin:0;gap:4px;scrollbar-width:thin;overscroll-behavior-x:contain}
+#rankingPage .menu-rank-bar .rank-tabs button{flex:1 0 auto;white-space:nowrap;padding-inline:12px;min-height:44px;min-width:44px}
+#usersDialog .users-head{position:sticky;top:0;z-index:3;box-shadow:0 2px 8px #17264125}
+#usersDialog{scroll-padding-top:85px}
+#micSettingsDialog .settings-panes{scroll-padding-top:55px}
+@media(min-width:680px){
+ #library .menu-library-tools{grid-template-columns:minmax(170px,1fr) minmax(0,1.7fr);align-items:center}
+}
+@media(max-width:600px){
+ body:is([data-page="library"],[data-page="catalog"],[data-page="ranking"],[data-page="instruments"]):not(.focus-mode) .top .users-top{grid-template-columns:minmax(0,1fr) auto auto!important}
+ #library .menu-library-head #catalogBack,#rankingPage .menu-rank-head .flow-back{font-size:0;min-width:44px;width:44px;padding:0;display:grid;place-items:center;border:1px solid var(--ruta-line);border-radius:8px}
+ #library .menu-library-head #catalogBack::before,#rankingPage .menu-rank-head .flow-back::before{content:"";width:11px;height:11px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-left:4px}
+ #library .menu-library-head{gap:7px}
+ #library .menu-library-tools .catalog-scope button{padding-inline:10px}
+ #micSettingsDialog[data-settings-screen="detail"] #settingsBack{position:sticky;top:0;z-index:3;width:100%;text-align:left;background:var(--paper);border-bottom:1px solid var(--ruta-line);padding:5px 8px;min-height:44px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ body:is([data-page="library"],[data-page="catalog"]) #library .menu-library-bar,body[data-page="ranking"] #rankingPage .menu-rank-bar{gap:3px;padding-block:2px 5px}
+ #library .menu-library-head .library-heading-row h1,#rankingPage .menu-rank-head h1{font-size:24px}
+}
+.menu-hover-tooltip{position:fixed;z-index:10000;max-width:min(300px,calc(100vw - 16px));pointer-events:none;background:#172641;color:#fff;border:1px solid #53667f;border-radius:8px;box-shadow:0 4px 15px #101b3260;padding:8px 11px;font:500 13px/1.35 system-ui,-apple-system,sans-serif;white-space:normal;overflow-wrap:anywhere}
+@media not ((hover:hover) and (pointer:fine)){.menu-hover-tooltip{display:none!important}}

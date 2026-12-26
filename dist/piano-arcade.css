@@ -155,3 +155,46 @@
 #arcadeDialog .arcade-backing-option{display:flex;align-items:flex-start;gap:12px;padding:12px 13px;border-top:1px solid #547395;min-height:48px;color:#e5f1ff;cursor:pointer;font-size:.95rem;line-height:1.35}
 #arcadeDialog .arcade-backing-option input{flex:none;accent-color:#80deca;width:22px;height:22px;margin:2px 0}
 #arcadeDialog .arcade-backing-option small{display:block;color:#b1c2d5;font-size:.81rem;font-weight:400;margin-top:3px}
+
+/* Premium visual effects remain local to the reversible intense mode.
+   The score/keyboard geometry, action positions and judging clock are unchanged. */
+#arcadeDialog .arcade-fx-toggle{display:inline-flex;align-items:center;justify-content:center;gap:5px}
+#arcadeDialog .arcade-fx-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#arcadeDialog .arcade-heading small{white-space:normal;overflow-wrap:normal;line-height:1.2}
+#arcadeDialog[data-effects="intense"] .arcade-combo:not([hidden]){animation:arcade-celebration-in .32s cubic-bezier(.2,.8,.2,1) both}
+#arcadeDialog[data-effects="intense"] .arcade-gold:not([hidden]){animation:arcade-celebration-in .45s ease-out both}
+#arcadeDialog[data-effects="intense"] #arcadeRecordHud.new-record{animation:arcade-record-in .45s ease-out both}
+#arcadeDialog[data-effects="intense"] #arcadeResult:not([hidden]) .arcade-record-badge:not([hidden]){animation:arcade-record-in .55s ease-out both}
+@keyframes arcade-celebration-in{from{opacity:0;transform:translateX(-50%) scale(.94)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+@keyframes arcade-record-in{from{opacity:.55;filter:saturate(.85)}to{opacity:1;filter:saturate(1)}}
+@media(prefers-reduced-motion:reduce){
+ #arcadeDialog[data-effects="intense"] :is(.arcade-combo,.arcade-gold,#arcadeRecordHud,.arcade-record-badge){animation:none!important}
+}
+/* The feedback row remains fully legible at intermediate widths where it
+   previously ellipsized. Reserve its footprint from the initial frame. */
+@media(max-width:700px){
+ #arcadeDialog .arcade-hud{grid-template-columns:minmax(65px,auto) minmax(0,1fr) minmax(82px,auto);gap:3px 6px}
+ #arcadeDialog .arcade-streak-hud{justify-self:start}
+ #arcadeDialog .arcade-score-hud{justify-self:center;gap:2px}
+ #arcadeDialog #arcadeRecordHud{grid-column:3;grid-row:1}
+ #arcadeDialog #arcadeFeedback{grid-column:1/-1;grid-row:2;text-align:center;min-height:1.2em;line-height:1.2;overflow:visible;text-overflow:clip}
+}
+@media(max-width:350px){
+ #arcadeDialog .arcade-fx-toggle{min-width:48px;width:48px;padding-inline:0}
+ #arcadeDialog .arcade-fx-toggle span{display:none}
+ #arcadeDialog #arcadeFeedback{font-size:.64rem}
+}
+@media(max-width:350px){
+ #arcadeDialog .arcade-streak-hud{display:grid;grid-template-rows:10px 18px;gap:0;justify-items:center;align-items:center;min-width:65px;padding:1px 5px}
+ #arcadeDialog .arcade-streak-hud small{font-size:.60rem;line-height:1}
+ #arcadeDialog .arcade-streak-hud strong{font-size:1rem;line-height:1;min-width:5ch;text-align:center}
+}
+/* Badges are readable but translucent, so even a note behind one remains
+   visible. The compact layout preserves more look-ahead space on phones. */
+#arcadeDialog[data-effects="intense"] .arcade-combo{background:linear-gradient(135deg,#25294980,#33295055);text-shadow:0 1px 5px #12162d,0 0 8px #f4ba6170}
+#arcadeDialog[data-effects="intense"] .arcade-gold{background:linear-gradient(135deg,#523614a6,#46331870)}
+@media(max-width:500px){
+ #arcadeDialog[data-effects="intense"] .arcade-combo{top:8px;padding:5px 12px;font-size:clamp(.72rem,2.7vw,.96rem)}
+ #arcadeDialog[data-effects="intense"] .arcade-gold{top:7px;padding:4px 10px}
+ #arcadeDialog[data-effects="intense"] .arcade-gold:not([hidden])+.arcade-combo{top:33px}
+}
