@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.64
+
+- Arcade (reglas AR2): 8.500 puntos de precisión (5.100 ataques inmediatos y 3.400 duración progresiva) ponderada según densidad de ataques del jugador por compás/segundo y cercanía entre ataques, 1.500 por proporción de mejor racha, penalización de notas extra. Dos o tres compases más densos se marcan dorados cuando la pieza lo permite, con peso adicional y máximo de 10.000. Récords AR1 conservados aparte. Separación negra adaptativa de barras repetidas, sin recortar el tiempo evaluado. Racha destacada arriba, foco blanco-dorado con partículas finas y anillos, confeti lateral cada 10 y destellos dorados superiores cada 30; mantienen el botón FX.
+
 ## 1.1.63
 
 - Arcade: efectos intensos opcionales (botón ✦ FX), barras de neón con relieve y reflejos, iluminación local en la línea de contacto al mantener la tecla, chispas continuas, destellos de acierto y anillos de luz, celebración de rachas de cinco en cinco. Partículas limitadas y opción clásica sin alterar reglas, sonido, posición de teclas ni puntuación; se recuerda por usuario. El modo clásico es el inicial si el sistema solicita reducir movimiento.
