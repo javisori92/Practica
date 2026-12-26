@@ -173,3 +173,24 @@ for(const div of [1,2]){
  const t=api.quantizedTake(low,[{midi:60,start:0,end:1/3}],{startBeat:0,grid:'triplet',staff:1}),tm=t.score.measure(0);
  assert.equal(tm.notes.find(n=>n.midi===60).duration/tm.div,1/3);assert.equal(api.serialize(low),original);
 }
+
+// Synthetic detector events, no generated or recorded audio content.
+{
+const wind=require('../dist/wind-free.js'),monoDraft=api.parse(monoBlank({instrument:'clarinet',title:'QA mic',meter:'4/4',bpm:95,measures:2}),{mono:true});
+assert.equal(api.monoTranspose(monoDraft),-2);
+const ac=api.monoAcousticCapture({start:10,bpm:50,transpose:-2,captureAPI:wind});
+ac.on(60,9,{freshAttack:true});ac.off(60,9.5,{evidence:'acoustic'}); // count-in ignored
+ac.on(60,10.025,{freshAttack:true});ac.off(60,12.24,{evidence:'acoustic'});
+ac.on(62,12.42,{changedPitch:true});ac.off(62,13.44,{evidence:'acoustic'});
+ac.on(64,13.60,{changedPitch:true});ac.off(64,14.62,{evidence:'acoustic'});
+ac.on(66,14.85,{freshAttack:true}); // no confirmed release; must not invent duration
+const measured=ac.stop(15);assert.equal(measured.length,3);assert.equal(ac.discarded,1);assert.deepEqual(measured.map(n=>n.midi),[62,64,66]);
+const originalMono=api.serialize(monoDraft),monoTake=api.quantizedTake(monoDraft,measured,{startBeat:0,grid:'sixteenth',staff:1});
+let mm=monoTake.score.measure(0);assert.deepEqual(mm.notes.filter(n=>!n.rest).map(n=>[n.midi,n.at/mm.div,n.duration/mm.div]),[[62,0,2],[64,2,1],[66,3,1]]);assert.equal(monoTake.score.kind,'mono-roll');assert.equal(mm.tempo,95);assert.equal(api.serialize(monoDraft),originalMono);
+assert.throws(()=>api.quantizedTake(monoTake.score,measured,{startBeat:0,grid:'sixteenth',staff:1,allowMix:true}),/Ya hay notas/);
+const atBar2=api.quantizedTake(monoTake.score,[{midi:60,start:0,end:1}],{startBeat:4,grid:'eighth',staff:1});assert.equal(atBar2.score.measure(1).notes.find(n=>n.midi===60).at,0);assert.deepEqual(atBar2.score.measure(0).notes.filter(n=>!n.rest).map(n=>n.midi),[62,64,66]);
+assert.throws(()=>api.quantizedTake(monoDraft,[{midi:60,start:0,end:.1},{midi:62,start:.12,end:.23}],{startBeat:0,grid:'quarter',staff:1}),/subdivisión más fina/);
+const rest=api.quantizedTake(monoDraft,[{midi:60,start:0,end:.5},{midi:62,start:1,end:1.5}],{startBeat:0,grid:'eighth',staff:1});assert(rest.score.measure(0).notes.some(n=>n.rest&&n.at===rest.score.measure(0).div*.5&&n.duration===rest.score.measure(0).div*.5));
+assert.equal(api.monoTranspose(api.parse(monoBlank({instrument:'voice',title:'QA',measures:1}),{mono:true})),0);
+console.log('Mono microphone: count-in, calibrated acoustic event times, written transposition, unknown endpoint omitted, one voice, human 2:1:1, real rest, later position, no destructive overwrite, voice blank.');
+}

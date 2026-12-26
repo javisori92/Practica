@@ -120,3 +120,22 @@
 }
 /* Adding belongs only to the actual repertoire, not selection catalogues. */
 body:not([data-page=library]) #library .library-heading-row .catalog-import-actions{display:none!important}
+/* Batch selection is independent of the catalogue's practice flow. */
+#libraryBatchActions{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+#libraryBatchActions[hidden],#libraryBatchSelection[hidden]{display:none!important}
+#libraryBatchActions button{min-height:44px;white-space:normal}
+#libraryBatchSelection{display:flex;gap:7px;align-items:center;flex-wrap:wrap;flex:1 1 100%;min-width:0;padding:8px;border:1px solid var(--ruta-line);border-radius:8px}
+#libraryBatchCount{font-weight:700;flex:1 1 auto}
+#library .batch-piece-check{border:1px solid var(--ruta-line);color:var(--ink);background:var(--paper);border-radius:8px;flex:none;width:44px;height:44px;font-size:1.15rem;cursor:pointer}
+#library .batch-piece-check[aria-pressed=true]{background:#17604b;color:#fff;border-color:#17604b}
+#library.batch-selecting li:has(.batch-piece-check[aria-pressed=true]),#library.batch-selecting tr:has(.batch-piece-check[aria-pressed=true]){outline:2px solid #17604b;outline-offset:-2px;border-radius:8px}
+#library .list-batch-title{display:flex;align-items:center;gap:8px;min-width:0}
+#batchScoreDialog{width:min(600px,calc(100% - 24px));max-height:85dvh;overflow:auto}
+#batchScoreRows{max-height:44dvh;overflow:auto;display:grid;gap:6px;margin:12px 0}
+.batch-review-row{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--ruta-line);border-radius:8px;min-height:48px;cursor:pointer}
+.batch-review-row input{width:24px;height:24px;flex:none}
+.batch-review-row span{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.batch-duplicate{color:var(--ink);font-weight:650}
+.batch-dialog-actions{display:flex;gap:8px;flex-wrap:wrap}
+.batch-dialog-actions button{flex:1;min-height:48px}
+@media(max-width:600px){#libraryBatchActions>button,#libraryBatchSelection button{flex:1 1 44%;min-width:0}#libraryBatchCount{flex-basis:100%}}

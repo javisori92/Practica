@@ -24,7 +24,7 @@
   return `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0"><work><work-title>${escape(t)}</work-title></work><part-list><score-part id="P1"><part-name>Piano</part-name><score-instrument id="P1-I1"><instrument-name>Piano</instrument-name></score-instrument><midi-instrument id="P1-I1"><midi-channel>1</midi-channel><midi-program>1</midi-program></midi-instrument></score-part></part-list><part id="P1">${bars}</part></score-partwise>`;
  }
  // The editor stores written notes, with sounding transposition in MusicXML metadata.
- const monoInfo={guitar:[25,'G2',0,0,-1],violin:[41,'G2',0,0,0],cello:[43,'F4',0,0,0],flute:[74,'G2',0,0,0],recorder:[75,'G2',0,0,0],ocarina:[80,'G2',0,0,1],clarinet:[72,'G2',-1,-2,0],'alto-sax':[66,'G2',-5,-9,0],'tenor-sax':[67,'G2',-1,-2,-1],oboe:[69,'G2',0,0,0],trumpet:[57,'G2',-1,-2,0],trombone:[58,'F4',0,0,0],'french-horn':[61,'G2',-4,-7,0],tuba:[59,'F4',0,0,0],xylophone:[14,'G2',0,0,1],marimba:[13,'G2',0,0,0]};
+ const monoInfo={voice:[54,'G2',0,0,0],guitar:[25,'G2',0,0,-1],violin:[41,'G2',0,0,0],cello:[43,'F4',0,0,0],flute:[74,'G2',0,0,0],recorder:[75,'G2',0,0,0],ocarina:[80,'G2',0,0,1],clarinet:[72,'G2',-1,-2,0],'alto-sax':[66,'G2',-5,-9,0],'tenor-sax':[67,'G2',-1,-2,-1],oboe:[69,'G2',0,0,0],trumpet:[57,'G2',-1,-2,0],trombone:[58,'F4',0,0,0],'french-horn':[61,'G2',-4,-7,0],tuba:[59,'F4',0,0,0],xylophone:[14,'G2',0,0,1],marimba:[13,'G2',0,0,0]};
  function blankMono({instrument,name,...options}={}){
   const info=monoInfo[instrument];if(!info)throw Error('Instrumento no compatible con el editor melódico.');
   const [program,clef,dia,chr,oct]=info, label=escape(clean(name||instrument,120));

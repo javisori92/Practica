@@ -383,6 +383,27 @@ function midiCapture({start,bpm,limit=600,onChange}){
  stop(t){if(!closed){for(const tag of held.keys())finish(tag,Math.min(t,start+limit));closed=true;}return notes.map(n=>({midi:n.midi,start:(n.start-start)*bpm/60,end:(n.end-start)*bpm/60}));},
  cancel(){closed=true;held.clear();notes.length=0;}};
 }
+// Single-voice recording uses the same measured acoustic event collector as
+// free wind/voice recording. Unknown releases are not assigned a duration.
+function monoTranspose(score){
+ if(score.kind!=='mono-roll')return 0;
+ let current=0,initial=0,seen=false;
+ for(const m of score.measures)for(const a of all(m.node,'attributes'))for(const t of all(a,'transpose')){
+  const chromatic=num(t,'chromatic'),octave=num(t,'octave-change',0),value=chromatic+12*octave;
+  if(t.getAttribute('number')||!Number.isInteger(value)||Math.abs(value)>24)throw Error('Transposición no admitida para grabar con el micrófono.');
+  if(!seen&&m.index===0){initial=current=value;seen=true;}else if(value!==current)throw Error('La partitura cambia de transposición. Graba cada sección por separado en una edición sin cambios de transposición.');
+ }
+ return initial;
+}
+function monoAcousticCapture({start,bpm,transpose=0,limit=600,onChange,captureAPI=root.PracticaWindFree}={}){
+ if(!captureAPI?.capture||!Number.isFinite(start)||!Number.isFinite(bpm)||bpm<=0)throw Error('El reconocimiento melódico no está disponible.');
+ const collector=captureAPI.capture({transpose,anchor:start,maxSeconds:limit});let closed=false,discarded=0;
+ return {on(m,t,meta={}){if(closed||!Number.isFinite(t)||t<start||t>=start+limit||!int(m-transpose,21,108))return;if(meta.freshAttack===false&&!meta.changedPitch)return;collector.onNoteOn(m,t);onChange?.(collector.notes.length+(collector.active?1:0));},
+  off(m,t,meta){if(!closed)collector.onNoteOff(m,t,meta);},
+  stop(t){if(closed)return [];closed=true;const rows=collector.finish(Math.min(t,start+limit));discarded=rows.filter(n=>n.evidence!=='acoustic').length;
+   return rows.filter(n=>n.evidence==='acoustic').map(n=>({midi:n.midi,start:n.start*bpm/60,end:n.end*bpm/60}));},
+  cancel(){closed=true;},get discarded(){return discarded;}};
+}
 function midiSpans(score){return makeTimeline(score).measures.map(x=>({start:x.start,end:x.end,length:x.length,numer:x.m.numer,denom:x.m.denom,div:x.m.div,index:x.m.index}));}
 function recordingPulses(spans,startBeat,bpm){
  const first=spans.find(m=>startBeat<m.end-EPS)||spans.at(-1),unit=4/first.denom,count=first.numer;
@@ -390,11 +411,12 @@ function recordingPulses(spans,startBeat,bpm){
 }
 function quantizedTake(source,raw,{startBeat,grid,staff,allowMix=false}){
  const step=MIDI_GRIDS[grid];if(!step||!int(staff,1,2)||!Number.isFinite(startBeat)||startBeat<0||!raw.length||raw.length>5000)throw Error('No hay una toma MIDI válida.');
- let score=normalizeEditingDivisions(parse(serialize(source),{tempoChoices:source.tempoChoices}),grid==='triplet'?12:8),timeline=makeTimeline(score);
+ let mono=source.kind==='mono-roll';if(mono&&staff!==1)throw Error('La grabación melódica solo utiliza una voz.');
+ let score=normalizeEditingDivisions(parse(serialize(source),{mono,tempoChoices:source.tempoChoices}),grid==='triplet'?12:8),timeline=makeTimeline(score);
  const maxEnd=Math.max(...raw.map(n=>n.end))+startBeat;
  if(!Number.isFinite(maxEnd)||maxEnd>timeline.total+640)throw Error('La toma supera la duración admitida del editor.');
  // Extend only as needed. The last written meter/key/tempo remains in force.
- while(maxEnd>timeline.total+step*.5+EPS||Math.max(...raw.map(n=>n.start))+startBeat>=timeline.total-step*.5-EPS){appendMeasure(score);score=parse(serialize(score),{tempoChoices:score.tempoChoices});timeline=makeTimeline(score);}
+ while(maxEnd>timeline.total+step*.5+EPS||Math.max(...raw.map(n=>n.start))+startBeat>=timeline.total-step*.5-EPS){appendMeasure(score);score=parse(serialize(score),{mono,tempoChoices:score.tempoChoices});timeline=makeTimeline(score);}
  const spans=timeline.measures,startSpan=spans.find(z=>startBeat<z.end-EPS);
  if(!startSpan)throw Error('Elige un inicio dentro de la partitura.');
  if(Math.abs((startBeat-startSpan.start)/step-Math.round((startBeat-startSpan.start)/step))>1e-5)throw Error('El punto inicial no coincide con la rejilla elegida. Selecciona otro punto o subdivisión.');
@@ -406,6 +428,7 @@ function quantizedTake(source,raw,{startBeat,grid,staff,allowMix=false}){
  // repeated notes. Use their median attack to avoid splitting a rolled
  // human chord across two adjacent grid cells.
  const ordered=raw.filter(n=>int(n.midi,21,108)&&Number.isFinite(n.start)&&Number.isFinite(n.end)&&n.end>n.start&&n.start>=-.001).map(n=>({...n})).sort((a,b)=>a.start-b.start||a.midi-b.midi);
+ if(mono&&ordered.some((n,i)=>i>0&&n.start<ordered[i-1].end-EPS))throw Error('La toma contiene notas acústicas superpuestas. Revísala o repite la grabación.');
  const cohorts=[],cohortWindow=Math.min(.075,step*.28);
  for(const note of ordered){let g=cohorts.at(-1);if(!g||note.start-g.first>cohortWindow||g.notes.some(n=>n.midi===note.midi||n.end<=note.start)){g={first:note.start,notes:[]};cohorts.push(g)}g.notes.push(note);}
  for(const g of cohorts){const starts=g.notes.map(n=>n.start).sort((a,b)=>a-b),mid=starts.length>>1;g.attack=starts.length%2?starts[mid]:(starts[mid-1]+starts[mid])/2;}
@@ -433,6 +456,7 @@ function quantizedTake(source,raw,{startBeat,grid,staff,allowMix=false}){
   }
  }
  events.sort((a,b)=>a.on-b.on||a.midi-b.midi);
+ if(mono)for(let i=1;i<events.length;i++){if(events[i].on-events[i-1].on<=EPS)throw Error('Dos notas caen en el mismo punto. Elige una subdivisión más fina o graba más despacio.');events[i-1].end=Math.min(events[i-1].end,events[i].on);}
  if(!events.length)throw Error('No se han grabado notas válidas.');
  // A repeated physical key is not a tie: prevent overlapping copies of the
  // same pitch while keeping every distinct attack that survives quantizing.
@@ -442,10 +466,11 @@ function quantizedTake(source,raw,{startBeat,grid,staff,allowMix=false}){
  const affected=spans.filter(z=>active.some(n=>n.on<z.end-EPS&&n.end>z.start+EPS));
  if(!affected.length)throw Error('No hay notas para insertar.');
  const mix=affected.some(({m})=>m.notes.some(n=>n.staff===staff&&!n.rest));
+ if(mono&&mix)throw Error('Ya hay notas escritas en los compases de la toma. Elige compases vacíos para no reemplazarlas.');
  if(mix&&!allowMix)return {needsMix:true,notes:active.length};
  const other=new Set(score.measures.flatMap(m=>m.notes.filter(n=>n.staff!==staff).map(n=>n.voice))),own=new Set(score.measures.flatMap(m=>m.notes.filter(n=>n.staff===staff).map(n=>n.voice))),used=new Set([...own,...other]);
  const reusable=[...own].find(v=>!other.has(v)&&affected.every(({m})=>(m.streams.get(staff+':'+v)||[]).every(n=>fullMeasureRest(m,n))));
- const preferred=String(staff),voice=!mix&&(reusable||(!used.has(preferred)?preferred:null))||Array.from({length:64},(_,i)=>String(i+1)).find(v=>!used.has(v));
+ const preferred=String(staff),voice=mono?score.monoVoice:!mix&&(reusable||(!used.has(preferred)?preferred:null))||Array.from({length:64},(_,i)=>String(i+1)).find(v=>!used.has(v));
  if(!voice)throw Error('No hay una voz musical libre para esta toma.');
  for(const span of affected){
   const {m,start,end,length}=span,quantum=step*m.div,ticks=length*m.div;
@@ -457,7 +482,7 @@ function quantizedTake(source,raw,{startBeat,grid,staff,allowMix=false}){
   if(grid==='triplet')for(let t=0;t<=ticks;t+=Math.round(quantum))edges.add(t);
   const ts=[...edges].sort((a,b)=>a-b);
   const oldRest=(m.streams.get(staff+':'+voice)||[]).find(n=>fullMeasureRest(m,n));
-  if(oldRest)deleteNote(m,oldRest);
+  if(mono){for(const rest of m.notes.filter(n=>n.rest))deleteNote(m,rest);}else if(oldRest)deleteNote(m,oldRest);
   const after=all(m.node,'barline').find(b=>(b.getAttribute('location')||'right')==='right')||null;
   if(after&&kids(m.node).slice(kids(m.node).indexOf(after)+1).some(x=>['note','backup','forward'].includes(x.localName)))throw Error('Compás con barra interna: no se modifica la toma.');
   tickShift(m,-m.cursor,after);
@@ -498,8 +523,8 @@ function quantizedTake(source,raw,{startBeat,grid,staff,allowMix=false}){
   }
   tickShift(m,m.cursor-ticks,after);
  }
- score=parse(serialize(score),{tempoChoices:score.tempoChoices});for(const {m} of affected)fixAccidentals(score,m.index,m.index,staff);
- score=parse(serialize(score),{tempoChoices:score.tempoChoices});return {score,notes:active.length,measure:affected[0].m.index,voice};
+ score=parse(serialize(score),{mono,tempoChoices:score.tempoChoices});for(const {m} of affected)fixAccidentals(score,m.index,m.index,staff);
+ score=parse(serialize(score),{mono,tempoChoices:score.tempoChoices});return {score,notes:active.length,measure:affected[0].m.index,voice};
 }
 function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initialMeasure=0,initialTitle,mono=false,tempoChoices=[],saveLabel='Guardar copia',reviewPlan=null,reviewPages=[]}={}){
  if(root.PulsoEditor?.isOpen?.()||document.querySelector('.pse-dialog[open]'))throw Error('Ya hay una partitura abierta en el editor.');
@@ -529,16 +554,16 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
  // connect. The take becomes regular editor XML after confirmation.
  let recordDialog=null,recordCleanup=null;
  const recordButton=button('● Grabar',openRecording,'pse-roll-more pse-record-button');
- if(!mono)navGroup.append(recordButton);
+ navGroup.append(recordButton);
  function openRecording(){
-  if(mono||busy||recordDialog)return;
-  const r=n('dialog','','pse-dialog pse-record-dialog',{'aria-label':'Grabación cuantizada'}),panel=n('div','','pse-record-panel'),heading=n('h2','Grabación cuantizada'),info=n('p','Graba una mano siguiendo el metrónomo y añade la otra después. El tempo de grabación no cambia el tempo escrito.','pse-copy');
+  if(busy||recordDialog)return;
+  const r=n('dialog','','pse-dialog pse-record-dialog',{'aria-label':'Grabación cuantizada'}),panel=n('div','','pse-record-panel'),heading=n('h2','Grabación cuantizada'),info=n('p',mono?'Graba una melodía de una sola nota cada vez siguiendo el metrónomo. Usa auriculares para evitar que el micrófono recoja los clics. El tempo de grabación no cambia el tempo escrito.':'Graba una mano siguiendo el metrónomo y añade la otra después. El tempo de grabación no cambia el tempo escrito.','pse-copy');
   const current=editAnchor||{measure:mi,tick:0},initial=makeTimeline(score).measures[current.measure].start+current.tick/score.measure(current.measure).div;
-  let hand=1,position=initial,sub='sixteenth',deviceId=null,connected=false,phase='idle',capture=null,midi=null,audio=null,timer=null,nextClick=null,startTime=0,baseBpm=60,clicks=[],previewNotes=null,limitSeconds=600,deviceList=[],pendingNodes=new Map();
-  const status=n('p',root.PianoMIDI?.supported()?'Conecta el piano MIDI o elige teclado táctil.':'Web MIDI no está disponible en este navegador. Puedes grabar con el teclado táctil.','pse-message',{role:'status','aria-live':'polite'});
+  let hand=1,position=initial,sub='sixteenth',deviceId=null,connected=false,phase='idle',capture=null,midi=null,mic=null,audio=null,timer=null,nextClick=null,startTime=0,baseBpm=60,clicks=[],previewNotes=null,limitSeconds=600,deviceList=[],pendingNodes=new Map();
+  const status=n('p',mono?'Graba mediante el micrófono. Las notas con final incierto se omiten; podrás añadirlas manualmente.':root.PianoMIDI?.supported()?'Conecta el piano MIDI o elige teclado táctil.':'Web MIDI no está disponible en este navegador. Puedes grabar con el teclado táctil.','pse-message',{role:'status','aria-live':'polite'});
   const [bpmField,bpm]=input('Tempo de grabación · negra/min','number',Math.round(score.measure(current.measure).tempo||60),{min:20,max:240,step:1});
-  let source='midi';
-  const options=n('div','','pse-fields'),sourceField=field('Entrada',[['midi','Teclado MIDI USB'],['touch','Teclado táctil']],root.PianoMIDI?.supported()?'midi':'touch',v=>{source=v;connected=false;deviceId=null;update();});source=sourceField.querySelector('select').value;
+  let source=mono?'mic':'midi';
+  const options=n('div','','pse-fields'),sourceField=field('Entrada',mono?[['mic','Micrófono']]:[['midi','Teclado MIDI USB'],['touch','Teclado táctil']],mono?'mic':root.PianoMIDI?.supported()?'midi':'touch',v=>{source=v;connected=false;deviceId=null;update();});source=sourceField.querySelector('select').value;
   const deviceField=field('Teclado MIDI',[['','Sin conectar']],'',v=>{deviceId=v;connected=!!v;update()});
   const handField=field('Mano a grabar',[[1,'Derecha'],[2,'Izquierda']],1,v=>hand=+v);
   const positionField=field('Inicio de grabación',[[0,'Desde el inicio'],...(initial>EPS?[[initial,'Desde el punto seleccionado · compás '+score.measure(current.measure).number+' · tiempo '+beatLabel(current.tick,score.measure(current.measure).div)]]:[])],initial,v=>position=+v);
@@ -554,22 +579,22 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
   });
   const start=button('● Comenzar grabación',startRecording,'pse-primary'),stop=button('■ Terminar toma',finishRecording),cancel=button('Cancelar',()=>closeRecording(false)),apply=button('Incorporar toma',()=>commitTake(false),'pse-primary'),mix=button('Añadir como voz independiente',()=>commitTake(true),'pse-primary'),discard=button('Descartar toma',()=>{previewNotes=null;phase='idle';status.textContent='Toma descartada.';update();});
   action.append(connect,start,stop,apply,mix,discard,cancel);
-  options.append(sourceField,deviceField,handField,positionField,bpmField,gridField);panel.append(heading,info,options,pulse,noteCount,status,action,keyboard);r.append(panel);document.body.append(r);recordDialog=r;
+  options.append(sourceField,...(mono?[]:[deviceField,handField]),positionField,bpmField,gridField);panel.append(heading,info,options,pulse,noteCount,status,action,keyboard);r.append(panel);document.body.append(r);recordDialog=r;
   const allInputs=[...options.querySelectorAll('input,select')];
   function update(){
    const idle=phase==='idle',taking=phase==='count'||phase==='recording',review=phase==='review'||phase==='mix';
    for(const e of allInputs)e.disabled=!idle;
    options.hidden=taking;info.hidden=taking;deviceField.hidden=source!=='midi';connect.hidden=source!=='midi'||!idle;connect.disabled=!root.PianoMIDI?.supported();
    start.hidden=!idle;start.disabled=source==='midi'&&!connected;stop.hidden=!taking;
-   apply.hidden=phase!=='review';mix.hidden=phase!=='mix';discard.hidden=!review;keyboard.hidden=source!=='touch'||review;touchRange.querySelector('select').disabled=!idle;touchSpan.querySelector('select').disabled=!idle;keyTools.hidden=taking;
+   apply.hidden=phase!=='review';mix.hidden=mono||phase!=='mix';discard.hidden=!review;keyboard.hidden=source!=='touch'||review;touchRange.querySelector('select').disabled=!idle;touchSpan.querySelector('select').disabled=!idle;keyTools.hidden=taking;
    if(idle){pulse.textContent='Preparado';noteCount.textContent='0 notas';}cancel.textContent=taking?'Cancelar grabación':'Cerrar';
   }
   function stopSounds(){for(const x of clicks)try{x.stop()}catch{}clicks=[];for(const x of pendingNodes.values())try{x.stop()}catch{}pendingNodes.clear();}
-  function teardown(){if(timer!==null){clearInterval(timer);timer=null;}midi?.stop();midi=null;stopSounds();if(audio){try{audio.close()?.catch(()=>{})}catch{}audio=null;}}
+  function teardown(){if(timer!==null){clearInterval(timer);timer=null;}midi?.stop();midi=null;mic?.stop();mic=null;stopSounds();if(audio){try{audio.close()?.catch(()=>{})}catch{}audio=null;}}
   function closeRecording(){capture?.cancel();capture=null;teardown();recordCleanup=null;recordDialog=null;try{r.close()}catch{}r.remove();}
   recordCleanup=closeRecording;r.addEventListener('cancel',e=>{e.preventDefault();closeRecording()});r.addEventListener('close',()=>{if(recordDialog===r)closeRecording()});
   const spans=()=>midiSpans(score);
-  function clickAt(t,strong){if(!audio)return;try{const osc=audio.createOscillator(),gain=audio.createGain();osc.frequency.value=strong?1760:1100;gain.gain.setValueAtTime(.055,t);gain.gain.exponentialRampToValueAtTime(.0001,t+.045);osc.connect(gain);gain.connect(root.PracticaOutput?.output(audio)||audio.destination);osc.start(t);osc.stop(t+.05);clicks.push(osc);osc.onended=()=>{try{osc.disconnect();gain.disconnect()}catch{}};}catch{}}
+  function clickAt(t,strong){if(!audio)return;try{if(mono){const length=Math.max(1,Math.round(audio.sampleRate*.018)),buffer=audio.createBuffer(1,length,audio.sampleRate),samples=buffer.getChannelData(0);for(let i=0;i<length;i++)samples[i]=(Math.random()*2-1)*(1-i/length);const tone=audio.createBufferSource(),gain=audio.createGain();tone.buffer=buffer;gain.gain.value=strong?.08:.04;tone.connect(gain);gain.connect(root.PracticaOutput?.output(audio)||audio.destination);tone.start(t);tone.stop(t+.02);clicks.push(tone);tone.onended=()=>{try{tone.disconnect();gain.disconnect()}catch{}};return;}const osc=audio.createOscillator(),gain=audio.createGain();osc.frequency.value=strong?1760:1100;gain.gain.setValueAtTime(.055,t);gain.gain.exponentialRampToValueAtTime(.0001,t+.045);osc.connect(gain);gain.connect(root.PracticaOutput?.output(audio)||audio.destination);osc.start(t);osc.stop(t+.05);clicks.push(osc);osc.onended=()=>{try{osc.disconnect();gain.disconnect()}catch{}};}catch{}}
   function locator(beat,timeline){const m=timeline.find(z=>beat<z.end-EPS);if(m)return m;const last=timeline.at(-1),length=last.numer*4/last.denom,index=Math.floor(Math.max(0,beat-last.end)/length),start=last.end+index*length;return {...last,start,end:start+length,index:last.index+index+1,length};}
   function tick(){
    if(!audio||!['count','recording'].includes(phase))return;
@@ -591,7 +616,7 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
    if(phase!=='idle'||source==='midi'&&!connected)return;
    baseBpm=Number(bpm.value);if(!Number.isFinite(baseBpm)||baseBpm<20||baseBpm>240){status.textContent='Elige un tempo de grabación entre 20 y 240.';return;}
    const tl=spans(),m=locator(position,tl),q=MIDI_GRIDS[sub];if(Math.abs((position-m.start)/q-Math.round((position-m.start)/q))>1e-5){status.textContent='El punto inicial no coincide con la rejilla elegida.';return;}
-   phase='preparing';update();status.textContent='Preparando el metrónomo…';
+   phase='preparing';update();status.textContent=mono?'Solicitando acceso al micrófono…':'Preparando el metrónomo…';
    try{
     const C=root.AudioContext||root.webkitAudioContext;if(!C)throw Error('Este navegador no admite audio para el metrónomo.');
     audio=new C();await audio.resume();if(recordDialog!==r)return;if(source==='touch')root.PulsoTimbres?.prepare(audio,'piano').catch(()=>{});
@@ -599,17 +624,24 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
      midi=root.PianoMIDI.createInput({audioContext:audio,deviceId,onNoteOn:(...a)=>capture?.on(...a),onNoteOff:(...a)=>capture?.off(...a),onDisconnect:()=>{if(recordDialog!==r)return;capture?.cancel();capture=null;teardown();connected=false;phase='idle';status.textContent='Teclado desconectado. Se ha descartado la toma incompleta.';update();}});
      const selected=await midi.start();if(recordDialog!==r||!selected)return;
     }
+    let acousticTranspose=0;
+    if(source==='mic'){
+     acousticTranspose=monoTranspose(score);if(!root.PulsoAudio?.createMic)throw Error('El reconocimiento monofónico no está disponible.');
+     const config=root.PulsoScanBridge?.recordingMicSettings?.()||{},offset=(Number(config.latencyMs)||0)/1000;
+     const pendingMic=root.PulsoAudio.createMic({audioContext:audio,referenceHz:config.referenceHz||440,sensitivity:config.sensitivity??50,adaptive:config.adaptive!==false,echoCancellation:true,onNoteOn:(m,t,meta)=>{if(recordDialog===r)capture?.on(m,t-offset,meta)},onNoteOff:(m,t,meta)=>{if(recordDialog===r)capture?.off(m,t-offset,meta)},onError:e=>{if(recordDialog!==r)return;capture?.cancel();capture=null;teardown();phase='idle';status.textContent=e?.message||'Micrófono interrumpido. Se ha descartado la toma incompleta.';update();}});
+     mic=pendingMic;await pendingMic.start();if(recordDialog!==r){pendingMic.stop();return;}
+    }
     const lead=recordingPulses(tl,position,baseBpm),entry=audio.currentTime+.14;
     startTime=entry+lead.leadSeconds;limitSeconds=Math.min(600,((160-tl.length)*tl.at(-1).numer*4/tl.at(-1).denom+tl.at(-1).end-position)*60/baseBpm);
-    capture=midiCapture({start:startTime,bpm:baseBpm,limit:limitSeconds,onChange:v=>noteCount.textContent=v+' notas'});
-    nextClick={time:entry,step:lead.unit*60/baseBpm,countLeft:lead.count,strong:true};phase='count';status.textContent='Espera un compás completo y toca. La duración de cada tecla se registra sin usar el pedal.';update();tick();timer=setInterval(tick,35);
+    capture=(mono?monoAcousticCapture:midiCapture)({start:startTime,bpm:baseBpm,transpose:acousticTranspose,limit:limitSeconds,onChange:v=>noteCount.textContent=v+' notas'});
+    nextClick={time:entry,step:lead.unit*60/baseBpm,countLeft:lead.count,strong:true};phase='count';status.textContent=mono?'Espera un compás completo y toca. Suelta o termina la última nota antes de detener la toma.':'Espera un compás completo y toca. La duración de cada tecla se registra sin usar el pedal.';update();tick();timer=setInterval(tick,35);
    }catch(e){if(recordDialog===r){teardown();phase='idle';status.textContent=e.message||'No se pudo iniciar la grabación.';update()}}
   }
   function finishRecording(){
    if(!capture||!audio)return;
-   previewNotes=capture.stop(audio.currentTime);capture=null;teardown();
-   if(!previewNotes.length){phase='idle';status.textContent='No se han detectado notas después de la entrada.';update();return;}
-   phase='review';status.textContent=previewNotes.length+' notas registradas. Incorpora la toma para ajustarlas a la rejilla, o descártala.';pulse.textContent='Toma preparada';update();
+   previewNotes=capture.stop(audio.currentTime);const omitted=capture.discarded||0;capture=null;teardown();
+   if(!previewNotes.length){phase='idle';status.textContent=omitted?'Las notas detectadas no tuvieron un final acústico fiable. Repítelas y termina cada sonido antes de detener.':'No se han detectado notas después de la entrada.';update();return;}
+   phase='review';status.textContent=previewNotes.length+' notas registradas. '+(omitted?omitted+' con final incierto omitidas; puedes añadirlas manualmente. ':'')+'Incorpora la toma para ajustarlas a la rejilla, o descártala.';pulse.textContent='Toma preparada';update();
   }
   function commitTake(allowMix){
    if(!previewNotes||!['review','mix'].includes(phase))return;
@@ -792,6 +824,6 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
  }
  render();dlg.showModal();fitRoll();if(reviewMode)seekReview(reviewRows()[0]);return {element:dlg,close:requestClose};
 }
-const api={candidate,monoCandidate,parse,serialize,open,midiCapture,midiSpans,recordingPulses,quantizedTake,rollGridCell,gridVoiceChoices,voiceCanAdd,clefAt,spellMidi,spellingOptions,midiOf,keys,altOf,accidentalPlan,fixAccidentals,applyClef,applyKey,applyTempo,tempoMarkLabel,preferredTempoMark,applyMeter,applyPitch,relocate,addNote,deleteNote,appendMeasure,makeTimeline,timelinePosition,timelineGuides,moveAcross,gridQuantum,rollEditPlan,handTransfer,normalizeEditingDivisions,tupletSpec,addTuplet,convertTuplet,tupletGridQuantum,rollIsTap,rollTapPair,rollPinchStart,rollPinchPlan,rollAnchor};
+const api={candidate,monoCandidate,parse,serialize,open,midiCapture,monoAcousticCapture,monoTranspose,midiSpans,recordingPulses,quantizedTake,rollGridCell,gridVoiceChoices,voiceCanAdd,clefAt,spellMidi,spellingOptions,midiOf,keys,altOf,accidentalPlan,fixAccidentals,applyClef,applyKey,applyTempo,tempoMarkLabel,preferredTempoMark,applyMeter,applyPitch,relocate,addNote,deleteNote,appendMeasure,makeTimeline,timelinePosition,timelineGuides,moveAcross,gridQuantum,rollEditPlan,handTransfer,normalizeEditingDivisions,tupletSpec,addTuplet,convertTuplet,tupletGridQuantum,rollIsTap,rollTapPair,rollPinchStart,rollPinchPlan,rollAnchor};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PulsoPianoEditor=api;
 })(typeof window!=='undefined'?window:globalThis);

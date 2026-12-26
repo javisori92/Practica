@@ -57,8 +57,15 @@ function internalModel(v){
  let count=0;const tracks=v.tracks.map(t=>{
   if(!obj(t)||!Array.isArray(t.notes)||!t.notes.length||(count+=t.notes.length)>60000)fail('La fuente interna contiene demasiadas notas.');
   const notes=t.notes.map(n=>{
-   if(!obj(n)||Object.keys(n).some(k=>!['midi','beat','duration'].includes(k))||!integer(n.midi,0,127)||!number(n.beat,0,100000)||!number(n.duration,.000001,100000)||n.beat+n.duration>100000)fail('Hay una nota interna no válida o con datos que no se pueden conservar con exactitud.');
-   return {midi:n.midi,beat:n.beat,duration:n.duration};
+   if(!obj(n)||Object.keys(n).some(k=>!['midi','beat','duration','expr'].includes(k))||!integer(n.midi,0,127)||!number(n.beat,0,100000)||!number(n.duration,.000001,100000)||n.beat+n.duration>100000)fail('Hay una nota interna no válida o con datos que no se pueden conservar con exactitud.');
+   let expr;
+   if(n.expr!==undefined){
+    const flags=['staccato','legato','slurStart','slurStop','accent','strongAccent','tenuto','staccatissimo','tied'];
+    const dynamics=['pppp','ppp','pp','p','mp','mf','f','ff','fff','ffff','fp','sf','sfp','sfpp','sfz','sffz','rf','rfz','fz'];
+    if(!obj(n.expr)||Object.keys(n.expr).some(k=>k==='dyn'?!dynamics.includes(n.expr[k]):!flags.includes(k)||typeof n.expr[k]!=='boolean'))fail('La expresión de una nota interna no es compatible.');
+    expr={...n.expr};
+   }
+   return {midi:n.midi,beat:n.beat,duration:n.duration,...(expr?{expr}:{})};
   });
   return {name:plain(t.name,160,true),notes};
  });
@@ -86,7 +93,7 @@ function meta(v,known){
  if(!obj(v))fail('Faltan los datos de una lección.');
  const instruments=v.instruments===null?null:v.instruments;
  if(instruments!==null&&(!Array.isArray(instruments)||!instruments.length||instruments.length>64||instruments.some(x=>!identifier(x)||known&&!known.has(x))))fail('El libro contiene un instrumento no reconocido.');
- return {title:plain(v.title,140,true),subtitle:plain(v.subtitle||'',140),composer:plain(v.composer||'',100),performer:plain(v.performer||'',100),description:plain(v.description||'',2000,false,true),style:plain(v.style||'',100),film:plain(v.film||'',100),type:plain(v.type||'',100),instruments:instruments===null?null:[...new Set(instruments)],order:v.order===null?null:integer(v.order,1,100000)?v.order:fail('Orden de lección no válido.'),museScoreNative:v.museScoreNative===true,scanEdited:v.scanEdited===true,scanNavigation:v.scanNavigation===true,scanInst:v.scanInst&&(!known||known.has(v.scanInst))&&identifier(v.scanInst)?v.scanInst:'',...(v.tempoChoices!==undefined?{tempoChoices:tempoChoices(v.tempoChoices)}:{})};
+ return {title:plain(v.title,140,true),subtitle:plain(v.subtitle||'',140),composer:plain(v.composer||'',100),performer:plain(v.performer||'',100),description:plain(v.description||'',5000,false,true),style:plain(v.style||'',100),film:plain(v.film||'',100),type:plain(v.type||'',100),instruments:instruments===null?null:[...new Set(instruments)],order:v.order===null?null:integer(v.order,1,10000000)?v.order:fail('Orden de lección no válido.'),museScoreNative:v.museScoreNative===true,scanEdited:v.scanEdited===true,scanNavigation:v.scanNavigation===true,scanInst:v.scanInst&&(!known||known.has(v.scanInst))&&identifier(v.scanInst)?v.scanInst:'',...(v.tempoChoices!==undefined?{tempoChoices:tempoChoices(v.tempoChoices)}:{})};
 }
 function folder(v){
  if(!obj(v))fail('Faltan los datos del libro.');
@@ -148,6 +155,22 @@ async function unpack(input,known){
  for(const l of data.lessons){if(!obj(l)||typeof l.section!=='string'||l.section&&!ids.has(l.section))fail('Lección fuera de una sección válida.');lessons.push({section:l.section,meta:meta(l.meta,known),source:await decodeSource(l.source,budget)});}
  return {book:b,sections:g,lessons};
 }
-const api={FORMAT,VERSION,MAX_FILE,MAX_LESSONS,pack,unpack,fromInternal,toInternal};
+const BATCH_FORMAT='practica-partituras';
+// Reuse the validated, integrity-checked source codec. The portable batch
+// intentionally has no book, folder or personal history attached.
+async function packBatch(lessons,known){
+ const validated=JSON.parse(await pack({book:{name:'Lote'},lessons:lessons.map(l=>({...l,section:''}))},known));
+ const json=JSON.stringify({format:BATCH_FORMAT,version:VERSION,lessons:validated.lessons.map(({section,...l})=>l)});
+ if(codec.encode(json).length>MAX_FILE)fail('El lote supera 64 MB. Divide la selección.');
+ return json;
+}
+async function unpackBatch(input,known){
+ if(typeof input!=='string'||input.length>MAX_FILE||codec.encode(input).length>MAX_FILE)fail('El lote supera 64 MB.');
+ let data;try{data=JSON.parse(input)}catch{fail('Archivo de lote no válido.')}
+ if(!obj(data)||data.format!==BATCH_FORMAT||data.version!==VERSION||!Array.isArray(data.lessons)||!data.lessons.length||data.lessons.length>MAX_LESSONS)fail('Formato o versión de lote no compatible.');
+ const validated=await unpack(JSON.stringify({format:FORMAT,version:VERSION,book:{name:'Lote'},sections:[],lessons:data.lessons.map(l=>({...l,section:''}))}),known);
+ return validated.lessons;
+}
+const api={FORMAT,VERSION,BATCH_FORMAT,MAX_FILE,MAX_LESSONS,pack,unpack,packBatch,unpackBatch,fingerprint:digest,fromInternal,toInternal};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.PracticaPortableBooks=Object.freeze(api);
 })(globalThis);

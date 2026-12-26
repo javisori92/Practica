@@ -1,5 +1,10 @@
 # Cambios de Práctica
 
+## 1.1.77
+
+- Partituras: selección múltiple, exportación de lotes portables e importación con revisión de duplicados. Conserva originales, metadatos y decisiones de tempo, sin incluir perfiles ni puntuaciones; las copias nuevas no sustituyen obras existentes.
+- Editor de instrumento monofónico: grabación por micrófono con entrada previa, metrónomo, tempo de grabación y cuantización en compases vacíos. Conserva alturas escritas y silencios detectados, avisa de detecciones dudosas y permite corregir y deshacer, sin inventar finales no detectados.
+
 ## 1.1.76
 
 - Salida MIDI opcional desde Ajustes > Sonido para un piano compatible: Reproductor y acompañamiento de práctica/recital envían las notas al dispositivo seleccionado, con velocidad y pedal escrito disponibles. La salida interna sigue siendo el valor inicial y el respaldo ante desconexiones; detener, desplazar o cambiar de usuario libera todas las notas y el pedal. Arcade y entrada/evaluación sin cambios.

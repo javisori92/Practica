@@ -10,6 +10,7 @@ assert.ok(css.includes('body.live-session .setup-quick-start'));
 assert.ok(css.includes('min-height:44px'));
 const el=(tag,text='',cls='')=>({tag,textContent:text,cls,dataset:{},attrs:{},children:[],append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},setAttribute(k,v){this.attrs[k]=v},querySelectorAll(){return this.children.flatMap(x=>x.children?.filter(c=>c.dataset.favorite)||[])},focus(){this.focused=true}});
 const els={pieces:el('ul'),pieceCount:el('span'),search:{value:''},libraryFilterSummary:el('span'),libraryListWrap:el('div'),libraryListRows:el('tbody'),libraryListEmpty:el('p')};
+for(const id of ['libraryBatchActions','libraryBatchToggle','libraryBatchSelection','libraryBatchCount','libraryBatchExport','libraryBatchAll','libraryBatchClear','library'])els[id]=el('div');els.library.classList={toggle(){}};
 const profiles={piano:{},flute:{}};let who='piano';
 const folders=require('../dist/library-folders.js'),organization=folders.empty();
 const folderAdapter={entry:folders.entry,scope:()=>false,state:()=>organization,draw(){},filterFolder:folders.filterFolder,current:()=>null,idMeta:id=>folders.entry(organization,id),sortPieces:folders.sortPieces,sortChoice:()=> 'default',matchesCollection:folders.matchesCollection,path:folders.path,setFolder(){}};
