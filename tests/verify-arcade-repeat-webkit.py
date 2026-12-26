@@ -30,6 +30,6 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
         assert result,result
         Path('/tmp/arcade164-repeat-'+('intense' if intense else 'classic')+'.png').write_bytes(base64.b64decode(result['image'].split(',')[1]))
         print('PASS repeated gap',intense,result['gap'],result['scale'],flush=True)
-        pg.locator('#arcadeExit').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
+        pg.locator('#arcadeExit').click();pg.locator('#arcadeConfirmApply').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
     assert not errors,errors
     browser.close()

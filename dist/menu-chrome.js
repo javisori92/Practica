@@ -29,11 +29,12 @@ function boot(){
    back.setAttribute('aria-label','Menú principal');rankBar.append(header,rankTabs);
  }
  function measure(){
-   if(!top||!inner||!activePage())return;
+   if(!top||!inner||D.body.classList.contains('focus-mode')||!top.getClientRects().length)return;
    const h=Math.ceil(top.getBoundingClientRect().height);
    D.documentElement.style.setProperty('--menu-top-height',h+'px');
    const local=D.body.dataset.page==='ranking'?rankBar:['library','catalog'].includes(D.body.dataset.page)?flow:null;
    D.documentElement.style.setProperty('--menu-scroll-clearance',Math.ceil(h+(local?.getBoundingClientRect().height||0)+8)+'px');
+   if(!activePage())return;
    const account=by('usersTrigger');if(!account)return;
    // Measure the full label independently of the current icon/text state,
    // so resizing cannot repeatedly alternate between those states.

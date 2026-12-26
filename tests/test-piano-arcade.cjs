@@ -31,7 +31,7 @@ assert.notEqual(A.challenge({...p,bpm:121},right,left,timeline({...p,bpm:121})).
 assert.notEqual(A.challenge(p,right,[...left,n(45,5,1)],timeline(p)).code,c.code);
 assert.ok(c.register.keys.every(k=>k.x>=0&&k.x+k.w<=1+1e-8));assert.ok(c.register.keys.some(k=>k.m===66&&k.dark));
 const g=A.judge(c);for(const t of c.notes){assert.ok(g.on(t.midi,t.at,'a'+t.i));g.off('a'+t.i,t.at+(t.staccato?.001:t.targetDuration));}
-assert.deepEqual(g.finish(c.duration),{points:10000,precisionPoints:8500,attackPoints:5100,durationPoints:3400,streakPoints:1500,extraPoints:0,correct:4,missed:0,extra:0,streak:4,best:4,count:4,goldPerfect:1,goldCount:1});
+assert.deepEqual(g.finish(c.duration),{points:10000,precisionPoints:8500,attackPoints:5100,durationPoints:3400,streakPoints:1500,extraPoints:0,correct:4,missed:0,extra:0,streak:4,best:4,count:4,goldPerfect:0,goldCount:0});
 const live=A.judge(c);assert.equal(live.metrics().points,0);live.on(64,0,'a');const immediate=live.metrics();assert.ok(immediate.attackPoints>0);assert.equal(immediate.durationPoints,0);assert.equal(immediate.correct,0);live.tick(.16);const partial=live.metrics();assert.ok(partial.points>immediate.points&&partial.durationPoints>0);assert.equal(partial.correct,0);live.off('a',.20);assert.equal(live.metrics().correct,0);assert.equal(live.metrics().missed,1);assert.ok(live.metrics().points>=partial.points&&live.metrics().durationPoints>0);assert.equal(live.metrics().streakPoints,0);
 const race=A.judge(c);race.on(64,0,'a');race.tick(.30);assert.equal(race.metrics().correct,1);race.off('a',.24);assert.equal(race.metrics().correct,0);assert.equal(race.metrics().missed,1);assert.equal(race.metrics().streakPoints,0);
 const queued=A.judge(c);queued.tick(.30);assert.equal(queued.metrics().missed,1);assert.ok(queued.on(64,0,'queued'));queued.off('queued',.25);assert.equal(queued.metrics().correct,1);assert.equal(queued.metrics().missed,0);
@@ -54,15 +54,15 @@ for(const fraction of [.849,.85,.9,1]){
  for(const t of c.notes){j.on(t.midi,t.at,'long'+t.i);j.off('long'+t.i,t.at+(t.staccato?.001:t.targetDuration*(t.long?fraction:1)));}
  const result=j.finish(c.duration);
  assert.equal(result.correct,fraction>=.85?4:2);assert.equal(result.best,fraction>=.85?4:2);
- assert.equal(result.durationPoints,Math.round(3400*(2.5+2.25*fraction)/4.75));
+ assert.equal(result.durationPoints,Math.round(3400*c.notes.reduce((sum,n)=>sum+n.weight*(n.long?fraction:1),0)/c.notes.reduce((sum,n)=>sum+n.weight,0)));
 }
 const g3=A.judge(c);g3.on(64,0,'a');g3.on(64,0,'a');g3.on(65,.3,'x');g3.off('x',.31);g3.off('a',.5);for(const t of c.notes.slice(1)){g3.on(t.midi,t.at,'b'+t.i);g3.off('b'+t.i,t.at+t.targetDuration+.001)}s=g3.finish(c.duration);assert.equal(s.correct,4);assert.equal(s.extra,1);assert.equal(s.points,9625);assert.equal(s.extraPoints,0);assert.equal(s.streakPoints,1125);assert.equal(s.best,3);
 const noPenalty=A.judge(c);noPenalty.on(64,0,'a');noPenalty.off('a',.5);const beforeExtra=noPenalty.metrics();assert.equal(beforeExtra.streak,1);noPenalty.on(65,.3,'wrong');const afterExtra=noPenalty.metrics();assert.equal(afterExtra.points,beforeExtra.points);assert.equal(afterExtra.extra,1);assert.equal(afterExtra.streak,0);assert.equal(afterExtra.extraPoints,0);noPenalty.off('wrong',.31);
 const repeat=A.challenge(p,[n(64,0),n(64,1)],[],timeline(p)),g4=A.judge(repeat);g4.on(64,0,'a');g4.tick(1.2);assert.equal(g4.finish(2).correct,1,'holding one attack cannot replace a repeat');
 const last=A.challenge(p,[n(60,0,.5)],[],timeline(p));assert.ok(last.notes[0].minimum===.2125);
-assert.equal(c.previousNoPenaltyCode,'AR4-1bdf07d3f73e4bed');assert.equal(c.previousCode,'AR1-5f0c6257fe17e64f');assert.match(c.code,/^AR5-/);assert.equal(c.previousHoldCode,'AR3-96153f6c383d2832');assert.equal(c.previousProgressCode,'AR2-e662c3c504d4a1eb');assert.notEqual(c.code,c.previousCode);
-assert.equal(c.goldMeasures.length,1);assert.equal(c.goldMeasures[0].i,0);
-assert.deepEqual(c.notes.map(n=>n.weight),[1.25,1.25,1.25,1]);
+assert.equal(c.previousNoPenaltyCode,'AR4-1bdf07d3f73e4bed');assert.equal(c.previousCode,'AR1-5f0c6257fe17e64f');assert.match(c.code,/^AR6-/);assert.equal(c.previousRecoveryCode,'AR5-07fe0faa3c06dde4');assert.equal(c.previousHoldCode,'AR3-96153f6c383d2832');assert.equal(c.previousProgressCode,'AR2-e662c3c504d4a1eb');assert.notEqual(c.code,c.previousCode);
+assert.equal(c.goldMeasures.length,0);
+assert.deepEqual(c.notes.map(n=>n.weight),[1,1,1,1]);
 // Repeated notes: minimum visual gap without changing their actual note or attack durations.
 const original=JSON.stringify(repeat.notes);const shortGap=A.repeatGeometry(repeat.notes[0],100);assert.ok(Math.abs(shortGap.end-.46)<1e-8);assert.ok(Math.abs((shortGap.separator.to-shortGap.separator.from)*100-4)<1e-8);
 assert.equal(repeat.notes[1].nextSameAt,null);assert.equal(A.repeatGeometry(repeat.notes[1],100).separator,null);

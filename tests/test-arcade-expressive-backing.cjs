@@ -32,4 +32,4 @@ const metadataOnly=build(rows,{...piece,tracks:[{playbackPedals:[{beat:0,value:1
 assert(metadataOnly.chart.explicitPedal);for(let i=0;i<metadataOnly.plan.length;i++)eq(metadataOnly.out[i].end,metadataOnly.plan[i].end);
 const dynamics=build([n(48,0,.5,{}, {velocity:78,measuredVelocity:true}),n(52,.5,.5),n(55,1,.5)]);
 eq(dynamics.out[0].end,dynamics.plan[0].end);
-console.log('PASS expressive backing: unchanged attacks, written durations, AR5 and dynamics ratios; arpeggio/harmony release, rests, repeated pitch, recorded velocity, explicit pedal, opt-out');
+console.log('PASS expressive backing: unchanged attacks, written durations, current rules and dynamics ratios; arpeggio/harmony release, rests, repeated pitch, recorded velocity, explicit pedal, opt-out');

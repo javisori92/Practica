@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
     pg.locator('#homePage [data-page=library]').click();pg.locator('#files').set_input_files(str(path));pg.locator('#scoreMetadataDialog').wait_for(timeout=30000);pg.locator('#scoreMetadataSave').click();pg.locator('#sheetViewer').wait_for(timeout=30000)
     pg.locator('#sheetViewer').evaluate('d=>d.close()');pg.locator('#homeBrand').click();pg.locator('#homeArcade').click()
     pg.locator('#pieces [data-piece]').filter(has_text='QA anacrusa C partida').click();pg.locator('#arcadeDialog').wait_for()
-    assert 'AR5-' not in pg.locator('#arcadeLobby').inner_text() and pg.locator('#arcadeCode').count()==0
+    assert 'AR6-' not in pg.locator('#arcadeLobby').inner_text() and pg.locator('#arcadeCode').count()==0
     pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for(timeout=15000)
     pg.wait_for_function('qaClicks.length>=3',timeout=8000)
     clicks=pg.evaluate('qaClicks')
@@ -23,6 +23,6 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
     assert [c['hz'] for c in clicks]==[2900,2350,2900],clicks
     assert all(abs(clicks[i+1]['at']-clicks[i]['at']-1)<.01 for i in [0,1]),clicks
     assert not errors,errors
-    pg.locator('#arcadeExit').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
+    pg.locator('#arcadeExit').click();pg.locator('#arcadeConfirmApply').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
     print('PASS cut-time half-note pickup: 3 half-note count-in pulses, strong/weak/strong, 1s spacing',clicks,flush=True)
     browser.close()

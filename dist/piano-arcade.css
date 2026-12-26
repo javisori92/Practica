@@ -198,3 +198,18 @@
  #arcadeDialog[data-effects="intense"] .arcade-gold{top:7px;padding:4px 10px}
  #arcadeDialog[data-effects="intense"] .arcade-gold:not([hidden])+.arcade-combo{top:33px}
 }
+/* Compact, labelled icon actions; the modal is deliberately opaque so the
+   confirmation cannot be used to peek at upcoming notes while time is frozen. */
+#arcadeDialog .arcade-action-icon{display:inline-flex;align-items:center;justify-content:center;width:48px;min-width:48px;padding-inline:0}
+#arcadeDialog .arcade-action-icon svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#arcadeConfirm:not([open]){display:none!important}
+#arcadeConfirm[open]{display:block;position:fixed;inset:0;width:min(410px,calc(100vw - 32px));max-width:100%;height:auto;max-height:calc(100dvh - 28px);margin:auto;padding:0;box-sizing:border-box;border:1px solid #6b819d;background:#213952;color:#f8fbff;border-radius:20px;box-shadow:0 12px 40px #060e1a88;overflow:auto;z-index:10}
+#arcadeConfirm::backdrop{background:#101d31;opacity:1}
+#arcadeDialog .arcade-confirm-body{padding:24px;display:grid;gap:12px}
+#arcadeDialog .arcade-confirm-body h3{margin:0;color:#fff;font-size:1.25rem}
+#arcadeDialog .arcade-confirm-body p{margin:0;color:#e5f1ff;line-height:1.4;font-size:.95rem}
+#arcadeDialog .arcade-confirm-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+#arcadeDialog .arcade-confirm-actions .button{min-height:48px;padding:8px;white-space:nowrap;justify-content:center}
+#arcadeDialog #arcadeConfirmApply{background:#bd4a4b;border-color:#efb0b0;color:white}
+#arcadeDialog .arcade-confirm-actions button:focus-visible{outline:2px solid #97e9dc;outline-offset:3px}
+@media(max-width:600px){#arcadeDialog .arcade-head-actions{gap:5px}#arcadeDialog .arcade-action-icon,#arcadeDialog .arcade-fx-toggle{width:48px;min-width:48px;padding-inline:0}#arcadeDialog .arcade-fx-toggle span{display:none}#arcadeDialog[data-mode="playing"] .arcade-heading small{display:none}}

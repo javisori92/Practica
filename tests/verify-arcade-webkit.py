@@ -27,6 +27,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
         pg.set_default_timeout(12000);errors=[];pg.on('pageerror',lambda e: errors.append(str(e)))
         pg.add_init_script(init);pg.goto(sys.argv[1],wait_until='domcontentloaded');create(pg)
         assert pg.locator('#homeArcade').is_visible()
+        pg.evaluate("()=>{const c=PracticaArcade.challenge;PracticaArcade.challenge=(...a)=>{const x=c(...a);qaArcade.chart=x;return x}}")
         # Full-width one-column on phones, aligned three-card row on spacious layouts.
         if w>=640:
             b=[pg.locator(x).bounding_box() for x in ['#newLesson','.home-study-recital button','#homeArcade']]
@@ -40,7 +41,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
         assert not rules.evaluate('e=>e.open') and not rules.locator('p').is_visible()
         rules.locator('summary').click();assert rules.evaluate('e=>e.open') and rules.locator('p').is_visible()
         rules.locator('summary').click();assert not rules.evaluate('e=>e.open')
-        assert pg.locator('#arcadeStart').is_enabled();assert 'AR5-' not in pg.locator('#arcadeLobby').inner_text() and pg.locator('#arcadeCode').count()==0
+        assert pg.locator('#arcadeStart').is_enabled();assert 'AR6-' not in pg.locator('#arcadeLobby').inner_text() and pg.locator('#arcadeCode').count()==0
         # The default spectacular mode is reversible. Classic uses exactly the same chart.
         fx=pg.locator('#arcadeEffects');assert fx.get_attribute('aria-pressed')=='true'
         fx.click();assert fx.get_attribute('aria-pressed')=='false'
@@ -64,13 +65,13 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
         events=pg.evaluate("""async anchor=>{const held=[],times=[];const wait=t=>new Promise(resolve=>{const poll=()=>{if(PracticaTiming.outputTime(qaArcade.audio,null,performance.now(),performance.timeOrigin)>=t)resolve();else setTimeout(poll,3)};poll()});
           for(const [m,on,hold] of [[64,0,.40],[66,2/3,.075],[67,4/3,1.15]]){const k=document.querySelector('#arcadeKeyboard [data-midi="'+m+'"]'),r=k.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height*.86;
             const fire=(type,target)=>{const e=new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:10,button:0,pointerType:'touch',clientX:x,clientY:y});const now=performance.now(),at=PracticaTiming.outputTime(qaArcade.audio,null,now,performance.timeOrigin);Object.defineProperty(e,'timeStamp',{value:now+(target-at)*1000});k.dispatchEvent(e)};
-            await wait(anchor+on);fire('pointerdown',anchor+on);held.push(k.classList.contains('is-held'));held.push(k.classList.contains('is-gold-held')===(m!==67));const pressedAt=qaArcade.presses.at(-1).time;
+            await wait(anchor+on);fire('pointerdown',anchor+on);held.push(k.classList.contains('is-held'));held.push(k.classList.contains('is-gold-held')===!!qaArcade.chart.notes.find(n=>n.midi===m)?.gold);const pressedAt=qaArcade.presses.at(-1).time;
             if(m===64){const pts=Number(document.querySelector('#arcadePoints').textContent.replaceAll('.',''));held.push(pts>0);held.push(document.querySelector('#arcadeRecordHud').classList.contains('new-record'));held.push(document.querySelector('#arcadeRecordLabel').textContent==='¡Nuevo récord!');held.push(document.querySelector('#arcadeRecordValue').textContent===document.querySelector('#arcadePoints').textContent);await wait(pressedAt+.20);held.push(Number(document.querySelector('#arcadePoints').textContent.replaceAll('.',''))>=pts);}
             await wait(pressedAt+hold);fire('pointerup',pressedAt+hold);held.push(!k.classList.contains('is-held'));held.push(!k.classList.contains('is-gold-held'));
           }return held}""",start)
         assert all(events),(events,pg.evaluate('qaArcade.presses'),start)
         pg.locator('#arcadeResult').wait_for(timeout=10000)
-        assert 'AR5-' not in pg.locator('#arcadeResult').inner_text() and not pg.locator('#arcadeShareStatus').is_visible()
+        assert 'AR6-' not in pg.locator('#arcadeResult').inner_text() and not pg.locator('#arcadeShareStatus').is_visible()
         details=pg.locator('#arcadeResultDetails')
         assert not details.evaluate('e=>e.open') and not pg.locator('#arcadeSummary').is_visible()
         assert pg.locator('#arcadeResultLabel').is_visible() and pg.locator('#arcadeRecordBadge').is_visible()
@@ -85,7 +86,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
         for actual,expected,length in zip(measured,[0,beat,2*beat],[beat,beat,2*beat]):
             error=abs(actual-expected);window=max(.085,min(.18,length*.33))
             values.append(1-.4*max(0,min(1,(error-.045)/(window-.045))))
-        weights=[1.25,1.25,1]
+        weights=pg.evaluate('qaArcade.chart.notes.map(n=>n.weight)')
         releases=[x['time']-start for x in pg.evaluate('qaArcade.presses') if x['type']=='pointerup']
         holds=[min(1,max(0,(releases[0]-measured[0])/beat)),1,min(1,max(0,(releases[2]-measured[2])/(2*beat)))]
         expected_points=round(sum(v*w for v,w in zip(values,weights))*5100/sum(weights))+round(sum(v*w for v,w in zip(holds,weights))*3400/sum(weights))+1500
@@ -93,13 +94,13 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
         assert abs(actual_points-expected_points)<=100,(actual_points,expected_points,measured)
         assert pg.locator('#arcadeFinalMeter').evaluate('e=>e.value')==actual_points
         assert pg.locator('#arcadeResultLabel').inner_text()==pg.evaluate('p=>PracticaArcade.performanceRating(p).label',actual_points)
-        assert 'QA local' in pg.locator('#arcadeResultRanks').inner_text();breakdown=pg.locator('#arcadePointsBreakdown').inner_text();assert 'Racha: 1.500 / 1.500' in breakdown,breakdown;assert 'ataques' in breakdown and 'duración' in breakdown,breakdown;assert 'Dorados sin fallos: 1/1' in breakdown,breakdown
+        assert 'QA local' in pg.locator('#arcadeResultRanks').inner_text();breakdown=pg.locator('#arcadePointsBreakdown').inner_text();assert 'Racha: 1.500 / 1.500' in breakdown,breakdown;assert 'ataques' in breakdown and 'duración' in breakdown,breakdown;gold_count=pg.evaluate('qaArcade.chart.goldMeasures.length');assert (f'Dorados sin fallos: {gold_count}/{gold_count}' in breakdown) if gold_count else ('Dorados sin fallos' not in breakdown),breakdown
         details.locator('summary').click();assert not details.evaluate('e=>e.open') and not pg.locator('#arcadeSummary').is_visible()
         pg.screenshot(path=f'/tmp/arcade-169-result-{w}-{h}.png')
         # two keys in the initial accompaniment plus click and player presses must produce queued audio
         starts=pg.evaluate('qaArcade.starts')
         assert len(starts)>=8,starts
-        pg.locator('#arcadeBack').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
+        pg.locator('#arcadeBack').click();pg.locator('#arcadeConfirmApply').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
         pg.locator('#homeBrand').click();pg.reload(wait_until='domcontentloaded');pg.locator('#homeArcade').click()
         pg.locator('#pieces [data-piece]').filter(has_text='QA Arcade melodía').click();assert 'QA local' in pg.locator('#arcadeRanks').inner_text();assert pg.locator('#arcadeEffects').get_attribute('aria-pressed')==expected_fx
         if w==414:
@@ -111,7 +112,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
             assert not pg.locator('#arcadeRecordBadge').is_visible() and not pg.locator('#arcadeResultDetails').evaluate('e=>e.open')
             assert len(pg.evaluate('qaArcade.starts'))>=5,'count-in and automatic accompaniment even if player misses every note'
             assert points.split(' / ')[0]+' pts' in pg.locator('#arcadeResultRanks').inner_text()
-            pg.locator('#arcadeBack').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
+            pg.locator('#arcadeBack').click();pg.locator('#arcadeConfirmApply').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
             pg.locator('#pieces [data-piece]').filter(has_text='QA Arcade melodía').click()
             pg.evaluate('qaArcade.starts=[];qaArcade.presses=[]')
             pg.locator('#arcadeStart').click()
@@ -124,9 +125,9 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
              await wait(anchor+.46);fire(65,'pointerdown',anchor+.46);const after=document.querySelector('#arcadePoints').textContent,streakAfter=document.querySelector('#arcadeStreak').textContent;fire(65,'pointerup',anchor+.51);return {before,after,streakBefore,streakAfter}}""")
             assert wrong['before']==wrong['after'] and wrong['streakBefore']=='1' and wrong['streakAfter']=='0',wrong
             print('PASS wrong key does not subtract earned points, breaks streak',wrong,flush=True)
-            pg.locator('#arcadeExit').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
+            pg.locator('#arcadeExit').click();pg.locator('#arcadeConfirmApply').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
             pg.locator('#pieces [data-piece]').filter(has_text='QA Arcade melodía').click()
-        pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for();assert pg.locator('#arcadeRecordValue').inner_text()==points.split(' / ')[0];pg.locator('#arcadeExit').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
+        pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for();assert pg.locator('#arcadeRecordValue').inner_text()==points.split(' / ')[0];pg.locator('#arcadeExit').click();pg.locator('#arcadeConfirmApply').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
         assert not errors,errors
         print('PASS',w,h,'catalog / chord reduction / timing / accompaniment / ranking / abort',flush=True)
         pg.close()
@@ -149,7 +150,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
     rect=key.bounding_box();x=rect['x']+rect['width']/2;y=rect['y']+rect['height']*.85
     pg.mouse.move(x,y);pg.mouse.down();pg.mouse.up()
     assert pg.evaluate("qaTimbres.some(t=>t.instrument==='flute'&&t.kind==='key')"),pg.evaluate('qaTimbres')
-    pg.locator('#arcadeExit').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
+    pg.locator('#arcadeExit').click();pg.locator('#arcadeConfirmApply').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
     pg.locator('#homeBrand').click()
     assert 'Flauta' in pg.locator('#rutaProfile').inner_text()
     print('PASS flute profile plays same tactile piano Arcade without microphone, reduced motion overrides/restores FX',flush=True);browser.close()

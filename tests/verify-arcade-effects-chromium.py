@@ -68,7 +68,7 @@ with sync_playwright() as pw:
    pg.locator('#arcadeEffects').click();assert pg.locator('#arcadeEffects').get_attribute('aria-pressed')=='false'
    pg.evaluate('qaFX.drawCalls=0;qaFX.frames=[]');pg.locator('#arcadeRetry').click();pg.locator('#arcadeGame').wait_for();pg.wait_for_timeout(350)
    assert pg.evaluate('qaFX.drawCalls')==0,'FX off must not render sprites'
-   pg.locator('#arcadeExit').click();pg.locator('#homeBrand').click();pg.locator('#homeArcade').click();pg.locator('#pieces [data-piece]').filter(has_text='QA Efectos').click()
+   pg.locator('#arcadeExit').click();pg.locator('#arcadeConfirmApply').click();pg.locator('#homeBrand').click();pg.locator('#homeArcade').click();pg.locator('#pieces [data-piece]').filter(has_text='QA Efectos').click()
    pg.emulate_media(reduced_motion='reduce')
    pg.wait_for_function("document.documentElement.dataset.appearanceMotion==='reduce' && document.querySelector('#arcadeEffects').disabled && document.querySelector('#arcadeEffects').getAttribute('aria-pressed')==='false'",timeout=5000)
   pg.close()

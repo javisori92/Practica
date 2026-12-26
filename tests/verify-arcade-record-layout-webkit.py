@@ -17,5 +17,5 @@ with sync_playwright() as pw:
   assert abs(state['before'][1]-state['after'][1])<1 and abs(state['before'][3]-state['after'][3])<1,state
   assert state['color']=='rgb(255, 220, 118)',state
   print('PASS',w,h,state,flush=True)
-  pg.locator('#arcadeExit').click();pg.close()
+  pg.locator('#arcadeExit').click();pg.locator('#arcadeConfirmApply').click();pg.close()
  b.close()

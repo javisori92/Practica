@@ -1,3 +1,9 @@
+## 1.1.85
+
+- Práctica y recital: desaparece la franja «Interpretación finalizada», manteniendo la breve cola musical y pasando automáticamente a la pantalla de puntuación. La navegación superior permanece fija también en configuración, referencia y resultados cuando está visible.
+- Arcade: reinicio y salida mediante iconos compactos, con confirmación y reloj/audio en pausa mientras se decide. Cancelar reanuda la partida; confirmar reinicio vuelve a la cuenta previa de la misma obra, sin guardar marcas parciales.
+- AR6: ataque fuera de ventana pierde sus puntos y la racha, pero permite recuperar solo el sostenimiento restante antes del final objetivo. No se puntúa staccato tardío ni se pueden reusar notas. Retos dorados excepcionales por densidad, velocidad y saltos respecto a la melodía completa; no se fuerzan dorados en partituras uniformes. AR1–AR5 conservados e independientes de AR6.
+
 ## 1.1.84
 
 - Práctica Lab: banco de puntuación separado del historial y rankings. Comparación de reglas de Solo notas, Ritmo y Completa/Recital en entradas táctil, MIDI y eventos acústicos etiquetados. Ejercicios originales, captura táctil y MIDI cuando disponible, simulación de fallos, resultados por nota, resumen y exportación JSON/CSV. Tres ejercicios × tres entradas × tres modos × tres exigencias: 81 ejecuciones ideales al 100 % y 81 omisiones detectadas. No mide la precisión acústica real.

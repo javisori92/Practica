@@ -37,7 +37,7 @@ with sync_playwright() as pw:
   pg.set_viewport_size({'width':portrait[0],'height':portrait[1]});pg.locator('#arcadeLobby').wait_for();assert not pg.locator('#arcadeGame').is_visible()
   pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for(timeout=15000);assert pg.locator('#arcadeRecordValue').inner_text()=='1.234'
   pg.set_viewport_size({'width':landscape[0],'height':landscape[1]});pg.locator('#arcadeRotate').wait_for()
-  pg.locator('#arcadeExit').click();pg.locator('#arcadeDialog').wait_for(state='hidden');pg.locator('#homeBrand').click()
+  pg.locator('#arcadeExit').click();pg.locator('#arcadeConfirmApply').click();pg.locator('#arcadeDialog').wait_for(state='hidden');pg.locator('#homeBrand').click()
   # Main practice is unaffected in landscape.
   pg.locator('#newLesson').click();assert pg.locator('#downloadMidi').count()==0
   pg.locator('#pieces [data-piece=demo]').click();pg.locator('#setupStart').wait_for();pg.locator('#viewOptions [data-view=roll]').click();pg.locator('#setupStart').click();pg.locator('#scoreIntroStart').click(timeout=45000);pg.wait_for_function("document.body.classList.contains('live-session')")
@@ -52,5 +52,5 @@ with sync_playwright() as pw:
   pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for(timeout=15000)
   pg.set_viewport_size({'width':h,'height':w});pg.wait_for_timeout(200)
   assert pg.locator('#arcadeGame').is_visible() and not pg.locator('#arcadeRotate').is_visible()
-  pg.locator('#arcadeExit').click();pg.close();print('PASS',label,'both orientations',flush=True)
+  pg.locator('#arcadeExit').click();pg.locator('#arcadeConfirmApply').click();pg.close();print('PASS',label,'both orientations',flush=True)
  b.close()

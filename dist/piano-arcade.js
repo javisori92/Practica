@@ -1,7 +1,7 @@
 /* Arcade: deterministic, score-derived melody. No account/server or mutable game settings. */
 (function(root,factory){const v=factory(root);if(typeof module==='object'&&module.exports)module.exports=v;else root.PracticaArcade=v})(typeof globalThis==='object'?globalThis:this,function(root){
 'use strict';
-const RULES='AR5',PREVIOUS_NO_PENALTY_RULES='AR4',PREVIOUS_RULES='AR1',PREVIOUS_PROGRESS_RULES='AR2',PREVIOUS_HOLD_RULES='AR3',MAX_POINTS=10000,PRECISION_POINTS=8500,ATTACK_POINTS=5100,DURATION_POINTS=3400,STREAK_POINTS=1500,LOOK=2.8,EPS=1e-5,MIN_WHITE=27;
+const RULES='AR6',PREVIOUS_RECOVERY_RULES='AR5',PREVIOUS_NO_PENALTY_RULES='AR4',PREVIOUS_RULES='AR1',PREVIOUS_PROGRESS_RULES='AR2',PREVIOUS_HOLD_RULES='AR3',MAX_POINTS=10000,PRECISION_POINTS=8500,ATTACK_POINTS=5100,DURATION_POINTS=3400,STREAK_POINTS=1500,LOOK=2.8,EPS=1e-5,MIN_WHITE=27;
 const black=m=>[1,3,6,8,10].includes(m%12),clamp=(v,l,h)=>Math.max(l,Math.min(h,v)),name=m=>['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'][m%12]+(Math.floor(m/12)-1);
 const valid=n=>n&&Number.isInteger(n.midi)&&n.midi>=0&&n.midi<=127&&Number.isFinite(n.beat)&&n.beat>=0&&Number.isFinite(n.duration)&&n.duration>0;
 const sorted=a=>(a||[]).filter(valid).slice().sort((x,y)=>x.beat-y.beat||y.midi-x.midi||y.duration-x.duration);
@@ -54,7 +54,7 @@ function arcadeMeasures(clock,endBeat){
  if(edges[edges.length-1]<endBeat-EPS)edges.push(endBeat);
  return edges;
 }
-function arcadeDifficulty(notes,beats,clock,endBeat){
+function legacyArcadeDifficulty(notes,beats,clock,endBeat){
  const edges=arcadeMeasures(clock,endBeat),groups=edges.slice(0,-1).map((b,i)=>({i,beat:b,endBeat:edges[i+1],start:clock.secAt(b),end:clock.secAt(edges[i+1]),count:0}));
  let mi=0;
  for(let i=0;i<notes.length;i++){while(mi<groups.length-1&&beats[i]>=groups[mi].endBeat-EPS)mi++;notes[i].measure=mi;groups[mi].count++}
@@ -70,6 +70,32 @@ function arcadeDifficulty(notes,beats,clock,endBeat){
   n.nextSameAt=notes[i+1]?.midi===n.midi?notes[i+1].at:null;
  }
  return groups.filter(g=>gold.has(g.i));
+}
+// AR6 gold is exceptional within the player's own melody. A uniform fast
+// piece does not get arbitrary bonuses. Whole bars may stand out by density;
+// isolated fast attacks or demanding leaps mark only the challenging notes.
+function arcadeDifficulty(notes,beats,clock,endBeat){
+ const edges=arcadeMeasures(clock,endBeat),groups=edges.slice(0,-1).map((b,i)=>({i,beat:b,endBeat:edges[i+1],start:clock.secAt(b),end:clock.secAt(edges[i+1]),count:0,indices:[],special:[]}));
+ let mi=0;for(let i=0;i<notes.length;i++){while(mi<groups.length-1&&beats[i]>=groups[mi].endBeat-EPS)mi++;notes[i].measure=mi;groups[mi].count++;groups[mi].indices.push(i);}
+ const nonempty=groups.filter(g=>g.count>0),median=a=>{const b=a.slice().sort((x,y)=>x-y),i=b.length>>1;return b.length?(b.length%2?b[i]:(b[i-1]+b[i])/2):0};
+ for(const g of groups)g.density=g.count/Math.max(.05,g.end-g.start);
+ const densityBase=median(nonempty.map(g=>g.density)),densityMean=nonempty.reduce((v,g)=>v+g.density,0)/Math.max(1,nonempty.length);
+ const gaps=[],leaps=[];for(let i=1;i<notes.length;i++){gaps.push(Math.max(.001,notes[i].at-notes[i-1].at));leaps.push(Math.abs(notes[i].midi-notes[i-1].midi));}
+ const gapBase=median(gaps),leapBase=median(leaps);
+ for(let i=1;i<notes.length;i++){
+  const n=notes[i],prev=notes[i-1],gap=gaps[i-1],leap=leaps[i-1],rest=Math.max(0,n.at-prev.end),g=groups[n.measure];
+  const quick=gapBase>0&&gap<=.25&&gap<gapBase*.70-EPS;
+  const jump=leap>=Math.max(7,leapBase+5,leapBase*1.5)&&rest<=.15&&gap<=Math.max(.25,Math.min(.70,gapBase*1.3));
+  if(quick||jump)g.special.push({i,score:(quick?Math.min(3,gapBase/gap):0)+(jump?Math.min(3,leap/Math.max(7,leapBase+5)):0)});
+ }
+ for(const g of nonempty){g.dense=nonempty.length>1&&g.count>=4&&g.density>densityBase*1.25+EPS&&g.density>densityMean*1.08+EPS;g.rank=(g.dense?2*Math.min(3,g.density/Math.max(.1,densityBase)):0)+g.special.reduce((v,n)=>v+n.score,0)/Math.max(1,Math.sqrt(g.count));}
+ const candidates=nonempty.filter(g=>g.dense||g.special.length).sort((a,b)=>b.rank-a.rank||b.density-a.density||a.i-b.i);
+ const number=Math.min(nonempty.length===1?1:Math.max(0,nonempty.length-1),nonempty.length>=8?3:2),selected=candidates.slice(0,number),gold=new Set();
+ for(const g of selected){if(g.dense)g.indices.forEach(i=>gold.add(i));else g.special.sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,Math.max(1,Math.floor(g.count*.6))).forEach(n=>gold.add(n.i));}
+ // Always leave a non-golden note so the special marking is meaningful.
+ if(gold.size===notes.length&&notes.length)gold.delete(0);
+ for(let i=0;i<notes.length;i++){const n=notes[i],g=groups[n.measure],before=i?gaps[i-1]:Infinity,after=i+1<notes.length?gaps[i]:Infinity;const density=clamp((g.density-2)/6,0,1),local=clamp((1/Math.min(before,after)-2)/6,0,1);n.gold=gold.has(i);n.weight=1+.18*density+.07*local+(n.gold?.25:0);n.nextSameAt=notes[i+1]?.midi===n.midi?notes[i+1].at:null;}
+ return selected.filter(g=>g.indices.some(i=>gold.has(i))).map(({indices,special,rank,dense,...g})=>({...g,dense,reason:dense?'densidad':'ataques o saltos'}));
 }
 function jumpRelease(note,next){
  if(!next||note.staccato)return 0;
@@ -158,15 +184,17 @@ function challenge(piece,right,left,clock){
  const last=[parts.targets,parts.backing].reduce((end,rows)=>rows.reduce((e,n)=>Math.max(e,n.beat+n.duration),end),0);
  const written=piece.notation?.measureStarts?.at(-1);const endBeat=Math.max(last,Number.isFinite(written)?written:0),duration=clock.secAt(endBeat);
  if(!Number.isFinite(duration)||duration<=0)throw Error('No se puede calcular la duración de esta partitura.');
- const goldMeasures=arcadeDifficulty(notes,parts.targets.map(n=>n.beat),clock,endBeat);
- const oldScoring=notes.map(n=>[n.measure,Math.round(n.weight*1000000),n.gold]),oldLead=countIn(clock,true);
+ const beats=parts.targets.map(n=>n.beat),legacyNotes=notes.map(n=>({...n}));legacyArcadeDifficulty(legacyNotes,beats,clock,endBeat);
+ const oldScoring=legacyNotes.map(n=>[n.measure,Math.round(n.weight*1000000),n.gold]),oldLead=countIn(clock,true);
+ const goldMeasures=arcadeDifficulty(notes,beats,clock,endBeat);
  for(let i=0;i<notes.length;i++){const n=notes[i];n.jumpAllowance=jumpRelease(n,notes[i+1]);n.targetDuration=Math.max(.001,n.length-n.jumpAllowance);n.displayEnd=n.at+n.targetDuration;n.minimum=n.long?n.targetDuration*.85:n.targetDuration*.5;}
  const previousCode=codeFor(piece,parts.targets,parts.backing,oldLead,clock,PREVIOUS_RULES),previousProgressCode=codeFor(piece,parts.targets,parts.backing,oldLead,clock,PREVIOUS_PROGRESS_RULES,oldScoring);
- const scoring=notes.map(n=>[n.measure,Math.round(n.weight*1000000),n.gold,Math.round(n.targetDuration*1000000)]);
- const previousHoldCode=codeFor(piece,parts.targets,parts.backing,lead,clock,PREVIOUS_HOLD_RULES,scoring);
- const previousNoPenaltyCode=codeFor(piece,parts.targets,parts.backing,lead,clock,PREVIOUS_NO_PENALTY_RULES,scoring);
+ const scoring=notes.map(n=>[n.measure,Math.round(n.weight*1000000),n.gold,Math.round(n.targetDuration*1000000)]),legacyScoring=legacyNotes.map((n,i)=>[n.measure,Math.round(n.weight*1000000),n.gold,Math.round(notes[i].targetDuration*1000000)]);
+ const previousHoldCode=codeFor(piece,parts.targets,parts.backing,lead,clock,PREVIOUS_HOLD_RULES,legacyScoring);
+ const previousRecoveryCode=codeFor(piece,parts.targets,parts.backing,lead,clock,PREVIOUS_RECOVERY_RULES,legacyScoring);
+ const previousNoPenaltyCode=codeFor(piece,parts.targets,parts.backing,lead,clock,PREVIOUS_NO_PENALTY_RULES,legacyScoring);
  const explicitPedal=!!piece.tracks?.some(t=>t.playbackPedals?.length)||[right,left].some(rows=>rows?.some(n=>Number.isFinite(n.playback?.sustainUntil)));
- return {...(piece.arcadeSource?{ensemble:true}:{}),explicitPedal,code:codeFor(piece,parts.targets,parts.backing,lead,clock,RULES,scoring),previousCode,previousProgressCode,previousHoldCode,previousNoPenaltyCode,goldMeasures,title:piece.title||'Partitura',notes,backing:parts.backing,lead,register:register(parts.targets),duration,endBeat,bpm:clock.bpm,clock};
+ return {...(piece.arcadeSource?{ensemble:true}:{}),explicitPedal,code:codeFor(piece,parts.targets,parts.backing,lead,clock,RULES,scoring),previousCode,previousProgressCode,previousHoldCode,previousNoPenaltyCode,previousRecoveryCode,goldMeasures,title:piece.title||'Partitura',notes,backing:parts.backing,lead,register:register(parts.targets),duration,endBeat,bpm:clock.bpm,clock};
 }
 function judge(chart){
  const states=chart.notes.map(n=>({...n,status:'waiting',attack:null,quality:0,durationCredit:0})),by=new Map(),held=new Map(),extras=[];
@@ -181,12 +209,13 @@ function judge(chart){
   }
  }
  function durationCredit(n,elapsed){
-  const earned=n.staccato?1:clamp(elapsed/Math.max(.001,n.targetDuration??n.length),0,1);
+  const target=Math.max(.001,n.targetDuration??n.length),remaining=n.recovered?Math.max(0,n.at+target-n.attack):Infinity;
+  const earned=n.staccato?1:clamp(Math.min(elapsed,remaining)/target,0,1);
   durationTotal+=(earned-n.durationCredit)*(n.weight||1);n.durationCredit=earned;
  }
  function finalize(n,good){if(n.status==='good'||n.status==='miss')return;if(good)correct++;else missed++;n.status=good?'good':'miss';advanceStreak();}
  function tick(t){
-  for(const n of held.values())if(n.status==='held'||n.status==='good'){
+  for(const n of held.values())if(n.status==='held'||n.status==='good'||n.recovered&&n.status==='miss'){
    // Score the attack immediately; add sustained points as the real hold elapses.
    // Reserve 45 ms for pending release events so visual progress remains honest.
    durationCredit(n,Math.max(0,t-n.attack-.045));if(n.status==='held'&&(n.staccato||t-n.attack+1e-8>=n.minimum+.045))finalize(n,true);
@@ -199,7 +228,17 @@ function judge(chart){
   const a=by.get(m)||[];let lo=0,hi=a.length;while(lo<hi){const x=(lo+hi)>>1;if(a[x].at<t-.18-EPS)lo=x+1;else hi=x;}
   let n=null,err=Infinity;
   for(let j=lo;j<a.length&&a[j].at<=t+.18+EPS;j++){const v=a[j],d=Math.abs(v.at-t);if((v.status==='waiting'||v.status==='miss'&&v.attack===null)&&d<=v.window+EPS&&d<err){n=v;err=d}}
-  if(!n){if(t>=0&&t<=chart.duration+.18){extra++;extras.push(t);}return null}
+  if(!n){
+   // AR6: a truly late attack may recover only the unelapsed sustain of
+   // the latest matching note. Prefer a timely next attack above, never
+   // award another attack, restore a streak, or re-use a recovered note.
+   let l=0,h=a.length;while(l<h){const mid=(l+h)>>1;if(a[mid].at<=t)l=mid+1;else h=mid;}
+   const v=a[l-1],target=v&&(v.targetDuration??v.length);
+   if(v&&!v.staccato&&v.attack===null&&!v.recovered&&['waiting','miss'].includes(v.status)&&t>v.at+v.window+EPS&&t<v.at+target-EPS){
+    finalize(v,false);v.attack=t;v.recovered=true;held.set(tag,v);return v;
+   }
+   if(t>=0&&t<=chart.duration+.18){extra++;extras.push(t);}return null
+  }
   // The event timestamp, not frame delivery time, is authoritative. A
   // physically timely touch queued behind a slow frame can recover an
   // unplayed note; a note actually played too briefly cannot be reused.
@@ -209,6 +248,7 @@ function judge(chart){
  }
  function off(tag,t){
   const n=held.get(tag);if(!n)return;held.delete(tag);const elapsed=Math.max(0,t-n.attack);
+  if(n.recovered&&n.status==='miss'){durationCredit(n,elapsed);return;}
   if(n.status==='held'){durationCredit(n,elapsed);finalize(n,elapsed+1e-8>=n.minimum||n.staccato);}
   else if(n.status==='good'&&!n.staccato){
    durationCredit(n,elapsed);if(elapsed+1e-8>=n.minimum)return;
@@ -230,8 +270,9 @@ function judge(chart){
   // extra event timestamps, including delayed releases and repeat attacks.
   extras.sort((a,b)=>a-b);streak=best=settled=extraCursor=0;advanceStreak();
   const goldMeasures=chart.goldMeasures||[];
-  const goldPerfect=goldMeasures.filter(g=>states.every(n=>n.measure!==g.i||n.status==='good')&&!extras.some(t=>t>=g.start&&t<g.end)).length;
-  return {...metrics(),goldPerfect,goldCount:goldMeasures.length};
+  const goldPerfect=goldMeasures.filter(g=>states.every(n=>n.measure!==g.i||!n.gold||n.status==='good')&&!extras.some(t=>t>=g.start&&t<g.end)).length;
+  const recovered=states.filter(n=>n.recovered&&n.durationCredit>0);
+  return {...metrics(),goldPerfect,goldCount:goldMeasures.length,...(recovered.length?{recoveredNotes:recovered.length,recoveredDurationPoints:Math.round(DURATION_POINTS*recovered.reduce((sum,n)=>sum+n.durationCredit*(n.weight||1),0)/weightTotal)}:{})};
  }
  return {states,on,off,tick,metrics,finish};
 }
@@ -414,14 +455,14 @@ function arcadePhone({ua='',mobile=false,touch=false,screenWidth=0,screenHeight=
 function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,sound,release,stopSound,plan,outputTime,notify,onClose,readEffects,writeEffects,timbreLabel}){
  if(!profile)return null;
  const d=document.createElement('dialog');d.id='arcadeDialog';d.setAttribute('aria-labelledby','arcadeTitle');
- d.innerHTML=`<header class="arcade-head"><div class="arcade-heading"><small>TECLADO TÁCTIL · MODO ARCADE</small><h2 id="arcadeTitle"></h2></div><div class="arcade-head-actions"><button id="arcadeEffects" class="button secondary arcade-fx-toggle" type="button" aria-pressed="false" aria-label="Efectos intensos" title="Activar o desactivar efectos intensos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4zM19 3v4m-2-2h4"/></svg><span>FX</span></button><button id="arcadeExit" class="button secondary" type="button" aria-label="Salir de Arcade">Salir</button></div></header>
+ d.innerHTML=`<header class="arcade-head"><div class="arcade-heading"><small>TECLADO TÁCTIL · MODO ARCADE</small><h2 id="arcadeTitle"></h2></div><div class="arcade-head-actions"><button id="arcadeEffects" class="button secondary arcade-fx-toggle" type="button" aria-pressed="false" aria-label="Efectos intensos" title="Activar o desactivar efectos intensos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4zM19 3v4m-2-2h4"/></svg><span>FX</span></button><button id="arcadeRestart" class="button secondary arcade-action-icon" type="button" aria-label="Reiniciar partida" title="Reiniciar partida" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11a9 9 0 1 1 2.5 7M3 4v7h7"/></svg></button><button id="arcadeExit" class="button secondary arcade-action-icon" type="button" aria-label="Salir de Arcade" title="Salir de Arcade"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 21H5V3h8v4m0 10v4m-3-9h11m-4-4 4 4-4 4"/></svg></button></div></header>
  <section id="arcadeRotate" class="arcade-rotate" hidden aria-labelledby="arcadeRotateTitle"><div class="arcade-rotate-card"><svg aria-hidden="true" width="56" height="56" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="22" y="12" width="24" height="40" rx="4"/><path d="M31 46h6M8 32a19 19 0 0 1 11-17M8 32l-4-7m4 7 7-4M56 32a19 19 0 0 1-7 15"/></svg><h3 id="arcadeRotateTitle">Gira el dispositivo para jugar</h3><p>En el móvil, Arcade se juega en vertical.</p><p id="arcadeRotateNotice" role="status" hidden>Partida interrumpida. Tu récord anterior se conserva.</p></div></section>
- <section id="arcadeLobby" class="arcade-lobby"><div class="arcade-intro"><span class="arcade-tag">RETO DE PRECISIÓN</span><h3 id="arcadeIntroTitle"></h3><p id="arcadeDetails"></p><p id="arcadeTimbre"></p><p>Toca la melodía superior y supera tu marca.</p><details class="arcade-disclosure" id="arcadeLobbyRules"><summary>Cómo se juega</summary><p>Solo toca la melodía superior. El acompañamiento suena a tempo original, aunque falles una nota. En blancas, redondas y la última nota, mantén al menos el 85 % de la duración objetivo para conservar la racha. En staccato, basta tocar a tiempo. Los compases dorados y los ataques rápidos tienen más peso. Ataque y duración puntúan por separado; media duración da media puntuación de sostenimiento. En saltos grandes las barras dejan espacio para mover el dedo. Los errores no descuentan puntos, solo rompen la racha.</p><div class="arcade-rules"><span>8.500 precisión</span><span>1.500 racha</span><span>Compases dorados</span><span>Cortas ≥ 50 %</span><span>Largas y final ≥ 85 %</span><span>Sin ayudas</span></div><label class="arcade-backing-option" id="arcadeBackingOption"><input id="arcadeExpressiveBacking" type="checkbox" checked><span>Acompañamiento expresivo de piano<small>Pedal automático prudente si no hay pedal escrito. Conserva los matices y las notas.</small></span></label></details><p class="arcade-warning" id="arcadeWarning" hidden></p><button id="arcadeStart" type="button" class="button primary">▶ Jugar</button></div><section class="arcade-ranks"><h3>Récords de esta partitura</h3><p class="arcade-local">Clasificación de los usuarios de este dispositivo.</p><ol id="arcadeRanks"></ol><details id="arcadeLegacy" hidden><summary>Récords de reglas anteriores</summary><div id="arcadeLegacy4Wrap" hidden><h4>AR4 · duración larga casi completa, sin descuentos</h4><ol id="arcadeLegacy4Ranks"></ol></div><div id="arcadeLegacy3Wrap" hidden><h4>AR3 · duración proporcional con descuento por extras</h4><ol id="arcadeLegacy3Ranks"></ol></div><div id="arcadeLegacy2Wrap" hidden><h4>AR2 · puntuación progresiva anterior</h4><ol id="arcadeLegacy2Ranks"></ol></div><div id="arcadeLegacy1Wrap" hidden><h4>AR1 · reglas originales</h4><ol id="arcadeLegacyRanks"></ol></div></details></section></section>
- <section id="arcadeGame" class="arcade-game" hidden><div class="arcade-hud"><div class="arcade-streak-hud"><small>RACHA</small><strong id="arcadeStreak">0</strong></div><div class="arcade-score-hud" role="group" aria-label="Puntos de 10.000"><small>PUNTOS</small><strong id="arcadePoints">0</strong><small> / 10.000</small></div><span id="arcadeFeedback" aria-live="polite"></span><div id="arcadeRecordHud" class="arcade-record-hud"><small id="arcadeRecordLabel" role="status">Récord:</small><strong id="arcadeRecordValue">—</strong></div></div><progress id="arcadeProgress" max="1" value="0" aria-label="Progreso de la partitura"></progress><div class="arcade-stage"><canvas id="arcadeCanvas" aria-label="Cascada de la melodía"></canvas><div id="arcadeCount" class="arcade-count" hidden></div><div id="arcadeGold" class="arcade-gold" aria-hidden="true" hidden>✦ COMPÁS DORADO ✦</div><div id="arcadeCombo" class="arcade-combo" aria-hidden="true" hidden></div></div><div id="arcadeKeyboard" aria-label="Piano táctil Arcade"></div></section>
- <section id="arcadeResult" class="arcade-lobby" hidden><div class="arcade-intro arcade-result-hero" id="arcadeResultHero"><p id="arcadeResultPiece" class="arcade-piece-name"></p><span class="arcade-record-badge" id="arcadeRecordBadge" hidden>✦ ¡NUEVO RÉCORD!</span><h3 id="arcadeResultLabel" tabindex="-1"></h3><div class="arcade-score-panel"><small>PUNTUACIÓN FINAL</small><p id="arcadeFinalPoints" class="arcade-final-points"></p><progress id="arcadeFinalMeter" max="10000" value="0" aria-label="Puntuación final"></progress></div><p id="arcadeResultMessage"></p><div class="arcade-result-actions"><button class="button primary" id="arcadeRetry" type="button">Volver a jugar</button><button class="button secondary" id="arcadeShare" type="button">Compartir resultado</button><button class="button plain" id="arcadeBack" type="button">Elegir otra partitura</button></div><small id="arcadeShareStatus" role="status" hidden></small><details id="arcadeResultDetails" class="arcade-disclosure"><summary>Ver detalles</summary><p id="arcadeSummary"></p><p id="arcadePointsBreakdown"></p></details></div><section class="arcade-ranks"><h3>Récords de esta partitura</h3><ol id="arcadeResultRanks"></ol></section></section>`;
+ <section id="arcadeLobby" class="arcade-lobby"><div class="arcade-intro"><span class="arcade-tag">RETO DE PRECISIÓN</span><h3 id="arcadeIntroTitle"></h3><p id="arcadeDetails"></p><p id="arcadeTimbre"></p><p>Toca la melodía superior y supera tu marca.</p><details class="arcade-disclosure" id="arcadeLobbyRules"><summary>Cómo se juega</summary><p>Solo toca la melodía superior. El acompañamiento suena a tempo original, aunque falles una nota. En blancas, redondas y la última nota, mantén al menos el 85 % de la duración objetivo para conservar la racha. En staccato, basta tocar a tiempo. Los retos dorados destacan por densidad, velocidad o saltos respecto al resto de la melodía; los ataques rápidos también tienen más peso. Ataque y duración puntúan por separado; media duración da media puntuación de sostenimiento. Si llegas tarde, puedes recuperar únicamente los puntos de la duración que quede, sin recuperar el ataque ni la racha. El staccato sigue siendo solo un ataque. En saltos grandes las barras dejan espacio para mover el dedo. Los errores no descuentan puntos, solo rompen la racha.</p><div class="arcade-rules"><span>8.500 precisión</span><span>1.500 racha</span><span>Retos dorados</span><span>Cortas ≥ 50 %</span><span>Largas y final ≥ 85 %</span><span>Sin ayudas</span></div><label class="arcade-backing-option" id="arcadeBackingOption"><input id="arcadeExpressiveBacking" type="checkbox" checked><span>Acompañamiento expresivo de piano<small>Pedal automático prudente si no hay pedal escrito. Conserva los matices y las notas.</small></span></label></details><p class="arcade-warning" id="arcadeWarning" hidden></p><button id="arcadeStart" type="button" class="button primary">▶ Jugar</button></div><section class="arcade-ranks"><h3>Récords de esta partitura</h3><p class="arcade-local">Clasificación de los usuarios de este dispositivo.</p><ol id="arcadeRanks"></ol><details id="arcadeLegacy" hidden><summary>Récords de reglas anteriores</summary><div id="arcadeLegacy5Wrap" hidden><h4>AR5 · sin recuperación tardía</h4><ol id="arcadeLegacy5Ranks"></ol></div><div id="arcadeLegacy4Wrap" hidden><h4>AR4 · duración larga casi completa, sin descuentos</h4><ol id="arcadeLegacy4Ranks"></ol></div><div id="arcadeLegacy3Wrap" hidden><h4>AR3 · duración proporcional con descuento por extras</h4><ol id="arcadeLegacy3Ranks"></ol></div><div id="arcadeLegacy2Wrap" hidden><h4>AR2 · puntuación progresiva anterior</h4><ol id="arcadeLegacy2Ranks"></ol></div><div id="arcadeLegacy1Wrap" hidden><h4>AR1 · reglas originales</h4><ol id="arcadeLegacyRanks"></ol></div></details></section></section>
+ <section id="arcadeGame" class="arcade-game" hidden><div class="arcade-hud"><div class="arcade-streak-hud"><small>RACHA</small><strong id="arcadeStreak">0</strong></div><div class="arcade-score-hud" role="group" aria-label="Puntos de 10.000"><small>PUNTOS</small><strong id="arcadePoints">0</strong><small> / 10.000</small></div><span id="arcadeFeedback" aria-live="polite"></span><div id="arcadeRecordHud" class="arcade-record-hud"><small id="arcadeRecordLabel" role="status">Récord:</small><strong id="arcadeRecordValue">—</strong></div></div><progress id="arcadeProgress" max="1" value="0" aria-label="Progreso de la partitura"></progress><div class="arcade-stage"><canvas id="arcadeCanvas" aria-label="Cascada de la melodía"></canvas><div id="arcadeCount" class="arcade-count" hidden></div><div id="arcadeGold" class="arcade-gold" aria-hidden="true" hidden>✦ RETO DORADO ✦</div><div id="arcadeCombo" class="arcade-combo" aria-hidden="true" hidden></div></div><div id="arcadeKeyboard" aria-label="Piano táctil Arcade"></div></section>
+ <section id="arcadeResult" class="arcade-lobby" hidden><div class="arcade-intro arcade-result-hero" id="arcadeResultHero"><p id="arcadeResultPiece" class="arcade-piece-name"></p><span class="arcade-record-badge" id="arcadeRecordBadge" hidden>✦ ¡NUEVO RÉCORD!</span><h3 id="arcadeResultLabel" tabindex="-1"></h3><div class="arcade-score-panel"><small>PUNTUACIÓN FINAL</small><p id="arcadeFinalPoints" class="arcade-final-points"></p><progress id="arcadeFinalMeter" max="10000" value="0" aria-label="Puntuación final"></progress></div><p id="arcadeResultMessage"></p><div class="arcade-result-actions"><button class="button primary" id="arcadeRetry" type="button">Volver a jugar</button><button class="button secondary" id="arcadeShare" type="button">Compartir resultado</button><button class="button plain" id="arcadeBack" type="button">Elegir otra partitura</button></div><small id="arcadeShareStatus" role="status" hidden></small><details id="arcadeResultDetails" class="arcade-disclosure"><summary>Ver detalles</summary><p id="arcadeSummary"></p><p id="arcadePointsBreakdown"></p></details></div><section class="arcade-ranks"><h3>Récords de esta partitura</h3><ol id="arcadeResultRanks"></ol></section></section><dialog id="arcadeConfirm" class="arcade-confirm" role="alertdialog" aria-labelledby="arcadeConfirmTitle" aria-describedby="arcadeConfirmText"><div class="arcade-confirm-body"><h3 id="arcadeConfirmTitle"></h3><p id="arcadeConfirmText"></p><div class="arcade-confirm-actions"><button id="arcadeConfirmCancel" class="button secondary" type="button" autofocus>Cancelar</button><button id="arcadeConfirmApply" class="button primary" type="button">Confirmar</button></div></div></dialog>`;
  document.body.append(d);
  const $=id=>d.querySelector('#'+id);$('arcadeTimbre').textContent='Teclado táctil · Timbre: '+(String(timbreLabel||'Piano'));const canvas=$('arcadeCanvas'),keyboard=$('arcadeKeyboard'),ctx=canvas.getContext('2d');
- let chart=null,mode='idle',audio=null,game=null,start=0,queue=[],q=0,clicks=[],ci=0,timer=0,frame=0,epoch=0,renderKeys=new Map(),presses=new Map(),nodes=[],lastHit='',result=null,recordAtStart=null,starting=false;
+ let chart=null,mode='idle',audio=null,game=null,start=0,queue=[],q=0,clicks=[],ci=0,timer=0,frame=0,epoch=0,renderKeys=new Map(),presses=new Map(),nodes=[],lastHit='',result=null,recordAtStart=null,starting=false,promptState=null,pausedAt=null;
  const fmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.'),heldId=id=>'arcade:'+id;
  const fx=arcadeEffects(),sprites=glowSprites();let intense=false,lastDraw=-Infinity,slowUntil=-Infinity;
  function syncFx(value){intense=value===true;d.dataset.effects=intense?'intense':'classic';$('arcadeEffects').setAttribute('aria-pressed',String(intense));fx.reset();lastDraw=slowUntil=-Infinity;if(game)fx.seed(game.states,game.metrics().streak,{gold:!$('arcadeGold').hidden,record:recordAtStart!==null&&game.metrics().points>recordAtStart});$('arcadeCombo').hidden=true;}
@@ -430,12 +471,12 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,sound,
  function refreshFx(){const reduce=motionReduced(),button=$('arcadeEffects');button.disabled=reduce;button.title=reduce?'Efectos intensos desactivados por la preferencia de movimiento reducido':'Activar o desactivar efectos intensos';button.setAttribute('aria-label',reduce?'Efectos intensos · movimiento reducido':'Efectos intensos');syncFx(preferredFx());}
  $('arcadeEffects').onclick=()=>{if(motionReduced())return;const v=!intense;try{writeEffects?.(v)}catch{notify('No se pudo guardar la preferencia visual.')}syncFx(v);};
  document.addEventListener('practicaappearancechange',()=>{if(d.open)refreshFx();});
- const current=e=>outputTime(audio,e)-start;
+ const current=e=>pausedAt===null?outputTime(audio,e)-start:pausedAt;
  const phoneDevice=arcadePhone({ua:root.navigator?.userAgent||'',mobile:root.navigator?.userAgentData?.mobile===true,touch:(root.navigator?.maxTouchPoints||0)>0||root.matchMedia?.('(any-pointer: coarse)').matches===true,screenWidth:root.screen?.width||root.innerWidth,screenHeight:root.screen?.height||root.innerHeight});
  const rotatedPhone=()=>phoneDevice&&root.innerWidth>root.innerHeight;
  function syncOrientation(){
   const blocked=rotatedPhone();d.dataset.orientationBlocked=String(blocked);
-  $('arcadeRotate').hidden=!blocked;$('arcadeLobby').hidden=blocked||mode!=='lobby';$('arcadeGame').hidden=blocked||mode!=='playing';$('arcadeResult').hidden=blocked||mode!=='result';
+  $('arcadeRotate').hidden=!blocked;$('arcadeLobby').hidden=blocked||mode!=='lobby';$('arcadeGame').hidden=blocked||mode!=='playing';$('arcadeResult').hidden=blocked||mode!=='result';$('arcadeRestart').hidden=blocked||mode!=='playing';
   if(!blocked)$('arcadeRotateNotice').hidden=true;
   return !blocked;
  }
@@ -482,21 +523,21 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,sound,
  }
  function feedback(t){const m=game.metrics(),points=fmt(m.points),streak=String(m.streak),progress=clamp(t/chart.duration,0,1);updateRecordHud(m.points);if($('arcadePoints').textContent!==points)$('arcadePoints').textContent=points;if($('arcadeStreak').textContent!==streak)$('arcadeStreak').textContent=streak;if(Math.abs($('arcadeProgress').value-progress)>.003||progress===1)$('arcadeProgress').value=progress;const label=m.correct+' aciertos · '+m.missed+' fallos'+(m.extra?' · '+m.extra+' extras':'');if(label!==lastHit){lastHit=label;$('arcadeFeedback').textContent=label}}
  function rememberNode(node,until){if(node)nodes.push({node,until});}
- function schedule(){if(mode!=='playing')return;const t=audio.currentTime,look=t+.45;nodes=nodes.filter(n=>n.until+1>t);
+ function schedule(){if(mode!=='playing'||pausedAt!==null)return;const t=audio.currentTime,look=t+.45;nodes=nodes.filter(n=>n.until+1>t);
   while(ci<clicks.length&&clicks[ci].at<look){const c=clicks[ci++];if(c.at>=t-.045)rememberNode(sound(c.strong?1:0,c.at,.025,'click',null,null),c.at+.1)}
   while(q<queue.length&&start+queue[q].on<look){const e=queue[q++],at=start+e.on,end=start+e.end;if(end>t+.005)rememberNode(sound(e.note.midi,Math.max(t,at),Math.max(.01,end-Math.max(t,at)),'guide',null,e),end)}
  }
  function releaseAll(){for(const id of presses.keys())release(heldId(id));presses.clear();paintKeys()}
- function cleanup(){epoch++;starting=false;clearInterval(timer);cancelAnimationFrame(frame);fx.reset();$('arcadeCombo').hidden=true;$('arcadeCombo').textContent='';$('arcadeGold').hidden=true;releaseAll();stopSound(nodes.map(n=>n.node));nodes=[];queue=[];}
+ function cleanup(){epoch++;starting=false;clearActionPrompt();clearInterval(timer);cancelAnimationFrame(frame);fx.reset();$('arcadeCombo').hidden=true;$('arcadeCombo').textContent='';$('arcadeGold').hidden=true;releaseAll();stopSound(nodes.map(n=>n.node));nodes=[];queue=[];}
  function stop(){cleanup();game=null;}
  function finish(){if(mode!=='playing')return;result=game.finish(chart.duration+.22);cleanup();let saved=false;
   try{const old=readRecords(profile.id).find(x=>x.code===chart.code);if(!old||result.points>old.points||result.points===old.points&&result.best>old.best){writeRecord({code:chart.code,title:chart.title.slice(0,140),points:result.points,best:result.best,when:Date.now()});saved=true}}catch{notify('No se pudo guardar la marca en este dispositivo.');}
-  show('result');const rating=performanceRating(result.points);$('arcadeResultHero').dataset.rating=rating.tone;$('arcadeResultPiece').textContent=chart.title;$('arcadeResultLabel').textContent=rating.label;$('arcadeRecordBadge').hidden=!saved;$('arcadeResultMessage').textContent=rating.message;$('arcadeFinalPoints').textContent=fmt(result.points)+' / 10.000';$('arcadeFinalMeter').value=result.points;$('arcadeResultDetails').open=false;$('arcadeResult').scrollTop=0;$('arcadeSummary').textContent=result.correct+' / '+result.count+' notas correctas · '+result.missed+' fallos · '+result.extra+' pulsaciones extra · Racha '+result.best;$('arcadePointsBreakdown').textContent='Precisión: '+fmt(result.precisionPoints)+' / 8.500 (ataques '+fmt(result.attackPoints)+' · duración '+fmt(result.durationPoints)+') · Racha: '+fmt(result.streakPoints)+' / 1.500'+(result.extraPoints?' · Extra: −'+fmt(result.extraPoints):'')+(result.goldCount?' · Dorados sin fallos: '+result.goldPerfect+'/'+result.goldCount:'');$('arcadeShareStatus').textContent='';$('arcadeShareStatus').hidden=true;printRanks('arcadeResultRanks');$('arcadeResultLabel').focus({preventScroll:true});
+  show('result');const rating=performanceRating(result.points);$('arcadeResultHero').dataset.rating=rating.tone;$('arcadeResultPiece').textContent=chart.title;$('arcadeResultLabel').textContent=rating.label;$('arcadeRecordBadge').hidden=!saved;$('arcadeResultMessage').textContent=rating.message;$('arcadeFinalPoints').textContent=fmt(result.points)+' / 10.000';$('arcadeFinalMeter').value=result.points;$('arcadeResultDetails').open=false;$('arcadeResult').scrollTop=0;$('arcadeSummary').textContent=result.correct+' / '+result.count+' notas correctas · '+result.missed+' fallos · '+result.extra+' pulsaciones extra · Racha '+result.best;$('arcadePointsBreakdown').textContent='Precisión: '+fmt(result.precisionPoints)+' / 8.500 (ataques '+fmt(result.attackPoints)+' · duración '+fmt(result.durationPoints)+') · Racha: '+fmt(result.streakPoints)+' / 1.500'+(result.extraPoints?' · Extra: −'+fmt(result.extraPoints):'')+(result.goldCount?' · Dorados sin fallos: '+result.goldPerfect+'/'+result.goldCount:'')+(result.recoveredNotes?' · Recuperación de duración: '+result.recoveredNotes+(result.recoveredNotes===1?' nota, ':' notas, ')+fmt(result.recoveredDurationPoints)+' pts (incluidos en duración)':'');$('arcadeShareStatus').textContent='';$('arcadeShareStatus').hidden=true;printRanks('arcadeResultRanks');$('arcadeResultLabel').focus({preventScroll:true});
  }
- function loop(){if(mode!=='playing')return;if(rotatedPhone()){interruptRotation();return}const t=current();game.tick(t);draw(t);feedback(t);const countdown=$('arcadeCount'),hide=t>=0,label=t<-chart.lead.duration?'Preparados':t<0?String(Math.min(chart.lead.count,Math.max(1,Math.ceil(-t/chart.lead.unit-1e-7)))):'';if(countdown.hidden!==hide)countdown.hidden=hide;if(countdown.textContent!==label)countdown.textContent=label;
+ function loop(){if(mode!=='playing'||pausedAt!==null)return;if(rotatedPhone()){interruptRotation();return}const t=current();game.tick(t);draw(t);feedback(t);const countdown=$('arcadeCount'),hide=t>=0,label=t<-chart.lead.duration?'Preparados':t<0?String(Math.min(chart.lead.count,Math.max(1,Math.ceil(-t/chart.lead.unit-1e-7)))):'';if(countdown.hidden!==hide)countdown.hidden=hide;if(countdown.textContent!==label)countdown.textContent=label;
   if(t>=chart.duration+.30){finish();return}frame=requestAnimationFrame(loop);
  }
- async function startGame(){if(starting||mode!=='lobby'&&mode!=='result')return;if(!checkWidth()){if(!rotatedPhone())show('lobby');return}const request=++epoch;starting=true;$('arcadeStart').disabled=$('arcadeRetry').disabled=true;
+ async function startGame(){if(promptState||starting||mode!=='lobby'&&mode!=='result')return;if(!checkWidth()){if(!rotatedPhone())show('lobby');return}const request=++epoch;starting=true;$('arcadeStart').disabled=$('arcadeRetry').disabled=true;
   try{audio=getAudio();if(!audio)throw Error('Audio no disponible.');await audio.resume();await prepare(audio,chart);if(request!==epoch||!d.open||document.hidden)return;if(!checkWidth()){if(rotatedPhone())interruptRotation();return}
    game=judge(chart);recordAtStart=ranks()[0]?.points??null;updateRecordHud(0);fx.reset();lastDraw=slowUntil=-Infinity;$('arcadeCombo').hidden=true;$('arcadeGold').hidden=true;result=null;lastHit='';queue=expressiveBacking(chart,plan(chart.backing,chart.clock.secAt,chart.endBeat),$('arcadeExpressiveBacking').checked&&!chart.ensemble).slice().sort((a,b)=>a.on-b.on);q=ci=0;start=audio.currentTime+.35+chart.lead.duration;clicks=Array.from({length:chart.lead.count},(_,i)=>({at:start-chart.lead.duration+i*chart.lead.unit,strong:i%chart.lead.meterCount===0}));
    // Queue the entire count-in before any layout or canvas work can delay JS.
@@ -505,17 +546,50 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,sound,
   }catch(e){if(request===epoch)notify(e?.message||'No se pudo iniciar Arcade.');}finally{if(request===epoch){starting=false;checkWidth();}}
  }
  function keyAt(e){return document.elementFromPoint(e.clientX,e.clientY)?.closest('#arcadeKeyboard button[data-midi]')?.dataset.midi;}
- function down(id,m,e){if(mode!=='playing'||presses.has(id))return;if(rotatedPhone()){interruptRotation();return}const at=current(e);presses.set(id,{m});const matched=game.on(m,at,id);presses.get(id).gold=!!matched?.gold;sound(m,audio.currentTime,.25,'key',heldId(id),null);if(intense){const k=chart.register.keys.find(k=>k.m===m);if(k)fx.attack(k.c,!!matched,!!matched?.gold)}paintKeys();feedback(current());}
- function up(id,e){if(!presses.has(id))return;const at=current(e);game?.off(id,at);release(heldId(id));presses.delete(id);paintKeys();if(mode==='playing')feedback(current());}
+ function down(id,m,e){if(mode!=='playing'||pausedAt!==null||presses.has(id))return;if(rotatedPhone()){interruptRotation();return}const at=current(e);presses.set(id,{m});const matched=game.on(m,at,id);presses.get(id).gold=!!matched?.gold&&!matched.recovered;sound(m,audio.currentTime,.25,'key',heldId(id),null);if(intense){const k=chart.register.keys.find(k=>k.m===m);if(k)fx.attack(k.c,!!matched&&!matched.recovered,!!matched?.gold&&!matched.recovered)}paintKeys();feedback(current());}
+ function up(id,e){if(!presses.has(id))return;const at=current(e);game?.off(id,at);release(heldId(id));presses.delete(id);paintKeys();if(mode==='playing'&&pausedAt===null)feedback(current());}
  keyboard.addEventListener('pointerdown',e=>{if(mode!=='playing'||e.button!==0)return;const m=keyAt(e);if(m==null)return;e.preventDefault();try{keyboard.setPointerCapture(e.pointerId)}catch{}down('p'+e.pointerId,+m,e);});
  keyboard.addEventListener('pointermove',e=>{const id='p'+e.pointerId,p=presses.get(id);if(!p)return;const m=keyAt(e);if(m==null){up(id,e);return}if(+m!==p.m){up(id,e);down(id,+m,e)}});
  for(const type of ['pointerup','pointercancel','lostpointercapture'])keyboard.addEventListener(type,e=>up('p'+e.pointerId,e));
  for(const type of ['contextmenu','selectstart','gesturestart','gesturechange','gestureend','touchstart','touchmove'])keyboard.addEventListener(type,e=>{if(mode==='playing'&&e.cancelable)e.preventDefault()},{passive:false});
  d.addEventListener('keydown',e=>{if(mode==='playing'&&e.target.matches('.arcade-key')&&(e.key===' '||e.key==='Enter')){e.preventDefault();if(!e.repeat)down('k'+e.target.dataset.midi,+e.target.dataset.midi,e)}});
  d.addEventListener('keyup',e=>{if(e.target.matches('.arcade-key')&&(e.key===' '||e.key==='Enter')){e.preventDefault();up('k'+e.target.dataset.midi,e)}});
- $('arcadeExit').onclick=()=>$('arcadeBack').click();$('arcadeBack').onclick=()=>{stop();d.close()};$('arcadeStart').onclick=$('arcadeRetry').onclick=startGame;
+ function clearActionPrompt(){
+  const state=promptState;promptState=null;pausedAt=null;
+  if($('arcadeConfirm').open)$('arcadeConfirm').close();
+  if(state?.wasPlaying&&state.context)try{Promise.resolve(state.context.resume()).catch(()=>{});}catch{}
+ }
+ function askAction(action,opener){
+  if(promptState||pausedAt!==null||!d.open||action==='restart'&&mode!=='playing')return;
+  const wasPlaying=mode==='playing',context=wasPlaying?audio:null;
+  // Freeze the audible clock and all game loops while the dialog is open.
+  // Hide the chart with an opaque backdrop; cancellation neither fast-
+  // forwards the music nor inserts artificial attacks or a partial record.
+  if(wasPlaying){const t=current();game.tick(t);feedback(t);pausedAt=t;clearInterval(timer);cancelAnimationFrame(frame);}
+  else if(starting){epoch++;starting=false;checkWidth();}
+  const state={action,opener,wasPlaying,context,epoch};promptState=state;
+  $('arcadeConfirmTitle').textContent=action==='restart'?'¿Reiniciar partida?':'¿Salir de Arcade?';
+  $('arcadeConfirmText').textContent=wasPlaying?(action==='restart'?'Perderás el progreso actual y volverás a empezar desde el principio. Tu récord anterior se conserva.':'Perderás el progreso actual. Tu récord anterior se conserva.'):'Volverás al selector de partituras. Los récords guardados se conservan.';
+  $('arcadeConfirmApply').textContent=action==='restart'?'Reiniciar':'Salir';
+  if(context)try{state.suspension=Promise.resolve(context.suspend());state.suspension.catch(()=>{if(promptState===state){stop();show('lobby');checkWidth();notify('No se pudo pausar el audio. La partida se ha interrumpido sin guardar una marca parcial.');}})}catch{stop();show('lobby');checkWidth();notify('No se pudo pausar el audio. La partida se ha interrumpido sin guardar una marca parcial.');return;}
+  $('arcadeConfirm').showModal();$('arcadeConfirmCancel').focus({preventScroll:true});
+ }
+ function cancelAction(){
+  const state=promptState;if(!state)return;promptState=null;$('arcadeConfirm').close();
+  if(!state.wasPlaying){state.opener?.focus({preventScroll:true});return;}
+  const resume=()=>{if(state.epoch!==epoch||mode!=='playing'||!d.open)return;pausedAt=null;lastDraw=-Infinity;state.opener?.focus({preventScroll:true});schedule();timer=setInterval(schedule,25);loop();};
+  const failed=()=>{if(state.epoch===epoch&&d.open){stop();show('lobby');checkWidth();notify('No se pudo reanudar el audio. No se guarda una marca parcial.');}};
+  try{Promise.resolve(state.context.resume()).then(resume,failed)}catch{failed()}
+ }
+ function applyAction(){const state=promptState;if(!state)return;const restart=state.action==='restart';stop();if(restart&&d.open&&!rotatedPhone()){show('lobby');startGame()}else d.close();}
+ $('arcadeExit').onclick=() => askAction('exit',$('arcadeExit'));
+ $('arcadeRestart').onclick=() => askAction('restart',$('arcadeRestart'));
+ $('arcadeBack').onclick=() => askAction('exit',$('arcadeBack'));
+ $('arcadeConfirmCancel').onclick=cancelAction;$('arcadeConfirmApply').onclick=applyAction;
+ $('arcadeConfirm').addEventListener('cancel',e=>{e.preventDefault();e.stopPropagation();cancelAction()});
+ $('arcadeStart').onclick=$('arcadeRetry').onclick=startGame;
  $('arcadeShare').onclick=async()=>{if(!result)return;const text=chart.title+' · Arcade '+fmt(result.points)+'/10.000 puntos · Racha '+result.best+' · Reto '+chart.code;try{if(navigator.share){await navigator.share({text});return}await navigator.clipboard.writeText(text);$('arcadeShareStatus').textContent='Resultado copiado.';$('arcadeShareStatus').hidden=false}catch(e){if(e?.name!=='AbortError'){$('arcadeShareStatus').textContent='No se pudo compartir el resultado.';$('arcadeShareStatus').hidden=false}}};
- d.addEventListener('cancel',e=>{e.preventDefault();stop();d.close()});d.addEventListener('close',()=>{if(!d.open){stop();mode='idle';onClose?.()}});
+ d.addEventListener('cancel',e=>{e.preventDefault();if(e.target!==d)return;if(promptState)cancelAction();else askAction('exit',$('arcadeExit'))});d.addEventListener('close',()=>{if(!d.open){stop();mode='idle';onClose?.()}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&d.open&&mode==='playing'){stop();show('lobby');checkWidth();notify('Partida interrumpida. No se guarda una marca parcial.')}});
  function interruptRotation(){
   const active=mode==='playing',pending=starting;
@@ -529,7 +603,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,sound,
  }
  root.addEventListener('resize',handleSize);
 
- function open(c){stop();$('arcadeRotateNotice').hidden=true;chart=c;mode='idle';$('arcadeBackingOption').hidden=!c.backing.length||!!c.ensemble;refreshFx();$('arcadeTitle').textContent='Arcade';$('arcadeIntroTitle').textContent=c.title;$('arcadeDetails').textContent=Math.round(c.bpm)+' ppm de inicio · '+c.notes.length+' notas · '+name(c.register.lo)+'–'+name(c.register.hi);$('arcadeStart').disabled=$('arcadeRetry').disabled=false;show('lobby');$('arcadeLobbyRules').open=false;$('arcadeLobby').scrollTop=0;printRanks('arcadeRanks');const old1=ranks(c.previousCode).length,old2=ranks(c.previousProgressCode).length,old3=ranks(c.previousHoldCode).length,old4=ranks(c.previousNoPenaltyCode).length;$('arcadeLegacy').hidden=!old1&&!old2&&!old3&&!old4;$('arcadeLegacy4Wrap').hidden=!old4;if(old4)printRanks('arcadeLegacy4Ranks',c.previousNoPenaltyCode);$('arcadeLegacy1Wrap').hidden=!old1;$('arcadeLegacy2Wrap').hidden=!old2;$('arcadeLegacy3Wrap').hidden=!old3;if(old1)printRanks('arcadeLegacyRanks',c.previousCode);if(old2)printRanks('arcadeLegacy2Ranks',c.previousProgressCode);if(old3)printRanks('arcadeLegacy3Ranks',c.previousHoldCode);d.showModal();checkWidth();requestAnimationFrame(checkWidth);}
+ function open(c){stop();$('arcadeRotateNotice').hidden=true;chart=c;mode='idle';$('arcadeBackingOption').hidden=!c.backing.length||!!c.ensemble;refreshFx();$('arcadeTitle').textContent='Arcade';$('arcadeIntroTitle').textContent=c.title;$('arcadeDetails').textContent=Math.round(c.bpm)+' ppm de inicio · '+c.notes.length+' notas · '+name(c.register.lo)+'–'+name(c.register.hi);$('arcadeStart').disabled=$('arcadeRetry').disabled=false;show('lobby');$('arcadeLobbyRules').open=false;$('arcadeLobby').scrollTop=0;printRanks('arcadeRanks');const old1=ranks(c.previousCode).length,old2=ranks(c.previousProgressCode).length,old3=ranks(c.previousHoldCode).length,old4=ranks(c.previousNoPenaltyCode).length,old5=ranks(c.previousRecoveryCode).length;$('arcadeLegacy').hidden=!old1&&!old2&&!old3&&!old4&&!old5;$('arcadeLegacy5Wrap').hidden=!old5;if(old5)printRanks('arcadeLegacy5Ranks',c.previousRecoveryCode);$('arcadeLegacy4Wrap').hidden=!old4;if(old4)printRanks('arcadeLegacy4Ranks',c.previousNoPenaltyCode);$('arcadeLegacy1Wrap').hidden=!old1;$('arcadeLegacy2Wrap').hidden=!old2;$('arcadeLegacy3Wrap').hidden=!old3;if(old1)printRanks('arcadeLegacyRanks',c.previousCode);if(old2)printRanks('arcadeLegacy2Ranks',c.previousProgressCode);if(old3)printRanks('arcadeLegacy3Ranks',c.previousHoldCode);d.showModal();checkWidth();requestAnimationFrame(checkWidth);}
  return {open,active:()=>d.open};
 }
 return {RULES,MAX_POINTS,MIN_WHITE,arcadePhone,performanceRating,expressiveBacking,melody,countIn,register,challenge,judge,arcadeMeasures,arcadeDifficulty,repeatGeometry,jumpRelease,arcadeEffects,FX_LIMIT,FX_RINGS,FX_CELEBRATIONS,mount};

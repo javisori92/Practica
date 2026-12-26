@@ -26,8 +26,8 @@ for(let i=1;i<2000;i++){
  assert.ok([...s.particles,...s.celebrations].every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.life>0));
 }
 economy.reset();assert.equal(economy.particles.length+economy.rings.length+economy.celebrations.length,0);
-// Same synthetic AR5 events with and without visual effects: identical full score.
+// Same synthetic Arcade events with and without visual effects: identical full score.
 const chart={notes:Array.from({length:40},(_,i)=>({i,midi:60+i%3,at:i*.3,end:i*.3+.25,length:.25,targetDuration:.25,minimum:.125,weight:1,window:.1,staccato:false})),duration:12};
 const run=fx=>{const j=A.judge(chart);for(const n of chart.notes){const matched=j.on(n.midi,n.at,'n'+n.i);assert.ok(matched);if(fx){fx.attack(.5,true);fx.step(n.at,[{x:.5,width:.2}],j.metrics().streak,400,600)}j.off('n'+n.i,n.at+.25);if(fx){fx.award(n.i,.5);fx.step(n.at+.25,[],j.metrics().streak,400,600)}}return j.finish(12)};
 assert.deepEqual(run(A.arcadeEffects(seeded())),run(null));assert.equal(run(null).points,10000);
-console.log('Arcade effects: launch geometry, foil motion, golden/record milestones, time-based 30/60 convergence, quality cap, long-stall expiry, seed/reset, AR5 unchanged.');
+console.log('Arcade effects: launch geometry, foil motion, golden/record milestones, time-based 30/60 convergence, quality cap, long-stall expiry, seed/reset, scoring independent of effects.');

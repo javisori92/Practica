@@ -1,10 +1,10 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const html=fs.readFileSync('dist/index.html','utf8'),read=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
-let saves=0,presented=0,stops=0,nextTimer=0,timers=new Map(),cleared=[];const banner={hidden:true};const nodes={resultHold:banner,resultHoldShow:{addEventListener(){}},overlay:{}};
+let saves=0,presented=0,stops=0,nextTimer=0,timers=new Map(),cleared=[];const nodes={overlay:{}};
 const ctx={setTimeout(fn,ms){assert.equal(ms,2400);timers.set(++nextTimer,fn);return nextTimer;},clearTimeout(id){cleared.push(id);timers.delete(id)},clearInterval(){},$:id=>nodes[id],silence(){},clearKeys(){},updateBeat(){},updateTransport(){},status(){},showTarget(){},draw(){},persistResult(){saves++},cancelSession(){ctx.api.clearPendingResult();ctx.session=null},reviewScore(){},showResult(){presented++},focusResultHeading(){},page:'practice'};
 vm.createContext(ctx);vm.runInContext('let pendingResult=null;const resultHoldMs=2400;'+read('function clearPendingResult(','function showRecitalBeat(')+read('function resultMeasuredMetrics(','function focusResultHeading(')+'this.api={clearPendingResult,revealPendingResult,holdFinishedResult,resultAdvice,resultPositive};',ctx);
-const r={performed:1,result:{pitch:80,details:[]}},s={clicks:[],mic:{stop(){stops++}}};ctx.session=s;ctx.recent=r;ctx.api.holdFinishedResult(s,r);ctx.api.holdFinishedResult(s,r);assert.equal(saves,1);assert.equal(stops,1);assert.equal(timers.size,1);assert.equal(banner.hidden,false);assert.equal(s.resultPending,true);const callback=[...timers.values()][0];ctx.api.revealPendingResult();assert.equal(presented,1);assert.equal(timers.size,0);assert.equal(banner.hidden,true);callback();assert.equal(presented,1,'stale timer cannot navigate');
+const r={performed:1,result:{pitch:80,details:[]}},s={clicks:[],mic:{stop(){stops++}}};ctx.session=s;ctx.recent=r;ctx.api.holdFinishedResult(s,r);ctx.api.holdFinishedResult(s,r);assert.equal(saves,1);assert.equal(stops,1);assert.equal(timers.size,1);assert(!html.includes('id="resultHold"'));assert.equal(s.resultPending,true);const callback=[...timers.values()][0];ctx.api.revealPendingResult();assert.equal(presented,1);assert.equal(timers.size,0);callback();assert.equal(presented,1,'stale timer cannot navigate');
 const s2={clicks:[]};ctx.session=s2;ctx.recent=r;ctx.api.holdFinishedResult(s2,r);const automatic=[...timers.values()][0];automatic();assert.equal(presented,2);assert.equal(saves,2);
 const s3={clicks:[]};ctx.session=s3;ctx.recent=r;ctx.api.holdFinishedResult(s3,r);const stale=[...timers.values()][0];ctx.api.clearPendingResult();ctx.page='home';stale();assert.equal(presented,2);
 const advice=ctx.api.resultAdvice;const ids=a=>Array.from(a,x=>x.metric);
@@ -14,4 +14,4 @@ assert.deepEqual(ids(advice({...base,mode:'pulse',detailNotes:[{beat:0},{beat:1}
 assert.deepEqual(ids(advice({...base,mode:'pulse',result:{pitch:100,details:[],intonation:{score:0,measured:0,unavailable:2}}})),[]);
 assert.deepEqual(ids(advice({...base,expr:{captureInterrupted:true}})),[]);
 assert.match(html,/s\.finishAt&&t>=s\.finishAt\)finish\(true\)/);assert.match(html,/movementClock>=s\.rollTail\.endAt\)finish\(true\)/);
-console.log('Final hold: 2400 ms, no duplicate saving or navigation, early reveal/cancel, evidence-only tips, natural endings counted as complete.');
+console.log('Final hold: 2400 ms, no duplicate saving or navigation, no redundant banner, reveal/cancel, evidence-only tips, natural endings counted as complete.');

@@ -75,7 +75,7 @@ with sync_playwright() as pw:
   if w==1366:
    pg.locator('#newLesson').click();pg.locator('#pieces [data-piece],#libraryListRows [data-piece]').filter(has_text='Ejercicio local').first.click()
    pg.wait_for_function("document.body.dataset.page==='practice'")
-   assert pg.locator('.top').evaluate("e=>getComputedStyle(e).position")!='sticky'
+   assert pg.locator('.top').evaluate("e=>!e.getClientRects().length || getComputedStyle(e).position==='sticky'")
   assert not errors,errors
   pg.screenshot(path='/tmp/menu-chrome-'+str(w)+'x'+str(h)+'.png')
   pg.close()

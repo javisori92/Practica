@@ -24,10 +24,10 @@ with sync_playwright() as p:
         pg.evaluate("""()=>{window.qaBacking=[];const old=PulsoTimbres.play;PulsoTimbres.play=function(...args){if(args[4]==='guide')qaBacking.push({midi:args[1],d:args[3],source:args[8],expression:args[6]});return old.apply(this,args)}}""")
         pg.locator('#arcadeStart').click()
         pg.wait_for_function('qaBacking.length>=3',timeout=20000)
-        wet=pg.evaluate('qaBacking.slice(0,3)');pg.locator('#arcadeExit').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
+        wet=pg.evaluate('qaBacking.slice(0,3)');pg.locator('#arcadeExit').click();pg.locator('#arcadeConfirmApply').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
         select();pg.locator('#arcadeLobbyRules summary').click();control.uncheck();pg.evaluate('qaBacking=[]');pg.locator('#arcadeStart').click()
         pg.wait_for_function('qaBacking.length>=3',timeout=20000)
-        dry=pg.evaluate('qaBacking.slice(0,3)');pg.locator('#arcadeExit').click()
+        dry=pg.evaluate('qaBacking.slice(0,3)');pg.locator('#arcadeExit').click();pg.locator('#arcadeConfirmApply').click()
         assert [x['midi'] for x in wet]==[x['midi'] for x in dry]==[48,52,55],(wet,dry)
         assert all(x['source']=='piano' for x in wet)
         for a,b in zip(wet,dry):

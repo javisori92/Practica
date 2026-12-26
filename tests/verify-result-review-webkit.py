@@ -24,7 +24,7 @@ with sync_playwright() as pw:
     raise Exception('No keyboard MIDI '+str(m))
    pg.wait_for_timeout(180)
   strike(60);strike(60);strike(62);strike(64);strike(65);strike(67)
-  pg.locator('#resultIntroHeading').wait_for(state='visible',timeout=15000);pg.get_by_role('button',name='Ver resultados').click()
+  pg.locator('#resultIntroHeading').wait_for(state='visible',timeout=15000);assert pg.locator('#resultHold').count()==0;assert pg.locator('.top').evaluate("e=>getComputedStyle(e).position==='sticky'");pg.get_by_role('button',name='Ver resultados').click()
   pg.get_by_text('Ver detalle por nota',exact=True).click()
   pg.locator('.result-score-scroll svg').first.wait_for(timeout=40000)
   pg.get_by_text('Precisión por compás',exact=True).click();pg.wait_for_function("document.querySelectorAll('.result-score-scroll svg').length===2",timeout=40000)
@@ -32,7 +32,7 @@ with sync_playwright() as pw:
   print(w,h,data,errors,flush=True)
   assert data['verdicts'].count('corrected')==1 and data['verdicts'].count('hit')==4,data
   assert data['measures']==[['1','50'],['2','100'],['3','100']],data
-  pg.get_by_text('Mejores marcas e historial de esta pieza',exact=True).click()
+  pg.get_by_text('Mejores marcas e historial de esta pieza',exact=True).click();pg.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)');pg.wait_for_timeout(100);assert abs(pg.locator('.top').bounding_box()['y'])<=1
   assert pg.locator('.result-stats table th').first.inner_text()=='Fecha y hora'
   assert pg.locator('.result-stats table th').first.evaluate('e=>getComputedStyle(e).position')=='sticky'
   assert data['scroll']<=data['width']+2 and not errors,(data,errors)
