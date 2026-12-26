@@ -1,3 +1,11 @@
+## 1.1.96
+
+- Acompañamiento armonizado opcional por usuario y obra cuando contiene símbolos de acorde escritos: persistencia y reataque por compás, cambios internos, silencios conjuntos, inversiones por debajo de la melodía y fundamental grave; siete estilos de patrón ajustables. No altera el reto ni las notas evaluadas de Arcade.
+- Balance de melodía y acompañamiento: reducción de acompañamiento de 3,5 dB y recuperación suave en pausas de melodía; sin variar la ganancia maestra durante la interpretación.
+- Salamander Grand: calidades Ligera (3 capas, 2,27 MB), Alta (8 capas, 6,04 MB) y Completa (16 capas, 12,09 MB); descarga incremental, caché y límite de memoria. Arranque acotado y recuperable, con MS Basic como respaldo si la carga falla o tarda demasiado. Comprobaciones automatizadas en Chromium, pendiente confirmación física de Safari/iPhone.
+- Cifrado escrito visible en notación interactiva, incluso cuando faltan raíces en el SVG del motor. El pedal expresivo sigue acordes escritos, también en compases sin nuevo cifrado, y conserva la resonancia durante medio silencio conjunto; prioridad a pedal y articulaciones escritos. Fuente original y exportaciones intactas.
+- Partitura completa: cabecera próxima al borde superior al iniciar, desplazamiento natural hasta llegar al centro y continuidad de seguimiento hasta el final. Eliminación de crédito de autor duplicado preservando otros créditos y tipografía proporcional.
+
 ## 1.1.95
 
 - Reproducción musical: recorrido nativo MuseScore de repeticiones, casillas, Da Capo, Dal Segno, Fine y Coda. Barras y Continuo desplegados; Partitura completa conserva escritura y saltos del cursor. Estrofas correspondientes a las pasadas cuando están escritas; archivos y estadísticas anteriores intactos; casos ambiguos no verificables identificados.

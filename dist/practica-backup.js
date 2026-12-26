@@ -120,6 +120,7 @@
       if(has(p,'nextNoteColor')){if(!validColor(p.nextNoteColor))fail('Color de nota no válido.');c.nextNoteColor=p.nextNoteColor.toLowerCase();}
       if(has(p,'cascadeColors')){const v=p.cascadeColors;if(inst!=='piano'||!object(v)||!['left','right','other'].every(k=>validColor(v[k])))fail('Colores de barras no válidos.');c.cascadeColors={left:v.left.toLowerCase(),right:v.right.toLowerCase(),other:v.other.toLowerCase()};}
       if(has(p,'touchLatencyMs')){if(inst!=='piano'||!Number.isInteger(p.touchLatencyMs)||!num(p.touchLatencyMs,-250,250))fail('Corrección táctil no válida.');c.touchLatencyMs=p.touchLatencyMs;}
+      if(has(p,'writtenHarmony')){const v=p.writtenHarmony;if(!object(v)||Object.keys(v).length>200)fail('Acompañamiento armonizado no válido.');c.writtenHarmony={};for(const [id,x] of Object.entries(v)){if(!text(id,512)||['__proto__','constructor','prototype'].includes(id)||!object(x)||typeof x.enabled!=='boolean'||!['sustained','half','quarter','arpeggio','ballad','waltz','pop'].includes(x.style)||!Number.isInteger(x.volume)||!num(x.volume,0,100))fail('Ajustes de acompañamiento armonizado no válidos.');c.writtenHarmony[id]={enabled:x.enabled,style:x.style,volume:x.volume};}}
       if(has(p,'ensembleMix')){
         const v=p.ensembleMix,validKey=k=>typeof k==='string'&&k.length>0&&k.length<=512&&!['__proto__','constructor','prototype'].includes(k);
         if(!object(v)||Object.keys(v).length>100)fail('Mezcla de conjunto no válida.');c.ensembleMix={};
@@ -128,7 +129,7 @@
       }
       if(has(p,'accompaniment')) {if(typeof p.accompaniment!=='boolean')fail('Acompañamiento no válido.');c.accompaniment=p.accompaniment;}
       if(has(p,'expressiveAccompaniment')){if(typeof p.expressiveAccompaniment!=='boolean')fail('Acompañamiento expresivo no válido.');c.expressiveAccompaniment=p.expressiveAccompaniment;}
-      if(has(p,'pianoSoundBank')){if(inst!=='piano'||!['msbasic','salamander','fluidr3'].includes(p.pianoSoundBank))fail('Banco de piano no válido.');c.pianoSoundBank=p.pianoSoundBank;}
+      if(has(p,'pianoSoundBank')){if(inst!=='piano'||!['msbasic','salamander','salamander-alta','salamander-completa','fluidr3'].includes(p.pianoSoundBank))fail('Banco de piano no válido.');c.pianoSoundBank=p.pianoSoundBank;}
       if(has(p,'playerExpressive')){if(typeof p.playerExpressive!=='boolean')fail('Interpretación expresiva no válida.');c.playerExpressive=p.playerExpressive;}
       if(has(p,'cascadeVerticalZoom')){if(inst!=='piano'||!Number.isInteger(p.cascadeVerticalZoom)||!num(p.cascadeVerticalZoom,60,150))fail('Zoom de barras no válido.');c.cascadeVerticalZoom=p.cascadeVerticalZoom;}
       if(has(p,'scoreSystemCount')){if(!Number.isInteger(p.scoreSystemCount)||!num(p.scoreSystemCount,0,8))fail('Distribución de sistemas no válida.');c.scoreSystemCount=p.scoreSystemCount;}

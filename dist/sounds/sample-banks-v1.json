@@ -539,5 +539,89 @@
       110
     ],
     "source": "Salamander Grand Piano V3"
+  },
+  {
+    "file": "salamander-v1/alta.json",
+    "bytes": 3776972,
+    "sha256": "c74d4f8293439bf9f5915139f784dd389d89ca20c3a6eab49345625dd2fb2670",
+    "program": 0,
+    "roots": [
+      21,
+      27,
+      33,
+      39,
+      45,
+      51,
+      57,
+      63,
+      69,
+      75,
+      81,
+      87,
+      93,
+      99,
+      105,
+      108
+    ],
+    "layers": [
+      14,
+      49,
+      61,
+      93,
+      124
+    ],
+    "recordedLayers": [
+      1,
+      6,
+      8,
+      12,
+      16
+    ],
+    "source": "Salamander Grand Piano V3"
+  },
+  {
+    "file": "salamander-v1/completa.json",
+    "bytes": 6045613,
+    "sha256": "b6e0908f0064b3b76d847fe70bab99f4dbf3bb4dcfc71c1dfba372bfae52af89",
+    "program": 0,
+    "roots": [
+      21,
+      27,
+      33,
+      39,
+      45,
+      51,
+      57,
+      63,
+      69,
+      75,
+      81,
+      87,
+      93,
+      99,
+      105,
+      108
+    ],
+    "layers": [
+      30,
+      35,
+      45,
+      54,
+      69,
+      85,
+      101,
+      117
+    ],
+    "recordedLayers": [
+      2,
+      3,
+      5,
+      7,
+      9,
+      11,
+      13,
+      15
+    ],
+    "source": "Salamander Grand Piano V3"
   }
 ]

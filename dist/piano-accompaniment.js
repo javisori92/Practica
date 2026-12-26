@@ -324,17 +324,33 @@
   }
   return resolvedSpans;
  }
- function harmonicPlan(events,{clock,endBeat,coverageEndBeat=endBeat,sourceNotes=events.map(e=>e.note),coverageOverride=null,offset=0,pedals=[],explicitPedal=false,bass,allowSingleVoice=true,backing=false,enabled=true,shapeDynamics=false}={}){
+ // Explicit chord symbols override the heuristic only where their written
+ // timeline can be verified. A joint written rest has no new attacks: retain
+ // resonance until exactly its midpoint, then lift. Never bridge the next attack.
+ function writtenPedalSegments(spec,clock,endBeat,offset=0,events=[]){
+  if(!spec?.chords?.some(c=>Number.isInteger(c.root))||!Array.isArray(spec.starts)||!Array.isArray(spec.sounding)||!Number.isFinite(spec.end))return null;
+  const end=Math.min(spec.end,offset+endBeat),chords=spec.chords,notes=spec.sounding.filter(n=>Number.isFinite(n.beat)&&Number.isFinite(n.duration)&&n.duration>EPS),union=[];
+  for(const n of notes.sort((a,b)=>a.beat-b.beat)){const a=n.beat,b=Math.min(spec.end,n.beat+n.duration),last=union.at(-1);if(last&&a<=last[1]+EPS)last[1]=Math.max(last[1],b);else if(b>a+EPS)union.push([a,b]);}
+  const bounds=[...new Set([offset,end,...spec.starts.filter(a=>a>offset+EPS&&a<end-EPS),...chords.map(c=>c.beat).filter(a=>a>offset+EPS&&a<end-EPS)])].sort((a,b)=>a-b),out=[];
+  for(let i=0;i<bounds.length-1;i++){const a=bounds[i],b=bounds[i+1],c=chords.findLast(c=>c.beat<=a+EPS);if(!Number.isInteger(c?.root))continue;
+   const mask=c.pcs.reduce((m,p)=>m|pc((c.root+p)%12),0);
+   for(let j=0;j<union.length;j++){const [x,y]=union[j];if(y<=a+EPS||x>=b-EPS)continue;const startBeat=Math.max(a,x)-offset,restEnd=union[j+1]?.[0]??spec.end,tail=y+Math.max(0,restEnd-y)/2,nextChord=chords.find(c=>c.beat>y+EPS)?.beat??spec.end,endBeat=Math.min(end,y<=b+EPS?Math.min(tail,nextChord):b)-offset;if(endBeat<=startBeat+EPS)continue;
+    const start=clock.secAt(startBeat),endSec=clock.secAt(endBeat);const midiSafe=!events.some(e=>e.on<endSec-EPS&&e.keyEnd>start+EPS&&e.keyEnd<endSec-EPS&&(!(mask&pc(e.note.midi))||e.note.expr?.staccato||e.note.expr?.staccatissimo));
+    out.push({startBeat,endBeat,start,end:endSec,mask,root:c.root,kind:c.kind,joint:true,midiSafe,writtenHarmony:true});
+   }
+  }return out;
+ }
+ function harmonicPlan(events,{clock,endBeat,coverageEndBeat=endBeat,sourceNotes=events.map(e=>e.note),coverageOverride=null,offset=0,pedals=[],explicitPedal=false,bass,allowSingleVoice=true,backing=false,enabled=true,shapeDynamics=false,writtenHarmony=null}={}){
   if(!enabled)return {events,spans:[]};
   const recorded=events.some(e=>measured(e.note)),authored=events.some(e=>authoredExpression(e.note));
   const out=backing&&!recorded&&!authored?events.map(e=>({...e,gain:Number.isFinite(e.gain)?e.gain*.80:e.gain,endGain:Number.isFinite(e.endGain)?e.endGain*.80:e.endGain})):events.map(e=>({...e}));
   // A real recorded performance or explicitly written pedal is never
   // reinterpreted. Relative written dynamics are retained.
   if(recorded||!clock?.secAt)return {events:out,spans:[]};
-  const coverage=coverageOverride||pedalCoverage(sourceNotes,{clock,endBeat:coverageEndBeat,offset,pedals,explicitPedal});if(coverage.blockedAll)return {events:out,spans:[],coverage};
+  const coverage=coverageOverride||pedalCoverage(sourceNotes,{clock,endBeat:writtenHarmony?Math.min(writtenHarmony.end-offset,Math.max(endBeat,coverageEndBeat)):coverageEndBeat,offset,pedals,explicitPedal});if(coverage.blockedAll)return {events:out,spans:[],coverage};
   const bassTest=n=>typeof bass==='function'?bass(n):leftHand(n),hasBass=out.some(e=>bassTest(e.note));
   const articulation=out.filter(e=>(e.note.expr?.staccato||e.note.expr?.staccatissimo)&&(!hasBass||bassTest(e.note))).map(e=>[e.note.beat,e.note.beat+e.note.duration]);
-  const spans=subtractSpans(harmonicSegments(out,{clock,endBeat,bass,allowSingleVoice}),[...coverage.blocked,...articulation],clock);
+  const spans=subtractSpans(writtenPedalSegments(writtenHarmony,clock,endBeat,offset,out)??harmonicSegments(out,{clock,endBeat,bass,allowSingleVoice}),[...coverage.blocked,...articulation],clock);
   if(!spans.length)return {events:out,spans,coverage};
   const order=out.slice().sort((a,b)=>a.on-b.on||a.note.midi-b.note.midi),nextSame=new Map(),nextByEvent=new Map();
   for(let i=order.length-1;i>=0;i--){const e=order[i];nextByEvent.set(e,nextSame.get(e.note.midi)??Infinity);nextSame.set(e.note.midi,e.on);}
@@ -389,10 +405,10 @@
  // Use the same conservative harmonic processing as Arcade on piano
  // accompaniment only. Map the resulting envelopes back to score beats;
  // neither written practice targets nor the metric clock are changed.
- function express(events,{clock,offset=0,explicitPedal=false,pedals=[],coverageEndBeat,coverageOverride,plan,enhance,enabled=true,ensembleOptions=new Map()}={}){
+ function express(events,{clock,offset=0,explicitPedal=false,pedals=[],coverageEndBeat,coverageOverride,plan,enhance,enabled=true,ensembleOptions=new Map(),writtenHarmony=null}={}){
   if(!clock?.secAt||!clock?.beatAt||!plan)return events;
   const piano=events.filter(n=>!n.percussion&&!n.ensemble&&n.timbre==='piano');
-  const endBeat=events.reduce((max,n)=>Math.max(max,n.beat+n.duration,Number.isFinite(n.playback?.sustainUntil)?n.playback.sustainUntil-offset:0),0);
+  const endBeat=Math.max(events.reduce((max,n)=>Math.max(max,n.beat+n.duration,Number.isFinite(n.playback?.sustainUntil)?n.playback.sustainUntil-offset:0),0),writtenHarmony?Math.min(writtenHarmony.end-offset,writtenHarmony.limit??Infinity):0);
   const mapped=new Map();
   function apply(rows,local,ensemble=false){
    if(!rows.length)return;
@@ -401,7 +417,7 @@
    // so sustainUntil is not interpreted as another long note.
    const inputs=ensemble?rows.map(n=>({...n,duration:n.writtenDuration})):rows;
    const originals=new Map(inputs.map((n,i)=>[n,rows[i]]));
-   const planned=plan(inputs,b=>clock.secAt(b),endBeat,offset),done=!enabled?planned:!ensemble&&enhance?enhance({clock,endBeat,explicitPedal},planned,true):harmonicPlan(planned,{clock,endBeat,coverageEndBeat:coverageEndBeat??endBeat,offset,...local,backing:!ensemble}).events;
+   const planned=plan(inputs,b=>clock.secAt(b),endBeat,offset),done=!enabled?planned:!ensemble&&enhance?enhance({clock,endBeat,explicitPedal},planned,true):harmonicPlan(planned,{clock,endBeat,coverageEndBeat:coverageEndBeat??endBeat,offset,...local,writtenHarmony,backing:!ensemble}).events;
    for(const e of done){const n=originals.get(e.note);if(!n)continue;mapped.set(n,{...n,duration:Math.max(.001,clock.beatAt(e.end)-n.beat),expression:{gain:e.gain,endGain:e.endGain,sampleVelocity:e.note.playback?.velocity??undefined,release:e.release,legatoIn:e.legatoIn,legatoOut:e.legatoOut,quickDecay:e.quickDecay}});}
   }
   apply(piano,{coverageOverride,pedals,explicitPedal});
@@ -414,6 +430,74 @@
    apply(rows,local,true);
   }
   return events.map(n=>mapped.get(n)||n);
+ }
+ // Musical mix follows the written melody, never mic level or scoring.
+ const MIX_DUCK=Math.pow(10,-3.5/20),MIX_GAP=.88,MIX_GAP_MIN=.85,MIX_RAMP=.28;
+ const noteTime=(n,seconds)=>{
+  if(Number.isFinite(n.beat)&&Number.isFinite(n.duration))return [seconds(n.beat),seconds(n.beat+n.duration)];
+  return [Number.isFinite(n.on)?n.on:n.at,n.end];
+ };
+ function melodyTimeline(melody,seconds=b=>b,backingEnd=Infinity){
+  const intervals=(melody||[]).map(n=>noteTime(n,seconds)).filter(([a,b])=>Number.isFinite(a)&&Number.isFinite(b)&&b>a).sort((a,b)=>a[0]-b[0]),phrases=[];
+  if(!intervals.length)return [];
+  for(const [a,b] of intervals){const last=phrases.at(-1);if(last&&a-last[1]<MIX_GAP_MIN)last[1]=Math.max(last[1],b);else phrases.push([a,b]);}
+  const out=[],add=(at,gain)=>{if(out.at(-1)?.at===at)out.at(-1).gain=gain;else if(!out.length||at>out.at(-1).at)out.push({at,gain});};
+  add(0,phrases[0][0]<MIX_GAP_MIN?MIX_DUCK:MIX_GAP);
+  for(let i=0;i<phrases.length;i++){
+   const [a,b]=phrases[i];
+   if(i||a>=MIX_GAP_MIN){add(Math.max(0,a-MIX_RAMP),MIX_GAP);add(a,MIX_DUCK);}
+   add(b,MIX_DUCK);if(i+1<phrases.length||backingEnd-b>=MIX_GAP_MIN)add(b+MIX_RAMP,MIX_GAP);
+  }
+  return out;
+ }
+ function pointAfter(points,t){let lo=0,hi=points.length;while(lo<hi){const m=(lo+hi)>>1;if(points[m].at<=t)lo=m+1;else hi=m;}return lo;}
+ function mixValue(points,t){
+  if(!points?.length)return 1;
+  const i=pointAfter(points,t),a=points[i-1]||points[0],b=points[i];
+  if(!b||a===b)return a.gain;
+  return a.gain+(b.gain-a.gain)*Math.max(0,Math.min(1,(t-a.at)/Math.max(EPS,b.at-a.at)));
+ }
+ function mixPeak(points,a,b){
+  if(!points?.length)return 1;
+  let peak=Math.max(mixValue(points,a),mixValue(points,b));
+  for(let i=pointAfter(points,a);i<points.length&&points[i].at<b;i++)peak=Math.max(peak,points[i].gain);
+  return peak;
+ }
+ function noteMix(timeline,on,end){
+  if(!timeline.length||!(end>on))return null;
+  const out=[{at:0,gain:mixValue(timeline,on)}];
+  for(let i=pointAfter(timeline,on);i<timeline.length&&timeline[i].at<end-EPS;i++)out.push({at:timeline[i].at-on,gain:timeline[i].gain});
+  const final=mixValue(timeline,end);
+  if(out.length>1||Math.abs(out[0].gain-final)>EPS)out.push({at:end-on,gain:final});
+  return out;
+ }
+ function mixBacking(events,melody,seconds=b=>b){
+  const end=events.reduce((m,n)=>Math.max(m,noteTime(n,seconds)[1]||0),0),timeline=melodyTimeline(melody,seconds,end);if(!timeline.length)return events;
+  return events.map(n=>{const [on,end]=noteTime(n,seconds),mixEnvelope=noteMix(timeline,on,end);return mixEnvelope?{...n,mixEnvelope}:n;});
+ }
+ function mixPlayback(events,melody,seconds=b=>b,predicate=()=>true){
+  const end=events.reduce((m,e)=>predicate(e)?Math.max(m,e.end||0):m,0),timeline=melodyTimeline(melody,seconds,end);if(!timeline.length)return events;
+  return events.map(e=>{if(!predicate(e))return e;const mixEnvelope=noteMix(timeline,e.on,e.end);return mixEnvelope?{...e,mixEnvelope}:e;});
+ }
+ function connectMix(context,src,output,expression,time,duration){
+  const points=expression?.mixEnvelope;if(!points?.length)return null;
+  const offset=Math.max(0,Number(expression.mixOffset)||0),end=offset+Math.max(0,duration),node=context.createGain();
+  node.gain.setValueAtTime(mixValue(points,offset),time);
+  for(let i=pointAfter(points,offset);i<points.length&&points[i].at<end-EPS;i++)node.gain.linearRampToValueAtTime(points[i].gain,time+points[i].at-offset);
+  node.gain.linearRampToValueAtTime(mixValue(points,end),time+end-offset);
+  src.connect(node);node.connect(output);return node;
+ }
+ // Only presume a clear right-hand melody, not a rapid ostinato with
+ // held bass or inseparable chordal texture.
+ function pianoMelody(notes,bass=leftHand){
+  const left=notes.filter(bass),right=notes.filter(n=>!bass(n));
+  if(left.length<2||right.length<2)return null;
+  const groups=rows=>{const a=[];for(const n of [...rows].sort((x,y)=>x.beat-y.beat||y.midi-x.midi)){const g=a.at(-1);if(g&&Math.abs(g[0].beat-n.beat)<EPS)g.push(n);else a.push([n]);}return a;};
+  const lg=groups(left),rg=groups(right),single=rg.filter(g=>g.length===1).length/rg.length;
+  const mean=rows=>rows.reduce((v,n)=>v+n.duration,0)/rows.length;
+  if(rg.length<2||single<.72||rg.length>lg.length*1.7&&mean(right)<mean(left)*.68)return null;
+  const melody=rg.map(g=>g.reduce((a,b)=>a.midi>b.midi?a:b)),set=new Set(melody);
+  return {melody,isBacking:n=>!set.has(n)};
  }
  function create(events,{play,stop}){
   let pending=[],pendingIndex=0,live=[],until=0,soundUntil=0,cursor=0,previousEnd=null;
@@ -444,7 +528,7 @@
     // Schedule its full written duration, NEVER clip at the next learner
     // attack. It can decay naturally even if the learner pauses there.
     const endAt=start+seconds(noteEnd)-origin;
-    if(endAt>at){pending.push({...note,at,endAt});soundUntil=Math.max(soundUntil,endAt);}
+    if(endAt>at){pending.push({...note,at,endAt,mixOffset:Math.max(0,seconds(onset)-seconds(note.beat))});soundUntil=Math.max(soundUntil,endAt);}
    }
    pending.sort((a,b)=>a.at-b.at||a.midi-b.midi);
    previousEnd=to;
@@ -456,12 +540,12 @@
     const n=pending[pendingIndex++];
     if(n.endAt<=now)continue;
     const at=Math.max(now,n.at);
-    const node=play(n.midi,at,n.endAt-at,n.timbre,n);
+    const node=play(n.midi,at,n.endAt-at,n.timbre,n.mixEnvelope?{...n,mixOffset:(n.mixOffset||0)+Math.max(0,at-n.at)}:n);
     if(node)live.push({node,expiry:n.endAt+.2});
    }
   }
   function startContinuous(start,seconds){halt();return arm(0,end,start,seconds);}
   return Object.freeze({end,stop:halt,tick,playSlice:arm,startContinuous,get until(){return Math.max(until,soundUntil)}});
  }
- return Object.freeze({prepare,create,reduceChords,express,harmonicSegments,harmonicPlan,pedalCoverage,pedalControllers,marked,authoredExpression,leftHand,smoothRightHand});
+ return Object.freeze({prepare,create,reduceChords,express,harmonicSegments,harmonicPlan,writtenPedalSegments,pedalCoverage,pedalControllers,marked,authoredExpression,leftHand,smoothRightHand,melodyTimeline,mixValue,mixPeak,mixBacking,mixPlayback,connectMix,pianoMelody,MIX_DUCK,MIX_GAP});
 });

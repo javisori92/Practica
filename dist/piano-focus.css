@@ -463,3 +463,6 @@ body.focus-mode[data-ios-touch-device="true"][data-instrument="piano"][data-inpu
 #keyboard.show-key-staff.show-key-names .pkey.white .key-name{position:static;inset:auto;flex-shrink:0;font-size:var(--mini-staff-name,14px);line-height:1;overflow:visible;color:inherit}
 #keyboard.show-key-staff .pkey.white .key-finger{bottom:calc(38% + 3px)}
 #keyboard.show-key-staff .pkey.middle-c::before{display:none}
+
+.written-harmony-controls{display:grid;gap:.55rem;min-width:0;margin-block:.6rem;padding:.75rem;border-radius:12px;border:1px solid var(--border,rgba(100,116,139,.28));}
+.written-harmony-controls[hidden]{display:none!important}.written-harmony-controls>p{margin:0}.written-harmony-controls .setting-row{display:flex;flex-wrap:wrap;gap:.75rem}.written-harmony-controls .setting-row label{flex:1 1 130px;min-width:0;display:grid;gap:.3rem}.written-harmony-controls select,.written-harmony-controls input[type=range]{width:100%;min-width:0}.written-harmony-controls button{min-height:44px;justify-self:start}.written-harmony-controls output{font-variant-numeric:tabular-nums}

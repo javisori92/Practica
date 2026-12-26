@@ -87,9 +87,45 @@ def build_salamander(samples):
    a=np.frombuffer(S.run(['ffmpeg','-hide_banner','-loglevel','error','-i',str(fn),'-t',str(duration('piano',n)),'-ar',str(RATE),'-ac','2','-f','f32le','pipe:1'],stdout=S.PIPE,check=True).stdout,np.float32).reshape(-1,2).copy()
    arrays[n,v]=a
  return [save('piano','salamander-v1',0,roots,velocities,arrays,'Salamander Grand Piano V3','64k')]
+# Official SFZ velocity regions (Data/notes.txt, pinned upstream commit in ATTRIBUTION).
+# Keep the already published light bank byte-for-byte, including its representative
+# velocities. Each extension contains only additional original recorded layers.
+SALAMANDER_VELOCITIES={1:14,2:30,3:35,4:40,5:45,6:49,7:54,8:61,9:69,10:78,11:85,12:93,13:101,14:110,15:117,16:124}
+SALAMANDER_HIGH=[1,6,8,12,16]
+SALAMANDER_FULL=[2,3,5,7,9,11,13,15]
+def build_salamander_extensions(samples,only=None):
+ roots=list(range(21,109,6))+[108];names=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B']
+ def load(n,l):
+  fn=samples/f'{names[n%12]}{n//12-1}v{l}.flac'
+  return np.frombuffer(S.run(['ffmpeg','-hide_banner','-loglevel','error','-i',str(fn),'-t',str(duration('piano',n)),'-ar',str(RATE),'-ac','2','-f','f32le','pipe:1'],stdout=S.PIPE,check=True).stdout,np.float32).reshape(-1,2).copy()
+ # Recreate precisely the normalization used for the published light tier.
+ with F.ThreadPoolExecutor(max_workers=8) as pool:
+  old={(n,l):pool.submit(load,n,l) for n in roots for l in [4,10,14]}
+  arrays={k:j.result() for k,j in old.items()}
+  reference={n:rms(arrays[n,10]) for n in roots}
+  norm={k:a*min(8,max(.125,reference[k[0]]/rms(a))) for k,a in arrays.items()}
+  gain=min(.82/max(float(np.max(np.abs(a))) for a in norm.values()),.105/max(float(np.median([reference[n] for n in roots])),1e-8))
+  del norm,arrays,old
+  manifest=[]
+  for file,layers in [('alta.json',SALAMANDER_HIGH),('completa.json',SALAMANDER_FULL)]:
+   if only and file!=only+'.json':continue
+   def encode(n,l):
+    a=load(n,l);r=rms(a)
+    if r<1e-6:raise RuntimeError(('silent layer',n,l))
+    a=a*min(8,max(.125,reference[n]/r))
+    a*=min(gain,.82/max(float(np.max(np.abs(a))),1e-8))
+    return mp3(fade(a.astype(np.float32),.18),'64k')
+   jobs={(n,l):pool.submit(encode,n,l) for n in roots for l in layers}
+   velocities=[SALAMANDER_VELOCITIES[l] for l in layers]
+   packed={str(n):[jobs[n,l].result() for l in layers] for n in roots}
+   out=OUT/'salamander-v1'/file
+   out.write_text(json.dumps({'format':'practica-samples-v1','source':'Salamander Grand Piano V3','program':0,'layers':velocities,'recordedLayers':layers,'sampleRate':RATE,'samples':packed},separators=(',',':')))
+   manifest.append({'file':str(out.relative_to(OUT)),'bytes':out.stat().st_size,'sha256':hashlib.sha256(out.read_bytes()).hexdigest(),'program':0,'roots':roots,'layers':velocities,'recordedLayers':layers,'source':'Salamander Grand Piano V3'})
+   print('extension',file,out.stat().st_size,flush=True)
+ return manifest
 if __name__=='__main__':
- manifest=build_ms(P.Path(sys.argv[1])) if len(sys.argv)>1 and sys.argv[1]!='-' else []
- if len(sys.argv)>2:
+ manifest=build_salamander_extensions(P.Path(sys.argv[2]),sys.argv[3] if len(sys.argv)>3 else None) if len(sys.argv)>2 and sys.argv[1]=='--salamander-upgrades' else (build_ms(P.Path(sys.argv[1])) if len(sys.argv)>1 and sys.argv[1]!='-' else [])
+ if len(sys.argv)>2 and sys.argv[1]!='--salamander-upgrades':
   manifest+=build_salamander(P.Path(sys.argv[2]))
  p=OUT/'sample-banks-v1.json'
  # Allow reproducible staged builds of the two banks.

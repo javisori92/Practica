@@ -8,7 +8,7 @@ const nodes=new Map([['timingDifficulty',{options:[{},{},{}]}]]);
 const $=id=>{if(!nodes.has(id))nodes.set(id,{setAttribute(k,v){this[k]=v}});return nodes.get(id)};
 const prefs={notes:true,rhythm:true,pulse:false};
 const clock={bpm:92,leadBeats:1,leadCount:4,leadUnit:.65,beatSeconds:.65,secAt:b=>b*.65,beatAt:t=>t/.65,pulseAt:b=>({index:Math.floor(b+1e-8)%4,count:4,next:Math.floor(b+1e-8)+1})};
-const ctx=vm.createContext({$,instrumentId:'piano',input:'touch',level:'notes',flowMode:'lesson',session:null,hearing:null,introAwaiting:null,preparingIntroStart:false,currentBpm:()=>92,PulsoTimeline:{timeline:()=>clock},piece:{tracks:[{}],meter:[4,4]},part:0,safeGet:(k,f)=>k==='timingDifficulty'?'balanced':prefs,safeSet:(k,v)=>Object.assign(prefs,v),silence:()=>{},updateBeat:()=>{},clicks:0,playTone:()=>{ctx.clicks++;return {}}});
+const ctx=vm.createContext({$,harmonyEnabled:()=>false,instrumentId:'piano',input:'touch',level:'notes',flowMode:'lesson',session:null,hearing:null,introAwaiting:null,preparingIntroStart:false,currentBpm:()=>92,PulsoTimeline:{timeline:()=>clock},piece:{tracks:[{}],meter:[4,4]},part:0,safeGet:(k,f)=>k==='timingDifficulty'?'balanced':prefs,safeSet:(k,v)=>Object.assign(prefs,v),silence:()=>{},updateBeat:()=>{},clicks:0,playTone:()=>{ctx.clicks++;return {}}});
 const run=code=>vm.runInContext(code,ctx);
 run(html.slice(start,end));
 run('syncTempo()');

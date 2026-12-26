@@ -32,7 +32,12 @@ https://github.com/sfzinstruments/SalamanderGrandPiano/tree/3382bf9496bba2486f5a
 CC BY 3.0 Unported: https://creativecommons.org/licenses/by/3.0/
 Aviso original en salamander-v1/UPSTREAM-README.md.
 Adaptación de Práctica: 16 raíces repartidas por las 88 teclas (21–108 MIDI,
-transposición máxima 3 semitonos), 3 de las 16 capas originales (4, 10, 14),
+transposición máxima 3 semitonos), 16 capas originales repartidas entre tres niveles de descarga: Ligera (4, 10, 14),
+Alta añade (1, 6, 8, 12, 16) y Completa añade (2, 3, 5, 7, 9, 11, 13, 15).
+Las capas utilizan archivos FLAC originales con sus intensidades según Data/notes.txt;
+se conservan los bytes de Ligera y se reutilizan sus tres muestras. Las tres calidades
+usan 16 raíces y cubren 88 teclas mediante transposición de hasta tres semitonos.
+Adaptaciones de las muestras aisladas:
 recorte con fade, ajuste de nivel relativo y codificación MP3 32 kHz estéreo.
 No es el banco integral SFZ; no incluye ruidos mecánicos ni muestras de pedal.
 Los archivos contienen solamente notas aisladas, no grabaciones de canciones.
