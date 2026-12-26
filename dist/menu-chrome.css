@@ -131,3 +131,6 @@ html[data-appearance=dark] #sessionConfirm .button.secondary{color:var(--ink);ba
 html[data-appearance=dark] #deleteScoreDialog .button.secondary,html[data-appearance=dark] #duplicateScoreDialog .button.plain,html[data-appearance=dark] #tempoConflictDialog select{color:var(--ink);background:var(--bg);border-color:var(--line)}
 html[data-appearance=dark] #duplicateScoreDialog #duplicateScoreReplace{color:#ffb6b9!important}
 @media(max-height:400px){#sessionConfirm .session-confirm-body{padding:15px;gap:8px}#sessionConfirm .session-confirm-actions{margin-top:0}}
+/* Supersede the old fixed-height desktop table after the unified header:
+   the flex-filled table must reach the bottom of the available panel. */
+body.library-list-viewport #library:has(#libraryListWrap:not([hidden]))>#libraryListWrap:not([hidden]){max-height:none}

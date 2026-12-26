@@ -118,62 +118,14 @@ function repeatGeometry(n,px){
  const end=Math.min(displayEnd,next-gap/px);
  return {end,separator:{from:end,to:next}};
 }
-// Conservative virtual damper for backing only. Interpret existing pitch
-// collections, never generate notes, move attacks, change the beat clock,
-// shorten held notes, or alter the judged chart. Ambiguous harmony stays dry.
-const BACKING_CHORD_MASKS=Array.from({length:12},(_,root)=>[
- [0,4,7],[0,3,7],[0,3,6],[0,4,8],[0,2,7],[0,5,7],[0,4,7,10],[0,4,7,11],[0,3,7,10],[0,3,6,10],[0,3,6,9]
-].map(shape=>shape.reduce((mask,x)=>mask|(1<<((root+x)%12)),0))).flat();
-const harmonyFits=mask=>BACKING_CHORD_MASKS.some(chord=>(chord&mask)===mask);
+// Use the shared conservative piano playback planner. This affects the
+// existing accompaniment envelopes only; AR5/AR6 chart and judge stay intact.
 function expressiveBacking(chart,events,enabled=true){
  if(!enabled)return events;
- // Relative dynamics and explicit pedal are retained; simply keep the
- // accompaniment slightly behind the player's instrument.
- const out=events.map(e=>({...e,gain:Number.isFinite(e.gain)?e.gain*.80:e.gain,endGain:Number.isFinite(e.endGain)?e.endGain*.80:e.endGain}));
- if(chart.explicitPedal||!out.length)return out;
- const groups=[];
- for(const e of out.slice().sort((a,b)=>a.note.beat-b.note.beat||a.note.midi-b.note.midi)){
-  const beat=e.note.beat, written=e.note.beat+e.note.duration;
-  let g=groups.at(-1);
-  if(!g||Math.abs(beat-g.beat)>EPS){g={beat,mask:0,bass:Infinity,end:written,rows:[]};groups.push(g)}
-  g.mask|=1<<(e.note.midi%12);g.bass=Math.min(g.bass,e.note.midi);g.end=Math.max(g.end,written);g.rows.push(e);
- }
- // Respect measure changes and pickups; bound each inferred pedal span to
- // two quarter beats, and each audible extension to a short maximum.
- const edges=arcadeMeasures(chart.clock,chart.endBeat);
- let edge=1,nextSame=new Map();
- for(let i=groups.length-1;i>=0;i--)for(const e of groups[i].rows){e._nextAttack=nextSame.get(e.note.midi)??Infinity;nextSame.set(e.note.midi,e.on);}
- for(let i=0;i<groups.length;){
-  const first=groups[i];while(edge<edges.length-1&&edges[edge]<=first.beat+EPS)edge++;
-  const limit=Math.min(first.beat+2,edges[edge]??chart.endBeat),mask0=first.mask;
-  let mask=mask0,writtenEnd=first.end,previous=first,j=i+1;
-  for(;j<groups.length;j++){
-   const g=groups[j],merged=mask|g.mask;
-   // An actual notated rest, a bass reset, a changed full chord or an
-   // incompatible pitch collection lifts the inferred pedal.
-   if(g.beat>=limit-EPS||g.beat>writtenEnd+EPS||
-      (g.bass<previous.bass-3&&!(mask&(1<<(g.bass%12))))||
-      (g.rows.length>=2&&previous.rows.length>=2&&g.mask!==previous.mask)||
-      !harmonyFits(merged))break;
-   mask=merged;writtenEnd=Math.max(writtenEnd,g.end);previous=g;
-  }
-  if((mask&(mask-1))!==0&&harmonyFits(mask)){
-   const boundary=Math.min(limit,writtenEnd,groups[j]?.beat??chart.endBeat,chart.endBeat);
-   const clear=chart.clock.secAt(boundary)-.025;
-   for(let k=i;k<j;k++)for(const e of groups[k].rows){
-    const n=e.note,p=n.playback||{},ex=n.expr||{};
-    // Measured MIDI timing, explicit pedal and short marked articulations
-    // are authoritative. Repeated pitches must clear before re-articulation.
-    if(p.measuredVelocity||Number.isFinite(p.sustainUntil)||ex.staccato||ex.staccatissimo)continue;
-    const tail=Math.min(clear,e.on+1.6,e.end+.75,e._nextAttack-.025);
-    if(tail>e.end+.012){e.end=tail;e.release=Math.max(e.release??.045,.075);}
-   }
-  }
-  i=j;
- }
- for(const e of out)delete e._nextAttack;
- return out;
+ const engine=root.PracticaAccompaniment||(typeof module==='object'&&module.exports?require('./piano-accompaniment.js'):null);
+ return engine?.harmonicPlan(events,{clock:chart.clock,endBeat:chart.endBeat,explicitPedal:chart.explicitPedal,pedals:chart.playbackPedals||[],backing:true}).events||events;
 }
+
 function challenge(piece,right,left,clock){
  const parts=melody(right,left);
  if(!parts.targets.length)throw Error('Esta partitura no contiene una melodía utilizable en Arcade.');
@@ -194,7 +146,12 @@ function challenge(piece,right,left,clock){
  const previousRecoveryCode=codeFor(piece,parts.targets,parts.backing,lead,clock,PREVIOUS_RECOVERY_RULES,legacyScoring);
  const previousNoPenaltyCode=codeFor(piece,parts.targets,parts.backing,lead,clock,PREVIOUS_NO_PENALTY_RULES,legacyScoring);
  const explicitPedal=!!piece.tracks?.some(t=>t.playbackPedals?.length)||[right,left].some(rows=>rows?.some(n=>Number.isFinite(n.playback?.sustainUntil)));
- return {...(piece.arcadeSource?{ensemble:true}:{}),explicitPedal,code:codeFor(piece,parts.targets,parts.backing,lead,clock,RULES,scoring),previousCode,previousProgressCode,previousHoldCode,previousNoPenaltyCode,previousRecoveryCode,goldMeasures,title:piece.title||'Partitura',notes,backing:parts.backing,lead,register:register(parts.targets),duration,endBeat,bpm:clock.bpm,clock};
+ // Data-only damper metadata for playback; chart code, target notes, and
+ // judging are unchanged. Identical staff markers are deduplicated.
+ const playbackPedals=[],pedalKeys=new Set();
+ for(const t of piece.tracks||[])if(!t.percussion&&(t.soundInstrument===undefined||t.soundInstrument==='piano'))for(const d of t.playbackPedals||[]){const k=[d.beat,d.value].join('|');if(!pedalKeys.has(k)){pedalKeys.add(k);playbackPedals.push(d);}}
+
+ return {...(piece.arcadeSource?{ensemble:true}:{}),explicitPedal,playbackPedals,code:codeFor(piece,parts.targets,parts.backing,lead,clock,RULES,scoring),previousCode,previousProgressCode,previousHoldCode,previousNoPenaltyCode,previousRecoveryCode,goldMeasures,title:piece.title||'Partitura',notes,backing:parts.backing,lead,register:register(parts.targets),duration,endBeat,bpm:clock.bpm,clock};
 }
 function judge(chart){
  const states=chart.notes.map(n=>({...n,status:'waiting',attack:null,quality:0,durationCredit:0})),by=new Map(),held=new Map(),extras=[];
@@ -458,7 +415,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,sound,
  d.innerHTML=`<header class="arcade-head"><div class="arcade-heading"><small>TECLADO TÁCTIL · MODO ARCADE</small><h2 id="arcadeTitle"></h2></div><div class="arcade-head-actions"><button id="arcadeEffects" class="button secondary arcade-fx-toggle" type="button" aria-pressed="false" aria-label="Efectos intensos" title="Activar o desactivar efectos intensos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4zM19 3v4m-2-2h4"/></svg><span>FX</span></button><button id="arcadeRestart" class="button secondary arcade-action-icon" type="button" aria-label="Reiniciar partida" title="Reiniciar partida" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11a9 9 0 1 1 2.5 7M3 4v7h7"/></svg></button><button id="arcadeExit" class="button secondary arcade-action-icon" type="button" aria-label="Salir de Arcade" title="Salir de Arcade"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 21H5V3h8v4m0 10v4m-3-9h11m-4-4 4 4-4 4"/></svg></button></div></header>
  <section id="arcadeRotate" class="arcade-rotate" hidden aria-labelledby="arcadeRotateTitle"><div class="arcade-rotate-card"><svg aria-hidden="true" width="56" height="56" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="22" y="12" width="24" height="40" rx="4"/><path d="M31 46h6M8 32a19 19 0 0 1 11-17M8 32l-4-7m4 7 7-4M56 32a19 19 0 0 1-7 15"/></svg><h3 id="arcadeRotateTitle">Gira el dispositivo para jugar</h3><p>En el móvil, Arcade se juega en vertical.</p><p id="arcadeRotateNotice" role="status" hidden>Partida interrumpida. Tu récord anterior se conserva.</p></div></section>
  <section id="arcadeLobby" class="arcade-lobby"><div class="arcade-intro"><span class="arcade-tag">RETO DE PRECISIÓN</span><h3 id="arcadeIntroTitle"></h3><p id="arcadeDetails"></p><p id="arcadeTimbre"></p><p>Toca la melodía superior y supera tu marca.</p><details class="arcade-disclosure" id="arcadeLobbyRules"><summary>Cómo se juega</summary><p>Solo toca la melodía superior. El acompañamiento suena a tempo original, aunque falles una nota. En blancas, redondas y la última nota, mantén al menos el 85 % de la duración objetivo para conservar la racha. En staccato, basta tocar a tiempo. Los retos dorados destacan por densidad, velocidad o saltos respecto al resto de la melodía; los ataques rápidos también tienen más peso. Ataque y duración puntúan por separado; media duración da media puntuación de sostenimiento. Si llegas tarde, puedes recuperar únicamente los puntos de la duración que quede, sin recuperar el ataque ni la racha. El staccato sigue siendo solo un ataque. En saltos grandes las barras dejan espacio para mover el dedo. Los errores no descuentan puntos, solo rompen la racha.</p><div class="arcade-rules"><span>8.500 precisión</span><span>1.500 racha</span><span>Retos dorados</span><span>Cortas ≥ 50 %</span><span>Largas y final ≥ 85 %</span><span>Sin ayudas</span></div><label class="arcade-backing-option" id="arcadeBackingOption"><input id="arcadeExpressiveBacking" type="checkbox" checked><span>Acompañamiento expresivo de piano<small>Pedal automático prudente si no hay pedal escrito. Conserva los matices y las notas.</small></span></label></details><p class="arcade-warning" id="arcadeWarning" hidden></p><button id="arcadeStart" type="button" class="button primary">▶ Jugar</button></div><section class="arcade-ranks"><h3>Récords de esta partitura</h3><p class="arcade-local">Clasificación de los usuarios de este dispositivo.</p><ol id="arcadeRanks"></ol><details id="arcadeLegacy" hidden><summary>Récords de reglas anteriores</summary><div id="arcadeLegacy5Wrap" hidden><h4>AR5 · sin recuperación tardía</h4><ol id="arcadeLegacy5Ranks"></ol></div><div id="arcadeLegacy4Wrap" hidden><h4>AR4 · duración larga casi completa, sin descuentos</h4><ol id="arcadeLegacy4Ranks"></ol></div><div id="arcadeLegacy3Wrap" hidden><h4>AR3 · duración proporcional con descuento por extras</h4><ol id="arcadeLegacy3Ranks"></ol></div><div id="arcadeLegacy2Wrap" hidden><h4>AR2 · puntuación progresiva anterior</h4><ol id="arcadeLegacy2Ranks"></ol></div><div id="arcadeLegacy1Wrap" hidden><h4>AR1 · reglas originales</h4><ol id="arcadeLegacyRanks"></ol></div></details></section></section>
- <section id="arcadeGame" class="arcade-game" hidden><div class="arcade-hud"><div class="arcade-streak-hud"><small>RACHA</small><strong id="arcadeStreak">0</strong></div><div class="arcade-score-hud" role="group" aria-label="Puntos de 10.000"><small>PUNTOS</small><strong id="arcadePoints">0</strong><small> / 10.000</small></div><span id="arcadeFeedback" aria-live="polite"></span><div id="arcadeRecordHud" class="arcade-record-hud"><small id="arcadeRecordLabel" role="status">Récord:</small><strong id="arcadeRecordValue">—</strong></div></div><progress id="arcadeProgress" max="1" value="0" aria-label="Progreso de la partitura"></progress><div class="arcade-stage"><canvas id="arcadeCanvas" aria-label="Cascada de la melodía"></canvas><div id="arcadeCount" class="arcade-count" hidden></div><div id="arcadeGold" class="arcade-gold" aria-hidden="true" hidden>✦ RETO DORADO ✦</div><div id="arcadeCombo" class="arcade-combo" aria-hidden="true" hidden></div></div><div id="arcadeKeyboard" aria-label="Piano táctil Arcade"></div></section>
+ <section id="arcadeGame" class="arcade-game" hidden><div class="arcade-hud"><div class="arcade-streak-hud"><small>RACHA</small><strong id="arcadeStreak">0</strong></div><div class="arcade-score-hud" role="group" aria-label="Puntos de 10.000"><small>PUNTOS</small><strong id="arcadePoints">0</strong><small> / 10.000</small></div><span id="arcadeFeedback" aria-live="polite"></span><div id="arcadeRecordHud" class="arcade-record-hud"><small id="arcadeRecordLabel" role="status">Récord:</small><strong id="arcadeRecordValue">—</strong></div></div><progress id="arcadeProgress" max="1" value="0" aria-label="Progreso de la partitura"></progress><div class="arcade-stage"><canvas id="arcadeCanvas" aria-label="Barras de la melodía"></canvas><div id="arcadeCount" class="arcade-count" hidden></div><div id="arcadeGold" class="arcade-gold" aria-hidden="true" hidden>✦ RETO DORADO ✦</div><div id="arcadeCombo" class="arcade-combo" aria-hidden="true" hidden></div></div><div id="arcadeKeyboard" aria-label="Piano táctil Arcade"></div></section>
  <section id="arcadeResult" class="arcade-lobby" hidden><div class="arcade-intro arcade-result-hero" id="arcadeResultHero"><p id="arcadeResultPiece" class="arcade-piece-name"></p><span class="arcade-record-badge" id="arcadeRecordBadge" hidden>✦ ¡NUEVO RÉCORD!</span><h3 id="arcadeResultLabel" tabindex="-1"></h3><div class="arcade-score-panel"><small>PUNTUACIÓN FINAL</small><p id="arcadeFinalPoints" class="arcade-final-points"></p><progress id="arcadeFinalMeter" max="10000" value="0" aria-label="Puntuación final"></progress></div><p id="arcadeResultMessage"></p><div class="arcade-result-actions"><button class="button primary" id="arcadeRetry" type="button">Volver a jugar</button><button class="button secondary" id="arcadeShare" type="button">Compartir resultado</button><button class="button plain" id="arcadeBack" type="button">Elegir otra partitura</button></div><small id="arcadeShareStatus" role="status" hidden></small><details id="arcadeResultDetails" class="arcade-disclosure"><summary>Ver detalles</summary><p id="arcadeSummary"></p><p id="arcadePointsBreakdown"></p></details></div><section class="arcade-ranks"><h3>Récords de esta partitura</h3><ol id="arcadeResultRanks"></ol></section></section><dialog id="arcadeConfirm" class="arcade-confirm" role="alertdialog" aria-labelledby="arcadeConfirmTitle" aria-describedby="arcadeConfirmText"><div class="arcade-confirm-body"><h3 id="arcadeConfirmTitle"></h3><p id="arcadeConfirmText"></p><div class="arcade-confirm-actions"><button id="arcadeConfirmCancel" class="button secondary" type="button" autofocus>Cancelar</button><button id="arcadeConfirmApply" class="button primary" type="button">Confirmar</button></div></div></dialog><dialog id="arcadeInterrupted" class="arcade-confirm" role="alertdialog" aria-labelledby="arcadeInterruptedTitle" aria-describedby="arcadeInterruptedMessage"><div class="arcade-confirm-body"><h3 id="arcadeInterruptedTitle">Partida en pausa</h3><p id="arcadeInterruptedMessage">Tu progreso sigue aquí. Continúa cuando estés preparado.</p><div class="arcade-confirm-actions"><button id="arcadeInterruptedExit" class="button secondary" type="button">Salir</button><button id="arcadeInterruptedContinue" class="button primary" type="button">Continuar</button></div></div></dialog>`;
  document.body.append(d);
  const $=id=>d.querySelector('#'+id);$('arcadeTimbre').textContent='Teclado táctil · Timbre: '+(String(timbreLabel||'Piano'));const canvas=$('arcadeCanvas'),keyboard=$('arcadeKeyboard'),ctx=canvas.getContext('2d');

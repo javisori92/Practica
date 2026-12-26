@@ -14,10 +14,10 @@ assert.equal(JSON.stringify(rows),copy);
 assert.equal(plan.length,out.length);
 for(let i=0;i<plan.length;i++){
  assert.equal(out[i].note,plan[i].note);eq(out[i].on,plan[i].on);eq(out[i].keyEnd,plan[i].keyEnd);assert(out[i].end>=plan[i].end);
- eq(out[i].gain,plan[i].gain*.8);
+ eq(out[i].gain,plan[i].gain); // explicit written expression keeps the original gain contour
 }
 assert(out[0].end>plan[0].end+0.12,'recognizable arpeggio sustains acoustically');
-assert(out[0].end<=chart.clock.secAt(1.5)-.025+1e-8,'clear before chord change');
+assert(out[0].end<=chart.clock.secAt(1.5)+1e-8&&chart.clock.secAt(1.5)-out[0].end<.015,'clear at chord change without an audible silence');
 const repeated=out.find(e=>e.note.midi===57&&e.note.beat===1.5);
 assert(repeated.end<=Math.max(plan.find(e=>e.note===repeated.note).end,chart.clock.secAt(2)-.025)+1e-8);
 const staccato=out.findIndex(e=>e.note.expr.staccato);

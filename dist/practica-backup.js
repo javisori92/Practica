@@ -118,7 +118,7 @@
       if(has(p,'arcadeRecords')){if(inst!=='piano'||!Array.isArray(p.arcadeRecords)||p.arcadeRecords.length>1000)fail('Récords Arcade no válidos.');const seen=new Set();c.arcadeRecords=p.arcadeRecords.map(r=>{if(!object(r)||typeof r.code!=='string'||!/^AR[0-9]+-[a-f0-9]{16}$/.test(r.code)||seen.has(r.code)||!text(r.title,140)||!Number.isInteger(r.points)||!num(r.points,0,10000)||!Number.isInteger(r.best)||!num(r.best,0,30000)||!Number.isFinite(r.when)||r.when<0)fail('Récord Arcade no válido.');seen.add(r.code);return {code:r.code,title:r.title,points:r.points,best:r.best,when:r.when};});}
       const validColor=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
       if(has(p,'nextNoteColor')){if(!validColor(p.nextNoteColor))fail('Color de nota no válido.');c.nextNoteColor=p.nextNoteColor.toLowerCase();}
-      if(has(p,'cascadeColors')){const v=p.cascadeColors;if(inst!=='piano'||!object(v)||!['left','right','other'].every(k=>validColor(v[k])))fail('Colores de cascada no válidos.');c.cascadeColors={left:v.left.toLowerCase(),right:v.right.toLowerCase(),other:v.other.toLowerCase()};}
+      if(has(p,'cascadeColors')){const v=p.cascadeColors;if(inst!=='piano'||!object(v)||!['left','right','other'].every(k=>validColor(v[k])))fail('Colores de barras no válidos.');c.cascadeColors={left:v.left.toLowerCase(),right:v.right.toLowerCase(),other:v.other.toLowerCase()};}
       if(has(p,'touchLatencyMs')){if(inst!=='piano'||!Number.isInteger(p.touchLatencyMs)||!num(p.touchLatencyMs,-250,250))fail('Corrección táctil no válida.');c.touchLatencyMs=p.touchLatencyMs;}
       if(has(p,'ensembleMix')){
         const v=p.ensembleMix,validKey=k=>typeof k==='string'&&k.length>0&&k.length<=512&&!['__proto__','constructor','prototype'].includes(k);
@@ -128,7 +128,8 @@
       }
       if(has(p,'accompaniment')) {if(typeof p.accompaniment!=='boolean')fail('Acompañamiento no válido.');c.accompaniment=p.accompaniment;}
       if(has(p,'expressiveAccompaniment')){if(typeof p.expressiveAccompaniment!=='boolean')fail('Acompañamiento expresivo no válido.');c.expressiveAccompaniment=p.expressiveAccompaniment;}
-      if(has(p,'cascadeVerticalZoom')){if(inst!=='piano'||!Number.isInteger(p.cascadeVerticalZoom)||!num(p.cascadeVerticalZoom,60,150))fail('Zoom de cascada no válido.');c.cascadeVerticalZoom=p.cascadeVerticalZoom;}
+      if(has(p,'playerExpressive')){if(typeof p.playerExpressive!=='boolean')fail('Interpretación expresiva no válida.');c.playerExpressive=p.playerExpressive;}
+      if(has(p,'cascadeVerticalZoom')){if(inst!=='piano'||!Number.isInteger(p.cascadeVerticalZoom)||!num(p.cascadeVerticalZoom,60,150))fail('Zoom de barras no válido.');c.cascadeVerticalZoom=p.cascadeVerticalZoom;}
       if(has(p,'scoreSystemCount')){if(!Number.isInteger(p.scoreSystemCount)||!num(p.scoreSystemCount,0,8))fail('Distribución de sistemas no válida.');c.scoreSystemCount=p.scoreSystemCount;}
       if(has(p,'scoreZoom')){if(!Number.isInteger(p.scoreZoom)||!num(p.scoreZoom,0,100))fail('Zoom de partitura no válido.');c.scoreZoom=p.scoreZoom;}
       if(has(p,'touchKeyCalibration')){if(inst!=='piano'||!Number.isInteger(p.touchKeyCalibration)||!(p.touchKeyCalibration===0||num(p.touchKeyCalibration,40,180)))fail('Calibración táctil no válida.');c.touchKeyCalibration=p.touchKeyCalibration;}

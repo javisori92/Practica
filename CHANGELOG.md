@@ -1,3 +1,9 @@
+## 1.1.90
+
+- La interfaz utiliza «Barras» en lugar de «Cascada» en los modos, ajustes y exportación. Se mantienen los identificadores y preferencias internas.
+- Interpretación expresiva de piano en Reproductor y acompañamientos: análisis armónico por bajo, notas repetidas/mantenidas y tiempos fuertes; cambios incluso por tiempo, continuidad entre compases, resonancia virtual selectiva, y respeto de las indicaciones originales. Si el pedal escrito cubre al menos el 60 % de compases, no se infiere pedal adicional; con menos cobertura, únicamente en zonas sin pedal escrito.
+- Lectura continua: clave, armadura y compás fijos a izquierda, glifos nativos por pentagrama, cambios al inicio de su compás y número de compás independiente. La tabla de repertorio aprovecha la altura completa también en pantallas amplias.
+
 ## 1.1.89
 
 - Cabecera de biblioteca y selector compartida por tarjetas y lista. Instrumento, búsqueda, contador Piezas y botones Tarjetas/Lista siempre visibles; colecciones, filtros, ordenación y gestión reunidos en Opciones.
