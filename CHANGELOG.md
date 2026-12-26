@@ -1,3 +1,8 @@
+## 1.1.99
+
+- Diagnóstico temporal de Arcade, voluntario y exclusivamente local en memoria: registra tres intentos completos de la misma partitura, señales táctiles y Pointer Events originales, coordenadas, identificadores, contactos simultáneos, eventos ignorados, asignación de notas, tiempo de llegada y reloj musical, saltos de fotogramas, resultado por nota y puntuación. Exporta JSON (comprimido en sesiones grandes si el navegador lo admite), sin grabar audio, perfil ni enviar datos automáticamente. Reglas AR8 y clasificación intactas.
+- Prueba automatizada Chromium/CDP de tres partidas con contactos solapados y exportación; pendiente analizar los datos obtenidos en el iPhone real.
+
 ## 1.1.98
 
 - Arcade AR8: el sostenimiento completo y la racha de blancas, notas largas y final requieren el 75 %; las notas cortas conservan el margen de racha 35–50 % y tienen puntuación completa en 65–75 % según duración real. Recuperación tardía proporcional anclada al nuevo límite. Clasificaciones AR7 y anteriores preservadas.
