@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.63
+
+- Arcade: efectos intensos opcionales (botón ✦ FX), barras de neón con relieve y reflejos, iluminación local en la línea de contacto al mantener la tecla, chispas continuas, destellos de acierto y anillos de luz, celebración de rachas de cinco en cinco. Partículas limitadas y opción clásica sin alterar reglas, sonido, posición de teclas ni puntuación; se recuerda por usuario. El modo clásico es el inicial si el sistema solicita reducir movimiento.
+
 ## 1.1.62
 
 - Modo Arcade de piano: acceso junto a Práctica y Recital, catálogo compartido, melodía superior de la mano derecha con acompañamiento automático a tempo original, cascada y registro táctil sin ayudas anticipadas. Cuenta previa métrica con compás adicional cuando la espera de anacrusa es menor que medio compás. Reglas fijas, ataque y 50 % de duración en figuras cortas, casi duración completa en blancas, redondas y última nota (staccato al toque), puntuación de 10.000, rachas y mejores marcas locales por partitura y edición. Comparte resultado con código de reto; copias de usuario incluyen marcas Arcade.

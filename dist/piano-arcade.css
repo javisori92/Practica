@@ -49,3 +49,14 @@
 @media(max-width:600px){#arcadeDialog{width:100%;height:100dvh;max-height:100dvh;border-radius:0}#arcadeDialog .arcade-lobby{padding:14px}#arcadeDialog .arcade-intro{padding:20px 14px}#arcadeDialog .arcade-head{padding-bottom:8px}}
 @media(max-height:500px) and (orientation:landscape){#arcadeDialog{height:100dvh;border-radius:0}#arcadeDialog .arcade-head{padding-block:5px}#arcadeDialog .arcade-hud{padding-block:4px}}
 @media(min-width:740px) and (min-height:520px){#arcadeDialog .arcade-lobby{grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;align-items:start}}
+/* Reversible intense visual mode. Neither dimensions nor hit regions change. */
+#arcadeDialog .arcade-head-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+#arcadeDialog .arcade-fx-toggle{min-width:56px;padding-inline:9px;font-weight:800;font-size:.81rem}
+#arcadeDialog .arcade-fx-toggle[aria-pressed="true"]{background:linear-gradient(130deg,#7856e4,#238cd0);border-color:#b3baff;color:#fff;box-shadow:0 0 12px #6478ff74}
+#arcadeDialog[data-effects="intense"] .arcade-hud strong{color:#bcfff0;text-shadow:0 0 12px #4bedc7}
+#arcadeDialog[data-effects="intense"] #arcadeProgress::-webkit-progress-value{background:linear-gradient(90deg,#6a6cf7,#55d9e8,#a0f8ca)}
+#arcadeDialog[data-effects="intense"] .arcade-key.is-held{background:linear-gradient(180deg,#8efff6,#25e7b6 20%,#2ba5d6 83%,#97fff5)!important;box-shadow:inset 0 3px 14px #ffffffd0,inset 0 -3px 8px #0e3c6b8c!important;border-color:#acefff}
+#arcadeDialog[data-effects="intense"] #arcadeKeyboard{border-top-color:#79dafa}
+#arcadeDialog .arcade-combo{position:absolute;top:12px;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;color:#fff4ba;font-weight:900;letter-spacing:.13em;text-shadow:0 0 9px #ffae42,0 0 18px #ee9b40;box-shadow:0 0 16px #fbc86f65;background:#332950df;border:1px solid #ffc96e;border-radius:999px;padding:8px 18px;font-size:clamp(.78rem,2.7vw,1.2rem)}
+
+#arcadeDialog[data-effects="intense"] .arcade-stage{background:radial-gradient(ellipse at 6% 0%,#654de62d,transparent 65%),radial-gradient(ellipse at 94% 0%,#1ca9e724,transparent 65%),linear-gradient(180deg,#1a1637,#0b172b 45%,#0a1e31)}
