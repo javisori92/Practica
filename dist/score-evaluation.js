@@ -9,7 +9,7 @@
   const order = (a, b) => a.time - b.time || a.midi - b.midi || a.index - b.index;
   const sortedNotes = (notes, shift) => (Array.isArray(notes) ? notes : [])
     .map((n, index) => n && ({
-      index, midi: n.midi, group: n.group, expr:n.expr, voiceKey:n.voiceKey,durationEvidence:n.durationEvidence, cents:n.cents,voiceAttemptMiss:n.voiceAttemptMiss===true,
+      index, midi: n.midi, group: n.group, expr:n.expr, voiceKey:n.voiceKey,durationEvidence:n.durationEvidence, cents:n.cents,voiceAttemptMiss:n.voiceAttemptMiss===true,touchLong:n.touchLong===true,
       time: number(n.time, NaN) - shift,
       duration: typeof n.duration === 'number' && Number.isFinite(n.duration) && n.duration >= 0 ? n.duration : null
     }))
@@ -116,8 +116,9 @@
       // earlier stricter duration requirement.
       if(keyboardPractice&&!ex.tied&&(!ex.legato||arcade)){
         const ratio=a.duration/e.duration,minimum=difficulty==='flexible'?.25:difficulty==='expert'?.75:.50;
-        fit=ratio+EPS<minimum?Math.min(.74,Math.max(0,ratio/minimum*.74)):shortfall>0?1:gradedError(lenError,good,cutoff);
-        if(detail){detail.durationMinimumPercent=Math.round(minimum*100);detail.durationMinimumMet=ratio+EPS>=minimum;}
+        const margin=arcade&&e.touchLong&&a.durationEvidence!=='held-at-end'?Math.min(.04,.10*e.duration):0,minimumMet=a.duration+margin+EPS>=e.duration*minimum;
+        fit=!minimumMet?Math.min(.74,Math.max(0,ratio/minimum*.74)):shortfall>0?1:gradedError(lenError,good,cutoff);
+        if(detail){detail.durationMinimumPercent=Math.round(minimum*100);detail.durationMinimumMet=minimumMet;if(margin)detail.durationReleaseMarginMs=Math.round(margin*1000);}
       }else fit=gradedError(lenError,good,cutoff);
       if(a.durationEvidence==='held-at-end'&&detail)detail.durationLowerBound=true;
       if(repGap!==null&&detail){detail.connectionMs=Math.round(repGap*1000);detail.repeated=true}

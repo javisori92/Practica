@@ -31,7 +31,7 @@ for(const mode of ['touch','midi','mic'])for(const level of ['rhythm','pulse']){
  const played=[p(48,0,1,0),p(60,0,.49,0),p(62,.5,.5,1),p(50,1,1,2),p(64,1,.5,2)];
  r=score.grade(poly,played,opts);assert.equal(r.total,100);assert.equal(r.details[1].articulationScore,100);
 }
-assert.match(html,/expr:n\.expr,voiceKey:n\.voiceKey\}\)\),s\.actual/);
+assert.match(html,/expr:n\.expr,voiceKey:n\.voiceKey,touchLong:[^}]+\}\)\),s\.actual/);
 console.log('Articulación escrita y repetición: táctil, MIDI y micrófono simulados; ritmo y pulso; staccato, legato, tenuto, ligaduras de unión, silencios y separación de voces.');
 // Ordinary piano notes: at balanced difficulty half duration is the exact full-credit threshold;
 // attack timing, written articulations and acoustic evaluation keep their rules.

@@ -11,14 +11,14 @@ const previous={alias:'Prueba',pieceId:base.pieceId,title:base.title,part:base.p
 ctx.records=[previous];ctx.attempts=[previous];userStore.setList(currentUser.id,'scores',[previous]);userStore.setList(currentUser.id,'attempts',[previous]);
 ctx.logAttempt(base);
 assert.equal(ctx.records.length,2,'previous record stays intact alongside current criterion');
-assert.equal(ctx.records[0].evaluationVersion,14);
+assert.equal(ctx.records[0].evaluationVersion,17);
 assert.equal(ctx.records[1].total,100);assert.equal(ctx.records[1].evaluationVersion,undefined);
 ctx.logAttempt({...base,bpm:110,when:200,result:{total:80}});
 assert.equal(ctx.records.length,3,'timed practice at a different tempo does not overwrite existing record');
 ctx.logAttempt({...base,bpm:90,when:300,result:{total:91}});
 assert.equal(ctx.records.length,3,'a higher score with same configuration replaces only its own record');
 ctx.logAttempt({...base,bpm:90,when:400,result:{total:20}});
-assert.equal(ctx.records.length,3);assert.equal(ctx.records.find(r=>r.bpm===90&&r.evaluationVersion===14).total,91);
+assert.equal(ctx.records.length,3);assert.equal(ctx.records.find(r=>r.bpm===90&&r.evaluationVersion===17).total,91);
 ctx.logAttempt({...base,bpm:90,segment:'1',when:500});assert.equal(ctx.records.length,3);
 const rhythm={...base,mode:'rhythm'};ctx.logAttempt({...rhythm,when:600});ctx.logAttempt({...rhythm,bpm:105,when:700});assert.equal(ctx.records.length,5,'rhythm tempo separates results too');
 const notes={...base,mode:'notes',result:{total:90,notesResult:{correct:9,wrong:1,omitted:0}}};
@@ -33,7 +33,7 @@ assert.equal(ctx.rankTempoMatches(previous,'90'),true);assert.equal(ctx.rankTemp
 assert.equal(ctx.scorePoints(92.6),'926 pts');
 const backup=require('../dist/practica-backup.js'),profile={id:'a',name:'Prueba',instrument:'piano',createdAt:'2026-03-01T10:00:00Z'};
 const data={scores:ctx.records.map(r=>({...r,profileId:'a'})),attempts:[],expression:[]};
-const copy=backup.make(profile,data,['piano']);assert(copy.data.scores.some(r=>r.evaluationVersion===14));assert(copy.data.scores.some(r=>r.evaluationVersion===undefined));
+const copy=backup.make(profile,data,['piano']);assert(copy.data.scores.some(r=>r.evaluationVersion===17));assert(copy.data.scores.some(r=>r.evaluationVersion===undefined));
 assert.throws(()=>backup.make(profile,{...data,scores:[{...data.scores[0],evaluationVersion:-2}]},['piano']));
 assert.match(html,/id="rankCriterion"/);assert.match(html,/id="rankTempo"/);
 console.log('Comparable scores: prior history preserved, timed tempo/input/revision separated, unguided notes not tempo-dependent, partial excluded, backup round-trip, points.');
@@ -58,5 +58,5 @@ const partialRow=ctx.attempts.find(r=>r.when===1050);assert.equal(partialRow.mic
 assert(backup.make(profile,{scores:[],attempts:[{...JSON.parse(JSON.stringify(partialRow)),profileId:'a'}],expression:[]},['piano']).data.attempts[0].micDuration.unavailable===1);
 assert.throws(()=>backup.make(profile,{scores:[{...JSON.parse(JSON.stringify(partialRow)),profileId:'a'}],attempts:[],expression:[]},['piano']));
 
-const beforeNav=ctx.records.length;ctx.logAttempt({...base,navigation:true,when:1240});assert.equal(ctx.records.length,beforeNav+1,'unfolded route must not overwrite written-order record');assert(ctx.records.some(r=>r.evaluationVersion===114));assert.equal(ctx.scoringRevision({inst:'piano',mode:'pulse',input:'touch',navigation:true}),114);
+const beforeNav=ctx.records.length;ctx.logAttempt({...base,navigation:true,when:1240});assert.equal(ctx.records.length,beforeNav+1,'unfolded route must not overwrite written-order record');assert(ctx.records.some(r=>r.evaluationVersion===117));assert.equal(ctx.scoringRevision({inst:'piano',mode:'pulse',input:'touch',navigation:true}),117);
 console.log('Unfolded performance revision distinct from written order.');

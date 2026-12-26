@@ -69,8 +69,8 @@ const read=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 vm.runInNewContext(read('function scoringRevision(','function persistResult('),c);
 for(const input of ['touch','midi'])for(const mode of ['pulse','rhythm'])for(const timingDifficulty of ['flexible','balanced','expert']){
  const row={input,mode,timingDifficulty,inst:'piano',pieceId:'qa',part:'Piano',bpm:120,segment:'all'};
- const revision=input==='touch'?14:15;assert.equal(c.scoringRevision(row),revision);assert.equal(c.scoringRevision({...row,recital:true}),revision);
- for(const evaluationVersion of [2,4,6,7,14,15]){
+ const revision=input==='touch'?17:15;assert.equal(c.scoringRevision(row),revision);assert.equal(c.scoringRevision({...row,recital:true}),revision);
+ for(const evaluationVersion of [2,4,6,7,14,15,17]){
   const a={...row,evaluationVersion};
   assert.equal(c.rankCriterionMatches(a,'current'),evaluationVersion===revision);
   assert.equal(c.sameRankConfiguration(a,{...row,evaluationVersion:revision}),evaluationVersion===revision);
@@ -90,3 +90,16 @@ for(const input of ['touch','midi','mic'])for(const [selected,percent] of [['fle
  else{assert(hint.textContent.includes(percent+'%'));assert(setting.options.some(o=>o.textContent.includes(percent+'%')));}
 }
 console.log('Piano: límites 25/50/75% inclusive, staccato breve, sobre-sostén y ataques, legato arcade 100/60ms y MIDI 25ms adaptativo, feedback live/final, criterios antiguos y ajustes por entrada comprobados.');
+// The release margin is shared with Arcade only for ordinary long tactile
+// notes. Preserve each selected practice level's duration floor and MIDI.
+for(const level of ['pulse','rhythm'])for(const [timingDifficulty,minimum] of [['flexible',.25],['balanced',.50],['expert',.75]]){
+ const expected=[{...note(0,.5),touchLong:true}],opts={mode:'touch',level,timingDifficulty,beatSeconds:.25,fixedRhythm:true};
+ const atMargin=note(0,.5*minimum-.04),beforeMargin=note(0,.5*minimum-.041);
+ let r=score.grade(expected,[atMargin],opts);
+ assert.equal(r.details[0].durationScore,100);assert.equal(r.details[0].durationReleaseMarginMs,40);
+ assert.equal(score.grade(expected,[beforeMargin],opts).details[0].durationMinimumMet,false);
+ const live=score.createLive(expected,opts);live.attack(atMargin);live.release(atMargin);assert.equal(live.state(0).value,'hit');
+ assert.equal(score.grade(expected,[atMargin],{...opts,mode:'midi'}).details[0].durationMinimumMet,false);
+ assert.equal(score.grade([note(0,.5)],[atMargin],opts).details[0].durationMinimumMet,false);
+}
+console.log('PASS 40 ms release margin for long tactile notes only, all difficulty levels and live/final result.');

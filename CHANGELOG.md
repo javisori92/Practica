@@ -1,3 +1,8 @@
+## 1.1.101
+
+- Práctica y Recital con piano táctil adoptan el mismo reconocimiento de contactos simultáneos y la reparación de marcas temporales duplicadas de Arcade. Mantienen la corrección de desfase guardada por el usuario; Arcade conserva su reloj común sin calibración individual.
+- Hasta 40 ms de margen de suelta para notas largas ordinarias (máximo 10 % de la duración), respetando los niveles Fácil 25 %, Intermedio 50 % y Avanzado 75 %. MIDI, micrófono, legato escrito, ligaduras de unión y expresión estricta no cambian. Resultados táctiles cronometrados con criterio 17; conserva el historial anterior.
+
 ## 1.1.100
 
 - Arcade corrige una anomalía táctil observada en iPhone: cuando un segundo contacto llega con una marca temporal exactamente igual a la del dedo que continúa pulsado y la diferencia con el reloj de recepción supera 100 ms, se usa el reloj de recepción con la latencia táctil habitual medida. No se amplía la ventana de ataque ni se asigna automáticamente una nota esperada.
