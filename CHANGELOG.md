@@ -1,5 +1,9 @@
 # Cambios de Práctica
 
+## 1.1.67
+
+- Arcade (AR5): blancas, redondas y última nota válidas al mantener el 85 % de la duración objetivo, conservando la racha. La duración sigue puntuando proporcionalmente hasta el 100 %; notas cortas, staccato, saltos y ausencia de descuentos sin cambios. Récords AR1–AR4 conservados por separado.
+
 ## 1.1.66
 
 - Arcade (AR4): las pulsaciones incorrectas adicionales no descuentan puntos ya ganados; no aportan precisión y rompen la racha. Se mantiene la puntuación proporcional de ataque y duración y el máximo de 10.000. Récords AR1, AR2 y AR3 se conservan en grupos separados.

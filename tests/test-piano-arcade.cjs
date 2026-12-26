@@ -11,7 +11,7 @@ const left=[n(48,0,4),n(50,4,4)];
 const c=A.challenge(p,right,left,timeline(p));
 assert.deepEqual(c.notes.map(n=>n.midi),[64,67,66,60]);
 assert.equal(c.backing.length,4);assert.ok(c.backing.some(n=>n.midi===48&&n.duration===4));assert.ok(c.backing.some(n=>n.midi===62&&n.beat===3));
-assert.equal(c.notes[0].minimum,.25);assert.equal(c.notes[2].minimum,.95);assert.equal(c.notes[3].minimum,.95);assert.equal(c.lead.duration,2);
+assert.equal(c.notes[0].minimum,.25);assert.equal(c.notes[2].minimum,.85);assert.equal(c.notes[3].minimum,.85);assert.equal(c.lead.duration,2);
 assert.equal(A.countIn(timeline({...p,notation:{measureStarts:[0,1,5]}})).count,3);
 assert.equal(A.countIn(timeline({...p,notation:{measureStarts:[0,2,6]}})).count,2);
 assert.equal(A.countIn(timeline({...p,notation:{measureStarts:[0,3,7]}})).count,5);
@@ -47,12 +47,20 @@ const restLeap=A.challenge(p,[n(60,0,1),n(72,2,1)],[],timeline(p));assert.equal(
 const quickLeap=A.challenge(p,[n(60,0,.25),n(84,.25,.25)],[],timeline(p));assert.equal(quickLeap.notes[0].jumpAllowance,.03125);
 const jumpJudge=A.judge(leap);for(const n of leap.notes){jumpJudge.on(n.midi,n.at,'j'+n.i);jumpJudge.off('j'+n.i,n.at+n.targetDuration);}assert.equal(jumpJudge.finish(leap.duration).points,10000);
 const noDeduction=A.judge(one);noDeduction.on(60,0,'a');noDeduction.off('a',1);const attained=noDeduction.metrics();noDeduction.on(61,1.08,'wrong');assert.equal(noDeduction.metrics().points,attained.points);assert.equal(noDeduction.metrics().streak,0);assert.equal(noDeduction.metrics().best,1);assert.equal(noDeduction.metrics().extra,1);
-const g2=A.judge(c);g2.on(64,0,'a');g2.off('a',.249);g2.on(67,.5,'b');g2.off('b',.501);g2.on(66,1,'c');g2.off('c',1.8);g2.on(60,2,'d');g2.off('d',2.94);let s=g2.finish(c.duration);assert.equal(s.correct,1);assert.equal(s.missed,3);
+const g2=A.judge(c);g2.on(64,0,'a');g2.off('a',.249);g2.on(67,.5,'b');g2.off('b',.501);g2.on(66,1,'c');g2.off('c',1.8);g2.on(60,2,'d');g2.off('d',2.849);let s=g2.finish(c.duration);assert.equal(s.correct,1);assert.equal(s.missed,3);
+// The 85% threshold preserves a streak, while holding longer continues to earn points.
+for(const fraction of [.849,.85,.9,1]){
+ const j=A.judge(c);
+ for(const t of c.notes){j.on(t.midi,t.at,'long'+t.i);j.off('long'+t.i,t.at+(t.staccato?.001:t.targetDuration*(t.long?fraction:1)));}
+ const result=j.finish(c.duration);
+ assert.equal(result.correct,fraction>=.85?4:2);assert.equal(result.best,fraction>=.85?4:2);
+ assert.equal(result.durationPoints,Math.round(3400*(2.5+2.25*fraction)/4.75));
+}
 const g3=A.judge(c);g3.on(64,0,'a');g3.on(64,0,'a');g3.on(65,.3,'x');g3.off('x',.31);g3.off('a',.5);for(const t of c.notes.slice(1)){g3.on(t.midi,t.at,'b'+t.i);g3.off('b'+t.i,t.at+t.targetDuration+.001)}s=g3.finish(c.duration);assert.equal(s.correct,4);assert.equal(s.extra,1);assert.equal(s.points,9625);assert.equal(s.extraPoints,0);assert.equal(s.streakPoints,1125);assert.equal(s.best,3);
 const noPenalty=A.judge(c);noPenalty.on(64,0,'a');noPenalty.off('a',.5);const beforeExtra=noPenalty.metrics();assert.equal(beforeExtra.streak,1);noPenalty.on(65,.3,'wrong');const afterExtra=noPenalty.metrics();assert.equal(afterExtra.points,beforeExtra.points);assert.equal(afterExtra.extra,1);assert.equal(afterExtra.streak,0);assert.equal(afterExtra.extraPoints,0);noPenalty.off('wrong',.31);
 const repeat=A.challenge(p,[n(64,0),n(64,1)],[],timeline(p)),g4=A.judge(repeat);g4.on(64,0,'a');g4.tick(1.2);assert.equal(g4.finish(2).correct,1,'holding one attack cannot replace a repeat');
-const last=A.challenge(p,[n(60,0,.5)],[],timeline(p));assert.ok(last.notes[0].minimum>.23);
-assert.equal(c.previousCode,'AR1-5f0c6257fe17e64f');assert.match(c.code,/^AR4-/);assert.equal(c.previousHoldCode,'AR3-96153f6c383d2832');assert.equal(c.previousProgressCode,'AR2-e662c3c504d4a1eb');assert.notEqual(c.code,c.previousCode);
+const last=A.challenge(p,[n(60,0,.5)],[],timeline(p));assert.ok(last.notes[0].minimum===.2125);
+assert.equal(c.previousNoPenaltyCode,'AR4-1bdf07d3f73e4bed');assert.equal(c.previousCode,'AR1-5f0c6257fe17e64f');assert.match(c.code,/^AR5-/);assert.equal(c.previousHoldCode,'AR3-96153f6c383d2832');assert.equal(c.previousProgressCode,'AR2-e662c3c504d4a1eb');assert.notEqual(c.code,c.previousCode);
 assert.equal(c.goldMeasures.length,1);assert.equal(c.goldMeasures[0].i,0);
 assert.deepEqual(c.notes.map(n=>n.weight),[1.25,1.25,1.25,1]);
 // Repeated notes: minimum visual gap without changing their actual note or attack durations.
@@ -80,6 +88,6 @@ const slow=clean.find(n=>n.measure===0),rapid=clean.find(n=>n.measure===1);asser
 // Extra during a still-held note breaks the sequence at its own attack time.
 const delayed=A.judge(c);delayed.on(64,0,'a');delayed.on(63,.20,'wrong');delayed.off('a',.26);for(const n of c.notes.slice(1)){delayed.on(n.midi,n.at,'a'+n.i);delayed.off('a'+n.i,n.at+n.targetDuration+.001)}const delayedResult=delayed.finish(c.duration);assert.equal(delayedResult.best,3);assert.equal(delayedResult.streakPoints,1125);
 
-const backup=require('../dist/practica-backup.js'),profile={id:'a',name:'Ana',instrument:'piano',createdAt:'2026-03-01T10:00:00Z'},record={code:c.code,title:'QA',points:10000,best:4,when:1},prior={...record,code:c.previousCode,points:9999},prior2={...record,code:c.previousProgressCode,points:9998},prior3={...record,code:c.previousHoldCode,points:9997},data={scores:[],attempts:[],expression:[],prefs:{piano:{arcadeRecords:[record,prior,prior2,prior3]}}};
-const copy=backup.make(profile,data,['piano']);assert.deepEqual(copy.data.prefs.piano.arcadeRecords,[record,prior,prior2,prior3]);assert.deepEqual(backup.parse(JSON.stringify(copy),['piano']),copy);assert.throws(()=>backup.make(profile,{...data,prefs:{piano:{arcadeRecords:[{...record,points:10001}]}}},['piano']));
-console.log('Arcade: score-derived accompaniment, sustained upper voice, pickup/full measure, 50%/near-full/staccato, repeated attacks, no extra deduction, edition code and backup.');
+const backup=require('../dist/practica-backup.js'),profile={id:'a',name:'Ana',instrument:'piano',createdAt:'2026-03-01T10:00:00Z'},record={code:c.code,title:'QA',points:10000,best:4,when:1},prior={...record,code:c.previousCode,points:9999},prior2={...record,code:c.previousProgressCode,points:9998},prior3={...record,code:c.previousHoldCode,points:9997},prior4={...record,code:c.previousNoPenaltyCode,points:9996},data={scores:[],attempts:[],expression:[],prefs:{piano:{arcadeRecords:[record,prior,prior2,prior3,prior4]}}};
+const copy=backup.make(profile,data,['piano']);assert.deepEqual(copy.data.prefs.piano.arcadeRecords,[record,prior,prior2,prior3,prior4]);assert.deepEqual(backup.parse(JSON.stringify(copy),['piano']),copy);assert.throws(()=>backup.make(profile,{...data,prefs:{piano:{arcadeRecords:[{...record,points:10001}]}}},['piano']));
+console.log('Arcade: score-derived accompaniment, sustained upper voice, pickup/full measure, 50%/85%/staccato, repeated attacks, no extra deduction, edition code and backup.');

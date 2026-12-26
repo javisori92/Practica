@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
         pg.locator('#sheetViewer').evaluate('d=>d.close()');pg.locator('#navHome').click();pg.locator('#homeArcade').click()
         pg.locator('#pieces [data-piece]').filter(has_text='QA Arcade melodía').click()
         pg.locator('#arcadeDialog').wait_for();assert '3 notas' in pg.locator('#arcadeDetails').inner_text(),pg.locator('#arcadeDetails').inner_text()
-        assert pg.locator('#arcadeStart').is_enabled();assert 'AR4-' in pg.locator('#arcadeCode').inner_text()
+        assert pg.locator('#arcadeStart').is_enabled();assert 'AR5-' in pg.locator('#arcadeCode').inner_text()
         # The default spectacular mode is reversible. Classic uses exactly the same chart.
         fx=pg.locator('#arcadeEffects');assert fx.get_attribute('aria-pressed')=='true'
         fx.click();assert fx.get_attribute('aria-pressed')=='false'
@@ -55,7 +55,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
         # Schedule input in-page on the output clock with timestamped synthetic
         # physical events: a delayed headless timer must not alter their score.
         events=pg.evaluate("""async anchor=>{const held=[],times=[];const wait=t=>new Promise(resolve=>{const poll=()=>{if(PracticaTiming.outputTime(qaArcade.audio,null,performance.now(),performance.timeOrigin)>=t)resolve();else setTimeout(poll,3)};poll()});
-          for(const [m,on,hold] of [[64,0,.40],[66,2/3,.075],[67,4/3,1.31]]){const k=document.querySelector('#arcadeKeyboard [data-midi="'+m+'"]'),r=k.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height*.86;
+          for(const [m,on,hold] of [[64,0,.40],[66,2/3,.075],[67,4/3,1.15]]){const k=document.querySelector('#arcadeKeyboard [data-midi="'+m+'"]'),r=k.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height*.86;
             const fire=(type,target)=>{const e=new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:10,button:0,pointerType:'touch',clientX:x,clientY:y});const now=performance.now(),at=PracticaTiming.outputTime(qaArcade.audio,null,now,performance.timeOrigin);Object.defineProperty(e,'timeStamp',{value:now+(target-at)*1000});k.dispatchEvent(e)};
             await wait(anchor+on);fire('pointerdown',anchor+on);held.push(k.classList.contains('is-held'));held.push(k.classList.contains('is-gold-held')===(m!==67));const pressedAt=qaArcade.presses.at(-1).time;
             if(m===64){const pts=Number(document.querySelector('#arcadePoints').textContent.replaceAll('.',''));held.push(pts>0);await wait(pressedAt+.20);held.push(Number(document.querySelector('#arcadePoints').textContent.replaceAll('.',''))>=pts);}
