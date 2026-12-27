@@ -1,3 +1,7 @@
+## 1.1.110
+
+- Arcade: el catálogo de tarjetas y lista localiza los récords de las reglas actuales incluso si la partitura se interpreta con repeticiones desplegadas. Se verifica el código exacto del reto, sin atribuir marcas por título. Las puntuaciones de versiones anteriores permanecen guardadas pero no se muestran en el catálogo, conforme al criterio acordado. No se toca la puntuación, la mecánica ni el ranking de la partida.
+
 ## 1.1.109
 
 - MuseScore 4.6/4.7: recupera las armaduras convencionales guardadas como concertKey y, cuando existe, actualKey. La copia de compatibilidad usa la armadura realmente escrita y respeta los instrumentos transpositores. El MusicXML conserva los cambios de armadura y los accidentales impresos correspondientes, sin cambiar alturas sonoras, ritmos, compases ni archivo nativo original. Reparación al abrir partituras previamente importadas si se conserva el original. No se inventan armaduras especiales o no declaradas.
