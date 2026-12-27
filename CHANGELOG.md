@@ -1,3 +1,8 @@
+## 1.1.109
+
+- MuseScore 4.6/4.7: recupera las armaduras convencionales guardadas como concertKey y, cuando existe, actualKey. La copia de compatibilidad usa la armadura realmente escrita y respeta los instrumentos transpositores. El MusicXML conserva los cambios de armadura y los accidentales impresos correspondientes, sin cambiar alturas sonoras, ritmos, compases ni archivo nativo original. Reparación al abrir partituras previamente importadas si se conserva el original. No se inventan armaduras especiales o no declaradas.
+- Partitura continua: la cabecera fija cambia de armadura al alcanzar el compás correspondiente, con las alteraciones entre clave y compás; las señales de cortesía no anticipan el cambio. Los cambios escritos aparecen también en la partitura por sistemas; las repeticiones restauran la armadura de la sección visitada. Se mantiene la distinción entre armadura y alteración accidental de una nota.
+
 ## 1.1.108
 
 - Piano: digitaciones centradas vertical y horizontalmente en la superficie libre de las teclas blancas, entre las teclas negras y su borde inferior. Si están activos los nombres de las notas, el círculo y el nombre forman un conjunto compacto centrado, con el número encima. El tamaño se adapta al espacio disponible. El minipentagrama cede temporalmente en la tecla con digitación para evitar superposiciones; las demás teclas y las negras mantienen su diseño. No cambia la interacción ni la evaluación.

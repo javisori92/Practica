@@ -62,7 +62,7 @@ const {create,WEEK,LIMIT,COUNT}=ctx.PracticaScoreCache;
  assert.match(open,/if\(!fallback&&fits\(fresh\)\)saveCachedLayout/);
  const preview=html.slice(html.indexOf('async function preview('),html.indexOf('let motion='));
  assert.ok(preview.indexOf('await scoreCache?.read(cacheKey)')<preview.indexOf('await getEngine()'));
- assert.match(preview,/\['written-pages-v2-harmony',src\.pageSourceKind\]/);
+ assert.match(preview,/\['written-pages-v3-keys',src\.pageSourceKind\]/);
  const sw=fs.readFileSync('dist/sw.js','utf8');assert.match(sw,/ENGINE_CACHE/);assert.match(sw,/'score-cache.js'/);
  console.log('Score cache: content keys, persistent clone, seven-day sliding expiry, LRU count/size, deletion, old versions, unavailable storage, cache-before-engine integration passed.');
 })().catch(err=>{console.error(err);process.exitCode=1});

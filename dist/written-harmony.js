@@ -17,6 +17,64 @@ function flattenNative(doc){
  }
  return count;
 }
+// MuseScore 4.6+ writes concertKey plus actualKey when different. The
+// older reader expects accidental (the actual/displayed key, not concertKey
+// when a transposing staff has a separate actualKey). Never infer a key.
+function flattenNativeKeys(doc){
+ let count=0;for(const k of Array.from(doc?.querySelectorAll?.('KeySig')||[])){
+  const cs=kids(k,'concertKey'),as=kids(k,'actualKey');if(cs.length!==1||as.length>1||child(k,'accidental')||child(k,'custom')||child(k,'CustDef'))continue;
+  const parse=e=>{const t=e?.textContent?.trim();return /^-?\d+$/.test(t||'')&&Math.abs(Number(t))<=7?Number(t):null;};
+  const concert=parse(cs[0]),actual=as.length?parse(as[0]):concert;if(concert===null||actual===null)continue;
+  const a=doc.createElement('accidental');a.textContent=String(actual);cs[0].replaceWith(a);if(as.length)as[0].remove();count++;
+ }
+ return count;
+}
+// Merge the newly decoded key signatures and printed accidentals only
+// after proving the two conversions describe the same score and pitches.
+// Key changes may be shared or individual per staff. No notes are added.
+function mergeNativeKeys(oldDoc,freshDoc){
+ const a=kids(oldDoc?.documentElement,'part'),b=kids(freshDoc?.documentElement,'part');
+ if(!a.length||a.length!==b.length)return null;
+ const updates=[],noteUpdates=[];
+ const stamp=e=>e?new XMLSerializer().serializeToString(e):'';
+ const same=(x,y)=>x.length===y.length&&x.every((e,i)=>stamp(e)===stamp(y[i]));
+ const midi=n=>{const p=child(n,'pitch'),step=text(p,'step'),alter=num(p,'alter'),oct=num(p,'octave',NaN);return p&&Object.hasOwn(steps,step)&&Number.isInteger(alter)&&Number.isInteger(oct)?12*(oct+1)+steps[step]+alter:null;};
+ const timeline=m=>Array.from(m.children).filter(e=>['note','backup','forward','attributes'].includes(e.localName));
+ const signature=n=>[n.localName,text(n,'duration'),text(n,'voice'),text(n,'staff'),!!child(n,'chord'),!!child(n,'grace'),!!child(n,'rest'),midi(n),stamp(child(n,'unpitched'))];
+ for(let i=0;i<a.length;i++){
+  if(a[i].getAttribute('id')!==b[i].getAttribute('id'))return null;
+  const am=kids(a[i],'measure'),bm=kids(b[i],'measure');if(am.length!==bm.length)return null;
+  for(let j=0;j<am.length;j++){
+   if(am[j].getAttribute('number')!==bm[j].getAttribute('number'))return null;
+   const at=timeline(am[j]),bt=timeline(bm[j]);if(at.length!==bt.length)return null;
+   for(let z=0;z<at.length;z++){
+    const x=at[z],y=bt[z];if(x.localName!==y.localName)return null;
+    if(x.localName==='attributes'){
+     if(!same(kids(x,'divisions'),kids(y,'divisions'))||!same(kids(x,'transpose'),kids(y,'transpose')))return null;
+     const ak=kids(x,'key'),bk=kids(y,'key');if(!same(ak,bk))updates.push([x,ak,bk]);
+    }else{
+     if(JSON.stringify(signature(x))!==JSON.stringify(signature(y)))return null;
+     if(x.localName==='note'&&midi(x)!==null&&midi(y)!==null)noteUpdates.push([x,y]);
+    }
+   }
+  }
+ }
+ if(!updates.length)return 0;
+ for(const [attrs,oldKeys,newKeys] of updates){
+  // Key follows divisions; retain all other attributes.
+  const before=oldKeys[0]||Array.from(attrs.children).find(e=>!['footnote','level','divisions'].includes(e.localName))||null;
+  for(const k of newKeys)attrs.insertBefore(oldDoc.importNode(k,true),before);
+  for(const k of oldKeys)k.remove();
+ }
+ for(const [old,fresh] of noteUpdates){
+  const pitch=child(old,'pitch'),newPitch=child(fresh,'pitch');
+  if(stamp(pitch)!==stamp(newPitch))pitch.replaceWith(oldDoc.importNode(newPitch,true));
+  const olds=kids(old,'accidental'),news=kids(fresh,'accidental');if(same(olds,news))continue;
+  const before=olds[0]||Array.from(old.children).find(e=>['time-modification','stem','notehead','notehead-text','staff','beam','notations','lyric','play','listen'].includes(e.localName))||null;
+  for(const acc of news)old.insertBefore(oldDoc.importNode(acc,true),before);for(const acc of olds)acc.remove();
+ }
+ return updates.length;
+}
 // Keep the prior MusicXML's notes, timing, metadata and layout untouched.
 // Match the same part, measure and direct-child slot before replacing a
 // proven blank placeholder with the symbol independently converted from
@@ -140,5 +198,5 @@ function generate({chords,starts,end,sounding,melody,meters=[],meter=[4,4],style
  }
  return out.sort((a,b)=>a.beat-b.beat||a.midi-b.midi);
 }
-return Object.freeze({mods,labels,chord,blankPlaceholder,flattenNative,mergeNative,replaceNativeZip,read,expand,voicing,generate,prefs,setting});
+return Object.freeze({mods,labels,chord,blankPlaceholder,flattenNative,flattenNativeKeys,mergeNativeKeys,mergeNative,replaceNativeZip,read,expand,voicing,generate,prefs,setting});
 });
