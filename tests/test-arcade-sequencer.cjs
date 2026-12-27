@@ -23,3 +23,13 @@ edit=S.editProposal(rows,ids,.25,1,null,8,.25);assert.deepEqual([edit.changes[0]
 edit=S.editProposal(rows,ids,2,0,null,8,.25);assert.equal(edit.changes[0].beat,3.75);assert.equal(edit.rows.find(x=>x.uid===d.uid),d);
 assert(S.mono(edit.rows));assert.equal(b.beat,2);assert.equal(b.duration,.25);
 console.log('PASS new-note move/resize proposals clamp at real adjacent notes and preserve other events.');
+
+const engine=require('../dist/piano-arcade.js');
+const fs=require('node:fs'),vm=require('node:vm'),ctx=vm.createContext({});for(const part of [...fs.readFileSync('dist/index.html','utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]).filter(x=>x.includes('root.PulsoPlayback=Object.freeze')||x.includes('root.PulsoTimeline=')))vm.runInContext(part,ctx);const clock=ctx.PulsoTimeline.timeline({bpm:120,meter:[4,4],notation:{measureStarts:[0,4,8,12,16]}});
+const authored=[note(0,1,48),note(1,1,52),note(2,1,55),note(3,1,76),note(4,1,79),note(5,1,60),note(6,1,64),note(7,1,67)];
+const piece={title:'Synthetic range',meter:[4,4],notation:{measureStarts:[0,4,8],end:8}};
+const layout=S.suggestLayout(authored,piece,clock,engine);assert(S.matchesLayout(layout,authored));assert.equal(engine.compactWindows().find(w=>w.lo===layout.lo&&w.hi===layout.hi).whites,12);
+const repeated=[...authored,...authored.map(n=>({...n,beat:n.beat+8}))],route=engine.challenge({...piece,notation:{measureStarts:[0,4,8,12,16],end:16}},repeated,[],clock);
+const map=S.materializeLayout(route,layout,engine,b=>b>=8?b-8:b);assert(engine.validCompactMap(route,map));assert.deepEqual(map.keys.slice(0,8),map.keys.slice(8));
+const cpt=engine.compactChart({...route,arcadeCompact:map});assert(cpt.notes.every((n,i)=>(n.soundingMidi??n.midi)===route.notes[i].midi));
+assert.throws(()=>S.materializeLayout(route,layout,engine,()=>999));console.log('PASS written compact layout maps every repeat consistently and retains audible pitches.');

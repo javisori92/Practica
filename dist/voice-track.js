@@ -58,6 +58,25 @@ function configShape(v){
 }
 function sourceConfig(p,index,kind='source',cuts=[]){const t=p.tracks[index];if(!t||!choices(p).some(x=>x.index===index))throw Error('Pista principal no disponible.');return configShape({version:1,kind,trackId:trackId(t,index),cuts});}
 function eventId(n,t,index,j){return n.sourceEventId||trackId(t,index)+'#'+j;}
+// Automatic reservations match attacks, not every same-pitch event
+// overlapping a held melody note. This preserves later repeated/floreo notes.
+function attackCuts(p,melody,excluded=[],transpose=(_p,t)=>Number(t.transpose)||0){
+ const cuts=[],byPitch=new Map(),skip=new Set(excluded);
+ for(const g of melody){if(!finite(g.beat)||!finite(g.duration))continue;const a=byPitch.get(g.midi)||[];a.push(g);byPitch.set(g.midi,a);}
+ for(const a of byPitch.values())a.sort((x,y)=>x.beat-y.beat);
+ for(const r of choices(p)){if(skip.has(r.id)||r.t.percussion)continue;const shift=transpose(p,r.t);
+  for(const [j,n] of r.t.notes.entries()){
+   const start=n.beat,end=start+n.duration;if(!finite(start)||!finite(end))continue;
+   const matches=byPitch.get(n.midi+shift)||[];let low=0,high=matches.length;
+   while(low<high){const mid=(low+high)>>1;if(matches[mid].beat<start-EPS)low=mid+1;else high=mid;}
+   for(let k=low;k<matches.length&&matches[k].beat<=start+EPS;k++){const g=matches[k],lo=Math.max(start,g.beat),hi=Math.min(end,g.beat+g.duration);
+    if(hi>lo+EPS)cuts.push({trackId:r.id,eventId:eventId(n,r.t,r.index,j),midi:n.midi,start,end,lo,hi});
+    if(cuts.length>MAX_CUTS)throw Error('La guía Arcade contiene demasiadas coincidencias.');
+   }
+  }
+ }
+ return cuts;
+}
 // Opt-in only when importing a new document with a clearly named Arcade
 // guide. Do not silently reinterpret old stored charts or verified .parc files.
 function guideConfig(p,transpose=(_p,t)=>Number(t.transpose)||0){
@@ -66,16 +85,7 @@ function guideConfig(p,transpose=(_p,t)=>Number(t.transpose)||0){
  const matches=rows.filter(({t})=>layout.length?layout.length===1&&String(t.xmlPart)===String(layout[0].xmlPart):namedArcade(t.name));
  if(matches.length!==1)return null;const main=matches[0];
  if(!monophonic(main.t.notes)||transpose(p,main.t)!==0||main.t.percussion)return null;
- const cuts=[],byPitch=new Map();for(const g of main.t.notes){const a=byPitch.get(g.midi)||[];a.push(g);byPitch.set(g.midi,a);}for(const a of byPitch.values())a.sort((x,y)=>x.beat-y.beat);
- for(const r of rows){if(r.index===main.index||r.t.percussion)continue;const shift=transpose(p,r.t);
-  for(const [j,n] of r.t.notes.entries()){
-   const start=n.beat,end=start+n.duration;if(!finite(start)||!finite(end))continue;
-   const matches=byPitch.get(n.midi+shift)||[];let low=0,high=matches.length;while(low<high){const mid=(low+high)>>1,g=matches[mid];if(g.beat+g.duration<=start+EPS)low=mid+1;else high=mid;}for(let k=low;k<matches.length;k++){const g=matches[k];if(g.beat>=end-EPS)break;const lo=Math.max(start,g.beat),hi=Math.min(end,g.beat+g.duration);
-    if(hi>lo+EPS)cuts.push({trackId:r.id,eventId:eventId(n,r.t,r.index,j),midi:n.midi,start,end,lo,hi});
-    if(cuts.length>MAX_CUTS)throw Error('La guía Arcade contiene demasiadas coincidencias.');
-   }
-  }
- }
+ const cuts=attackCuts(p,main.t.notes,[main.id],transpose);
  return checkedConfig(p,sourceConfig(p,main.index,'custom',cuts));
 }
 
@@ -285,7 +295,7 @@ function setTitle(model,title){
 }
 async function open(options={}){
  if(!root.PracticaArcadeSequencer)throw Error('El secuenciador Arcade no está disponible.');
- return root.PracticaArcadeSequencer.open(options,{choices,requiresVoice,suggestion,currentConfig,principalIndex,sourceConfig,checkedConfig,readMetadata,putMetadata,eventId,monophonic,upper,retainOutside,parseDoc,createDraft,project,replaceVoice,generatedPart,boundaries,setTitle,xml,cutNote});
+ return root.PracticaArcadeSequencer.open(options,{choices,requiresVoice,suggestion,currentConfig,principalIndex,sourceConfig,checkedConfig,readMetadata,putMetadata,eventId,monophonic,upper,retainOutside,parseDoc,createDraft,project,replaceVoice,generatedPart,boundaries,setTitle,xml,cutNote,attackCuts});
 }
 function candidate(xmlText){
  try{const d=parseDoc(xmlText),r=d.documentElement,infos=kids(child(r,'part-list'),'score-part'),active=kids(r,'part').filter(p=>Array.from(p.querySelectorAll('note')).some(n=>!child(n,'rest')));
@@ -294,5 +304,5 @@ function candidate(xmlText){
   return true;
  }catch{return false;}
 }
-return {guideConfig,requiresVoice,voiceIndex,issue,originals,monophonic,copyRange,candidate,open,parseDoc,createDraft,project,replaceVoice,generatedPart,boundaries,choices,suggestion,trackId,sourceConfig,currentConfig,principalIndex,referenceIndex,configShape,checkedConfig,readMetadata,putMetadata,copyAssigned,retainCuts,cutTracks,projectedCuts};
+return {guideConfig,attackCuts,requiresVoice,voiceIndex,issue,originals,monophonic,copyRange,candidate,open,parseDoc,createDraft,project,replaceVoice,generatedPart,boundaries,choices,suggestion,trackId,sourceConfig,currentConfig,principalIndex,referenceIndex,configShape,checkedConfig,readMetadata,putMetadata,copyAssigned,retainCuts,cutTracks,projectedCuts};
 });

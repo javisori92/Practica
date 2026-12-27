@@ -1,3 +1,9 @@
+## 1.1.133
+
+- Editor Arcade: franja de 12 teclas calculada sobre la melodía actual, naranja para notas fuera del rango. Propuesta automática por frases, vista original/compacta con notas recolocadas en azul, ajustes de octava sobre la selección y aplicación o descarte antes de guardar. El mapa escrito se incluye en MusicXML, se verifica con la interpretación real y sus repeticiones, y se conserva en versiones vinculadas, copias portables y retos .parc. Las alturas sonoras y la partitura original se mantienen. Si no se define adaptación, Arcade continúa con su cálculo automático.
+- Escucha de los editores Arcade y multiinstrumental: MS Basic de MuseScore por instrumento, preparación de muestras antes de reproducir y aviso si se necesita respaldo temporal; no cambia el banco configurado para el resto de la aplicación.
+- Guías Arcade y notas creadas a mano: la asignación automática elimina exclusivamente el evento de acompañamiento que coincide en altura sonora y ataque. Una nota larga que sustituye un floreo no silencia las repeticiones posteriores de esa altura. Se conservan las asignaciones explícitas de fragmentos copiados y las configuraciones ya verificadas.
+
 ## 1.1.132
 
 - Piano roll: números de compás discretos arriba, alineados a las líneas reales de compás. El doble toque en una posición libre añade una nota. El movimiento y la duración de las notas recién añadidas se previsualizan y guardan con los mismos valores, limitados al espacio libre para no borrar otras notas.
