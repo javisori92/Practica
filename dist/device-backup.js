@@ -61,9 +61,10 @@ function unpackSource(s){check(obj(s)&&['musicxml','midi','mscz','mscx','mxl','i
 function openDb(idb,name='pulso-originals'){return new Promise((resolve,reject)=>{let req;try{req=idb.open(name,1)}catch(e){reject(e);return}req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Almacén de partituras ocupado. Cierra las otras pestañas.'));req.onupgradeneeded=()=>{if(name==='pulso-originals')req.result.createObjectStore('scores');else{req.result.createObjectStore('payload');req.result.createObjectStore('meta',{keyPath:'key'})}};req.onsuccess=()=>resolve(req.result)})}
 async function readOriginals(idb){const db=await openDb(idb);try{return await new Promise((resolve,reject)=>{const tx=db.transaction('scores'),r=tx.objectStore('scores').openCursor(),out={};r.onsuccess=()=>{const c=r.result;if(c){try{check(safeKey(c.key));out[c.key]=packSource(c.value);c.continue()}catch(e){reject(e);try{tx.abort()}catch{}}}};tx.oncomplete=()=>resolve(out);tx.onerror=tx.onabort=()=>reject(tx.error||Error('No se pudieron leer los originales.'))})}finally{db.close()}}
 async function writeOriginals(idb,values){const db=await openDb(idb),rows=Object.entries(values).map(([k,v])=>[k,unpackSource(v)]);try{await new Promise((res,rej)=>{const tx=db.transaction('scores','readwrite'),st=tx.objectStore('scores');st.clear();for(const [k,v] of rows)st.put(v,k);tx.oncomplete=res;tx.onerror=tx.onabort=()=>rej(tx.error||Error('No se pudieron guardar los originales.'))})}finally{db.close()}}
-function rawSnapshot(storage){const out={};for(let i=0;i<storage.length;i++){const k=storage.key(i);if(category(k))out[k]=storage.getItem(k)}return out}
+function rawSnapshot(storage,catalog=null){const out={};for(let i=0;i<storage.length;i++){const k=storage.key(i);if(category(k)&&(!catalog||k!==CATALOG))out[k]=storage.getItem(k)}if(catalog&&catalog.peek()!==null)out[CATALOG]=catalog.peek();return out}
+async function snapshot(storage,catalog=null){if(catalog)await catalog.read();return rawSnapshot(storage,catalog)}
 function verifyLocal(k,raw,available){
- check(category(k)&&typeof raw==='string'&&raw.length<=30*1024*1024,'Clave de almacenamiento no válida.');
+ check(category(k)&&typeof raw==='string'&&raw.length<=(k===CATALOG?MAX_FILE:30*1024*1024),'Clave de almacenamiento no válida.');
  if(k==='practica.audiveris.endpoint'){check(/^https?:\/\/[^\s]+$/.test(raw));return}
  if(k==='pulso.v2.score-motion'){check(['flow','systems','blocks'].includes(raw));return}
  const a=parseRaw(raw,k);jsonTree(a);
@@ -83,8 +84,8 @@ function validate(b,available){
  if(b.categories.includes('repertoire')){const cat=parseRaw(b.storage[CATALOG],CATALOG)||[],missing=cat.filter(p=>!own(b.originals,p.id)).map(p=>p.id);check(Array.isArray(b.missingOriginals||[])&&same([...missing].sort(),[...(b.missingOriginals||[])].sort()),'La lista de originales ausentes no coincide con el catálogo.');for(const p of cat.filter(p=>missing.includes(p.id)))check(p.tracks.some(t=>Array.isArray(t?.notes)&&t.notes.length),'Faltan los datos musicales de «'+p.title+'».')}
  return b;
 }
-async function capture(storage,idb,chosen,available){
- check(chosen.length&&chosen.every(k=>keys.includes(k)));const raw=rawSnapshot(storage),data={};
+async function capture(storage,idb,chosen,available,catalog=null){
+ check(chosen.length&&chosen.every(k=>keys.includes(k)));const raw=await snapshot(storage,catalog),data={};
  for(const [k,v] of Object.entries(raw))if(k!==PROFILE&&chosen.includes(category(k)))data[k]=v;
  if(['users','history','recordings','settings'].some(c=>chosen.includes(c))&&raw[PROFILE])data[PROFILE]=JSON.stringify(stripProfile(profiles(parseRaw(raw[PROFILE],PROFILE),available),chosen));
  const result={format:FORMAT,version:VERSION,createdAt:new Date().toISOString(),categories:chosen,storage:data,originals:chosen.includes('repertoire')?await readOriginals(idb):{}};
@@ -141,18 +142,20 @@ function plan(before,originals,b,selected,mode,available){
  return {storage:next,originals:restored};
 }
 function clearHistory(before,available){const next={...before};HISTORY.forEach(k=>delete next[k]);delete next['pulso.v1.lastLessonRutaV1'];if(next[PROFILE])next[PROFILE]=JSON.stringify(stripProfile(profiles(parseRaw(next[PROFILE],PROFILE),available),['users']));return next}
-function applyLocal(storage,before,next){for(const k of Object.keys(before))if(!own(next,k))storage.removeItem(k);for(const [k,v] of Object.entries(next))if(before[k]!==v)storage.setItem(k,v)}
-async function commit(storage,idb,before,next,oldSources,newSources,oldTakes,newTakes){
- check(same(rawSnapshot(storage),before),'Los datos cambiaron durante la operación. Vuelve a intentarlo.');
- let originalsChanged=false,takesChanged=false,localStarted=false;
+function applyLocal(storage,before,next,catalog=null){for(const k of Object.keys(before))if((!catalog||k!==CATALOG)&&!own(next,k))storage.removeItem(k);for(const [k,v] of Object.entries(next))if((!catalog||k!==CATALOG)&&before[k]!==v)storage.setItem(k,v)}
+async function commit(storage,idb,before,next,oldSources,newSources,oldTakes,newTakes,catalog=null){
+ check(same(await snapshot(storage,catalog),before),'Los datos cambiaron durante la operación. Vuelve a intentarlo.');
+ let originalsChanged=false,takesChanged=false,catalogChanged=false,localStarted=false;
  try{
   if(newSources){await writeOriginals(idb,newSources);originalsChanged=true}
   if(newTakes){await root.PracticaRecitalRecordings.restoreState(newTakes,idb);takesChanged=true}
-  check(same(rawSnapshot(storage),before),'Los datos cambiaron durante la operación. Cierra las otras pestañas.');
-  localStarted=true;applyLocal(storage,before,next);
+  check(same(await snapshot(storage,catalog),before),'Los datos cambiaron durante la operación. Cierra las otras pestañas.');
+  if(catalog&&(before[CATALOG]??null)!==(next[CATALOG]??null)){await catalog.commit(before[CATALOG]??null,next[CATALOG]??null);catalogChanged=true;}
+  localStarted=true;applyLocal(storage,before,next,catalog);
  }catch(e){
   let recovered=true;
-  if(localStarted)try{applyLocal(storage,rawSnapshot(storage),before)}catch{recovered=false}
+  if(localStarted)try{applyLocal(storage,rawSnapshot(storage,catalog),before,catalog)}catch{recovered=false}
+  if(catalogChanged)try{await catalog.commit(next[CATALOG]??null,before[CATALOG]??null)}catch{recovered=false}
   if(originalsChanged)try{await writeOriginals(idb,oldSources)}catch{recovered=false}
   if(takesChanged)try{await root.PracticaRecitalRecordings.restoreState(oldTakes,idb)}catch{recovered=false}
   if(!recovered)fail('No se pudo completar ni revertir toda la operación. Conserva tu copia anterior y restaura con espacio libre.');
@@ -166,7 +169,7 @@ function summary(b){
  const recordings=Object.entries(b.storage).filter(([k])=>category(k)==='recordings').reduce((n,[k,v])=>n+parseRaw(v,k).length,0);
  return [b.categories.includes('users')?p.length+' usuarios':null,b.categories.includes('history')?n+' registros de puntuación/actividad':null,b.categories.includes('repertoire')?cat.length+' partituras importadas, '+org.folders.length+' carpetas/libros y '+Object.keys(b.originals).length+' originales'+(b.missingOriginals?.length?' · Aviso: '+b.missingOriginals.length+' partituras antiguas conservan los datos musicales, pero no el archivo fuente exacto':''):null,b.categories.includes('recordings')?recordings+' grabaciones libres, '+(b.interpretations?.length||0)+' interpretaciones':null,b.categories.includes('settings')?'Ajustes y digitaciones guardados':null].filter(Boolean).join(' · ');
 }
-function mount({pane=root.document?.getElementById('settingsPane-backup'),storage=root.localStorage,idb=root.indexedDB,available,reload=()=>root.location.reload()}={}){
+function mount({pane=root.document?.getElementById('settingsPane-backup'),storage=root.localStorage,idb=root.indexedDB,available,catalog=root.PracticaCatalog?.store??null,reload=()=>root.location.reload()}={}){
  if(!pane||pane.querySelector('#deviceBackupWidget'))return;
  const doc=pane.ownerDocument,el=(tag,txt='',cls='')=>{const x=doc.createElement(tag);if(txt)x.textContent=txt;if(cls)x.className=cls;return x};
  const btn=(txt,fn,cls='secondary')=>{const b=el('button',txt,'button '+cls+' wide');b.type='button';b.onclick=fn;return b};
@@ -178,7 +181,7 @@ function mount({pane=root.document?.getElementById('settingsPane-backup'),storag
  const choices=(cats,checked=true)=>{const box=el('fieldset','','device-backup-choices');box.append(el('legend','Qué datos incluir','small'));const controls=[];for(const k of cats){const l=el('label','','device-backup-option'),c=el('input');c.type='checkbox';c.checked=checked;c.value=k;l.append(c,el('span',CATS[k]));controls.push(c);box.append(l)}return {box,selected:()=>controls.filter(c=>c.checked).map(c=>c.value)}};
  let busy=false;
  async function run(fn){if(busy)return;busy=true;wrap.querySelectorAll('button,input,select').forEach(x=>x.disabled=true);try{await fn()}catch(e){show(e.message||'Operación no completada.',true)}finally{busy=false;wrap.querySelectorAll('button,input,select').forEach(x=>x.disabled=false)}}
- async function exportFile(cats){show('Preparando copia…');const b=await capture(storage,idb,cats,available),body=JSON.stringify(b);check(new Blob([body]).size<=MAX_FILE,'La copia supera 150 MB. Haz copias parciales.');const u=URL.createObjectURL(new Blob([body],{type:'application/json'})),a=el('a');a.href=u;a.download='Practica-'+new Date().toISOString().slice(0,10)+(cats.length===keys.length?'-total':'-parcial')+'.practica-backup.json';doc.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);show('Copia preparada: '+summary(b)+'. Conserva el archivo en un lugar seguro.')}
+ async function exportFile(cats){show('Preparando copia…');const b=await capture(storage,idb,cats,available,catalog),body=JSON.stringify(b);check(new Blob([body]).size<=MAX_FILE,'La copia supera 150 MB. Haz copias parciales.');const u=URL.createObjectURL(new Blob([body],{type:'application/json'})),a=el('a');a.href=u;a.download='Practica-'+new Date().toISOString().slice(0,10)+(cats.length===keys.length?'-total':'-parcial')+'.practica-backup.json';doc.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);show('Copia preparada: '+summary(b)+'. Conserva el archivo en un lugar seguro.')}
  const exp=el('details');exp.append(el('summary','Crear copia parcial'));const ec=choices(keys);exp.append(ec.box,btn('Guardar copia parcial',()=>run(()=>exportFile(ec.selected()))));
  const restoreBox=el('div','','device-backup-restore');restoreBox.hidden=true;
  const file=el('input');file.type='file';file.accept='.json,application/json';file.hidden=true;let pending=null;
@@ -188,21 +191,21 @@ function mount({pane=root.document?.getElementById('settingsPane-backup'),storag
  const rc=choices(b.categories);restoreBox.append(rc.box);
  const label=el('label','Cómo restaurar','device-backup-mode'),mode=el('select');for(const [v,t] of [['merge','Combinar con los datos actuales'],['replace','Sustituir las categorías elegidas']]){const opt=el('option',t);opt.value=v;mode.append(opt)}label.append(mode);restoreBox.append(label,el('p','Combinar conserva preferencias actuales, une registros por identificador y detiene la operación si hay conflictos. Sustituir elimina los datos de las categorías seleccionadas antes de recuperar los de la copia. Una restauración parcial conserva los usuarios necesarios para las demás categorías. Las copias anteriores a Mis interpretaciones no sustituyen esa biblioteca.','small muted'));
  restoreBox.append(btn('Confirmar restauración',()=>run(async()=>{
-  check(rc.selected().length,'Elige al menos una categoría.');const b=pending,selected=rc.selected(),before=rawSnapshot(storage),originals=selected.includes('repertoire')?await readOriginals(idb):{},p=plan(before,originals,b,selected,mode.value,available);
+  check(rc.selected().length,'Elige al menos una categoría.');const b=pending,selected=rc.selected(),before=await snapshot(storage,catalog),originals=selected.includes('repertoire')?await readOriginals(idb):{},p=plan(before,originals,b,selected,mode.value,available);
   if(!root.confirm('¿'+(mode.value==='replace'?'Sustituir':'Combinar')+' '+selected.map(k=>CATS[k]).join(', ')+'? Recomendamos guardar una copia anterior.'))return;
   const restoreTakes=selected.includes('recordings')&&Array.isArray(b.interpretations)&&root.PracticaRecitalRecordings,oldTakes=restoreTakes?await root.PracticaRecitalRecordings.exportState(idb):null,newTakes=restoreTakes?(mode.value==='replace'?b.interpretations:root.PracticaRecitalRecordings.mergeState(oldTakes,b.interpretations)):null;
-  await commit(storage,idb,before,p.storage,originals,selected.includes('repertoire')?p.originals:null,oldTakes,newTakes);show('Copia restaurada. Recargando…');reload();
+  await commit(storage,idb,before,p.storage,originals,selected.includes('repertoire')?p.originals:null,oldTakes,newTakes,catalog);show('Copia restaurada. Recargando…');reload();
  }),'primary'),btn('Cancelar restauración',()=>{pending=null;restoreBox.hidden=true;show('')}));restoreBox.hidden=false;show('Copia validada. Todavía no se ha modificado ningún dato.')});
  wrap.append(btn('Guardar copia total',()=>run(()=>exportFile(keys)),'primary'),exp,btn('Restaurar una copia',()=>file.click()),file,restoreBox,status);
  const reset=el('details','','device-backup-danger');reset.append(el('summary','Restablecer datos'),el('p','Antes de borrar nada, recomendamos guardar una copia total. Estas acciones no eliminan otras aplicaciones ni las partituras de fábrica.','small muted'));
  const confirmText=(placeholder)=>{const x=el('input');x.type='text';x.autocomplete='off';x.spellcheck=false;x.placeholder=placeholder;x.setAttribute('aria-label','Escribe '+placeholder+' para confirmar');return x};
  const h=confirmText('BORRAR HISTORIAL'),r=confirmText('BORRAR TODO');
- reset.append(el('h4','Borrar puntuaciones e historial'),el('p','Elimina resultados, marcas Arcade, historial de práctica y registros de versiones antiguas de todos los usuarios. Conserva los usuarios, partituras, grabaciones, favoritos y ajustes.','small'),h,btn('Borrar puntuaciones e historial',()=>run(async()=>{check(h.value==='BORRAR HISTORIAL','Escribe BORRAR HISTORIAL para confirmar.');if(!root.confirm('¿Borrar definitivamente las puntuaciones e historial de todos los usuarios?'))return;const before=rawSnapshot(storage);await commit(storage,idb,before,clearHistory(before,available));show('Historial eliminado. Recargando…');reload()}),'secondary'),
- el('h4','Restablecer toda la aplicación'),el('p','Elimina perfiles, puntuaciones, partituras importadas, organización, grabaciones y preferencias guardadas. Se conserva el catálogo de fábrica.','small'),r,btn('Restablecer todo',()=>run(async()=>{check(r.value==='BORRAR TODO','Escribe BORRAR TODO para confirmar.');if(!root.confirm('¿Restablecer Práctica y borrar todos tus datos locales? Esta acción no se puede deshacer sin copia.'))return;const before=rawSnapshot(storage),originals=await readOriginals(idb);const oldTakes=root.PracticaRecitalRecordings?await root.PracticaRecitalRecordings.exportState(idb):null;await commit(storage,idb,before,{},originals,{},oldTakes,oldTakes?[]:null);
+ reset.append(el('h4','Borrar puntuaciones e historial'),el('p','Elimina resultados, marcas Arcade, historial de práctica y registros de versiones antiguas de todos los usuarios. Conserva los usuarios, partituras, grabaciones, favoritos y ajustes.','small'),h,btn('Borrar puntuaciones e historial',()=>run(async()=>{check(h.value==='BORRAR HISTORIAL','Escribe BORRAR HISTORIAL para confirmar.');if(!root.confirm('¿Borrar definitivamente las puntuaciones e historial de todos los usuarios?'))return;const before=await snapshot(storage,catalog);await commit(storage,idb,before,clearHistory(before,available),null,null,null,null,catalog);show('Historial eliminado. Recargando…');reload()}),'secondary'),
+ el('h4','Restablecer toda la aplicación'),el('p','Elimina perfiles, puntuaciones, partituras importadas, organización, grabaciones y preferencias guardadas. Se conserva el catálogo de fábrica.','small'),r,btn('Restablecer todo',()=>run(async()=>{check(r.value==='BORRAR TODO','Escribe BORRAR TODO para confirmar.');if(!root.confirm('¿Restablecer Práctica y borrar todos tus datos locales? Esta acción no se puede deshacer sin copia.'))return;const before=await snapshot(storage,catalog),originals=await readOriginals(idb);const oldTakes=root.PracticaRecitalRecordings?await root.PracticaRecitalRecordings.exportState(idb):null;await commit(storage,idb,before,{},originals,{},oldTakes,oldTakes?[]:null,catalog);
  try{const db=await openDb(idb,'practica-engraved-cache');await new Promise((res,rej)=>{const tx=db.transaction(['meta','payload'],'readwrite');tx.objectStore('meta').clear();tx.objectStore('payload').clear();tx.oncomplete=res;tx.onerror=tx.onabort=rej});db.close()}catch{}
  show('Datos restablecidos. Recargando…');reload()}),'secondary'));
  wrap.append(reset);
 }
-const api={FORMAT,VERSION,CATS,category,rawSnapshot,profiles,stripProfile,capture,validate,plan,clearHistory,commit,readOriginals,writeOriginals,summary,mount};
+const api={FORMAT,VERSION,CATS,category,rawSnapshot,snapshot,profiles,stripProfile,capture,validate,plan,clearHistory,commit,readOriginals,writeOriginals,summary,mount};
 if(typeof module==='object'&&module.exports)module.exports=api;else{root.PracticaDeviceBackup=api;const boot=()=>mount({available:typeof namesByInstrument!=='undefined'?new Set(namesByInstrument.keys()):undefined});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot()}
 })(globalThis);

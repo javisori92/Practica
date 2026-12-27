@@ -31,7 +31,7 @@ assert.match(html,/id="scoreMetadataTitle" required/);
 assert.match(html,/id="scoreMetadataSubtitle"/);assert.match(html,/id="scoreMetadataComposer"/);
 assert.match(html,/id="sheetEditMetadata"/);
 assert.match(html,/scoreMetadata\.override\(localStorage,p\.id,\{\.\.\.updated,\.\.\.\(difficultySelection!=='auto'\?\{difficultyOverride:difficultySelection\}:\{\}\)\}\)/);
-assert.match(html,/PracticaImports\.commit\(localStorage,raw,list\.map\(q=>q\.id===p\.id\?revised:q\),null\)/);
+assert.match(html,/PracticaImports\.commitCatalog\(catalogStore,localStorage,raw,list\.map\(q=>q\.id===p\.id\?revised:q\),null\)/);
 assert.match(html,/const metadata=await metadataDecision/);
 assert.match(html,/if\(!metadata\)/);
 console.log('Datos de partitura: título, subtítulo, autor XML, catálogo integrado y ajustes de edición verificados.');

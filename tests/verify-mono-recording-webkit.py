@@ -19,6 +19,6 @@ with sync_playwright() as pw:
   r.get_by_role('button',name='■ Terminar toma').click();assert '2 notas registradas' in r.locator('.pse-message').inner_text();assert '1 con final incierto' in r.locator('.pse-message').inner_text();r.get_by_role('button',name='Incorporar toma').click();r.wait_for(state='detached');assert pg.evaluate('qaStops')>=1
   assert '2 notas' in pg.locator('.pse-piano-dialog[open] .pse-message').inner_text()
   pg.locator('.pse-piano-dialog[open] .pse-primary').click();pg.locator('#scoreMetadataSave').wait_for();pg.locator('#scoreMetadataSave').click();pg.locator('#sheetViewer').wait_for(state='visible',timeout=45000)
-  data=pg.evaluate("JSON.parse(localStorage.getItem('pulso.v1.pieces'))[0]");assert data['bpm']==95,data['bpm'];track=data['tracks'][0];assert [n['midi'] for n in track['notes']]==[62,64],[n['midi'] for n in track['notes']];assert track['transpose']==-2;assert len(data['tracks'])==1
+  data=pg.evaluate("JSON.parse(PracticaCatalog.store.peek())[0]");assert data['bpm']==95,data['bpm'];track=data['tracks'][0];assert [n['midi'] for n in track['notes']]==[62,64],[n['midi'] for n in track['notes']];assert track['transpose']==-2;assert len(data['tracks'])==1
   assert not errors,errors;print('PASS',w,h,'simulated mic, count-in excluded, two observed notes, uncertain omitted, transposition, saved written tempo',flush=True);pg.close()
  b.close()

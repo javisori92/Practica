@@ -95,5 +95,5 @@ function boot(){
    b.onclick=()=>dialog.showModal();
  }
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+const startWhenReady=()=>Promise.resolve(window.PracticaAppReady).then(boot);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startWhenReady,{once:true});else startWhenReady();
 })();

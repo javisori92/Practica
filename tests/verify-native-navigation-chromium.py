@@ -34,7 +34,7 @@ with sync_playwright() as pw:
   pg.locator('#engravedVertical svg').first.wait_for(timeout=60000);seek(400);pg.wait_for_timeout(300)
   sy=pg.locator('#engravedVertical .engraved-vsystem');assert sy.last.get_attribute('data-last-measure')=='3'
   pg.locator('#engravedVertical .vertical-cursor').wait_for();print('SYSTEMS',pg.locator('#engravedVertical .vertical-cursor').evaluate("n=>n.parentElement.dataset.firstMeasure"),flush=True)
-  stored=pg.evaluate("""async()=>{const a=JSON.parse(localStorage.getItem('pulso.v1.pieces'))[0];const o=await PulsoEngrave.original(a.id);return {end:a.notation.end,repeat:new TextDecoder().decode(o.bytes).includes('direction="backward"')}}""")
+  stored=pg.evaluate("""async()=>{const a=JSON.parse(PracticaCatalog.store.peek())[0];const o=await PulsoEngrave.original(a.id);return {end:a.notation.end,repeat:new TextDecoder().decode(o.bytes).includes('direction="backward"')}}""")
   assert stored=={'end':16,'repeat':True},stored
   assert not errs,errs;print('PASS native navigation original intact',w,h,flush=True)
   if w>1000:

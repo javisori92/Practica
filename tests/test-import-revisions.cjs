@@ -1,0 +1,43 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const R=require('../dist/import-revisions.js'), P='pulso.v1.', U='pulso.users.v1';
+const make=(id,title,filename)=>({id,title,author:'Partitura importada',importSource:{id,filename,title}});
+const old=make('xml-old','Sonatina','sonatina.mscz'), other=make('xml-unrelated','Otro','otro.mscz');
+const same=make('xml-old','Nombre cambiado','otra.mscz');
+const update=make('xml-new','Sonatina nueva','sonatina.mscx');
+assert.equal(R.matches(same,[old,other])[0].reason,'Mismo contenido');
+assert.equal(R.matches(update,[old,other])[0].reason,'Mismo archivo');
+assert.equal(R.matches(make('xml-other','SONATINA','other.xml'),[old,other])[0].reason,'Mismo título');
+assert.equal(R.matches(make('xml-other','SONATINA','other.xml'),[{...old,importSource:undefined}])[0].reason,'Mismo título');
+assert.equal(R.matches(make('xml-scan-new','Partitura escaneada','Partitura escaneada.musicxml'),[make('xml-scan-old','Partitura escaneada','Partitura escaneada.musicxml')]).length,0);
+const copy={...same,id:R.newId('xml-old',new Set([old.id]),()=> 'newId'),title:R.uniqueTitle('Sonatina',[old])};
+assert.equal(copy.title,'Sonatina (2)'); assert.notEqual(copy.id,old.id);
+assert.equal(R.matches(same,[old,copy])[0].piece.id,old.id);
+const row=pieceId=>({pieceId,total:91});
+const data=()=>({scores:[row(old.id),row(other.id)],attempts:[row(old.id),row(other.id)],expression:[row(old.id),row(other.id)],prefs:{piano:{resume:{pieceId:old.id},pianoRange:{octaves:4}},violin:{resume:{pieceId:other.id}}}});
+const profiles={version:1,activeId:'a',profiles:[{id:'a',data:data()},{id:'b',data:data()}]};
+function store(){
+ const m=new Map([[P+'pieces',JSON.stringify([old,other])],[U,JSON.stringify(profiles)],[P+'scores',JSON.stringify([row(old.id),row(other.id)])],[P+'attempts',JSON.stringify([row(old.id),row(other.id)])],[P+'expression-best-v1',JSON.stringify([row(old.id),row(other.id)])],[P+'lastLessonRutaV1',JSON.stringify({pieceId:old.id})]]);
+ return {m,getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
+}
+let s=store(), initial=s.getItem(P+'pieces');
+assert.deepEqual(R.plan(s,old.id).counts,{scores:3,attempts:3,expression:3,resume:3});
+R.commit(s,initial,[old,other,copy],null);
+assert.equal(JSON.parse(s.getItem(U)).profiles[0].data.scores.length,2);
+assert.equal(JSON.parse(s.getItem(P+'pieces')).length,3);
+s=store();initial=s.getItem(P+'pieces');
+const revised={...update,id:R.newId(update.id,new Set([old.id,other.id]),()=> 'revision1')};
+R.commit(s,initial,[revised,other],old.id);
+assert.deepEqual(JSON.parse(s.getItem(P+'pieces')),[revised,other]);
+for(const p of JSON.parse(s.getItem(U)).profiles){for(const k of ['scores','attempts','expression'])assert.deepEqual(p.data[k],[row(other.id)]);assert.equal(p.data.prefs.piano.resume,undefined);assert.equal(p.data.prefs.piano.pianoRange.octaves,4);assert.equal(p.data.prefs.violin.resume.pieceId,other.id);}
+for(const k of ['scores','attempts','expression-best-v1'])assert.deepEqual(JSON.parse(s.getItem(P+k)),[row(other.id)]);
+assert.equal(s.getItem(P+'lastLessonRutaV1'),null);
+s=store();initial=s.getItem(P+'pieces');const before=new Map(s.m);let fails=true;
+const write=s.setItem;s.setItem=(k,v)=>{if(k===P+'attempts'&&fails){fails=false;throw Error('quota');}write(k,v)};
+assert.throws(()=>R.commit(s,initial,[revised,other],old.id));assert.deepEqual(s.m,before);
+s=store();assert.throws(()=>R.commit(s,'stale',[revised],old.id));assert.equal(JSON.parse(s.getItem(P+'pieces')).length,2);
+const html=fs.readFileSync('dist/index.html','utf8');
+assert.match(html,/value="keep">Conservar ambas/);assert.match(html,/value="replace"/);assert.match(html,/value="cancel" autofocus/);
+assert.match(html,/PracticaImports\.commitCatalog\(catalogStore,localStorage,expectedCatalog,nextImported,replacing\?\.id\)/);
+assert.match(html,/await PulsoEngrave\.forget\(replacing\.id\)/);
+console.log('Importar: contenido/nombre/título, copia independiente, reemplazo de registros de todos los usuarios, cancelación, rollback y datos antiguos OK');

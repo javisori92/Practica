@@ -237,5 +237,5 @@ function boot(){
  D.addEventListener('scroll',hide,true);window.addEventListener('resize',hide);
  fine.addEventListener?.('change',hide);
 }
-if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+const startWhenReady=()=>Promise.resolve(window.PracticaAppReady).then(boot);if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',startWhenReady,{once:true});else startWhenReady();
 })();

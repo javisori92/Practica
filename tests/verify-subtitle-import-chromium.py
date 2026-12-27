@@ -47,10 +47,10 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
   print('PASS',f.suffix,expected or 'no subtitle',flush=True)
   if f==mscx:
    p.locator('#sheetEditMenu').click();p.locator('#sheetEditMetadata').click();dialog.wait_for();dialog.locator('#scoreMetadataSubtitle').fill('QA user edited');dialog.locator('#scoreMetadataSave').click();dialog.wait_for(state='hidden')
-   assert p.locator('#sheetSubtitle').inner_text()=='QA user edited'
-   item=p.evaluate("JSON.parse(localStorage.getItem('pulso.v1.pieces')).find(p=>p.subtitle==='QA user edited')")
-   p.reload();p.wait_for_function('!!window.PulsoEngrave');p.locator('[data-page="library"]').click()
-   p.wait_for_timeout(500);assert p.evaluate("id=>JSON.parse(localStorage.getItem('pulso.v1.pieces')).find(p=>p.id===id).subtitle",item['id'])=='QA user edited'
+   p.wait_for_function("document.querySelector('#sheetSubtitle').textContent==='QA user edited'")
+   item=p.evaluate("JSON.parse(PracticaCatalog.store.peek()).find(p=>p.subtitle==='QA user edited')")
+   p.reload();p.evaluate('window.PracticaAppReady');p.locator('[data-page="library"]').click()
+   p.wait_for_timeout(500);assert p.evaluate("id=>JSON.parse(PracticaCatalog.store.peek()).find(p=>p.id===id).subtitle",item['id'])=='QA user edited'
  # Reimport same native file and replace the specifically edited edition.
  p.get_by_role('button',name='Cerrar partitura').click()
  p.locator('#files').set_input_files(str(mscx));d=p.locator('#duplicateScoreDialog');d.wait_for()

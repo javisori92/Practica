@@ -14,7 +14,7 @@ with sync_playwright() as pw:
   pg.goto(sys.argv[1],wait_until='domcontentloaded')
   pg.locator('input[name=name]').fill('QA local');pg.locator('select[name=instrument]').select_option('piano');pg.get_by_role('button',name='Crear usuario').click()
   pg.locator('#scoreFilesOpen').wait_for()
-  snapshot=lambda:pg.evaluate("()=>({pieces:localStorage.getItem('pulso.v1.pieces'),users:localStorage.getItem('pulso.users.v1'),org:Object.fromEntries(Object.entries(localStorage).filter(([k])=>/folder|organization/i.test(k)))})")
+  snapshot=lambda:pg.evaluate("()=>({pieces:PracticaCatalog.store.peek(),users:localStorage.getItem('pulso.users.v1'),org:Object.fromEntries(Object.entries(localStorage).filter(([k])=>/folder|organization/i.test(k)))})")
   original=snapshot()
   def open_file(path):
    if not pg.locator('#scoreFilesOpen').is_visible():pg.locator('#homeBrand').click()
@@ -38,7 +38,7 @@ with sync_playwright() as pw:
   pg.locator('#sheetViewer').wait_for(state='visible',timeout=30000)
   pg.locator('#sheetViewer').evaluate('d=>d.close()')
   saved=snapshot();assert saved['pieces'] and saved!=original
-  stored=pg.evaluate("()=>JSON.parse(localStorage.getItem('pulso.v1.pieces'))")
+  stored=pg.evaluate("()=>JSON.parse(PracticaCatalog.store.peek())")
   assert len(stored)==1 and stored[0]['title']=='QA edición guardada',stored
   # The same original is identified despite title edits, but only on Save.
   open_file(score)
@@ -65,7 +65,7 @@ with sync_playwright() as pw:
   pg.locator('.pse-dialog[open]').wait_for(state='detached',timeout=30000)
   pg.locator('#sheetViewer').wait_for(state='visible',timeout=30000)
   pg.locator('#sheetViewer').evaluate('d=>d.close()')
-  stored=pg.evaluate("()=>JSON.parse(localStorage.getItem('pulso.v1.pieces'))")
+  stored=pg.evaluate("()=>JSON.parse(PracticaCatalog.store.peek())")
   assert len(stored)==2 and len({p['id'] for p in stored})==2 and {p['title'] for p in stored}=={'QA edición guardada','QA segunda edición'},stored
   # MuseScore and MIDI conversions also remain drafts and are cancelled safely.
   # Build a tiny original MIDI exercise with note-on/off, tempo and meter.

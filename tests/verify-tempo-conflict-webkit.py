@@ -31,14 +31,14 @@ with sync_playwright() as pw:
    pg.locator('#files').set_input_files(file);pg.locator('#tempoConflictDialog').wait_for(state='visible',timeout=45000)
    opts=pg.locator('#tempoConflictChoices option').all_text_contents();assert any('Negra = 114' in x for x in opts),opts;assert any('Blanca = 80' in x for x in opts),opts
    return opts
-  raw=pg.evaluate("localStorage.getItem('pulso.v1.pieces')")
-  opts=prompt();pg.locator('#tempoConflictConfirm').click();assert pg.locator('#tempoConflictDialog').is_visible();pg.locator('#tempoConflictDialog [value=cancel]').click();pg.locator('#tempoConflictDialog').wait_for(state='hidden');assert pg.evaluate("localStorage.getItem('pulso.v1.pieces')")==raw
+  raw=pg.evaluate("PracticaCatalog.store.peek()")
+  opts=prompt();pg.locator('#tempoConflictConfirm').click();assert pg.locator('#tempoConflictDialog').is_visible();pg.locator('#tempoConflictDialog [value=cancel]').click();pg.locator('#tempoConflictDialog').wait_for(state='hidden');assert pg.evaluate("PracticaCatalog.store.peek()")==raw
   pg.wait_for_timeout(100);opts=prompt();expected=114 if w<1300 else 160;index=next(i-1 for i,x in enumerate(opts) if ('Negra = 114' if expected==114 else 'Blanca = 80') in x)
-  pg.locator('#tempoConflictChoices select').select_option(str(index));pg.locator('#tempoConflictConfirm').click();pg.locator('#scoreMetadataDialog').wait_for(state='visible');assert pg.evaluate("localStorage.getItem('pulso.v1.pieces')")==raw
+  pg.locator('#tempoConflictChoices select').select_option(str(index));pg.locator('#tempoConflictConfirm').click();pg.locator('#scoreMetadataDialog').wait_for(state='visible');assert pg.evaluate("PracticaCatalog.store.peek()")==raw
   pg.locator('#scoreMetadataSave').click();pg.locator('#sheetViewer').wait_for(state='visible',timeout=45000)
-  stored=pg.evaluate("JSON.parse(localStorage.getItem('pulso.v1.pieces'))[0]");assert stored['bpm']==expected,stored['bpm'];assert stored['tempoChoices']==[{'beat':0,'value':expected}],stored['tempoChoices'];assert stored['tempi']==[{'beat':0,'value':expected}],stored['tempi']
+  stored=pg.evaluate("JSON.parse(PracticaCatalog.store.peek())[0]");assert stored['bpm']==expected,stored['bpm'];assert stored['tempoChoices']==[{'beat':0,'value':expected}],stored['tempoChoices'];assert stored['tempi']==[{'beat':0,'value':expected}],stored['tempi']
   source=pg.evaluate("""async id=>{const s=await PulsoEngrave.original(id);return {xml:new TextDecoder().decode(s.bytes),raw:Array.from(s.originalFile.bytes)}}""",stored['id']);assert 'Moderate' in source['xml'] and '<per-minute>80' in source['xml'];assert bytes(source['raw'])==file['buffer']
   pg.locator('#scanEditSaved').wait_for(state='visible');pg.locator('#scanEditSaved').click();pg.locator('.pse-dialog[open]').wait_for();pg.locator('.pse-roll-advanced').evaluate('d=>d.open=true');pg.locator('.pse-roll-more',has_text='Cambios').click();assert pg.locator('.pse-dialog[open] [aria-label="Tempo · pulsos/min"]').input_value()==('114' if expected==114 else '80');assert pg.locator('.pse-dialog[open] [aria-label="Figura del pulso"]').input_value()==('quarter' if expected==114 else 'half')
-  pg.locator('.pse-dialog[open] .pse-close').click();pg.locator('.pse-dialog[open]').wait_for(state='detached');pg.reload(wait_until='domcontentloaded');assert pg.evaluate("JSON.parse(localStorage.getItem('pulso.v1.pieces'))[0].bpm")==expected
+  pg.locator('.pse-dialog[open] .pse-close').click();pg.locator('.pse-dialog[open]').wait_for(state='detached');pg.reload(wait_until='domcontentloaded');assert pg.evaluate("JSON.parse(PracticaCatalog.store.peek())[0].bpm")==expected
   assert not errors,errors;print('PASS',w,h,file['name'],expected,'original unchanged, editor preserves choice after normalization, reload',flush=True);pg.close()
  b.close()

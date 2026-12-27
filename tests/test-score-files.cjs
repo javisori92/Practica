@@ -22,7 +22,7 @@ assert.equal(files.stem('a/b:*'), 'a-b--');assert.equal(files.titleFromFile('Exa
  ios.navigator.share=async()=>{throw new DOMException('Cancel','AbortError')};assert.equal((await files.saveAs(xml,{win:ios})).status,'cancelled');assert.equal(clicked,2);
  let aborted=0;await assert.rejects(files.saveAs(xml,{win:{showSaveFilePicker:async()=>({createWritable:async()=>({write:async()=>{throw Error('disk full')},abort:async()=>aborted++})})}}));assert.equal(aborted,1);
  const html=fs.readFileSync('dist/index.html','utf8'),flow=fs.readFileSync('dist/scan-flow.js','utf8'),editor=fs.readFileSync('dist/score-editor.js','utf8');
- assert.match(html,/id="sheetDeleteScore"/);assert.match(html,/if\(answer!=='delete'\|\|readerPiece!==p\)return/);assert.match(html,/PracticaImports.commit\(localStorage,expectedCatalog,next,p.id\)/);assert.match(html,/await PulsoEngrave.forget\(p.id\)/);assert.match(html,/openEditable:openEditableFile/);
+ assert.match(html,/id="sheetDeleteScore"/);assert.match(html,/if\(answer!=='delete'\|\|readerPiece!==p\)return/);assert.match(html,/PracticaImports.commitCatalog\(catalogStore,localStorage,expectedCatalog,next,p.id\)/);assert.match(html,/await PulsoEngrave.forget\(p.id\)/);assert.match(html,/openEditable:openEditableFile/);
  assert.match(flow,/onSaveFile:\(\{xml,title\}\)=>window.PracticaScoreFiles.saveAs\(xml,\{title\}\)/);
  assert.match(editor,/Guardar archivo…/);assert.match(html,/<script src="score-files\.js(?:\?v=[^"]+)?" defer>/);assert.match(fs.readFileSync('dist/sw.js','utf8'),/score-files\.js/);
  console.log('Score files: blank piano without pitches; meter/key/tempo; file picker, cancellation, fallback, write failure, confirm-only repertoire deletion and editor routing OK');

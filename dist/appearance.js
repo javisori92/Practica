@@ -39,5 +39,5 @@ function mount(){
  d.addEventListener('close',restore);
 }
 window.PracticaAppearance={get:()=>({...prefs}),reduceMotion:()=>root.dataset.appearanceMotion==='reduce'};
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+const startWhenReady=()=>Promise.resolve(window.PracticaAppReady).then(mount);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startWhenReady,{once:true});else startWhenReady();
 })();

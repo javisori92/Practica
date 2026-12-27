@@ -102,5 +102,5 @@
  }
  function openImport(){const d=root.document,dialog=d?.getElementById('scoreFilesDialog');if(!dialog)return false;const trigger=d.getElementById('scoreFilesOpen');if(!dialog.open){if(trigger)trigger.click();else dialog.showModal();}d.getElementById('scoreFilesChoose')?.click();return true;}
  const api=Object.freeze({openImport,blankPiano,blankFourHands,blankMono,saveAs,keys,stem,titleFromFile,applePicker});
- if(typeof module==='object'&&module.exports)module.exports=api;else{root.PracticaScoreFiles=api;if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();}
+ if(typeof module==='object'&&module.exports)module.exports=api;else{root.PracticaScoreFiles=api;const startWhenReady=()=>Promise.resolve(root.PracticaAppReady).then(setup);if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',startWhenReady,{once:true});else startWhenReady();}
 })(globalThis);

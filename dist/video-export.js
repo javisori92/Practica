@@ -598,5 +598,5 @@ function setup(){
  addEventListener('pagehide',()=>abort?.abort());
 }
 const api=Object.freeze({dimensions,scaledClock,prepareTimeline,makeMidi,keyLayout,panels,nativeCursor,staffHasTiming,mimeCandidates,blobFormat,drawFrame,pulseLines,color,LEAD,TAIL,PPQ});
-if(typeof module==='object'&&module.exports)module.exports=api;else{root.PracticaVideoExport=api;if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup()}
+if(typeof module==='object'&&module.exports)module.exports=api;else{root.PracticaVideoExport=api;const startWhenReady=()=>Promise.resolve(root.PracticaAppReady).then(setup);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startWhenReady,{once:true});else startWhenReady()}
 })(typeof globalThis==='object'?globalThis:this);

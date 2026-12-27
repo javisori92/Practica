@@ -49,7 +49,7 @@ with sync_playwright() as pw:
    pg.locator(sel+' polyline.PedalSegment').first.wait_for(timeout=60000)
    stats=get_stats(pg,sel);assert stats['missing']==0 and stats['n']>0 and stats['changed']>0 and stats['changed']<stats['n'],(mode,stats)
    print('PASS',w,h,mode,stats,flush=True)
-  stored=pg.evaluate("""async()=>{const p=JSON.parse(localStorage.getItem('pulso.v1.pieces')).find(p=>p.title==='QA pedal'),s=await PulsoEngrave.original(p.id);const doc=new DOMParser().parseFromString(new TextDecoder().decode(s.bytes),'application/xml');return {bytes:Array.from(s.originalFile.bytes),types:[...doc.querySelectorAll('pedal')].map(e=>e.getAttribute('type'))}}""")
+  stored=pg.evaluate("""async()=>{const p=JSON.parse(PracticaCatalog.store.peek()).find(p=>p.title==='QA pedal'),s=await PulsoEngrave.original(p.id);const doc=new DOMParser().parseFromString(new TextDecoder().decode(s.bytes),'application/xml');return {bytes:Array.from(s.originalFile.bytes),types:[...doc.querySelectorAll('pedal')].map(e=>e.getAttribute('type'))}}""")
   assert bytes(stored['bytes'])==fixture.read_bytes() and 'change' not in stored['types'],stored['types']
   assert not errs,errs;print('PASS native preview and stored original unchanged',w,h,preview,flush=True);pg.close()
  b.close()

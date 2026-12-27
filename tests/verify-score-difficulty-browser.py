@@ -14,9 +14,9 @@ with sync_playwright() as pw:
  seed=json.dumps(legacy)
  pg.add_init_script(f"""if(!sessionStorage.getItem('seedDifficulty')){{sessionStorage.setItem('seedDifficulty','yes');localStorage.setItem('pulso.v1.pieces',{json.dumps(seed)});localStorage.setItem('unrelated-app','keep');}}""")
  pg.goto(base,wait_until='domcontentloaded')
- migrated=pg.evaluate("JSON.parse(localStorage.getItem('pulso.v1.pieces'))")
+ migrated=pg.evaluate("JSON.parse(PracticaCatalog.store.peek())")
  assert [x['difficultyRuleVersion'] for x in migrated]==[3,3]
- assert [x['diff'] for x in migrated]==pg.evaluate("JSON.parse(localStorage.getItem('pulso.v1.pieces')).map(x=>PracticaDifficulty.classify(x))")
+ assert [x['diff'] for x in migrated]==pg.evaluate("JSON.parse(PracticaCatalog.store.peek()).map(x=>PracticaDifficulty.classify(x))")
  for old,new in zip(legacy,migrated):
   assert {k:v for k,v in old.items() if k not in ('diff','difficultyRuleVersion')}=={k:v for k,v in new.items() if k not in ('diff','difficultyRuleVersion')}
  assert pg.evaluate("localStorage.getItem('unrelated-app')")=='keep'
@@ -25,21 +25,21 @@ with sync_playwright() as pw:
  pg.locator('#homePage [data-page=library]').click()
  pg.locator('#files').set_input_files({'name':'SyntheticSingle.musicxml','mimeType':'application/xml','buffer':xml('SyntheticSingle','D',4,'quarter').encode()})
  pg.locator('#scoreMetadataDifficulty').select_option('Experta');pg.locator('#scoreMetadataSave').click()
- pg.wait_for_function("JSON.parse(localStorage.getItem('pulso.v1.pieces')).some(x=>x.title==='SyntheticSingle')")
- single=pg.evaluate("JSON.parse(localStorage.getItem('pulso.v1.pieces')).find(x=>x.title==='SyntheticSingle')")
+ pg.wait_for_function("JSON.parse(PracticaCatalog.store.peek()).some(x=>x.title==='SyntheticSingle')")
+ single=pg.evaluate("JSON.parse(PracticaCatalog.store.peek()).find(x=>x.title==='SyntheticSingle')")
  assert single['difficultyRuleVersion']==3 and single['diff']=='Experta' and single['difficultyOverride']=='Experta',single
  # import dialog may open native preview automatically
  if pg.locator('#sheetViewer').is_visible():pg.locator('#sheetViewer').evaluate('d=>d.close()')
  pg.locator('#pieces [data-piece="'+single['id']+'"]').click();pg.locator('#sheetEditMenu').click();pg.locator('#sheetEditMetadata').click()
  pg.locator('#scoreMetadataDifficulty').select_option('auto');pg.locator('#scoreMetadataSave').click()
- pg.wait_for_function("JSON.parse(localStorage.getItem('pulso.v1.pieces')).find(x=>x.title==='SyntheticSingle').difficultyOverride===undefined")
- automatic=pg.evaluate("JSON.parse(localStorage.getItem('pulso.v1.pieces')).find(x=>x.title==='SyntheticSingle')")
+ pg.wait_for_function("JSON.parse(PracticaCatalog.store.peek()).find(x=>x.title==='SyntheticSingle').difficultyOverride===undefined")
+ automatic=pg.evaluate("JSON.parse(PracticaCatalog.store.peek()).find(x=>x.title==='SyntheticSingle')")
  assert automatic['id']==single['id'] and automatic['tracks']==single['tracks'] and automatic['diff']=='Muy fácil'
  pg.locator('#sheetViewer').evaluate('d=>d.close()')
  batch=pg.evaluate("""async xs=>PracticaPortableBooks.packBatch(xs.map(x=>({meta:{title:x.title,subtitle:'',composer:'QA',performer:'',description:'',style:'',film:'',type:'',instruments:null,order:1,...(x.manual?{difficultyOverride:x.manual}:{})},source:{format:'musicxml',bytes:new TextEncoder().encode(x.xml)}})),new Set(['piano']))""",[{'title':'SyntheticBatchManual','xml':xml('SyntheticBatchManual','E',4,'quarter'),'manual':'Difícil'},{'title':'SyntheticBatchAuto','xml':xml('SyntheticBatchAuto','F',1,'16th')}])
  pg.locator('#files').set_input_files({'name':'synthetic.practica-partituras','mimeType':'application/json','buffer':batch.encode()})
- pg.locator('#batchScoreAccept').click();pg.wait_for_function("JSON.parse(localStorage.getItem('pulso.v1.pieces')).some(x=>x.title==='SyntheticBatchAuto')")
- grades=pg.evaluate("Object.fromEntries(JSON.parse(localStorage.getItem('pulso.v1.pieces')).map(x=>[x.title,[x.diff,x.difficultyRuleVersion,x.difficultyOverride]]))")
+ pg.locator('#batchScoreAccept').click();pg.wait_for_function("JSON.parse(PracticaCatalog.store.peek()).some(x=>x.title==='SyntheticBatchAuto')")
+ grades=pg.evaluate("Object.fromEntries(JSON.parse(PracticaCatalog.store.peek()).map(x=>[x.title,[x.diff,x.difficultyRuleVersion,x.difficultyOverride]]))")
  assert grades['SyntheticBatchManual']==['Difícil',3,'Difícil'],grades
  assert grades['SyntheticBatchAuto'][1]==3 and grades['SyntheticBatchAuto'][2] is None
  pg.locator('#libraryListOptions').click();pg.locator('#libraryDifficultySelect').select_option('Difícil');pg.locator('#libraryDurationSelect').select_option('Corta')

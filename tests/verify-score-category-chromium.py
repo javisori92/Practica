@@ -45,7 +45,7 @@ with sync_playwright() as pw:
   d.locator('#scoreMetadataSave').click();sheet=pg.locator('#sheetViewer');sheet.wait_for(timeout=30000)
   assert sheet.locator('#sheetSubtitle').inner_text()=='Subtítulo real QA'
   assert sheet.locator('#sheetOrigin').inner_text()=='De la película Película sintética QA'
-  pid=pg.evaluate("JSON.parse(localStorage.getItem('pulso.v1.pieces'))[0].id")
+  pid=pg.evaluate("JSON.parse(PracticaCatalog.store.peek())[0].id")
   def org():return pg.evaluate('(id)=>PracticaLibraryFolders.idMeta(id)',pid)
   def wait_category(value):pg.wait_for_function('([id,value])=>PracticaLibraryFolders.idMeta(id).category===value',arg=[pid,value])
   m=org();assert m['category']=='soundtrack' and m['film']=='Película sintética QA' and m['style']=='Romanticismo' and m['folder']==book and m['order']==3 and m['description']=='Respiración y coordinación QA',m
@@ -85,7 +85,7 @@ with sync_playwright() as pw:
    out=Path('/tmp/qa-category.practica-libro');out.write_text(json.dumps(portable))
    sheet.get_by_role('button',name='Cerrar partitura').click()
    pg.locator('#files').set_input_files(str(out))
-   pg.wait_for_function("()=>JSON.parse(localStorage.getItem('pulso.v1.pieces')).length===2",timeout=30000)
+   pg.wait_for_function("()=>JSON.parse(PracticaCatalog.store.peek()).length===2",timeout=30000)
    assert any(k!=pid and m.get('category')=='videogames' and m['game']=='Videojuego sintético QA' and m['film']=='Película antigua QA' for k,m in pg.evaluate('PracticaLibraryFolders.state().pieces').items())
    # Export/import a real selected batch as a new independent copy.
    pg.locator('#libraryListOptions').click();pg.locator('#libraryResetFilters').click()
@@ -99,7 +99,7 @@ with sync_playwright() as pw:
    pg.locator('input[aria-label="Importar lote de partituras"]').set_input_files(str(batchFile))
    review=pg.locator('#batchScoreDialog');review.wait_for(timeout=30000)
    review.locator('input[type=checkbox]').first.check();review.get_by_role('button',name='Importar selección').click()
-   pg.wait_for_function("()=>JSON.parse(localStorage.getItem('pulso.v1.pieces')).length===3",timeout=30000)
+   pg.wait_for_function("()=>JSON.parse(PracticaCatalog.store.peek()).length===3",timeout=30000)
    assert sum(m.get('category')=='videogames' and m['game']=='Videojuego sintético QA' and m['film']=='Película antigua QA' for m in pg.evaluate('PracticaLibraryFolders.state().pieces').values())==3
    # Profile backup includes complete organization metadata without changing score IDs.
    pg.locator('#catalogBack').click();pg.locator('#usersTrigger').click()

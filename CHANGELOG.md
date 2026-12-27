@@ -1,3 +1,8 @@
+## 1.1.117
+
+- Repertorio: migración automática del catálogo de partituras de localStorage a IndexedDB. El catálogo anterior solo se elimina del almacén limitado después de confirmar que la base de datos contiene la misma copia. Se conservan identificadores, archivos originales, organización y estadísticas. Se comprueba la versión previa a cada escritura y se evita sobrescribir otro catálogo abierto en otra pestaña.
+- Importación, edición, eliminación, lotes y libros, dificultad automática y copias totales/parciales utilizan el nuevo almacén. Las copias existentes mantienen el mismo formato y se restauran sin volver a llenar localStorage con partituras. Los ajustes y registros pequeños siguen en su almacén actual; no se cambia Arcade ni la evaluación.
+
 ## 1.1.116
 
 - Arcade: los floreos asistidos suenan en legato, con ataques originales, enlaces sin hueco y un solapamiento muy breve. Se siguen activando solo al pulsar y mantener la tecla; al soltarla se cancelan los sonidos pendientes. No cambia la puntuación del reto completo.

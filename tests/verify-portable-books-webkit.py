@@ -22,7 +22,7 @@ with sync_playwright() as pw:
  assert picker.get_attribute('accept') is None
  picker.set_input_files(str(fixture))
  pg.wait_for_function("()=>PracticaLibraryFolders.state().folders.some(f=>f.name==='Libro QA portable')",timeout=30000)
- def inspect(): return pg.evaluate("""()=>({state:PracticaLibraryFolders.state(),catalog:JSON.parse(localStorage.getItem('pulso.v1.pieces')),selected:PracticaLibraryFolders.current(),scores:localStorage.getItem('pulso.v1.scores')})""")
+ def inspect(): return pg.evaluate("""()=>({state:PracticaLibraryFolders.state(),catalog:JSON.parse(PracticaCatalog.store.peek()),selected:PracticaLibraryFolders.current(),scores:localStorage.getItem('pulso.v1.scores')})""")
  d=inspect();assert len(d['catalog'])==2 and len(d['state']['folders'])==2 and d['scores']==before,d
  assert d['state']['folders'][0]['description']==manifest['book']['description'],d
  ids=[p['id'] for p in d['catalog']]
