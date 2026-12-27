@@ -197,6 +197,43 @@ function legacyPhraseOctaves(notes,lo,hi){
  for(let i=rows.length-1;i>=0;i--){const cell=rows[i][j];out[i]=cell.midi;j=cell.from;}
  return out;
 }
+// Metric phrase candidates are positions, not forced cuts. The opening
+// pickup belongs to the first phrase but does not count as a full bar.
+// Subsequent groups prefer the next pickup's position, not the downbeat:
+// 4/4 with a one-quarter pickup → 16, 32, 48... quarter-note beats.
+// Count actual written full bars, including meter changes, and don't
+// invent an extra bar at a shortened ending or repeated pickup.
+function phraseMetricBoundaries(clock,endBeat){
+ if(!clock?.pulseAt||!Number.isFinite(endBeat)||endBeat<=EPS)return [];
+ const edges=arcadeMeasures(clock,endBeat),pickup=Number.isFinite(clock.pickup)&&clock.pickup>EPS?clock.pickup:0;
+ // Arcade scoring's common measure grid deliberately extends a short
+ // ending to its normal length. Phrase analysis uses the actual ending.
+ if(edges.at(-1)>endBeat)edges[edges.length-1]=endBeat;
+ const candidates=[];let bars=0;
+ const nominal=b=>{const p=clock.pulseAt(b);return p.count*p.unit;};
+ for(let i=0;i<edges.length-1;i++){
+  const start=edges[i],end=edges[i+1],length=end-start,meter=nominal(start);
+  if(!Number.isFinite(meter)||meter<=EPS)continue;
+  if(i===0&&pickup&&Math.abs(length-pickup)<=EPS)continue;
+  const full=Math.abs(length-meter)<=EPS;
+  const next=edges[i+2],following=edges[i+3],separatePickup=pickup>EPS&&Number.isFinite(next)&&Number.isFinite(following)&&Math.abs(next-end-pickup)<=EPS&&pickup<nominal(end)-EPS&&Math.abs(following-next-nominal(next))<=EPS;
+  // A complementary short bar at a repeat/ending is the written last
+  // part of a complete phrase. Its next pickup is already separate.
+  const complement=pickup>EPS&&!full&&Math.abs(length+pickup-meter)<=EPS&&(separatePickup||i===edges.length-2);
+  if(!full&&!complement)continue;
+  bars++;
+  if(bars%2!==0)continue;
+  const offset=full&&!separatePickup&&pickup<length-EPS?pickup:0;
+  let beat=end-offset;
+  // Do not propose a phantom next pickup in the final bar unless
+  // there is a following performed bar/visit.
+  if(i===edges.length-2)beat=end;
+  if(beat<=EPS||beat>=endBeat-EPS)continue;
+  const level=bars%32===0?32:bars%16===0?16:bars%8===0?8:bars%4===0?4:2;
+  candidates.push({beat,bars,level,downbeat:end,measure:i,offset:beat===end?0:offset,cost:level===32?1.8:level===16?2:level===8?2.4:level===4?2.7:3});
+ }
+ return candidates;
+}
 // Plan octave changes for the whole melody. Musical boundaries are soft
 // preferences: a rest, sustained phrase ending, key change or pickup-aware
 // 2/4/8/16/32-bar period permits a change, never requires one.
@@ -205,6 +242,8 @@ function phraseOctaves(notes,lo,hi,context={}){
  const source=context.sourceTargets||[],clock=context.clock,beat=i=>source[i]?.beat??(clock?.beatAt?clock.beatAt(notes[i].at):notes[i].at);
  const duration=i=>source[i]?.duration??(clock?.beatAt?clock.beatAt(notes[i].end)-beat(i):notes[i].end-notes[i].at);
  const gap=i=>i?Math.max(0,notes[i].at-notes[i-1].end):0;
+ const metric=clock?.pulseAt&&Number.isFinite(context.endBeat)?phraseMetricBoundaries(clock,context.endBeat):null;
+ let candidateIndex=0;
  const boundary=notes.map((n,i)=>{
   if(!i)return 0;
   const p=notes[i-1],bar=Number.isFinite(n.measure)&&n.measure!==p.measure;
@@ -214,7 +253,14 @@ function phraseOctaves(notes,lo,hi,context={}){
   const cadential=duration(i-1)>=Math.max(1.5,2*unit)-EPS;
   if(gap(i)>=.12||keyChange)return 1;
   if(cadential)return 1.3;
-  if(bar&&measure>0&&measure%2===0)return measure%32===0?1.8:measure%16===0?2:measure%8===0?2.4:measure%4===0?2.7:3;
+  if(metric){
+   const attack=beat(i);
+   while(candidateIndex<metric.length&&metric[candidateIndex].beat<attack-EPS)candidateIndex++;
+   const candidate=metric[candidateIndex];
+   // A predicted pickup is a soft preference, not a split inside a
+   // held note. Only an attack at this position receives the incentive.
+   if(candidate&&Math.abs(candidate.beat-attack)<=EPS)return candidate.cost;
+  }else if(bar&&measure>0&&measure%2===0)return measure%32===0?1.8:measure%16===0?2:measure%8===0?2.4:measure%4===0?2.7:3;
   if(bar)return 5;
   return 11;
  });
@@ -336,7 +382,10 @@ function validCompactMap(full,map,automatic=compactAutomatic(full)){
 function sameCompactMap(a,b){return !!a&&!!b&&a.signature===b.signature&&a.lo===b.lo&&a.hi===b.hi&&a.keys.length===b.keys.length&&a.keys.every((m,i)=>m===b.keys[i]);}
 function compactChart(full){
  const automatic=compactAutomatic(full);if(!automatic)return null;
- const saved=validCompactMap(full,full.arcadeCompact,automatic)?full.arcadeCompact:null,manual=!!saved&&!sameCompactMap(saved,automatic);
+ // A map explicitly saved in a previous version retains its manual
+ // challenge identity even if a newer automatic algorithm converges on
+ // precisely those pitches. Reset is the user's choice, never migration.
+ const saved=validCompactMap(full,full.arcadeCompact,automatic)?full.arcadeCompact:null,manual=!!saved;
  const regular=compactRange(full);if(!regular&&!manual)return null;
  const map=manual?saved:automatic,range=map,pitches=map.keys;
  const previousPitches=legacyPhraseOctaves(full.notes,automatic.lo,automatic.hi);
@@ -673,9 +722,65 @@ function neonBar(ctx,x,y,w,h,status,near,gold=false){
  if(h>5&&w>7){ctx.fillStyle='#ffffff4d';roundedBar(ctx,x+Math.min(4,w*.13),y+3,Math.max(1,w*.12),Math.max(1,h-6),3);ctx.fill();}
  ctx.restore();
 }
+// The visual pulse shares the exact count-in and score pulse clock used
+// by Arcade. Build only eligible rest pulses once per selected chart.
+// Spacing keeps the effect below 3 Hz even for very fast metrical units.
+const WAIT_PULSE_GAP=.36,WAIT_PULSE_MAX=.29,WAIT_PULSE_MIN=.12;
+function waitPulseTimes(chart){
+ const {lead,clock,notes,endBeat,duration}=chart,pulses=[];
+ function add(at,strong,until){
+  const length=Math.min(WAIT_PULSE_MAX,until-at);
+  if(length<WAIT_PULSE_MIN-EPS||at-(pulses.at(-1)?.at??-Infinity)<WAIT_PULSE_GAP-EPS)return;
+  pulses.push({at,length,strong});
+ }
+ for(let i=0;i<lead.count;i++)add(-lead.duration+i*lead.unit,i%lead.meterCount===0,0);
+ let ni=0,heldUntil=-Infinity,b=clock.firstPulse??0;
+ if(typeof clock.pulseAt!=='function')return pulses;
+ for(let i=0;i<200000&&b<endBeat-EPS;i++){
+  const at=clock.secAt(b),p=clock.pulseAt(b);
+  // A missed note remains a written note, not a rest. Never use score
+  // judgments, shortened display geometry or finger state to trigger this.
+  while(ni<notes.length&&notes[ni].at<=at+EPS){heldUntil=Math.max(heldUntil,notes[ni].end);ni++;}
+  if(heldUntil<=at+EPS)add(at,p.index===0,Math.min(notes[ni]?.at??Infinity,duration));
+  if(!Number.isFinite(p.next)||p.next<=b+EPS)break;
+  b=p.next;
+ }
+ return pulses;
+}
+function waitingPulse(pulses,t){
+ let lo=0,hi=pulses.length;
+ while(lo<hi){const m=(lo+hi)>>>1;if(pulses[m].at<=t)lo=m+1;else hi=m;}
+ const pulse=pulses[lo-1];if(!pulse)return 0;
+ const age=t-pulse.at;if(age<0||age>=pulse.length)return 0;
+ const rise=Math.min(.045,pulse.length*.25),a=age<rise?age/rise:(pulse.length-age)/(pulse.length-rise);
+ // Smoothstep envelope: zero at both ends, with no sudden transitions.
+ return a*a*(3-2*a)*(pulse.strong?.95:.70);
+}
+function drawWaitPulse(ctx,w,h,pulses,t,sprite,economy){
+ const alpha=waitingPulse(pulses,t);if(!sprite||alpha<=0)return;
+ ctx.save();ctx.globalCompositeOperation='destination-over';ctx.globalAlpha=alpha*(economy?.7:1);
+ ctx.drawImage(sprite,0,0,w,h);ctx.restore();
+}
 function glowSprites(){
  const out={foil:{}};
  const make=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')]};
+ // Low-luminance blue ambient wash: one baked sprite, transparent
+ // edges, no white or high contrast flash, no per-frame gradient.
+ {const [c,gctx]=make(96,96);if(gctx){const g=gctx.createRadialGradient(48,48,0,48,48,48);
+  for(const [stop,alpha] of [[0,.22],[.36,.16],[.73,.055],[1,0]])g.addColorStop(stop,'rgba(65,132,214,'+alpha+')');
+  gctx.fillStyle=g;gctx.fillRect(0,0,96,96);out.waitPulse=c;}}
+
+ // Two small, pre-rendered wake textures. The horizontal soft falloff is
+ // masked once by a vertical fade, not blurred or rebuilt on every frame.
+ for(const [kind,color] of [['trail','75,184,255'],['trailGold','244,189,69']]){
+  const [c,gctx]=make(48,80);if(!gctx)continue;
+  const beam=gctx.createLinearGradient(0,0,48,0);
+  for(const [stop,alpha] of [[0,0],[.12,.06],[.30,.26],[.5,.60],[.7,.26],[.88,.06],[1,0]])beam.addColorStop(stop,'rgba('+color+','+alpha+')');
+  gctx.fillStyle=beam;gctx.fillRect(0,0,48,80);
+  const fade=gctx.createLinearGradient(0,0,0,80);
+  for(const [stop,alpha] of [[0,0],[.14,.08],[.38,.29],[.65,.85],[.76,1],[.9,.52],[1,0]])fade.addColorStop(stop,'rgba(255,255,255,'+alpha+')');
+  gctx.globalCompositeOperation='destination-in';gctx.fillStyle=fade;gctx.fillRect(0,0,48,80);out[kind]=c;
+ }
  for(const [kind,color] of [['hit','79,249,230'],['miss','255,100,132'],['combo','255,203,89'],['core','102,245,219']]){
   const [c,gctx]=make(96,96);if(!gctx)continue;
   const g=gctx.createRadialGradient(48,48,0,48,48,48);
@@ -699,6 +804,26 @@ function glowSprites(){
   gctx.fillStyle=gradient;gctx.fillRect(1,1,10,18);gctx.fillStyle='#ffffffa0';gctx.fillRect(1,1,10,2);out.foil[color]=c;
  }
  return out;
+}
+// The wake follows the real trailing edge of the note (upwards, opposite
+// its fall) and overlaps the bar's shoulder. Never extend the front/attack
+// edge. A bounded CSS-pixel size keeps dense passages and wide iPads clear.
+const FX_TRAIL_LIMIT=48,FX_TRAIL_ECONOMY=24;
+function trailBounds(x,y,w,bottom,px){
+ const tail=clamp(px*.14,14,34),pad=clamp(w*.22,3,9),overlap=Math.min(Math.max(0,bottom-y),clamp(w*.78,8,26));
+ if(y+overlap<=0||overlap<=0)return null;
+ return {x:x-pad,y:y-tail,w:w+pad*2,h:tail+overlap};
+}
+function drawArcadeTrails(ctx,trails,sprites,economy){
+ if(!trails.length)return;
+ ctx.save();ctx.globalCompositeOperation='destination-over';ctx.globalAlpha=economy?.50:.78;
+ // A single batched compositing state, one reused image per visible wake.
+ // This is drawn behind opaque notes, so never competes with the melody.
+ for(let i=0,limit=Math.min(trails.length,economy?FX_TRAIL_ECONOMY:FX_TRAIL_LIMIT);i<limit;i++){
+  const b=trails[i],sprite=b.gold?sprites.trailGold:sprites.trail;
+  if(sprite)ctx.drawImage(sprite,b.x,b.y,b.w,b.h);
+ }
+ ctx.restore();
 }
 function drawArcadeGlow(ctx,w,h,hit,contacts,fx,sprites){
  ctx.save();
@@ -799,7 +924,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  const $=id=>d.querySelector('#'+id);$('arcadeTimbre').textContent='Teclado táctil · Timbre: '+(String(timbreLabel||'Piano'));const canvas=$('arcadeCanvas'),keyboard=$('arcadeKeyboard'),ctx=canvas.getContext('2d');
  let chart=null,fullChart=null,compactVariant=null,catalogPieceId=null,mode='idle',audio=null,game=null,start=0,queue=[],q=0,clicks=[],ci=0,timer=0,frame=0,epoch=0,renderKeys=new Map(),presses=new Map(),nodes=[],lastHit='',result=null,recordAtStart=null,starting=false,promptState=null,pausedAt=null,interruption=null;
  const fmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.'),heldId=id=>'arcade:'+id;
- const fx=arcadeEffects(),sprites=glowSprites();let intense=false,lastDraw=-Infinity,slowUntil=-Infinity;
+ const fx=arcadeEffects(),sprites=glowSprites();let intense=false,lastDraw=-Infinity,slowUntil=-Infinity,waitPulses=[];
  function syncFx(value){intense=value===true;d.dataset.effects=intense?'intense':'classic';$('arcadeEffects').setAttribute('aria-pressed',String(intense));fx.reset();lastDraw=slowUntil=-Infinity;if(game)fx.seed(game.states,game.metrics().streak,{gold:!$('arcadeGold').hidden,record:recordAtStart!==null&&game.metrics().points>recordAtStart});$('arcadeCombo').hidden=true;}
  function motionReduced(){return root.PracticaAppearance?.reduceMotion?.()??root.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;}
  function preferredFx(){if(motionReduced())return false;const v=readEffects?.();return typeof v==='boolean'?v:true;}
@@ -887,16 +1012,22 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   // render cost independent of the phone's Retina pixel density.
   if(!intense){ctx.fillStyle='#101c2c';ctx.fillRect(0,0,w,h)}
   ctx.fillStyle=intense?'#30466b80':'#203247';for(const k of chart.register.keys)if(!k.dark)ctx.fillRect(k.x*w,0,1,h);
-  const px=h/LOOK,hit=h-2,contacts=[],separators=[],held=intense?new Set([...presses.values()].map(x=>x.m)):null;
+  const px=h/LOOK,hit=h-2,contacts=[],separators=[],trails=intense?[]:null,trailLimit=economy?FX_TRAIL_ECONOMY:FX_TRAIL_LIMIT,held=intense?new Set([...presses.values()].map(x=>x.m)):null;
   for(const n of game.states){if(n.end<t-.22)continue;if(n.at>t+LOOK+.1)break;const k=chart.register.keys.find(k=>k.m===n.midi);if(!k)continue;const visual=repeatGeometry(n,px);if(visual.separator)separators.push({x:k.x*w,width:k.w*w,top:hit-(visual.separator.to-t)*px,bottom:hit-(visual.separator.from-t)*px});const y=hit-(visual.end-t)*px,bottom=hit-(n.at-t)*px,top=Math.max(-8,y),height=Math.max(2,Math.min(hit+4,bottom)-top);if(height<=2&&bottom<0)continue;
    if(intense){
     const gap=Math.min(3,k.w*w*.08),x=k.x*w+gap,bw=Math.max(3,k.w*w-gap*2);
     neonBar(ctx,x,top,bw,height,n.status,Math.abs(n.at-t)<.40||n.status==='held'||n.status==='good',n.gold);
+    // Only notes still falling towards the attack line get a wake. It
+    // stops at the hit and does not change note geometry or input timing.
+    if(n.status==='waiting'&&n.at>t&&trails.length<trailLimit){const b=trailBounds(x,y,bw,bottom,px);if(b){b.gold=!!n.gold;trails.push(b);}}
     if(n.status==='good')fx.award(n.i,k.c,n.gold);
     if(held.has(n.midi)&&['held','good'].includes(n.status)&&t>=n.at-.018&&t<=(n.displayEnd??n.end)+.018)contacts.push({x:k.c,width:k.w,gold:n.gold});
    }else{const x=k.x*w+1,bw=Math.max(3,k.w*w-2);const base=n.status==='good'?'#43d7a1':n.status==='miss'?'#e26d70':n.status==='held'?(n.gold?'#ffe486':'#a7f5de'):n.gold?'#dca436':'#4cadd9';const g=ctx.createLinearGradient(x,0,x+bw,0);g.addColorStop(0,base);g.addColorStop(.52,n.status==='waiting'?(n.gold?'#fff1a4':'#96ddf7'):base);g.addColorStop(1,base);ctx.fillStyle=g;ctx.fillRect(x,top,bw,height);ctx.fillStyle='#ffffff60';ctx.fillRect(x+1,top+1,Math.max(1,bw-2),2);}
    if((n.ornament||Number.isInteger(n.soundingMidi))&&height>=17&&top>=0){ctx.save();ctx.fillStyle='#ecf8ff';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText((n.ornament?'~':'')+(Number.isInteger(n.soundingMidi)?(n.soundingMidi>n.midi?'↑':'↓'):'') ,k.c*w,top+2);ctx.restore();}
   }
+  if(intense)drawArcadeTrails(ctx,trails,sprites,economy);
+  if(intense)drawWaitPulse(ctx,w,h,waitPulses,t,sprites.waitPulse,economy);
+  // Repeated-note gaps are explicitly painted over all glows.
   ctx.fillStyle='#061017';for(const g of separators){const top=Math.max(0,g.top),bottom=Math.min(hit,g.bottom);if(bottom>top)ctx.fillRect(g.x,top,g.width,bottom-top)}
   const activeGold=chart.goldMeasures.some(g=>t>=g.start&&t<g.end);if($('arcadeGold').hidden===activeGold)$('arcadeGold').hidden=!activeGold;
   if(intense){const metrics=game.metrics(),state=fx.step(t,contacts,metrics.streak,w,h,{gold:activeGold,record:recordAtStart!==null&&metrics.points>Math.max(0,recordAtStart)},economy?.62:1);drawArcadeGlow(ctx,w,h,hit,contacts,state,sprites);if((root.performance?.now?.()??renderStarted)-renderStarted>10)slowUntil=t+1.35;const combo=$('arcadeCombo');if(combo.hidden!==!state.combo)combo.hidden=!state.combo;if(state.combo&&combo.textContent!=='✦ RACHA '+state.combo+' ✦'){combo.textContent='✦ RACHA '+state.combo+' ✦';if(typeof combo.animate==='function'){combo.getAnimations?.().forEach(a=>a.cancel());combo.animate([{opacity:.60,transform:'translateX(-50%) scale(.94)'},{opacity:1,transform:'translateX(-50%) scale(1)'}],{duration:300,easing:'cubic-bezier(.2,.8,.2,1)'});}}}
@@ -917,7 +1048,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   while(q<queue.length&&start+queue[q].on<look){const e=queue[q++],at=start+e.on,end=start+e.end;if(end>t+.005)rememberNode(sound(e.note.midi,Math.max(t,at),Math.max(.01,end-Math.max(t,at)),'guide',null,e.mixEnvelope?{...e,mixOffset:Math.max(0,t-at)}:e),end)}
  }
  function releaseContactSound(id,p){release(heldId(id));if(p?.ornamentNodes?.length){stopSound(p.ornamentNodes);p.ornamentNodes=[];}}
- function releaseAll(){for(const [id,p] of presses)releaseContactSound(id,p);presses.clear();paintKeys()}
+ function releaseAll(){for(const [id,p] of presses)releaseContactSound(id,p);presses.clear();nativeContacts.clear();paintKeys()}
  function cleanup(){chart?.stopHarmonyPreview?.();epoch++;starting=false;const paused=interruption;interruption=null;if($('arcadeInterrupted').open)$('arcadeInterrupted').close();if(paused)paused.suspension?.then(()=>paused.audio.resume()).catch(()=>{});clearActionPrompt();clearInterval(timer);cancelAnimationFrame(frame);fx.reset();$('arcadeCombo').hidden=true;$('arcadeCombo').textContent='';$('arcadeGold').hidden=true;releaseAll();stopSound(nodes.map(n=>n.node));nodes=[];queue=[];if(audio)endVolume?.(audio);}
  function stop(){diagEnd(false);cleanup();game=null;}
  function finish(){if(mode!=='playing')return;result=game.finish(chart.duration+.22);diagEnd(true);cleanup();let saved=false;
@@ -968,6 +1099,13 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  // around native gestures. Each changed touch has a stable, independent ID;
  // the pointer path remains available for mouse, pen and pointer-only devices.
  const nativeTouch='ontouchstart' in root&&Number(root.navigator?.maxTouchPoints)>0;
+ // Keep ownership even when a contact starts in a gap. A duplicate start
+ // or a compatibility pointer event cannot turn a moving finger into a new attack.
+ const nativeContacts=new Set();let lastNativeContact=-Infinity;
+ function nativeStartKey(point){
+  const b=point.target?.closest?.('#arcadeKeyboard button[data-midi]');
+  return b&&keyboard.contains(b)?Number(b.dataset.midi):keyAt(point);
+ }
  // Each contact owns its original key until lift/cancel. Movement
  // never ends an attack or starts another. Observe native timestamps for
  // Safari repair and optionally retain diagnostic evidence of key changes.
@@ -976,25 +1114,33 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   if(touch)p.lastStamp=event.timeStamp;
   if(attempt){const m=keyAt(point);if(m!==p.m)diagLog('moveHit',{id,from:p.m,m,ignored:true,x:roundMs(point.clientX),y:roundMs(point.clientY),distance:Math.hypot(point.clientX-p.x,point.clientY-p.y)});}
  }
- const fromNativeTouch=e=>nativeTouch&&e.pointerType==='touch';
+ const fromNativeTouch=e=>nativeTouch&&(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents===true||((e.pointerType==='mouse'||!e.pointerType)&&(nativeContacts.size>0||phoneDevice&&diagNow()-lastNativeContact<500)));
  keyboard.addEventListener('pointerdown',e=>{
   if(mode!=='playing'||fromNativeTouch(e)||(e.pointerType!=='touch'&&e.button!==0))return;
   const m=keyAt(e);if(m==null)return;e.preventDefault();try{keyboard.setPointerCapture(e.pointerId)}catch{}down('p'+e.pointerId,m,e);
  });
  keyboard.addEventListener('pointermove',e=>{if(!fromNativeTouch(e))moveContact('p'+e.pointerId,e,e,e.pointerType==='touch')});
- for(const type of ['pointerup','pointercancel','lostpointercapture'])keyboard.addEventListener(type,e=>{if(!fromNativeTouch(e))up('p'+e.pointerId,e)});
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])keyboard.addEventListener(type,e=>{if(presses.has('p'+e.pointerId)||!fromNativeTouch(e))up('p'+e.pointerId,e)});
  keyboard.addEventListener('touchstart',e=>{
   if(mode!=='playing')return;if(e.cancelable)e.preventDefault();if(!nativeTouch)return;
-  for(const point of Array.from(e.changedTouches||[])){const m=keyAt(point);diagLog('touchHit',{id:'t'+point.identifier,m,x:roundMs(point.clientX),y:roundMs(point.clientY)});if(m!=null)down('t'+point.identifier,m,e,point)}
+  for(const point of Array.from(e.changedTouches||[])){
+   const id='t'+point.identifier;if(nativeContacts.has(id))continue;
+   if(point.target&&!keyboard.contains(point.target))continue;
+   nativeContacts.add(id);lastNativeContact=diagNow();const m=nativeStartKey(point);
+   diagLog('touchHit',{id,m,x:roundMs(point.clientX),y:roundMs(point.clientY)});if(m!=null)down(id,m,e,point);
+  }
  },{passive:false});
  keyboard.addEventListener('touchmove',e=>{
   if(mode!=='playing')return;if(e.cancelable)e.preventDefault();if(!nativeTouch)return;
   for(const point of Array.from(e.changedTouches||[]))moveContact('t'+point.identifier,point,e,true);
  },{passive:false});
- for(const type of ['touchend','touchcancel'])keyboard.addEventListener(type,e=>{
-  if(mode==='playing'&&e.cancelable)e.preventDefault();if(!nativeTouch)return;
-  for(const point of Array.from(e.changedTouches||[]))up('t'+point.identifier,e);
- },{passive:false});
+ for(const type of ['touchend','touchcancel'])document.addEventListener(type,e=>{
+  if(!nativeTouch)return;const active=new Set(Array.from(e.touches||[],p=>'t'+p.identifier));
+  for(const point of Array.from(e.changedTouches||[])){const id='t'+point.identifier;
+   if(!nativeContacts.has(id)||active.has(id))continue;
+   if(mode==='playing'&&e.cancelable)e.preventDefault();nativeContacts.delete(id);lastNativeContact=diagNow();up(id,e);
+  }
+ },{capture:true,passive:false});
  for(const type of ['contextmenu','selectstart','gesturestart','gesturechange','gestureend','dragstart'])keyboard.addEventListener(type,e=>{if(mode==='playing'&&e.cancelable)e.preventDefault()},{passive:false});
  d.addEventListener('keydown',e=>{if(mode==='playing'&&e.target.matches('.arcade-key')&&(e.key===' '||e.key==='Enter')){e.preventDefault();if(!e.repeat)down('k'+e.target.dataset.midi,+e.target.dataset.midi,e)}});
  d.addEventListener('keyup',e=>{if(e.target.matches('.arcade-key')&&(e.key===' '||e.key==='Enter')){e.preventDefault();up('k'+e.target.dataset.midi,e)}});
@@ -1091,7 +1237,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
 
  function setLobbyChart(c){
   if(diagnostic&&diagnostic.code!==c.code){diagnostic=null;$('arcadeDiagnosticEnabled').checked=false;}
-  chart?.stopHarmonyPreview?.();chart=c;
+  chart?.stopHarmonyPreview?.();chart=c;waitPulses=waitPulseTimes(c);
   const compact=c.variant==='compact';
   $('arcadeTitle').textContent=compact?'Arcade compacto':'Arcade';
   $('arcadeIntroTitle').textContent=c.title;$('arcadeTimbre').textContent='Teclado táctil · Timbre: '+(c.principalOnlySound?'Piano':String(timbreLabel||'Piano'));
@@ -1121,5 +1267,5 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  }
  return {open,active:()=>d.open};
 }
-return {repairTouchAttack,RULES,MAX_POINTS,MIN_WHITE,arcadePhone,devicePhone,compactRange,compactChart,compactAutomatic,compactWindows,compactWindowFor,validCompactMap,sameCompactMap,foldPitch,phraseOctaves,soundingPitch,fastFloreos,ornamentChart,ornamentEvents,performanceRating,expressiveBacking,melody,monophonicTargets,continuationEvents,countIn,register,challenge,judge,arcadeMeasures,arcadeDifficulty,repeatGeometry,jumpRelease,arcadeEffects,FX_LIMIT,FX_RINGS,FX_CELEBRATIONS,mount};
+return {repairTouchAttack,RULES,MAX_POINTS,MIN_WHITE,arcadePhone,devicePhone,compactRange,compactChart,compactAutomatic,phraseMetricBoundaries,compactWindows,compactWindowFor,validCompactMap,sameCompactMap,foldPitch,phraseOctaves,soundingPitch,fastFloreos,ornamentChart,ornamentEvents,performanceRating,expressiveBacking,melody,monophonicTargets,continuationEvents,countIn,register,challenge,judge,arcadeMeasures,arcadeDifficulty,repeatGeometry,jumpRelease,waitPulseTimes,waitingPulse,arcadeEffects,FX_LIMIT,FX_RINGS,FX_CELEBRATIONS,mount};
 });

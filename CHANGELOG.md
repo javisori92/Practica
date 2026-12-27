@@ -1,3 +1,9 @@
+## 1.1.123
+
+- Arcade compacto: análisis métrico de frases con anacrusa, contando a partir del primer compás completo. Se prefieren periodos de 2, 4, 8, 16 y 32 compases y el inicio de la siguiente anacrusa, sin forzar cortes de notas sostenidas ni ignorar silencios, cadencias o cambios de tonalidad. Respeta compases irregulares, cambios de métrica y retornos de repetición. Se conserva el editor sin cambios; los mapas manuales y sus identidades siguen siendo válidos.
+- Efectos intensos de Arcade: pequeñas estelas luminosas de cada barra y pulso ambiental suave sincronizado con la cuenta atrás y los silencios escritos. Texturas precalculadas y reutilizadas, límites adaptativos de renderizado y respeto a movimiento reducido y efectos clásicos. No alteran la entrada, los ataques, la duración ni la puntuación.
+- Entrada táctil Arcade: cada contacto conserva la tecla inicial hasta finalizar; se descartan inicios duplicados y eventos de ratón de compatibilidad mientras existe un contacto nativo. La segunda pulsación real conserva su independencia y no se modifica la puntuación.
+
 ## 1.1.122
 
 - Arcade multiinstrumental: Voice deja de ser obligatoria; se propone una pista principal y se permite elegir otra o crear una melodía personalizada. Los fragmentos asignados se retiran exactamente del acompañamiento por nota, pista de origen e intervalo, sin afectar a otras notas ni al archivo original. La melodía del jugador suena en piano únicamente al acertarla. La configuración se incluye en Exportar lección y en el MusicXML editado.
