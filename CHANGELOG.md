@@ -1,3 +1,10 @@
+## 1.1.129
+
+- Editor musical: interfaz de documento adaptable, cabecera fija con Guardar, vistas Barras y Partitura y barra contextual inferior. Inspector colapsable en pantallas compactas y lateral en ventanas amplias. Vista Partitura usa MuseScore y selección verificada de notas; la edición precisa se aplica al mismo borrador. Selección múltiple, copia, pegado exacto sin solapamientos, octavas y deshacer/rehacer. Los elementos con vínculos o notación compleja se protegen frente a copias no verificables.
+- Pistas: línea de tiempo, selección de parte y compás, escucha de referencia, edición independiente de la música escrita sin cambiar las demás partes ni su duración; guardado conjunto como nueva edición. Entradas de creación, importación para editar, repertorio y revisión OMR conservan sus acciones y retornos.
+- Arcade: selección visual de pista principal y fragmentos por compases o notas individuales, asignación verificable al jugador, editor compacto rediseñado y adaptación de versión vinculada. La guía expresamente llamada Arcade o Melodía Arcade se reconoce en nuevas importaciones MusicXML y suprime únicamente los intervalos coincidentes en altura sonora del acompañamiento. Las configuraciones verificadas .parc anteriores no se reinterpretan.
+- Diseño sensible al espacio disponible, probado con 12 tamaños y orientaciones; se conservan motor de puntuación, teclado de juego, fuentes originales y registros previos. La comprobación física de Safari iPhone, Android y MIDI/micrófono queda pendiente.
+
 ## 1.1.128
 
 - Vista continua de interpretaciones desplegadas: conserva la clave efectiva de cada pentagrama y solo escribe cambios reales; las repeticiones se marcan con una doble barra ordinaria sin volver a activar los saltos. No modifica la partitura original, el recorrido de reproducción ni las puntuaciones.

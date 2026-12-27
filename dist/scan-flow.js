@@ -118,17 +118,17 @@
   }
   return new XMLSerializer().serializeToString(root);
  }
- function editor({xml,warnings=[],files=[],allowReturn=false,scanInst='',initialTitle,preferBars=false,tempoChoices=[]}){
+ async function editor({xml,warnings=[],files=[],allowReturn=false,scanInst='',initialTitle,preferBars=false,tempoChoices=[],edited=false,pieceId=null}){
   if(!window.PulsoEditor?.open)throw Error('No se pudo cargar el editor de partituras.');
   editorReturn=allowReturn;
   let saved=false;
   const onSave=async (value)=>{
    const content=typeof value==='string'?value:value?.xml;
    if(!content)throw Error('No se recibió la partitura revisada.');
-   if(value?.piano||value?.monoRoll){if(!bridge.saveEdited)throw Error('No se puede guardar una edición en esta versión.');await bridge.saveEdited(content,value.title);}else await bridge.save(content,scanInst);saved=true;editorReturn=false;reset();
+   if(edited||value?.piano||value?.monoRoll){if(!bridge.saveEdited)throw Error('No se puede guardar una edición en esta versión.');await bridge.saveEdited(content,value.title);}else await bridge.save(content,scanInst);saved=true;editorReturn=false;reset();
   };
-  window.PulsoEditor.open({xml,pages:files,warnings,forceReview:files.length>0,initialTitle,preferBars,tempoChoices,onSave,onSaveFile:({xml,title})=>window.PracticaScoreFiles.saveAs(xml,{title}),onExportNative:({xml})=>bridge.exportDraft(xml,'mscz'),onExportHtml:({xml})=>exportAs(xml,'html'),
-   onClose:()=>{if(editorReturn&&!saved&&!dialog.open)dialog.showModal();else if(!saved)reset();}
+  await (window.PracticaEditorWorkspace||window.PulsoEditor).open({xml,pages:files,warnings,forceReview:files.length>0,initialTitle,preferBars,tempoChoices,onSave,onSaveFile:({xml,title})=>window.PracticaScoreFiles.saveAs(xml,{title}),onExportNative:({xml})=>bridge.exportDraft(xml,'mscz'),onExportHtml:({xml})=>exportAs(xml,'html'),
+   onClose:()=>{if(edited&&!saved&&pieceId){bridge.reopenSheet?.(pieceId);return;}if(editorReturn&&!saved&&!dialog.open)dialog.showModal();else if(!saved)reset();}
   });
   if(dialog.open)dialog.close();
  }
@@ -147,7 +147,7 @@
    const meter=$('scanMeter').value.split('/').map(Number),fifths=Number($('scanKey').value);
    const result=await window.PulsoOMR.scan(files,{title,instrument:inst.name,transpose:inst.transpose,beats:meter[0],beatType:meter[1],fifths});
    const xml=prepareMetadata(result.xml,title,inst);
-   status();setBusy(false);editor({xml,warnings:[...new Set(['Revisa todos los compases. La foto no confirma matices, ligaduras, Segno ni Coda. En el editor puedes añadir matices, picado y ligaduras de fraseo sencillas.',...(result.warnings||[])])].map(w=>{const m=/^Compás (\d+):/.exec(w);return m?{measureIndex:Number(m[1])-1,message:w}:w;}),files,allowReturn:true,scanInst:inst.id});
+   status();setBusy(false);await editor({xml,warnings:[...new Set(['Revisa todos los compases. La foto no confirma matices, ligaduras, Segno ni Coda. En el editor puedes añadir matices, picado y ligaduras de fraseo sencillas.',...(result.warnings||[])])].map(w=>{const m=/^Compás (\d+):/.exec(w);return m?{measureIndex:Number(m[1])-1,message:w}:w;}),files,allowReturn:true,scanInst:inst.id});
   }catch(e){status((e?.message||'No se pudo leer la foto.')+' Puedes repetirla o abrir un MusicXML exportado desde Clave.');setBusy(false);}
  };
  $('scanXmlBtn').onclick=()=>$('scanXmlInput').click();
@@ -156,14 +156,13 @@
   try {
    if(file.size>2e6)throw Error('El MusicXML editable no puede superar 2 MB.');
    const xml=await file.text();
-   editor({xml,warnings:[],files:pages.map(p=>p.file),allowReturn:true});
+   await editor({xml,warnings:[],files:pages.map(p=>p.file),allowReturn:true});
   }catch(error){status(error?.message||'No se pudo editar este archivo.');}
  };
  $('scanEditSaved').onclick=async()=>{
   try{
    const draft=await bridge.original();$('sheetViewer').close();
-   if(window.PracticaVoiceTrack?.candidate(draft.xml)){await bridge.openVoiceEditor(draft.xml,{initialTitle:draft.initialTitle,reconstructed:draft.reconstructed,principal:draft.principal,saveLabel:'Guardar como nueva edición',onSave:v=>bridge.saveEdited(v.xml,v.title)});return;}
-   editor({...draft,preferBars:true});
+   await editor({...draft,preferBars:true,edited:true});
   }catch(error){bridge.tell(error?.message||'No se pudo abrir la partitura en el editor.');}
  };
 }

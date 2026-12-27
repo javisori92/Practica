@@ -87,13 +87,9 @@
   by('scoreFilesClose').onclick=close;dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
   async function openEditor(xml,initialTitle,draft=null){
    if(!root.PulsoEditor?.open)throw Error('El editor no está disponible. Recarga Práctica.');
-   if(root.PracticaVoiceTrack?.candidate(xml)){
-    await bridge.openVoiceEditor(xml,{initialTitle,reconstructed:draft?.reconstructed,saveLabel:'Guardar en repertorio',onSave:async value=>draft?bridge.saveImportedDraft(value.xml,value.title,draft.draftSource):bridge.saveEdited(value.xml,value.title)});
-    dialog.close();return;
-   }
    // Validate supported structure before closing the file menu.
-   if(!root.PulsoPianoEditor?.monoCandidate(xml))root.PulsoEditor.parse(xml);
-   root.PulsoEditor.open({xml,initialTitle,preferBars:true,saveLabel:'Guardar en repertorio',onSave:async value=>draft?bridge.saveImportedDraft(value.xml,value.title,draft.draftSource):bridge.saveEdited(value.xml,value.title),onSaveFile:({xml,title})=>saveAs(xml,{title}),onExportNative:({xml})=>bridge.exportDraft(xml,'mscz'),onExportHtml:async({xml,title})=>{const blob=await bridge.exportDraft(xml,'html');const a=d.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=stem(title)+'.html';d.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),12000)}});
+   if(!root.PracticaEditorWorkspace?.hasParts(xml)&&!root.PulsoPianoEditor?.monoCandidate(xml))root.PulsoEditor.parse(xml);
+   await (root.PracticaEditorWorkspace||root.PulsoEditor).open({xml,initialTitle,preferBars:true,saveLabel:'Guardar en repertorio',onSave:async value=>draft?bridge.saveImportedDraft(value.xml,value.title,draft.draftSource):bridge.saveEdited(value.xml,value.title),onClose:reason=>{if(reason!=='saved'&&!dialog.open)dialog.showModal()},onSaveFile:({xml,title})=>saveAs(xml,{title}),onExportNative:({xml})=>bridge.exportDraft(xml,'mscz'),onExportHtml:async({xml,title})=>{const blob=await bridge.exportDraft(xml,'html');const a=d.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=stem(title)+'.html';d.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),12000)}});
    dialog.close();
    if(draft?.reconstructed){
     const editor=d.querySelector('.pse-dialog[open] .pse-body');

@@ -32,7 +32,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   assert result['originalCode']!=result['linkedCode'] and result['title']=='Original QA' and result['originalText']=='arcade.musicxml' and result['notes']==4,result
   assert result['sourceText']==(root/'arcade.musicxml').read_text()
   assert p.evaluate("""async()=>{const child=arcadePlayable(pieces[0]),source=await originalForScore(child),meta={title:child.title,composer:child.composer||'',subtitle:child.subtitle||'',instruments:null,order:null};const json=await PracticaPortableBooks.packBatch([{meta,source,arcade:{meta,source}}]),rows=await PracticaPortableBooks.unpackBatch(json),restored=await buildLinkedArcade(rows[0].arcade.source,rows[0].arcade.meta);return arcadeChart(arcadePlayable({arcadeVersion:restored})).code===arcadeChart(child).code}""")
-  assert p.locator('#sheetArcadeLinkNotice').is_visible() and p.locator('#sheetEditCompact').is_hidden()
+  assert p.locator('#sheetArcadeLinkNotice').is_visible() and p.locator('#sheetEditCompact').is_visible()
   p.locator('#sheetLinkArcade').click();p.get_by_role('button',name='Sustituir archivo').wait_for()
   with p.expect_file_chooser() as fc:p.get_by_role('button',name='Sustituir archivo').click()
   fc.value.set_files(str(root/'invalid.musicxml'));p.wait_for_function('messages.length>=2&&!importingScore');assert p.evaluate('arcadeChart(arcadePlayable(pieces[0])).code')==result['linkedCode']

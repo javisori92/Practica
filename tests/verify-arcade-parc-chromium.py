@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   assert result['originalCode']!=result['linkedCode'] and result['title']=='Original QA' and result['originalText']=='arcade.musicxml' and result['notes']==4,result
   assert result['sourceText']==(root/'arcade.musicxml').read_text()
   assert p.evaluate("""async()=>{const child=arcadePlayable(pieces[0]),source=await originalForScore(child),meta={title:child.title,composer:child.composer||'',subtitle:child.subtitle||'',instruments:null,order:null};const json=await PracticaPortableBooks.packBatch([{meta,source,arcade:{meta,source}}]),rows=await PracticaPortableBooks.unpackBatch(json),restored=await buildLinkedArcade(rows[0].arcade.source,rows[0].arcade.meta);return arcadeChart(arcadePlayable({arcadeVersion:restored})).code===arcadeChart(child).code}""")
-  assert p.locator('#sheetArcadeLinkNotice').is_visible() and p.locator('#sheetEditCompact').is_hidden()
+  assert p.locator('#sheetArcadeLinkNotice').is_visible() and p.locator('#sheetEditCompact').is_visible()
   # Export the actual linked challenge using the production button and
   # then import it as an independent Arcade-only library entry.
   with p.expect_download(timeout=10000) as dl:p.locator('#sheetExportParc').click()

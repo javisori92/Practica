@@ -58,6 +58,27 @@ function configShape(v){
 }
 function sourceConfig(p,index,kind='source',cuts=[]){const t=p.tracks[index];if(!t||!choices(p).some(x=>x.index===index))throw Error('Pista principal no disponible.');return configShape({version:1,kind,trackId:trackId(t,index),cuts});}
 function eventId(n,t,index,j){return n.sourceEventId||trackId(t,index)+'#'+j;}
+// Opt-in only when importing a new document with a clearly named Arcade
+// guide. Do not silently reinterpret old stored charts or verified .parc files.
+function guideConfig(p,transpose=(_p,t)=>Number(t.transpose)||0){
+ const namedArcade=v=>{const x=String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();return x==='arcade'||x==='melodia arcade';};
+ const rows=choices(p),layout=(p.layoutInfo||[]).filter(l=>namedArcade(l.name));
+ const matches=rows.filter(({t})=>layout.length?layout.length===1&&String(t.xmlPart)===String(layout[0].xmlPart):namedArcade(t.name));
+ if(matches.length!==1)return null;const main=matches[0];
+ if(!monophonic(main.t.notes)||transpose(p,main.t)!==0||main.t.percussion)return null;
+ const cuts=[],byPitch=new Map();for(const g of main.t.notes){const a=byPitch.get(g.midi)||[];a.push(g);byPitch.set(g.midi,a);}for(const a of byPitch.values())a.sort((x,y)=>x.beat-y.beat);
+ for(const r of rows){if(r.index===main.index||r.t.percussion)continue;const shift=transpose(p,r.t);
+  for(const [j,n] of r.t.notes.entries()){
+   const start=n.beat,end=start+n.duration;if(!finite(start)||!finite(end))continue;
+   const matches=byPitch.get(n.midi+shift)||[];let low=0,high=matches.length;while(low<high){const mid=(low+high)>>1,g=matches[mid];if(g.beat+g.duration<=start+EPS)low=mid+1;else high=mid;}for(let k=low;k<matches.length;k++){const g=matches[k];if(g.beat>=end-EPS)break;const lo=Math.max(start,g.beat),hi=Math.min(end,g.beat+g.duration);
+    if(hi>lo+EPS)cuts.push({trackId:r.id,eventId:eventId(n,r.t,r.index,j),midi:n.midi,start,end,lo,hi});
+    if(cuts.length>MAX_CUTS)throw Error('La guía Arcade contiene demasiadas coincidencias.');
+   }
+  }
+ }
+ return checkedConfig(p,sourceConfig(p,main.index,'custom',cuts));
+}
+
 function checkedConfig(p,raw){
  const v=configShape(raw),rows=choices(p),map=new Map(rows.map(r=>[r.id,r]));const main=map.get(v.trackId);
  if(!main)throw Error('No se encuentra la pista principal guardada.');
@@ -271,24 +292,24 @@ async function open(options={}){
  let selected=currentConfig(piece),oldIndex=selected?.kind!=='source'?principalIndex(piece):-1,main=piece.tracks[oldIndex],model=main?.xmlPart?{doc:parseDoc(options.xml),id:main.xmlPart}:null;
  let notes=main?.notes.map(n=>({...n}))||[],cuts=selected?.kind==='custom'?selected.cuts:[],legacy=selected?.kind==='legacy',custom=!!main,dirty=false,busy=false,activePart=false;
  const d=root.document,n=(tag,text='',cls='')=>{const e=d.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e},button=(text,action,cls='')=>{const b=n('button',text,'pse-button '+cls);b.type='button';b.onclick=action;return b;},label=(text,c)=>{const l=n('label',text,'pse-field');l.append(c);return l;};
- const dlg=n('dialog','','pse-dialog pse-record-dialog pse-four-hands'),panel=n('div','','pse-record-panel'),heading=n('h2','Editar melodía Arcade'),message=n('p','','pse-message'),title=n('input'),principal=n('select'),source=n('select'),first=n('select'),last=n('select'),count=n('p','','pse-copy'),actions=n('div','','pse-record-actions'),customFields=n('div','','pse-fields');
+ const dlg=n('dialog','','pse-dialog pse-record-dialog pse-four-hands pse-tracks-dialog'),panel=n('div','','pse-record-panel pse-tracks-panel'),heading=n('h2','Editar melodía Arcade'),message=n('p','','pse-message'),title=n('input'),principal=n('select'),source=n('select'),first=n('select'),last=n('select'),count=n('p','','pse-copy'),actions=n('div','','pse-record-actions'),customFields=n('div','','pse-fields');
  dlg.setAttribute('aria-label','Editor multiinstrumental');message.setAttribute('role','status');title.maxLength=90;title.value=options.initialTitle||piece.title||'Partitura';title.oninput=()=>{dirty=true;};
  const sources=sourceRows.filter(({index})=>index!==oldIndex);
  for(const {t,index,id} of sources){const o=n('option',t.name);o.value=id;principal.append(o);const copyOption=n('option',t.name);copyOption.value=String(index);source.append(copyOption);}
  const customOption=n('option','Melodía personalizada');customOption.value='custom';principal.append(customOption);principal.value=custom?'custom':selected?.trackId||sources[0]?.id;
  const initialIndex=options.initialTrackId?sources.find(x=>x.id===options.initialTrackId)?.index:sourceRows.find(x=>x.id===selected?.trackId)?.index;if(initialIndex!=null&&sources.some(x=>x.index===initialIndex))source.value=String(initialIndex);
  for(let i=0;i<edges.length-1;i++){for(const s of [first,last]){const o=n('option','Compás '+(i+1));o.value=String(i);s.append(o);}}last.value=String(edges.length-2);
- const status=text=>{message.textContent=text;},update=()=>{customFields.hidden=!custom;count.textContent=custom?notes.length+' notas · '+(edges.length-1)+' compases · '+cuts.length+' fragmentos asignados al piano':'Se tocará la melodía superior de la pista elegida.';save.disabled=busy||custom&&!notes.length;exportBtn.disabled=busy||custom&&!notes.length;edit.disabled=busy||!root.PulsoPianoEditor;};
+ const status=text=>{message.textContent=text;},update=()=>{customFields.hidden=!custom;count.textContent=custom?notes.length+' notas · '+(edges.length-1)+' compases · '+cuts.length+' fragmentos asignados al piano':'Se tocará la melodía superior de la pista elegida.';save.disabled=busy||custom&&!notes.length;exportBtn.disabled=busy||custom&&!notes.length;edit.disabled=busy||!root.PulsoPianoEditor;renderWorkspace();};
  const chosen=()=>piece.tracks[Number(source.value)];
  const transpose=t=>options.transpose?options.transpose(piece,t):Number.isInteger(t.transpose)?t.transpose:0;
  function range(whole=false){const from=whole?0:Number(first.value),to=whole?edges.length-2:Number(last.value);if(from>to)throw Error('El primer compás debe ser anterior al último.');return [edges[from],edges[to+1]];}
  function ensureModel(){if(!model)model=createDraft(options.xml,piece);}
  principal.onchange=()=>{custom=principal.value==='custom';dirty=true;if(custom)ensureModel();update();};
- const copy=(whole=false)=>{if(busy)return;try{
+ const copy=(whole=false,single=null)=>{if(busy)return;try{
   const tr=chosen(),index=Number(source.value);if(!tr?.notes?.length)throw Error('Elige una pista con notas.');
-  const [lo,hi]=range(whole);
-  if(notes.length&&!root.confirm(whole?'¿Sustituir la melodía personalizada por esta pista? Las asignaciones anteriores se reemplazarán.':'¿Sustituir solo estos compases y sus asignaciones de origen?'))return;
-  ensureModel();const next=copyAssigned(notes,tr,index,cuts,lo,hi,transpose(tr),options.keyShift);
+  const [lo,hi]=single?[single.note.beat,single.note.beat+single.note.duration]:range(whole);
+  if(notes.some(n=>n.beat<hi-EPS&&n.beat+n.duration>lo+EPS)&&!root.confirm(single?'¿Sustituir la melodía en la duración de esta nota? Se conservará lo demás.':whole?'¿Sustituir la melodía personalizada por esta pista? Las asignaciones anteriores se reemplazarán.':'¿Sustituir solo estos compases y sus asignaciones de origen?'))return;
+  ensureModel();const copySource=single?{...tr,notes:[{...single.note,sourceEventId:eventId(single.note,tr,index,single.j)}]}:tr;const next=copyAssigned(notes,copySource,index,cuts,lo,hi,transpose(tr),options.keyShift);
   const part=generatedPart(model.doc,piece,next.notes,model.id);replaceVoice(model,part);notes=next.notes;cuts=next.cuts;legacy=false;dirty=true;update();status('Fragmentos copiados. Solo sus notas de origen (no la pista completa) se reservan al piano en Arcade.');
  }catch(e){status(e.message||'No se pudo copiar.');}};
  const restore=button('Restaurar acompañamiento de estos compases',()=>{if(busy)return;try{const [lo,hi]=range();if(!root.confirm('¿Devolver al acompañamiento los fragmentos de origen de estos compases? La melodía personalizada se conservará.'))return;cuts=retainCuts(cuts,lo,hi);legacy=false;dirty=true;update();status('Se restauraron las notas asignadas al acompañamiento de Arcade.');}catch(e){status(e.message);}});
@@ -317,11 +338,47 @@ async function open(options={}){
  else {const result=options.onSaveFile?await options.onSaveFile(value):await root.PracticaScoreFiles.saveAs(value.xml,{title:value.title});if(result?.message)status(result.message);if(['saved','downloaded','shared'].includes(result?.status))dirty=false;}
  }catch(e){status(e.message||'No se pudo guardar.');}finally{busy=false;update();}}
  const save=button(options.saveLabel||'Guardar en repertorio',()=>saveAll(true),'pse-primary'),exportBtn=button('Guardar o compartir MusicXML completo…',()=>saveAll(false));
- customFields.append(label('Pista de origen',source),label('Desde',first),label('Hasta',last),button('Copiar pista completa a la melodía',()=>copy(true)),button('Copiar compases a la melodía',()=>copy(false)),restore,edit,n('p','Las notas que copies dejan de sonar en su pista de origen en Arcade. Los acordes conservan las notas que no copies. Si editas o borras notas de la melodía, sus asignaciones se mantienen hasta que restaures el acompañamiento.','pse-copy'));
- panel.append(heading,n('p','Elige la melodía principal de Arcade o crea una personalizada. Siempre la toca el jugador con piano; las demás pistas se conservan. Práctica y Recital permiten escoger instrumento y parte.','pse-copy'),label('Título',title),label('Melodía principal',principal),customFields,count,message);
- if(options.reconstructed)panel.append(n('p','MIDI reconstruido: la notación del acompañamiento puede diferir en figuras, voces o compases del MIDI de partida. Comprueba el resultado antes de incorporarlo; el archivo original no se modifica.','pse-copy'));
- if(legacy)panel.append(n('p','Esta melodía fue creada en una versión anterior. No registraba sus fragmentos de origen; si los vuelves a copiar, se asociarán de forma exacta.','pse-copy'));
- actions.append(save,exportBtn,button('Cerrar',close));panel.append(actions);dlg.append(panel);d.body.append(dlg);dlg.addEventListener('cancel',e=>{e.preventDefault();close();});if(options.startCustom&&!custom){principal.value='custom';custom=true;ensureModel();}update();dlg.showModal();return {element:dlg,close};
+ const top=n('header','','pse-tracks-header'),body=n('div','','pse-tracks-body'),summary=n('div','','pse-tracks-summary'),workspace=n('section','','pse-tracks-workspace'),timelineHead=n('div','','pse-tracks-timeline-head'),timeline=n('div','','pse-tracks-timeline'),grid=n('div','','pse-tracks-grid'),rangeText=n('p','','pse-tracks-range'),notePane=n('section','','pse-tracks-notes'),noteHead=n('h3','Notas del intervalo'),noteList=n('div','','pse-tracks-note-list'),pageInfo=n('span'),rangeMode=button('Ampliar intervalo',()=>{extend=!extend;renderWorkspace();}),pagePrev=button('Anterior',()=>{page=Math.max(0,page-1);renderWorkspace();}),pageNext=button('Siguiente',()=>{page=Math.min(Math.ceil((edges.length-1)/8)-1,page+1);renderWorkspace();});
+ const chooseSource=button('Usar esta pista como melodía principal',()=>{const row=sources.find(r=>r.index===Number(source.value));if(row){principal.value=row.id;principal.onchange();status('Pista principal seleccionada.');}});
+ const customize=button('Personalizar melodía',()=>{principal.value='custom';principal.onchange();});
+ const copyNote=button('Copiar nota seleccionada',()=>{if(selectedNote)copy(false,selectedNote);});
+ const modeHelp=n('p','Elige una pista y un compás. Activa «Ampliar intervalo» para abarcar varios compases.','pse-copy');
+ let page=0,extend=false,selectedNote=null;
+ const suggested=suggestion(piece),noteName=m=>['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'][((m%12)+12)%12]+' '+(Math.floor(m/12)-1);
+ const setRange=(a,b)=>{first.value=String(Math.min(a,b));last.value=String(Math.max(a,b));selectedNote=null;renderWorkspace();};
+ const chooseMeasure=(index,measure)=>{if(index!==Number(source.value)){source.value=String(index);extend=false;}const a=Number(first.value);setRange(extend?a:measure,measure);};
+ const sourceChange=()=>{selectedNote=null;renderWorkspace();};
+ source.onchange=sourceChange;first.onchange=()=>{if(Number(first.value)>Number(last.value))last.value=first.value;page=Math.floor(Number(first.value)/8);sourceChange();};last.onchange=()=>{if(Number(last.value)<Number(first.value))first.value=last.value;page=Math.floor(Number(first.value)/8);sourceChange();};
+ function drawMeasure(row,i,isGuide=false){
+  const lo=edges[i],hi=edges[i+1],arr=isGuide?notes:row.t.notes,visible=arr.filter(x=>x.beat<hi-EPS&&x.beat+x.duration>lo+EPS),on=Number(first.value)<=i&&i<=Number(last.value)&&Number(source.value)===row.index&&!isGuide;
+  const cell=n(isGuide?'div':'button','','pse-tracks-measure'+(on?' is-selected':'')+(isGuide?' is-guide':''));
+  if(!isGuide){cell.type='button';cell.disabled=busy;cell.setAttribute('aria-pressed',String(on));cell.onclick=()=>chooseMeasure(row.index,i);}
+  cell.setAttribute('aria-label',(isGuide?'Melodía Arcade':row.t.name)+', compás '+(i+1)+', '+visible.length+' notas');
+  const roll=n('span','','pse-tracks-miniroll'), pitches=visible.map(x=>x.midi),min=Math.min(...pitches),max=Math.max(...pitches);roll.setAttribute('aria-hidden','true');
+  for(const x of visible.slice(0,40)){const block=n('i');block.style.left=(Math.max(lo,x.beat)-lo)/(hi-lo)*100+'%';block.style.width=Math.max(2,(Math.min(hi,x.beat+x.duration)-Math.max(lo,x.beat))/(hi-lo)*100)+'%';block.style.top=(max===min?42:7+(max-x.midi)/(max-min)*76)+'%';roll.append(block);}
+  cell.append(roll);if(!visible.length)cell.append(n('span','–','pse-tracks-empty'));return cell;
+ }
+ function renderWorkspace(){
+  const start=page*8,end=Math.min(start+8,edges.length-1);
+  grid.replaceChildren();grid.style.setProperty('--tracks-columns',String(end-start));const hdr=n('div','Pistas','pse-tracks-track-label pse-tracks-grid-title');grid.append(hdr);for(let i=start;i<end;i++)grid.append(n('div',String(i+1),'pse-tracks-measure-number'));
+  const current=sources.find(r=>r.id===principal.value);if(custom){grid.append(n('div','Arcade · personalizada','pse-tracks-track-label is-principal'));for(let i=start;i<end;i++)grid.append(drawMeasure({index:-1},i,true));}
+  for(const row of sources){const selectedSource=row.index===Number(source.value),tag=button(row.t.name,()=>{source.value=String(row.index);sourceChange();},'pse-tracks-track-label'+(selectedSource?' is-active':'')+(row===current?' is-principal':''));tag.setAttribute('aria-pressed',String(selectedSource));tag.title=row.t.name;tag.append(n('small',row===current?'Principal':row.index===suggested?'Sugerida':row.t.soundInstrument||'Instrumento'));grid.append(tag);for(let i=start;i<end;i++)grid.append(drawMeasure(row,i));}
+  pageInfo.textContent='Compases '+(start+1)+'–'+end+' de '+(edges.length-1);pagePrev.disabled=busy||!page;pageNext.disabled=busy||end>=edges.length-1;rangeMode.setAttribute('aria-pressed',String(extend));rangeMode.disabled=busy;chooseSource.hidden=custom;customize.hidden=custom;chooseSource.disabled=busy||!chosen();customize.disabled=busy;
+  notePane.hidden=!custom;rangeText.textContent='Selección: '+(chosen()?.name||'Pista')+' · compases '+(Number(first.value)+1)+'–'+(Number(last.value)+1);
+  noteList.replaceChildren();const [lo,hi]=range();const tr=chosen(),list=(tr?.notes||[]).map((note,j)=>({note,j})).filter(({note})=>note.beat<hi-EPS&&note.beat+note.duration>lo+EPS).sort((a,b)=>a.note.beat-b.note.beat||b.note.midi-a.note.midi);noteHead.textContent='Notas del intervalo ('+list.length+')';
+  for(const item of list.slice(0,80)){const {note,j}=item,measure=Math.max(0,edges.findIndex((v,i)=>i<edges.length-1&&v<=note.beat+EPS&&edges[i+1]>note.beat+EPS));const chip=button(noteName(note.midi)+' · C'+(measure+1),()=>{selectedNote=item;renderWorkspace();},'pse-tracks-note');chip.setAttribute('aria-pressed',String(selectedNote?.j===j));chip.title='Nota '+noteName(note.midi)+', compás '+(measure+1)+', duración '+Number(note.duration.toFixed(3))+' pulsos';chip.disabled=busy;noteList.append(chip);}
+  if(list.length>80)noteList.append(n('p','Acota el intervalo para elegir entre todas las notas.','pse-copy'));if(!list.length)noteList.append(n('p','No hay notas en este intervalo.','pse-copy'));copyNote.disabled=busy||!selectedNote||!list.some(x=>x.j===selectedNote.j); 
+ }
+ heading.id='pseTracksTitle';dlg.setAttribute('aria-labelledby',heading.id);top.append(heading,button('Cerrar',close,'pse-tracks-close'));
+ summary.append(label('Título',title),label('Melodía principal',principal),n('p','El jugador toca siempre con piano. Práctica y Recital conservan todas las partes originales.','pse-copy'),chooseSource,customize);
+ timelineHead.append(pagePrev,pageInfo,pageNext);timeline.append(grid);workspace.append(n('h3','Pistas y compases'),modeHelp,timelineHead,timeline,rangeMode,rangeText);
+ customFields.append(label('Pista de origen',source),label('Desde',first),label('Hasta',last),button('Copiar pista completa a la melodía',()=>copy(true)),button('Copiar compases a la melodía',()=>copy(false)),restore,edit);
+ notePane.append(noteHead,n('p','Selecciona una nota concreta, incluso dentro de un acorde, para copiarla individualmente.','pse-copy'),noteList,copyNote);
+ const detail=n('details','','pse-tracks-help');detail.append(n('summary','Cómo se conserva el acompañamiento'),n('p','Las notas que copies dejan de sonar en su pista de origen en Arcade. Los acordes conservan las notas que no copies. Si editas o borras notas de la melodía, sus asignaciones se mantienen hasta que restaures el acompañamiento.','pse-copy'));
+ body.append(summary,workspace,customFields,notePane,count,detail);panel.append(top,body,message);
+ if(options.reconstructed)body.append(n('p','MIDI reconstruido: la notación del acompañamiento puede diferir en figuras, voces o compases del MIDI de partida. Comprueba el resultado antes de incorporarlo; el archivo original no se modifica.','pse-copy'));
+ if(legacy)body.append(n('p','Esta melodía fue creada en una versión anterior. No registraba sus fragmentos de origen; si los vuelves a copiar, se asociarán de forma exacta.','pse-copy'));
+ actions.append(save,exportBtn);panel.append(actions);dlg.append(panel);d.body.append(dlg);dlg.addEventListener('cancel',e=>{e.preventDefault();close();});if(options.startCustom&&!custom){principal.value='custom';custom=true;ensureModel();}update();dlg.showModal();return {element:dlg,close};
 }
 function candidate(xmlText){
  try{const d=parseDoc(xmlText),r=d.documentElement,infos=kids(child(r,'part-list'),'score-part'),active=kids(r,'part').filter(p=>Array.from(p.querySelectorAll('note')).some(n=>!child(n,'rest')));
@@ -330,5 +387,5 @@ function candidate(xmlText){
   return true;
  }catch{return false;}
 }
-return {requiresVoice,voiceIndex,issue,originals,monophonic,copyRange,candidate,open,parseDoc,createDraft,project,replaceVoice,generatedPart,boundaries,choices,suggestion,trackId,sourceConfig,currentConfig,principalIndex,referenceIndex,configShape,checkedConfig,readMetadata,putMetadata,copyAssigned,retainCuts,cutTracks,projectedCuts};
+return {guideConfig,requiresVoice,voiceIndex,issue,originals,monophonic,copyRange,candidate,open,parseDoc,createDraft,project,replaceVoice,generatedPart,boundaries,choices,suggestion,trackId,sourceConfig,currentConfig,principalIndex,referenceIndex,configShape,checkedConfig,readMetadata,putMetadata,copyAssigned,retainCuts,cutTracks,projectedCuts};
 });

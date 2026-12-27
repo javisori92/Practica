@@ -456,8 +456,16 @@ function open({xml,pages=[],warnings=[],onSave,onSaveFile,onClose,onExportNative
  },'pse-primary');
  confirmation.onchange=()=>{confirmed=confirmation.checked;renderState()};
  const saveFile=onSaveFile?button('Guardar archivo…',async()=>{try{guard();syncTitle();busy=true;renderState();const result=await onSaveFile({xml:serialize(s),title:displayTitle()});setMessage(result?.message||'Archivo guardado.');if(result?.status==='saved'||result?.status==='downloaded')dirty=false;}catch(e){setMessage(e.message,true)}finally{busy=false;renderState()}}):null;
- footerRow.append(exports);if(saveFile)footerRow.append(saveFile);footerRow.append(save);footer.append(footerRow);
- dlg.append(header,body,footer);document.body.appendChild(dlg);active=dlg;
+ dlg.classList.add('pse-workspace','pse-notation-workspace');
+ const controls=node('div','pse-workspace-top');controls.append(move,viewPicker);
+ const editDetails=node('details','pse-notation-inspector'),editSummary=node('summary','','Editar selección');editDetails.append(editSummary,label,toolbar,reviewBar,checks,aside);
+ if(isPhoto)editDetails.open=true;
+ edit.append(editDetails);
+ const more=node('details','pse-notation-more'),moreMenu=node('div','pse-notation-menu');moreMenu.append(exports);if(saveFile)moreMenu.append(saveFile);more.append(node('summary','','Más opciones'),moreMenu);
+ const editToggle=icon(button('Editar',()=>{editDetails.open=!editDetails.open;},'pse-small'),'properties','Editar selección',{caption:'Editar'});footerRow.append(editToggle,tools,more);
+ footer.classList.add('pse-workspace-footer');footer.append(footerRow);
+ save.title='Guardar en Partituras';save.setAttribute('aria-label','Guardar en Partituras');save.textContent='Guardar';header.replaceChildren(close,titleBlock,save);
+ dlg.append(header,controls,body,footer);document.body.appendChild(dlg);active=dlg;
  dlg.addEventListener('cancel',e=>{e.preventDefault();requestClose()});
  dlg.addEventListener('close',()=>{for(const f of filePages)if(f.revoke)URL.revokeObjectURL(f.url);dlg.remove();if(active===dlg)active=null;try{prior?.focus()}catch{}onClose?.(dlg.returnValue)});
  function requestClose(){
@@ -528,7 +536,7 @@ function open({xml,pages=[],warnings=[],onSave,onSaveFile,onClose,onExportNative
   const bad=issues().length,pending=inferred.filter(i=>!reviewed.has(i)).length,empty=!hasPitched();
   summary.textContent=s.measures.length+' '+(s.measures.length===1?'compás':'compases')+
    (bad?' · '+bad+(bad===1?' con error':' con errores'):' · Duraciones comprobadas')+(pending?' · '+pending+' por confirmar':'')+(empty?' · No hay notas para practicar':'');
-  if(busy){save.textContent='Guardando…';close.disabled=true}else{save.textContent='Guardar en Partituras';close.disabled=false}
+  if(busy){save.textContent='Guardando…';close.disabled=true}else{save.textContent='Guardar';close.disabled=false}
   const unavailable=!!(busy||bad||pending||empty||isPhoto&&!confirmed);
   save.disabled=unavailable||typeof onSave!=='function';
   if(saveFile)saveFile.disabled=unavailable; xbtn.disabled=unavailable;hbtn.disabled=unavailable;if(nbtn)nbtn.disabled=unavailable;
