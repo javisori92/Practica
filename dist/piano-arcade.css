@@ -222,3 +222,6 @@
 #arcadeDialog .arcade-heading-group{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
 #arcadeDialog #arcadeLibraryBack{flex:none}
 @media(max-width:500px){#arcadeDialog .arcade-heading-group{gap:7px}#arcadeDialog .arcade-heading small{font-size:.61rem;letter-spacing:.08em}#arcadeDialog .arcade-heading h2{font-size:clamp(1.05rem,3.8vw,1.28rem)}}
+
+#arcadeDialog #arcadeExportParc{min-height:48px;color:#a8e7df;font-weight:650;padding:8px 15px;justify-self:center}
+#arcadeDialog #arcadeExportParc:focus-visible{outline:2px solid #97e9dc;outline-offset:3px;border-radius:8px}

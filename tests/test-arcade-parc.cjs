@@ -1,0 +1,22 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const A=require('../dist/piano-arcade.js'),B=require('../dist/portable-books.js'),L=require('../dist/arcade-link.js'),P=require('../dist/arcade-parc.js');
+const html=fs.readFileSync('dist/index.html','utf8'),ctx=vm.createContext({});vm.runInContext(html.slice(html.lastIndexOf('(function(root)',html.indexOf('function validMeter(v)')),html.indexOf('</script>',html.indexOf('root.PulsoTimeline='))),ctx);
+const notes=[60,64,84,67].map((midi,beat)=>({midi,beat,duration:1})),backing=[48,50,53,55].map((midi,beat)=>({midi,beat,duration:1}));
+const source={format:'musicxml',bytes:new TextEncoder().encode('<score-partwise version="4.0"><part-list/></score-partwise>')};
+const p={id:'a',title:'Reto QA',composer:'QA',bpm:120,meter:[4,4],tracks:[{name:'Melodía',notes}]};
+const meta={title:p.title,composer:p.composer,instruments:null,order:null};
+const chart=p=>A.challenge(p,notes,backing,ctx.PulsoTimeline.timeline(p));
+(async()=>{
+ const full=chart(p),compact=A.compactChart(full),identity={title:p.title,composer:p.composer,edition:null};assert(compact);
+ const text=await P.pack({title:'Título visible',identity,lesson:{meta,source,personal:{records:[{points:9999}]}},full,compact,rules:A.RULES});
+ const d=await P.unpack(text);assert.equal(d.title,'Título visible');assert.equal(d.full.code,full.code);assert.equal(d.compact.code,compact.code);assert.deepEqual(d.compact.keys,compact.notes.map(n=>n.midi));assert(!text.includes('personal')&&!text.includes('9999'));
+ const renamed={...p,title:'Otra copia',arcadeCodeIdentity:d.identity};assert.equal(chart(renamed).code,full.code);await P.verify(d,chart(renamed),A.compactChart(chart(renamed)),A.RULES);
+ const linked=L.make({...p,arcadeCodeIdentity:d.identity},await B.encodeLinkedSource(source));assert.equal(chart(L.playable({arcadeVersion:linked})).code,full.code);
+ const changed={...full,notes:full.notes.map((n,i)=>i===0?{...n,targetDuration:n.targetDuration*.8}:n)};await assert.rejects(P.verify(d,changed,compact,A.RULES),/no coincide exactamente/);
+ const bad=JSON.parse(text);bad.compact.keys[0]=(bad.compact.keys[0]+1<=bad.compact.hi?bad.compact.keys[0]+1:bad.compact.keys[0]-1);const tampered=await P.unpack(JSON.stringify(bad));await assert.rejects(P.verify(tampered,full,compact,A.RULES),/no coincide/);
+ const corrupt=JSON.parse(text);corrupt.payload.lessons[0].source.sha256='0'.repeat(64);await assert.rejects(P.unpack(JSON.stringify(corrupt)),/dañada/);
+ await assert.rejects(P.verify(d,full,compact,'AR999'),/otra versión/);
+ const book=await B.packBatch([{meta:{...meta,arcadeOnly:true,arcadeCodeIdentity:identity,arcadeParcSelection:0,arcadeParcSpec:P.spec(d)},source}]);const m=(await B.unpackBatch(book))[0].meta;assert.equal(m.arcadeOnly,true);assert.deepEqual(m.arcadeCodeIdentity,identity);assert.equal(m.arcadeParcSelection,0);assert.deepEqual(m.arcadeParcSpec,P.spec(d));
+ console.log('PASS .parc preserves score source, full/compact identity, exact key map, rechallenge after rename/link, rejects altered timing/map/source/old rules; no personal history; book compatibility.');
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,3 +1,8 @@
+## 1.1.127
+
+- Formato .parc: exportación/importación de retos Arcade, desde Partituras o el propio Arcade. Incluye la fuente musical y configuración, identidad competitiva, mapa compacto y huellas SHA-256 de las variantes verificadas. No incluye perfiles, puntuaciones ni historial. Una importación aislada se marca Solo Arcade; también se puede vincular el reto a una partitura original existente. Se comprueba que la reconstrucción coincida antes de compartir, importar y jugar.
+- Las exportaciones de libros y lotes conservan la exclusividad Arcade y la identidad de los retos .parc. No se modifican el teclado, las tolerancias ni los récords de retos previos.
+
 ## 1.1.126
 
 - Repertorio: Vincular versión Arcade desde las opciones de una partitura importada. La copia alternativa conserva su fuente musical y se utiliza exclusivamente para Arcade; la original y sus estadísticas de Práctica/Recital se mantienen. Una sola entrada, etiqueta informativa, dificultad del reto y código de puntuación independientes. Sustituir/desvincular no borra marcas.

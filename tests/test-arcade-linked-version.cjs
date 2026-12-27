@@ -26,7 +26,7 @@ const challenge=p=>A.challenge(p,p.tracks[0].notes,[],ctx.PulsoTimeline.timeline
  const bad=JSON.parse(book);bad.lessons[0].arcade.source.sha256='0'.repeat(64);await assert.rejects(B.unpack(JSON.stringify(bad)),/dañada/);
  const old=await B.pack({book:{name:'Anterior'},lessons:[{section:'',meta:meta(parent),source:primary}]});assert.equal((await B.unpack(old)).lessons[0].arcade,undefined);
  const backup=require('../dist/device-backup.js'),snap={format:backup.FORMAT,version:backup.VERSION,categories:['repertoire'],storage:{'pulso.v1.pieces':JSON.stringify([linked])},originals:{},missingOriginals:[parent.id]};backup.validate(snap);assert.equal(JSON.parse(snap.storage['pulso.v1.pieces'])[0].arcadeVersion.source.sha256,encoded.sha256);
- assert.match(html,/if\(requestedFlow==='arcade'\)try\{p=arcadePlayable\(p\)/);assert.match(html,/PracticaArcadeLink.display\(arcadeHarmony\(p,arcadeChart\(p,selected\),selected\),originalArcadePiece\)/);
+ assert.match(html,/if\(requestedFlow==='arcade'\)try\{p=arcadePlayable\(p\)/);assert.match(html,/PracticaArcadeLink.display\(arcadeHarmony\(p,full,selected\),originalArcadePiece\)/);
  assert.match(html,/if\(arcadeVersion\)p.arcadeVersion=await buildLinkedArcade\(arcadeVersion.source,arcadeVersion.meta\)/);
  for(const source of [alternate,primary])assert.deepEqual([...((await B.decodeLinkedSource(await B.encodeLinkedSource(source))).bytes)],[...source.bytes]);
  console.log('PASS one original row, distinct chart/marks, same code on share, detach restores original, bundle and batch roundtrip, integrity validation and legacy portability.');
