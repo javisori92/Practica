@@ -808,10 +808,10 @@ function glowSprites(){
 
  // Two small, pre-rendered wake textures. The horizontal soft falloff is
  // masked once by a vertical fade, not blurred or rebuilt on every frame.
- for(const [kind,color] of [['trail','75,184,255'],['trailGold','244,189,69']]){
+ for(const [kind,color] of [['trail','75,184,255'],['trailGold','244,189,69'],['trailHeld','93,250,240'],['trailGood','76,247,190'],['trailMiss','255,100,132']]){
   const [c,gctx]=make(48,80);if(!gctx)continue;
   const beam=gctx.createLinearGradient(0,0,48,0);
-  for(const [stop,alpha] of [[0,0],[.10,.09],[.25,.25],[.43,.68],[.5,.95],[.57,.68],[.75,.25],[.90,.09],[1,0]])beam.addColorStop(stop,'rgba('+color+','+alpha+')');
+  for(const [stop,alpha] of [[0,0],[.06,.22],[.17,.54],[.33,.75],[.5,.95],[.67,.75],[.83,.54],[.94,.22],[1,0]])beam.addColorStop(stop,'rgba('+color+','+alpha+')');
   gctx.fillStyle=beam;gctx.fillRect(0,0,48,80);
   const fade=gctx.createLinearGradient(0,0,0,80);
   for(const [stop,alpha] of [[0,0],[.08,.04],[.30,.26],[.55,.60],[.78,1],[.92,.88],[1,0]])fade.addColorStop(stop,'rgba(255,255,255,'+alpha+')');
@@ -841,23 +841,49 @@ function glowSprites(){
  }
  return out;
 }
-// The wake follows the real trailing edge of the note (upwards, opposite
-// its fall) and overlaps the bar's shoulder. Never extend the front/attack
-// edge. A bounded CSS-pixel size keeps dense passages and wide iPads clear.
-const FX_TRAIL_LIMIT=48,FX_TRAIL_ECONOMY=24;
-function trailBounds(x,y,w,bottom,px){
- const tail=clamp(px*.48,44,114),pad=clamp(w*.30,5,13),overlap=Math.min(Math.max(0,bottom-y),clamp(w*.88,10,30));
- if(y+overlap<=0||overlap<=0)return null;
- return {x:x-pad,y:y-tail,w:w+pad*2,h:tail+overlap};
+// The wake is exactly one bar wide. It follows the trailing edge through
+// the entire note, even while the leading edge is resting at the rail.
+// At its painted end the wake contracts into the strike line and burns out.
+// Absolute score time gives the same short fade at 30 or 60 fps, with no
+// retained particle objects, extra timers, or changes to the judge.
+const FX_TRAIL_LIMIT=48,FX_TRAIL_ECONOMY=24,FX_BURN_TIME=.28;
+function trailBounds(x,y,w,bottom,px,hit){
+ const tail=clamp(px*.48,44,114),overlap=Math.min(Math.max(0,Math.min(hit,bottom)-y),clamp(w*.88,10,30));
+ if(y>=hit||y+overlap<=0||overlap<=0)return null;
+ return {x,y:y-tail,w,h:tail+overlap,alpha:1};
+}
+function arcadeTrail(n,visual,t,x,w,px,hit){
+ const kind=n.status==='miss'?'trailMiss':n.gold?'trailGold':n.status==='held'?'trailHeld':n.status==='good'?'trailGood':'trail';
+ const y=hit-(visual.end-t)*px,bottom=hit-(n.at-t)*px,age=t-visual.end;
+ if(age<0){const b=trailBounds(x,y,w,bottom,px,hit);return b?{...b,kind}:null}
+ if(age>=FX_BURN_TIME)return null;
+ const p=clamp(age/FX_BURN_TIME,0,1),q=1-p,smooth=q*q*(3-2*q),tail=clamp(px*.48,44,114);
+ const h=Math.max(2,tail*q);
+ return {x,y:hit-h,w,h,alpha:smooth,kind,burn:p,seed:n.i??0,hit};
 }
 function drawArcadeTrails(ctx,trails,sprites,economy){
  if(!trails.length)return;
  ctx.save();ctx.globalCompositeOperation='destination-over';ctx.globalAlpha=1;
- // A single batched compositing state, one reused image per visible wake.
- // This is drawn behind opaque notes, so never competes with the melody.
+ // Bars are already painted. The wake and embers stay below every bar,
+ // including the next note in the same lane. Repeated gaps are painted last.
  for(let i=0,limit=Math.min(trails.length,economy?FX_TRAIL_ECONOMY:FX_TRAIL_LIMIT);i<limit;i++){
-  const b=trails[i],sprite=b.gold?sprites.trailGold:sprites.trail;
-  if(sprite){ctx.globalAlpha=(economy?.63:.94)*(b.alpha??1);ctx.drawImage(sprite,b.x,b.y,b.w,b.h);}
+  const b=trails[i],sprite=sprites[b.kind];
+  if(sprite){ctx.globalAlpha=(economy?.63:.94)*b.alpha;ctx.drawImage(sprite,b.x,b.y,b.w,b.h);}
+  if(b.burn!==undefined){
+   const p=b.burn,count=economy?4:8,spread=Math.min(16,b.w*.30);
+   ctx.fillStyle=b.kind==='trailGold'?'#ffde84':b.kind==='trailMiss'?'#ff9baf':b.kind==='trailGood'?'#a1ffe0':'#bdefff';
+   // Analytic embers: a small rising fan close to the key edge, varied by
+   // note index but stable across frames. No allocations or new randomness.
+   ctx.globalAlpha=Math.min(1,p*8)*(1-p)**1.6*(economy?.67:.92);
+   ctx.beginPath();
+   for(let j=0;j<count;j++){
+    const u=((j*7+b.seed*3)%17)/16,v=((j*11+b.seed*5)%19)/18;
+    const cx=b.x+b.w*(.14+.72*u)+(u-.5)*spread*p;
+    const cy=b.hit-2-p*(7+24*v),r=(.75+1.15*v)*(1-.72*p);
+    ctx.moveTo(cx+r,cy);ctx.arc(cx,cy,r,0,Math.PI*2);
+   }
+   ctx.fill();
+  }
  }
  ctx.restore();
 }
@@ -1051,17 +1077,15 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   if(!intense){ctx.fillStyle='#101c2c';ctx.fillRect(0,0,w,h)}
   ctx.fillStyle=intense?'#30466b80':'#203247';for(const k of chart.register.keys)if(!k.dark)ctx.fillRect(k.x*w,0,1,h);
   const px=h/LOOK,hit=h-2,contacts=[],separators=[],trails=intense?[]:null,trailLimit=economy?FX_TRAIL_ECONOMY:FX_TRAIL_LIMIT,held=intense?new Set([...presses.values()].map(x=>x.m)):null;
-  for(const n of game.states){if(n.end<t-.22)continue;if(n.at>t+LOOK+.1)break;const k=chart.register.keys.find(k=>k.m===n.midi);if(!k)continue;const visual=repeatGeometry(n,px);if(visual.separator)separators.push({x:k.x*w,width:k.w*w,top:hit-(visual.separator.to-t)*px,bottom:hit-(visual.separator.from-t)*px});const y=hit-(visual.end-t)*px,bottom=hit-(n.at-t)*px,top=Math.max(-8,y),height=Math.max(2,Math.min(hit+4,bottom)-top);if(height<=2&&bottom<0)continue;
+  for(const n of game.states){if(n.end<t-(intense?FX_BURN_TIME:.22))continue;if(n.at>t+LOOK+.1)break;const k=chart.register.keys.find(k=>k.m===n.midi);if(!k)continue;const visual=repeatGeometry(n,px);if(visual.separator)separators.push({x:k.x*w,width:k.w*w,top:hit-(visual.separator.to-t)*px,bottom:hit-(visual.separator.from-t)*px});const y=hit-(visual.end-t)*px,bottom=hit-(n.at-t)*px,top=Math.max(-8,y),height=Math.max(2,Math.min(hit+4,bottom)-top);if(height<=2&&bottom<0)continue;
    if(intense){
     const gap=Math.min(3,k.w*w*.08),x=k.x*w+gap,bw=Math.max(3,k.w*w-gap*2);
-    neonBar(ctx,x,top,bw,height,n.status,Math.abs(n.at-t)<.40||n.status==='held'||n.status==='good',n.gold);
-    // Only notes still falling towards the attack line get a wake. It
-    // stops at the hit and does not change note geometry or input timing.
-    if(n.status==='waiting'&&n.at>t&&trails.length<trailLimit){const b=trailBounds(x,y,bw,bottom,px);if(b){b.gold=!!n.gold;b.alpha=clamp((n.at-t)/.16,0,1);trails.push(b);}}
+    if(y<hit)neonBar(ctx,x,top,bw,height,n.status,Math.abs(n.at-t)<.40||n.status==='held'||n.status==='good',n.gold);
+    if(trails.length<trailLimit){const b=arcadeTrail(n,visual,t,x,bw,px,hit);if(b)trails.push(b);}
     if(n.status==='good')fx.award(n.i,k.c,n.gold);
     if(held.has(n.midi)&&['held','good'].includes(n.status)&&t>=n.at-.018&&t<=(n.displayEnd??n.end)+.018)contacts.push({x:k.c,width:k.w,gold:n.gold});
    }else{const x=k.x*w+1,bw=Math.max(3,k.w*w-2);const base=n.status==='good'?'#43d7a1':n.status==='miss'?'#e26d70':n.status==='held'?(n.gold?'#ffe486':'#a7f5de'):n.gold?'#dca436':'#4cadd9';const g=ctx.createLinearGradient(x,0,x+bw,0);g.addColorStop(0,base);g.addColorStop(.52,n.status==='waiting'?(n.gold?'#fff1a4':'#96ddf7'):base);g.addColorStop(1,base);ctx.fillStyle=g;ctx.fillRect(x,top,bw,height);ctx.fillStyle='#ffffff60';ctx.fillRect(x+1,top+1,Math.max(1,bw-2),2);}
-   if((n.ornament||Number.isInteger(n.soundingMidi))&&height>=17&&top>=0){ctx.save();ctx.fillStyle='#ecf8ff';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText((n.ornament?'~':'')+(Number.isInteger(n.soundingMidi)?(n.soundingMidi>n.midi?'↑':'↓'):'') ,k.c*w,top+2);ctx.restore();}
+   if((!intense||y<hit)&&(n.ornament||Number.isInteger(n.soundingMidi))&&height>=17&&top>=0){ctx.save();ctx.fillStyle='#ecf8ff';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText((n.ornament?'~':'')+(Number.isInteger(n.soundingMidi)?(n.soundingMidi>n.midi?'↑':'↓'):'') ,k.c*w,top+2);ctx.restore();}
   }
   if(intense)drawArcadeTrails(ctx,trails,sprites,economy);
   if(intense)drawWaitPulse(ctx,w,h,waitPulses,t,sprites.waitPulse,economy,waitFinale);
@@ -1295,5 +1319,5 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  }
  return {open,active:()=>d.open};
 }
-return {repairTouchAttack,RULES,MAX_POINTS,MIN_WHITE,arcadePhone,devicePhone,compactRange,compactChart,compactAutomatic,phraseMetricBoundaries,compactWindows,compactWindowFor,validCompactMap,sameCompactMap,foldPitch,phraseOctaves,soundingPitch,fastFloreos,ornamentChart,ornamentEvents,performanceRating,expressiveBacking,melody,monophonicTargets,continuationEvents,countIn,register,challenge,judge,arcadeMeasures,arcadeDifficulty,repeatGeometry,jumpRelease,waitPulseTimes,waitingPulse,waitingFinale,finaleLight,arcadeEffects,FX_LIMIT,FX_RINGS,FX_CELEBRATIONS,mount};
+return {repairTouchAttack,RULES,MAX_POINTS,MIN_WHITE,arcadePhone,devicePhone,compactRange,compactChart,compactAutomatic,phraseMetricBoundaries,compactWindows,compactWindowFor,validCompactMap,sameCompactMap,foldPitch,phraseOctaves,soundingPitch,fastFloreos,ornamentChart,ornamentEvents,performanceRating,expressiveBacking,melody,monophonicTargets,continuationEvents,countIn,register,challenge,judge,arcadeMeasures,arcadeDifficulty,repeatGeometry,jumpRelease,waitPulseTimes,waitingPulse,waitingFinale,finaleLight,arcadeTrail,drawArcadeTrails,FX_BURN_TIME,arcadeEffects,FX_LIMIT,FX_RINGS,FX_CELEBRATIONS,mount};
 });

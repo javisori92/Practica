@@ -1,3 +1,7 @@
+## 1.1.130
+
+- Arcade (FX intensos): estela del ancho exacto de cada barra, visible durante toda su duración. Al desaparecer el extremo final en la línea del piano, el brillo se contrae y se disuelve en pequeñas partículas locales durante 280 ms. Las barras siguientes se dibujan por delante. No varían el teclado, las puntuaciones ni el audio.
+
 ## 1.1.129
 
 - Editor musical: interfaz de documento adaptable, cabecera fija con Guardar, vistas Barras y Partitura y barra contextual inferior. Inspector colapsable en pantallas compactas y lateral en ventanas amplias. Vista Partitura usa MuseScore y selección verificada de notas; la edición precisa se aplica al mismo borrador. Selección múltiple, copia, pegado exacto sin solapamientos, octavas y deshacer/rehacer. Los elementos con vínculos o notación compleja se protegen frente a copias no verificables.
