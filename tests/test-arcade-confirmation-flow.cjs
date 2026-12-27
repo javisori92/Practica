@@ -7,11 +7,12 @@ const $=id=>controls[id]??=(id==='arcadeExit'?{setAttribute(){},querySelector(){
 const ctx=vm.createContext({d:{open:true,close(){closed++},dataset:{}},mode:'lobby',promptState:null,interruption:null,pausedAt:null,starting:false,$,audio:{suspend(){return Promise.resolve()}},epoch:0,current:()=>1,diagLog(){},game:{tick(){}},feedback(){},clearInterval(){},cancelAnimationFrame(){},timer:null,frame:null,stop(){stopped++},checkWidth(){},syncOrientation(){}});
 vm.runInContext(read("let closeTarget='catalog';",'function ranks(')+read('function askAction(action','function cancelAction()'),ctx);
 ctx.show('lobby');assert.equal(controls.arcadeLibraryBack.hidden,false);ctx.closeTo('catalog');assert.equal(closed,1);ctx.askAction('exit',null);assert.equal(closed,2);assert.equal(modals,0);assert.equal(vm.runInContext('closeTarget',ctx),'home');
-ctx.show('result');assert.equal(controls.arcadeLibraryBack.hidden,false);ctx.askAction('exit',null);assert.equal(closed,3);assert.equal(modals,0);
+ctx.show('result');assert.equal(controls.arcadeLibraryBack.hidden,true);ctx.askAction('exit',null);assert.equal(closed,3);assert.equal(modals,0);
 ctx.show('playing');assert.equal(controls.arcadeLibraryBack.hidden,true);ctx.askAction('exit',null);assert.equal(closed,3);assert.equal(modals,1);assert.equal(ctx.promptState.action,'exit');
 ctx.promptState=null;ctx.pausedAt=null;ctx.askAction('restart',null);assert.equal(modals,2);assert.equal(ctx.promptState.action,'restart');
 assert.equal(stopped,0);
-console.log('PASS no confirmation lobby/result, exit and restart playing still protected.');
+assert.match(src,/\$\('arcadeBack'\)\.onclick=\(\)=>closeTo\('catalog'\)/);
+console.log('PASS back visible only in lobby; result retains Choose another score, no confirmation lobby/result, playing protected.');
 
 // Device-scoped debug preference and catalog marks follow the automatic variant.
 const html=fs.readFileSync('dist/index.html','utf8');

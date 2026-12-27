@@ -1,3 +1,8 @@
+## 1.1.128
+
+- Vista continua de interpretaciones desplegadas: conserva la clave efectiva de cada pentagrama y solo escribe cambios reales; las repeticiones se marcan con una doble barra ordinaria sin volver a activar los saltos. No modifica la partitura original, el recorrido de reproducción ni las puntuaciones.
+- Arcade: ocultar la flecha superior de retorno solo en la pantalla de resultados; se conserva Elegir otra partitura, Salir y la flecha de la presentación previa.
+
 ## 1.1.127
 
 - Formato .parc: exportación/importación de retos Arcade, desde Partituras o el propio Arcade. Incluye la fuente musical y configuración, identidad competitiva, mapa compacto y huellas SHA-256 de las variantes verificadas. No incluye perfiles, puntuaciones ni historial. Una importación aislada se marca Solo Arcade; también se puede vincular el reto a una partitura original existente. Se comprueba que la reconstrucción coincida antes de compartir, importar y jugar.

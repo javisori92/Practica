@@ -159,12 +159,33 @@
   if(!parts.length||parts.some(p=>kids(p,'measure').length!==notation.measureStarts.length))throw Error('Las partes no comparten los mismos compases.');
   const create=(parent,name,value)=>{const n=doc.createElementNS(parent.namespaceURI,name);if(value!==undefined)n.textContent=String(value);return n};
   const knownWords=s=>/^(?:d\.?\s*[cs]\.?|da\s+capo|dal\s+segno)(?:\s+al\s+(?:fine|(?:la\s+)?coda))?\.?$|^(?:fine|segno|coda|to\s+coda|a\s+(?:la\s+)?coda)\.?$/i.test(norm(s));
-  const attrKey=n=>n.localName+':'+(n.getAttribute('number')||'');
+  // Clefs are effective per staff, not per written measure.  A jump can
+  // restore an earlier clef, but an unchanged clef must not be reprinted.
+  const staffKey=n=>String(Number(n.getAttribute('number'))||1);
+  const primaryClef=n=>n.getAttribute('additional')!=='yes';
+  const attrKey=n=>n.localName+':'+(n.localName==='clef'?staffKey(n):(n.getAttribute('number')||''));
+  const clefIdentity=n=>[text(n,'sign'),text(n,'line'),text(n,'clef-octave-change')||'0'].join(':');
+  // Record repeat boundaries before stripping navigation. Other parts may
+  // omit the repeat glyph even though it applies to the whole score.
+  const repeatLeft=new Set(),repeatRight=new Set();
+  for(const part of parts)for(const [i,m] of kids(part,'measure').entries())for(const b of kids(m,'barline')){
+   const r=child(b,'repeat');if(!r)continue;
+   const location=b.getAttribute('location')||(r.getAttribute('direction')==='forward'?'left':'right');
+   if(location==='left')repeatLeft.add(i);else if(location==='right')repeatRight.add(i);
+  }
+  function markDouble(m){
+   // Emit exactly one ordinary double bar at each inter-measure boundary,
+   // using the outgoing measure. Never create a playback repeat.
+   let b=kids(m,'barline').find(e=>!e.hasAttribute('location')||e.getAttribute('location')==='right');
+   if(!b){b=create(m,'barline');b.setAttribute('location','right');m.append(b)}
+   let style=child(b,'bar-style');if(!style){style=create(b,'bar-style');b.insertBefore(style,b.firstChild)}
+   style.textContent='light-light';
+  }
   const inheritable=new Set(['divisions','key','time','staves','clef','transpose','staff-details','instruments']);
   const attrOrder=['divisions','key','time','staves','part-symbol','instruments','clef','staff-details','transpose'];
   function removeNavigation(m){
    for(const b of kids(m,'barline')){
-    const repeat=child(b,'repeat');if(repeat){repeat.remove();child(b,'bar-style')?.remove();}
+    const repeat=child(b,'repeat');if(repeat){repeat.remove();child(b,'bar-style')?.remove();if(b.getAttribute('location')==='middle')b.insertBefore(create(b,'bar-style','light-light'),b.firstChild);}
     for(const n of kids(b,'ending'))n.remove();if(!b.children.length)b.remove();
    }
    for(const d of [...m.querySelectorAll('direction')]){
@@ -198,12 +219,12 @@
    }
   }
   for(const part of parts){
-   const measures=kids(part,'measure'),before=[],beforePedal=[],state=new Map();let ending=null,heldPedal=0,pedalUsed=false;
+   const measures=kids(part,'measure'),before=[],beforePedal=[],state=new Map(),effectiveClefs=new Map();let ending=null,heldPedal=0,pedalUsed=false;
    const endings=[];
    for(const m of measures){
     before.push(new Map(state));beforePedal.push(heldPedal);
     for(const node of m.children){for(const p of node.querySelectorAll('pedal')){const t=p.getAttribute('type');if(['start','change','resume','stop','discontinue'].includes(t)){pedalUsed=true;heldPedal=['start','change','resume'].includes(t)?100:0;}}for(const sound of [node,...node.querySelectorAll('sound')].filter(e=>e.localName==='sound'&&e.hasAttribute('damper-pedal'))){const v=sound.getAttribute('damper-pedal');pedalUsed=true;heldPedal=v==='yes'?100:v==='no'?0:Number(v)||0;}}
-    for(const a of kids(m,'attributes'))for(const e of a.children)if(inheritable.has(e.localName))state.set(attrKey(e),e);
+    for(const a of kids(m,'attributes'))for(const e of a.children)if(inheritable.has(e.localName)&&(e.localName!=='clef'||primaryClef(e)))state.set(attrKey(e),e);
     for(const b of kids(m,'barline'))for(const e of kids(b,'ending'))if(e.getAttribute('type')==='start'){
       const list=(e.getAttribute('number')||'').split(/[ ,]+/).map(Number).filter(x=>Number.isInteger(x)&&x>0);ending=list.length?list:null;
     }
@@ -220,11 +241,12 @@
     if(!measures[v.index])throw Error('Compás de destino ausente.');
     const m=measures[v.index].cloneNode(true),prior=visits[j-1],next=visits[j+1],jumpBefore=!!prior&&v.index!==prior.index+1,jumpAfter=!!next&&next.index!==v.index+1;
     removeNavigation(m);m.setAttribute('number',String(j+1));
+    if(repeatRight.has(v.index)||next&&repeatLeft.has(next.index))markDouble(m);
     const visitPass=endings[v.index]?.length?endings[v.index][Math.min(v.pass-1,endings[v.index].length-1)]:v.pass;
     for(const sound of m.querySelectorAll('sound[time-only]')){const passes=sound.getAttribute('time-only').split(/[ ,]+/).map(Number);if(passes.every(Number.isInteger)&&!passes.includes(visitPass))sound.remove();else sound.removeAttribute('time-only');}
     const firstAttrs=kids(m,'attributes').find(a=>[...m.children].slice(0,[...m.children].indexOf(a)).every(e=>!['note','backup','forward'].includes(e.localName)));
     if(jumpBefore){
-     const a=firstAttrs||create(m,'attributes'),present=new Set([...a.children].map(attrKey));
+     const a=firstAttrs||create(m,'attributes'),present=new Set([...a.children].filter(e=>e.localName!=='clef'||primaryClef(e)).map(attrKey));
      if(!firstAttrs)m.insertBefore(a,[...m.children].find(e=>!['print','barline'].includes(e.localName))||null);
      for(const [k,e] of before[v.index])if(!present.has(k)){
       const clone=e.cloneNode(true),rank=attrOrder.indexOf(e.localName),target=[...a.children].find(x=>attrOrder.indexOf(x.localName)>rank);a.insertBefore(clone,target||null);
@@ -240,6 +262,15 @@
        const sound=create(m,'sound');sound.setAttribute('tempo',String(mark.value));m.insertBefore(sound,[...m.children].find(e=>['note','forward','backup','direction'].includes(e.localName))||null);
       }
      }
+    }
+    for(const a of kids(m,'attributes')){
+     for(const c of kids(a,'clef')){
+      if(!primaryClef(c))continue;
+      const staff=staffKey(c),previous=effectiveClefs.get(staff),same=previous&&clefIdentity(previous)===clefIdentity(c);
+      if(j>0&&same&&!(previous.getAttribute('print-object')==='no'&&c.getAttribute('print-object')!=='no'))c.remove();
+      else effectiveClefs.set(staff,c);
+     }
+     if(!a.children.length)a.remove();
     }
     const divisions=Number(before[v.index].get('divisions:')?.textContent)||1;
     if(jumpBefore)edgeTies(m,v.to-v.from,divisions,'start');

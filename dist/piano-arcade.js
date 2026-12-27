@@ -1032,7 +1032,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
 
  let closeTarget='catalog';
  function closeTo(target){closeTarget=target;if(d.open)d.close();}
- function show(which){mode=which;d.dataset.mode=which;$('arcadeLibraryBack').hidden=which==='playing';syncOrientation();}
+ function show(which){mode=which;d.dataset.mode=which;$('arcadeLibraryBack').hidden=which!=='lobby';syncOrientation();}
  function ranks(code=chart.code){const entries=[];for(const p of profiles()){try{const r=readRecords(p.id).find(x=>x.code===code);if(r)entries.push({...r,name:p.name,id:p.id})}catch{}}
   return entries.sort((a,b)=>b.points-a.points||b.best-a.best||a.when-b.when).slice(0,20);}
  function printRanks(id,code=chart.code){const ol=$(id);ol.replaceChildren();const rows=ranks(code);if(!rows.length){const li=document.createElement('li');li.textContent='Todavía no hay marcas. ¡Sé el primero!';ol.append(li);return}
@@ -1212,7 +1212,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  $('arcadeExit').onclick=() => askAction('exit',$('arcadeExit'));
  $('arcadeRestart').onclick=() => askAction('restart',$('arcadeRestart'));
  $('arcadeBack').onclick=()=>closeTo('catalog');
- $('arcadeLibraryBack').onclick=()=>{if(mode!=='playing')closeTo('catalog');};
+ $('arcadeLibraryBack').onclick=()=>{if(mode==='lobby')closeTo('catalog');};
  $('arcadeConfirmCancel').onclick=cancelAction;$('arcadeConfirmApply').onclick=applyAction;
  $('arcadeConfirm').addEventListener('cancel',e=>{e.preventDefault();e.stopPropagation();cancelAction()});
  $('arcadeStart').onclick=$('arcadeRetry').onclick=startGame;
