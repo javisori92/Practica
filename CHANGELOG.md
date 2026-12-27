@@ -1,3 +1,9 @@
+## 1.1.138
+
+- Partitura por sistemas: nueva preferencia «Respetar maquetación», conserva los saltos originales o permite redistribuir sistemas de forma adaptativa. Se eliminan los avisos superpuestos de maquetación. Los nombres de notas mantienen el mismo tamaño de grabado y amplían el espacio desplazable para las etiquetas.
+- Práctica y recital: los controles Terminar y Reiniciar tienen ancho suficiente para sus etiquetas en tablet.
+- Menú de tablet: Biblioteca y Escuchar y tocar arriba, Progreso y Herramientas abajo; Reproductor y Grabadora en paralelo, Mis interpretaciones debajo, alineados con las filas de Biblioteca.
+
 ## 1.1.137
 
 - Arcade en tablets: pantalla completa, teclas útiles centradas de ancho proporcionado (hasta 56 píxeles CSS por blanca) y teclas laterales oscurecidas e inactivas. Mayor espacio vertical para las barras. Adaptación automática por frases si la melodía supera la capacidad visible; récords por configuración y sonido original conservado. Móvil mantiene 12 blancas y retos .parc conservan su verificación exacta.

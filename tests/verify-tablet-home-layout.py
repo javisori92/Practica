@@ -42,13 +42,28 @@ with sync_playwright() as pw:
         g=result['groups']
         if touch and w>=640 and h>=600 and not large:
             l,r,p,t=[g[s] for s in ['homeLibraryTitle','homeListenTitle','homeProgressTitle','homeToolsTitle']]
-            assert l[0][0]==p[0][0]==t[0][0] and r[0][0]>l[0][0] and r[0][1]==l[0][1]
-            assert l[0][1]+l[0][3]<=p[0][1] and p[0][1]+p[0][3]<=t[0][1]
+            assert l[0][0]==p[0][0] and r[0][0]==t[0][0] and r[0][0]>l[0][0] and r[0][1]==l[0][1] and p[0][1]==t[0][1]
+            assert l[0][1]+l[0][3]<=p[0][1] and r[0][1]+r[0][3]<=t[0][1]
+            player, recordings, recorder=r[1:]
+            assert abs(player[1]-recorder[1])<1 and player[0]<recorder[0]
+            assert abs(player[2]-recorder[2])<1 and abs(recordings[0]-player[0])<1
+            assert abs(recordings[0]+recordings[2]-recorder[0]-recorder[2])<1
+            assert abs(recordings[1]-l[2][1])<1 and abs(player[1]-l[1][1])<1
             for group in (l,r,p,t):
-                assert all(x[0]==group[1][0] for x in group[1:])
-                assert all(64<=x[3]<=85 for x in group[1:])
+                assert all(x[3]>=64 for x in group[1:])
         assert page.locator('#pianoFreeOpen strong').inner_text()=='Grabadora'
         assert page.locator('[aria-labelledby=homeLibraryTitle] button[data-page=library]').count()>=1
         assert page.locator('[aria-labelledby=homeListenTitle] button[data-flow=player]').count()==1
+        if touch and w>=640 and h>=600 and not large:
+            page.evaluate("document.getElementById('pianoFreeOpen').hidden=true;document.getElementById('windFreeOpen').hidden=false")
+            player=page.locator('[aria-labelledby=homeListenTitle] button[data-flow=player]').bounding_box()
+            recorder=page.locator('#windFreeOpen').bounding_box()
+            recordings=page.locator('#recitalRecordingsOpen').bounding_box()
+            assert abs(player['y']-recorder['y'])<1 and abs(player['width']-recorder['width'])<1
+            assert abs(recordings['x']+recordings['width']-recorder['x']-recorder['width'])<1
+            page.evaluate("document.getElementById('windFreeOpen').hidden=true")
+            player=page.locator('[aria-labelledby=homeListenTitle] button[data-flow=player]').bounding_box()
+            recordings=page.locator('#recitalRecordingsOpen').bounding_box()
+            assert abs(player['width']-recordings['width'])<1
         page.close()
     browser.close()

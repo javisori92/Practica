@@ -212,3 +212,11 @@ body:not([data-flow="player"]) #studioView svg{display:none!important}
  body.focus-mode[data-flow="player"][data-instrument="piano"] .piano-toolbar>#playerExtras:not([hidden]){gap:1px!important}
  body.focus-mode[data-flow="player"][data-instrument="piano"] .piano-toolbar>.stage-foot{position:absolute!important;inline-size:1px!important;block-size:1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap;margin:0!important}
 }
+
+/* Text actions in the spacious performance toolbar must size to their labels,
+   without disturbing the compact icon-only phone transport. */
+@media(min-width:650px) and (min-height:550px){
+ body.focus-mode[data-instrument="piano"]:is([data-flow="lesson"],[data-flow="recital"]) .piano-toolbar:not([hidden]) :is(#stop,#restart){
+  width:max-content!important;min-width:48px!important;max-width:none!important;padding-inline:12px!important;white-space:nowrap!important
+ }
+}
