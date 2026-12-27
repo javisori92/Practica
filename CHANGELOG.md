@@ -1,3 +1,7 @@
+## 1.1.114
+
+- Arcade táctil: modo compacto opcional en teléfonos cuando el registro original supera 12 teclas blancas. Selección determinista del intervalo de 12 teclas que conserva más ataques; las notas excluidas suenan automáticamente con sus alturas, articulación y tempo originales, sin puntuar. El selector permite regresar al registro completo si cabe con precisión. Tablet y ordenador siguen usando el reto completo. Los códigos, reglas AR11 y marcas del modo completo permanecen idénticos; las marcas compactas tienen código independiente y aparecen separadas en el catálogo y ranking. No cambia la partitura ni los demás modos.
+
 ## 1.1.113
 
 - Arcade (AR11): la melodía exigida nunca contiene dos notas simultáneas. Si una nueva nota melódica entra antes de terminar la anterior, se recortan solo la barra y su duración evaluable; el sonido escrito restante pasa al acompañamiento automático, respetando la articulación y sin duplicar una nota repetida. Se conservan el tempo, ataques, duración total, deslizamiento desactivado y multitoque independiente. Las marcas AR10 anteriores quedan separadas y no aparecen en el catálogo vigente. No se modifica la partitura original ni Práctica/Recital.

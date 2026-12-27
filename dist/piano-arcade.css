@@ -213,3 +213,7 @@
 #arcadeDialog #arcadeConfirmApply{background:#bd4a4b;border-color:#efb0b0;color:white}
 #arcadeDialog .arcade-confirm-actions button:focus-visible{outline:2px solid #97e9dc;outline-offset:3px}
 @media(max-width:600px){#arcadeDialog .arcade-head-actions{gap:5px}#arcadeDialog .arcade-action-icon,#arcadeDialog .arcade-fx-toggle{width:48px;min-width:48px;padding-inline:0}#arcadeDialog .arcade-fx-toggle span{display:none}#arcadeDialog[data-mode="playing"] .arcade-heading small{display:none}}
+#arcadeDialog #arcadeCompactChoice{display:grid;gap:7px;width:min(100%,360px);padding:12px;border:1px solid #557391;border-radius:12px;background:#172b44;box-sizing:border-box;text-align:left}
+#arcadeDialog #arcadeCompactChoice label{font-size:.86rem;font-weight:750;color:#e5f1ff}
+#arcadeDialog #arcadeRegisterMode{width:100%;min-height:48px;padding:8px 10px;border:1px solid #6584a5;border-radius:8px;background:#263f5c;color:#fff;font-size:16px}
+#arcadeDialog #arcadeCompactHint{font-size:.8rem;margin:0;color:#d2e0ed}
