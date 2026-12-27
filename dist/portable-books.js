@@ -89,13 +89,21 @@ function tempoChoices(v){
  if(!Array.isArray(v)||v.length>8000||v.some(x=>!obj(x)||!number(x.beat,0,100000)||!number(x.value,0.000001,100000))||new Set(v.map(x=>x.beat)).size!==v.length)fail('Selección de tempo del libro no válida.');
  return v.map(({beat,value})=>({beat,value}));
 }
+// Only data, never markup or arbitrary properties; actual pitch/time
+// compatibility is verified against the current challenge at playback.
+function compactMeta(v){
+ if(v===undefined)return undefined;
+ const white=m=>![1,3,6,8,10].includes(m%12);
+ if(!obj(v)||v.version!==1||typeof v.signature!=='string'||!/^[0-9a-f]{16}$/.test(v.signature)||!integer(v.lo,0,127)||!integer(v.hi,v.lo,127)||!white(v.lo)||!white(v.hi)||Array.from({length:v.hi-v.lo+1},(_,i)=>v.lo+i).filter(white).length!==12||!Array.isArray(v.keys)||!v.keys.length||v.keys.length>30000||v.keys.some(m=>!integer(m,v.lo,v.hi)))fail('Adaptación compacta no válida en el libro.');
+ return {version:1,signature:v.signature,lo:v.lo,hi:v.hi,keys:v.keys.slice()};
+}
 function meta(v,known){
  if(!obj(v))fail('Faltan los datos de una lección.');
  const difficultyOverride=v.difficultyOverride==='Intermedio'?'Intermedia':v.difficultyOverride;if(difficultyOverride!==undefined&&!['Muy fácil','Fácil','Intermedia','Difícil','Experta'].includes(difficultyOverride))fail('Dificultad manual no válida.');
  const category=v.category;if(category!==undefined&&!['none','soundtrack','videogames','classical','popular','jazz','traditional','study','other','legacy'].includes(category))fail('Categoría de partitura no válida.');
  const instruments=v.instruments===null?null:v.instruments;
  if(instruments!==null&&(!Array.isArray(instruments)||!instruments.length||instruments.length>64||instruments.some(x=>!identifier(x)||known&&!known.has(x))))fail('El libro contiene un instrumento no reconocido.');
- return {...(difficultyOverride!==undefined?{difficultyOverride}:{}),...(category!==undefined?{category}:{}),title:plain(v.title,140,true),subtitle:plain(v.subtitle||'',140),composer:plain(v.composer||'',100),performer:plain(v.performer||'',100),description:plain(v.description||'',5000,false,true),style:plain(v.style||'',100),film:plain(v.film||'',100),...(v.game!==undefined?{game:plain(v.game,100)}:{}),type:plain(v.type||'',100),instruments:instruments===null?null:[...new Set(instruments)],order:v.order===null?null:integer(v.order,1,10000000)?v.order:fail('Orden de lección no válido.'),museScoreNative:v.museScoreNative===true,scanEdited:v.scanEdited===true,scanNavigation:v.scanNavigation===true,scanInst:v.scanInst&&(!known||known.has(v.scanInst))&&identifier(v.scanInst)?v.scanInst:'',...(v.tempoChoices!==undefined?{tempoChoices:tempoChoices(v.tempoChoices)}:{})};
+ return {...(difficultyOverride!==undefined?{difficultyOverride}:{}),...(category!==undefined?{category}:{}),title:plain(v.title,140,true),subtitle:plain(v.subtitle||'',140),composer:plain(v.composer||'',100),performer:plain(v.performer||'',100),description:plain(v.description||'',5000,false,true),style:plain(v.style||'',100),film:plain(v.film||'',100),...(v.game!==undefined?{game:plain(v.game,100)}:{}),type:plain(v.type||'',100),instruments:instruments===null?null:[...new Set(instruments)],order:v.order===null?null:integer(v.order,1,10000000)?v.order:fail('Orden de lección no válido.'),museScoreNative:v.museScoreNative===true,scanEdited:v.scanEdited===true,scanNavigation:v.scanNavigation===true,scanInst:v.scanInst&&(!known||known.has(v.scanInst))&&identifier(v.scanInst)?v.scanInst:'',...(v.tempoChoices!==undefined?{tempoChoices:tempoChoices(v.tempoChoices)}:{}),...(v.arcadeCompact!==undefined?{arcadeCompact:compactMeta(v.arcadeCompact)}:{}),...(v.arcadePrincipal!==undefined?{arcadePrincipal:(root.PracticaVoiceTrack||(typeof module==='object'&&module.exports?require('./voice-track.js'):null)).configShape(v.arcadePrincipal)}:{})};
 }
 function folder(v){
  if(!obj(v))fail('Faltan los datos del libro.');

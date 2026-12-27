@@ -30,6 +30,7 @@ with sync_playwright() as p:
   pg.goto(sys.argv[1],wait_until='domcontentloaded');pg.locator('input[name=name]').fill('QA local');pg.locator('select[name=instrument]').select_option('piano')
   with pg.expect_navigation(wait_until='domcontentloaded'):pg.get_by_role('button',name='Crear usuario').click()
   pg.locator('#homePage [data-page=library]').click();pg.locator('#files').set_input_files(str(fixture))
+  principal=pg.locator('.ensemble-source-dialog');principal.wait_for(timeout=30000);assert 'Voice' in principal.locator('select option:checked').inner_text();principal.get_by_role('button',name='Usar pista seleccionada').click()
   pg.locator('#scoreMetadataDialog').wait_for(timeout=30000);pg.locator('#scoreMetadataSave').click();pg.locator('#sheetViewer').wait_for(timeout=30000)
   pg.locator('#sheetPractice').click();pg.locator('#track').wait_for(timeout=30000)
   opts=pg.locator('#track option').all_text_contents();print('parts',w,h,opts,flush=True)
@@ -41,7 +42,7 @@ with sync_playwright() as p:
   pg.locator('#track').select_option(label='Piano II · Mano izquierda')
   pg.locator('#lessonAdvanced > summary').click();pg.locator('#ensembleMixPanel summary').click()
   rows=pg.locator('#ensembleMixRows .ensemble-row');assert rows.count()>=5
-  assert all('Voice' not in row for row in rows.all_inner_texts())
+  assert any('Voice' in row for row in rows.all_inner_texts()) # a real selected original track is still available in the normal mixer
   mute=pg.get_by_role('checkbox',name='Silenciar Flauta');mute.check()
   vol=pg.get_by_role('slider',name='Volumen Violín');vol.evaluate("e=>{e.value=42;e.dispatchEvent(new Event('input',{bubbles:true}))}")
   assert vol.input_value()=='42';pg.locator('#accompChoice').check()

@@ -36,6 +36,7 @@ with sync_playwright() as p:
   pg.goto(sys.argv[1],wait_until='domcontentloaded');pg.locator('input[name=name]').fill('QA local');pg.locator('select[name=instrument]').select_option('piano')
   with pg.expect_navigation(wait_until='domcontentloaded'):pg.get_by_role('button',name='Crear usuario').click()
   pg.locator('#homePage [data-page=library]').click();pg.locator('#files').set_input_files(str(fixture))
+  principal=pg.locator('.ensemble-source-dialog');principal.wait_for(timeout=30000);assert 'Voice' in principal.locator('select option:checked').inner_text();principal.get_by_role('button',name='Usar pista seleccionada').click()
   pg.locator('#scoreMetadataDialog').wait_for(timeout=30000);pg.locator('#scoreMetadataSave').click();pg.locator('#sheetViewer').wait_for(timeout=30000)
   pg.get_by_role('button',name='Cerrar partitura').click();pg.locator('#catalogBack').click()
   for mode in ['lesson','recital','player']:

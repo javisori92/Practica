@@ -1,0 +1,24 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const A=require('../dist/piano-arcade.js'),V=require('../dist/voice-track.js'),E=require('../dist/arcade-compact-editor.js'),Books=require('../dist/portable-books.js');
+const html=fs.readFileSync('dist/index.html','utf8'),ctx=vm.createContext({});
+vm.runInContext(html.match(/<script>(\/\* Pulso · tiempo original[\s\S]*?)<\/script>/)[1],ctx);
+const n=(midi,beat,duration=1)=>({midi,beat,duration});
+const right=[60,64,67,72,77,81,84,72].map((midi,beat)=>n(midi,beat));
+const left=[n(48,0,4),n(52,4,4)];
+const p={title:'Synthetic arrangement shared',bpm:120,meter:[4,4],notation:{measureStarts:[0,4],end:8},tracks:[{name:'Trumpet',xmlPart:'P1',sourceTrackId:'P1',soundInstrument:'trumpet',notes:right},{name:'Flute',xmlPart:'P2',sourceTrackId:'P2',soundInstrument:'flute',notes:left}]};
+const cfg=V.sourceConfig(p,0),clock=ctx.PulsoTimeline.timeline(p),full=A.challenge({...p,arcadeSource:'P1'},right,left,clock),model=E.createModel(A,full);
+model.shift(model.draft.keys.map((_,i)=>i),12);
+assert(model.valid);const compact=model.value();
+let c=A.compactChart(A.challenge({...p,arcadeSource:'P1',arcadeCompact:compact},right,left,clock));assert(c.manualCompact);
+const meta={title:p.title,order:null,instruments:null,arcadePrincipal:cfg,arcadeCompact:compact};
+(async()=>{
+ const {bytes}=Books.fromInternal(p),result=await Books.unpackBatch(await Books.packBatch([{meta,source:{format:'internal',bytes}}],new Set(['piano'])),new Set(['piano']));
+ assert.deepEqual(result[0].meta.arcadePrincipal,cfg);assert.deepEqual(result[0].meta.arcadeCompact,compact);
+ const other={...p,arcadePrincipal:result[0].meta.arcadePrincipal,arcadeCompact:result[0].meta.arcadeCompact};
+ assert.equal(V.principalIndex(other),0);
+ const reopened=A.compactChart(A.challenge({...other,arcadeSource:'P1'},right,left,clock));
+ assert.deepEqual(reopened.notes.map(n=>n.midi),c.notes.map(n=>n.midi));assert.equal(reopened.code,c.code);
+ const changed=A.challenge({...other,arcadeSource:'P2'},left,right,clock);assert.equal(A.validCompactMap(changed,compact),false);
+ console.log('PASS combined principal & compact portable metadata, identical map and score identity, stale override rejected');
+})().catch(e=>{console.error(e);process.exitCode=1;});

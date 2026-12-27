@@ -1,8 +1,9 @@
 (() => {
  'use strict';
+ function boot(){
  const $=id=>document.getElementById(id);
  const bridge=window.PulsoScanBridge;
- if(!bridge||!$('scanScore'))return;
+ if(!bridge||!$('scanScore')||$('scanDialog'))return;
  const dialog=document.createElement('dialog');
  dialog.id='scanDialog';
  dialog.setAttribute('aria-labelledby','scanTitle');
@@ -161,8 +162,11 @@
  $('scanEditSaved').onclick=async()=>{
   try{
    const draft=await bridge.original();$('sheetViewer').close();
-   if(window.PracticaVoiceTrack?.candidate(draft.xml)){await bridge.openVoiceEditor(draft.xml,{initialTitle:draft.initialTitle,reconstructed:draft.reconstructed,onSave:v=>bridge.saveEdited(v.xml,v.title)});return;}
+   if(window.PracticaVoiceTrack?.candidate(draft.xml)){await bridge.openVoiceEditor(draft.xml,{initialTitle:draft.initialTitle,reconstructed:draft.reconstructed,principal:draft.principal,saveLabel:'Guardar como nueva edición',onSave:v=>bridge.saveEdited(v.xml,v.title)});return;}
    editor({...draft,preferBars:true});
   }catch(error){bridge.tell(error?.message||'No se pudo abrir la partitura en el editor.');}
  };
+}
+ const startWhenReady=()=>Promise.resolve(window.PracticaAppReady).then(boot);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startWhenReady,{once:true});else startWhenReady();
 })();

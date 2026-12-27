@@ -39,6 +39,7 @@ function monophonicTargets(targets){
 // challenge continuation, not a second full attack. Explicit rests,
 // staccato and repeated pitches must not be extended by this handoff.
 function continuationEvents(chart,plan){
+ if(chart.principalOnlySound)return [];
  const out=[],secAt=chart.clock.secAt;
  for(const tail of chart.continuations||[]){
   const n=tail.source,original=plan([n],secAt,chart.endBeat)[0];
@@ -305,10 +306,40 @@ function phraseOctaves(notes,lo,hi,context={}){
  return best.out;
 }
 
+// A manual layout is a separate, validated edition of the same audible
+// melody. Never trust a saved key mapping for a changed/reordered melody.
+function compactSignature(full){
+ const text=JSON.stringify(full.notes.map((n,i)=>[n.midi,Math.round(n.at*1e5),Math.round(n.end*1e5),Math.round((full.sourceTargets[i]?.beat??0)*1e5),!!n.ornament]));
+ let a=2166136261,b=2246822519;
+ for(let i=0;i<text.length;i++){a=Math.imul(a^text.charCodeAt(i),16777619)>>>0;b=Math.imul(b^text.charCodeAt(i),3266489917)>>>0;}
+ return a.toString(16).padStart(8,'0')+b.toString(16).padStart(8,'0');
+}
+function compactWindows(){
+ const whites=Array.from({length:128},(_,i)=>i).filter(m=>!black(m));
+ return whites.slice(0,-11).map((lo,i)=>({lo,hi:whites[i+11],whites:12}));
+}
+function compactWindowFor(keys,preferred){
+ if(!keys.length)return null;
+ let lo=127,hi=0;for(const m of keys){if(!Number.isInteger(m)||m<0||m>127)return null;lo=Math.min(lo,m);hi=Math.max(hi,m);}
+ const centre=preferred?(preferred.lo+preferred.hi)/2:(lo+hi)/2;
+ return compactWindows().filter(r=>lo>=r.lo&&hi<=r.hi).sort((a,b)=>Math.abs((a.lo+a.hi)/2-centre)-Math.abs((b.lo+b.hi)/2-centre)||a.lo-b.lo)[0]||null;
+}
+function compactAutomatic(full){
+ if(!Array.isArray(full?.notes)||!full.notes.length||!Array.isArray(full.sourceTargets)||full.sourceTargets.length!==full.notes.length)return null;
+ const range=compactRange(full),chosen=range||compactWindowFor(full.notes.map(n=>n.midi),full.register);
+ if(!chosen)return null;
+ return {version:1,signature:compactSignature(full),lo:chosen.lo,hi:chosen.hi,keys:range?phraseOctaves(full.notes,chosen.lo,chosen.hi,full):full.notes.map(n=>n.midi)};
+}
+function validCompactMap(full,map,automatic=compactAutomatic(full)){
+ return !!automatic&&map?.version===1&&map.signature===automatic.signature&&compactWindows().some(r=>r.lo===map.lo&&r.hi===map.hi)&&Array.isArray(map.keys)&&map.keys.length===full.notes.length&&map.keys.every((m,i)=>Number.isInteger(m)&&m>=map.lo&&m<=map.hi&&(m-full.notes[i].midi)%12===0);
+}
+function sameCompactMap(a,b){return !!a&&!!b&&a.signature===b.signature&&a.lo===b.lo&&a.hi===b.hi&&a.keys.length===b.keys.length&&a.keys.every((m,i)=>m===b.keys[i]);}
 function compactChart(full){
- const range=compactRange(full);if(!range||!Array.isArray(full.sourceTargets)||full.sourceTargets.length!==full.notes.length)return null;
- const pitches=phraseOctaves(full.notes,range.lo,range.hi,full);
- const previousPitches=legacyPhraseOctaves(full.notes,range.lo,range.hi);
+ const automatic=compactAutomatic(full);if(!automatic)return null;
+ const saved=validCompactMap(full,full.arcadeCompact,automatic)?full.arcadeCompact:null,manual=!!saved&&!sameCompactMap(saved,automatic);
+ const regular=compactRange(full);if(!regular&&!manual)return null;
+ const map=manual?saved:automatic,range=map,pitches=map.keys;
+ const previousPitches=legacyPhraseOctaves(full.notes,automatic.lo,automatic.hi);
  const notes=full.notes.map((n,i)=>{
   const key=pitches[i];
   if(!Number.isInteger(key))throw Error('No se puede adaptar esta nota al registro compacto.');
@@ -323,13 +354,14 @@ function compactChart(full){
  }
  // Only compact layouts that actually change receive a new identity. Full
  // records, timing, backing and original pitches remain untouched.
- const oldCode=codeFor({title:'compact-v1|'+full.code+'|'+range.lo+'-'+range.hi},[],[],full.lead,full.clock);
- const v2Code=codeFor({title:'compact-v2-octave|'+full.code+'|'+range.lo+'-'+range.hi},[],[],full.lead,full.clock);
- const changed=previousPitches.some((m,i)=>m!==foldPitch(full.notes[i].midi,range.lo,range.hi));
+ const oldCode=codeFor({title:'compact-v1|'+full.code+'|'+automatic.lo+'-'+automatic.hi},[],[],full.lead,full.clock);
+ const v2Code=codeFor({title:'compact-v2-octave|'+full.code+'|'+automatic.lo+'-'+automatic.hi},[],[],full.lead,full.clock);
+ const changed=previousPitches.some((m,i)=>m!==foldPitch(full.notes[i].midi,automatic.lo,automatic.hi));
  const previousCode=changed?codeFor({title:'compact-v3-phrases|'+v2Code},[],[],full.lead,full.clock):v2Code;
- const remapped=pitches.some((m,i)=>m!==previousPitches[i]);
- const code=remapped?codeFor({title:'compact-v4-musical-phrases|'+previousCode+'|'+pitches.join(',')},[],[],full.lead,full.clock):previousCode;
- return {...full,code,previousCompactCode:remapped?previousCode:changed?v2Code:oldCode,variant:'compact',fullCode:full.code,fullCount:full.notes.length,fullWhites:full.register.whites,register:registerBounds(range.lo,range.hi),notes,sourceTargets:targets,autoMelody:[],autoTargetCount:0,foldedCount,ornamentCount:notes.filter(n=>n.ornament).length,goldMeasures};
+ const remapped=automatic.keys.some((m,i)=>m!==previousPitches[i]);
+ const automaticCode=remapped?codeFor({title:'compact-v4-musical-phrases|'+previousCode+'|'+automatic.keys.join(',')},[],[],full.lead,full.clock):previousCode;
+ const code=manual?codeFor({title:'compact-v5-manual|'+full.code+'|'+range.lo+'-'+range.hi+'|'+pitches.join(',')},[],[],full.lead,full.clock):automaticCode;
+ return {...full,code,previousCompactCode:manual?(regular?automaticCode:full.code):remapped?previousCode:changed?v2Code:oldCode,manualCompact:manual,variant:'compact',fullCode:full.code,fullCount:full.notes.length,fullWhites:full.register.whites,register:registerBounds(range.lo,range.hi),notes,sourceTargets:targets,autoMelody:[],autoTargetCount:0,foldedCount,ornamentCount:notes.filter(n=>n.ornament).length,goldMeasures};
 }
 function codeFor(p,targets,backing,lead,clock,rules=RULES,scoring=null){
  // Hash the playable edition, not the device's import ID. Rules version keeps future ranks separate.
@@ -468,7 +500,7 @@ function challenge(piece,right,left,clock){
  const playbackPedals=[],pedalKeys=new Set();
  for(const t of piece.tracks||[])if(!t.percussion&&(t.soundInstrument===undefined||t.soundInstrument==='piano'))for(const d of t.playbackPedals||[]){const k=[d.beat,d.value].join('|');if(!pedalKeys.has(k)){pedalKeys.add(k);playbackPedals.push(d);}}
 
- return ornamentChart({...(piece.arcadeSource?{ensemble:true}:{}),explicitPedal,playbackPedals,code:codeFor(piece,parts.targets,parts.backing,lead,clock,RULES,scoring),previousCode,previousProgressCode,previousHoldCode,previousNoPenaltyCode,previousRecoveryCode,previousGoldCode,previousTouchCode,previousGraceCode,previousLockCode,previousMonoCode,sourceTargets:parts.targets,continuations:mono.continuations,goldMeasures,title:piece.title||'Partitura',notes,backing:parts.backing,lead,register:register(parts.targets),duration,endBeat,bpm:clock.bpm,clock});
+ return ornamentChart({...(piece.arcadeCompact?{arcadeCompact:piece.arcadeCompact}:{}),...(piece.arcadeSource?{ensemble:true}:{}),...(piece.principalOnlySound?{principalOnlySound:true}:{}),explicitPedal,playbackPedals,code:codeFor(piece,parts.targets,parts.backing,lead,clock,RULES,scoring),previousCode,previousProgressCode,previousHoldCode,previousNoPenaltyCode,previousRecoveryCode,previousGoldCode,previousTouchCode,previousGraceCode,previousLockCode,previousMonoCode,sourceTargets:parts.targets,continuations:mono.continuations,goldMeasures,title:piece.title||'Partitura',notes,backing:parts.backing,lead,register:register(parts.targets),duration,endBeat,bpm:clock.bpm,clock});
 }
 function judge(chart){
  const states=chart.notes.map(n=>({...n,status:'waiting',attack:null,quality:0,durationCredit:0})),by=new Map(),held=new Map(),extras=[];
@@ -926,10 +958,10 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   const contact=presses.get(id),atNow=Math.max(at,current());contact.ornamentNodes=[];
   for(const event of ornamentEvents(chart,matched,plan,atNow)){
    const t=audio.currentTime+Math.max(0,event.on-atNow),d=event.end-event.on;
-   const node=sound(event.note.midi,t,d,'key',null,event);if(node)contact.ornamentNodes.push(node);
+   const node=sound(event.note.midi,t,d,'key',null,event,chart);if(node)contact.ornamentNodes.push(node);
   }
   diagLog('ornamentStart',{id,index:matched.i,scheduled:contact.ornamentNodes.length});
- }else sound(soundingPitch(matched,m),audio.currentTime,.25,'key',heldId(id),null);if(intense){const k=chart.register.keys.find(k=>k.m===m);if(k)fx.attack(k.c,!!matched&&!matched.recovered,!!matched?.gold&&!matched.recovered)}paintKeys();feedback(current());}
+ }else if(matched||!chart.principalOnlySound)sound(soundingPitch(matched,m),audio.currentTime,.25,'key',heldId(id),null,chart);if(intense){const k=chart.register.keys.find(k=>k.m===m);if(k)fx.attack(k.c,!!matched&&!matched.recovered,!!matched?.gold&&!matched.recovered)}paintKeys();feedback(current());}
  function up(id,e,timing=null){if(!presses.has(id)){diagLog('upIgnored',{id,eventAt:roundMs(current(e))});return;}const p=presses.get(id),{at,rawAt,stamp}=timing||contactTime(e,id),m=p.m;game?.off(id,at);diagLog('up',{id,m,eventAt:roundMs(at),eventTimestamp:roundMs(stamp),rawEventAt:roundMs(rawAt),timingRepaired:at!==rawAt,active:[...presses.keys()]});releaseContactSound(id,p);presses.delete(id);paintKeys();if(mode==='playing'&&pausedAt===null)feedback(current());}
  // The Touch Events path is authoritative on actual touch devices. Safari
  // can retarget captured PointerEvents and cancel secondary pointer streams
@@ -1062,11 +1094,11 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   chart?.stopHarmonyPreview?.();chart=c;
   const compact=c.variant==='compact';
   $('arcadeTitle').textContent=compact?'Arcade compacto':'Arcade';
-  $('arcadeIntroTitle').textContent=c.title;
+  $('arcadeIntroTitle').textContent=c.title;$('arcadeTimbre').textContent='Teclado táctil · Timbre: '+(c.principalOnlySound?'Piano':String(timbreLabel||'Piano'));
   $('arcadeDetails').textContent=Math.round(c.bpm)+' ppm de inicio · '+c.notes.length+' notas · '+name(c.register.lo)+'–'+name(c.register.hi)+(c.ornamentCount?' · '+c.ornamentCount+' floreos asistidos':'');
   $('arcadeCompactChoice').hidden=!compactVariant;
   $('arcadeRegisterMode').value=compact?'compact':'full';
-  if(compactVariant){$('arcadeRegisterMode').options[1].textContent='Completo · '+fullChart.register.whites+' teclas blancas';$('arcadeCompactHint').textContent=compact?c.notes.length+' notas para tocar · '+c.foldedCount+' recolocadas por octava (↑/↓). Suenan en su altura original. Récord independiente.':'Registro completo, sin cambios de octava. Récord independiente.';}
+  if(compactVariant){$('arcadeRegisterMode').options[1].textContent='Completo · '+fullChart.register.whites+' teclas blancas';$('arcadeCompactHint').textContent=compact?c.notes.length+' notas para tocar · '+c.foldedCount+' recolocadas por octava (↑/↓).'+(c.manualCompact?' Adaptación personalizada.':'')+' Suenan en su altura original. Récord independiente.':'Registro completo, sin cambios de octava. Récord independiente.';}
   $('arcadeRankHeading').textContent=$('arcadeResultRankHeading').textContent=compact?'Récords · Compacto':compactVariant?'Récords · Completo':'Récords de esta partitura';
   $('arcadeBackingOption').hidden=!c.backing.length||!!c.ensemble;
   let harmony=$('arcadeHarmony');if(!harmony){harmony=document.createElement('section');harmony.id='arcadeHarmony';$('arcadeLobbyRules').after(harmony);}
@@ -1089,5 +1121,5 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  }
  return {open,active:()=>d.open};
 }
-return {repairTouchAttack,RULES,MAX_POINTS,MIN_WHITE,arcadePhone,devicePhone,compactRange,compactChart,foldPitch,phraseOctaves,soundingPitch,fastFloreos,ornamentChart,ornamentEvents,performanceRating,expressiveBacking,melody,monophonicTargets,continuationEvents,countIn,register,challenge,judge,arcadeMeasures,arcadeDifficulty,repeatGeometry,jumpRelease,arcadeEffects,FX_LIMIT,FX_RINGS,FX_CELEBRATIONS,mount};
+return {repairTouchAttack,RULES,MAX_POINTS,MIN_WHITE,arcadePhone,devicePhone,compactRange,compactChart,compactAutomatic,compactWindows,compactWindowFor,validCompactMap,sameCompactMap,foldPitch,phraseOctaves,soundingPitch,fastFloreos,ornamentChart,ornamentEvents,performanceRating,expressiveBacking,melody,monophonicTargets,continuationEvents,countIn,register,challenge,judge,arcadeMeasures,arcadeDifficulty,repeatGeometry,jumpRelease,arcadeEffects,FX_LIMIT,FX_RINGS,FX_CELEBRATIONS,mount};
 });

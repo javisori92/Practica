@@ -1,3 +1,8 @@
+## 1.1.122
+
+- Arcade multiinstrumental: Voice deja de ser obligatoria; se propone una pista principal y se permite elegir otra o crear una melodía personalizada. Los fragmentos asignados se retiran exactamente del acompañamiento por nota, pista de origen e intervalo, sin afectar a otras notas ni al archivo original. La melodía del jugador suena en piano únicamente al acertarla. La configuración se incluye en Exportar lección y en el MusicXML editado.
+- Adaptación compacta: cálculo automático por defecto; editor de barras con franja dinámica de doce teclas blancas, notas fuera del rango en rojo, cambios por octavas, selección individual o por compases/frases, deshacer y restaurar. Se guarda únicamente un mapa válido, separado de la partitura original y de los récords de otras configuraciones. Exportar lección comparte tanto la pista principal como el mapa compacto.
+
 ## 1.1.121
 
 - Partituras multiinstrumentales: pista Voice única, melódica y en tono real para Arcade. Aviso de importación con opción de crearla en el editor o descartar; editor permite copiar pistas o compases y editar notas sin alterar las demás partes. Guardado y compartición de la versión editada en MusicXML completo.
