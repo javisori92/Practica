@@ -1,3 +1,8 @@
+## 1.1.115
+
+- Arcade: asistencia exclusiva para floreos extremadamente rápidos. Dos notas contiguas de hasta 120 ms que alternan por grado conjunto y vuelven a una nota principal de al menos el doble de duración forman una sola barra (~). Al mantener su tecla, suenan las tres notas originales; al soltarla se cancelan los sonidos restantes. Se puntúan el ataque y sostenimiento del grupo; las escalas, repeticiones, pasajes rápidos sin resolución, solapamientos y articulaciones separadas mantienen sus ataques normales. Compacto respeta los grupos. Solo los retos completos afectados por floreos cambian de código; los demás conservan sus marcas.
+- Arcade compacto: las notas fuera del intervalo ya no se excluyen. Se desplazan por octavas únicamente en las barras, digitación táctil y evaluación, y suenan en la altura original al tocarlas. Se mantienen todos los ataques de la melodía adaptada, incluida la duración y el tempo. Las marcas compactas anteriores se conservan separadas; el reto completo no cambia por esta adaptación.
+
 ## 1.1.114
 
 - Arcade táctil: modo compacto opcional en teléfonos cuando el registro original supera 12 teclas blancas. Selección determinista del intervalo de 12 teclas que conserva más ataques; las notas excluidas suenan automáticamente con sus alturas, articulación y tempo originales, sin puntuar. El selector permite regresar al registro completo si cabe con precisión. Tablet y ordenador siguen usando el reto completo. Los códigos, reglas AR11 y marcas del modo completo permanecen idénticos; las marcas compactas tienen código independiente y aparecen separadas en el catálogo y ranking. No cambia la partitura ni los demás modos.

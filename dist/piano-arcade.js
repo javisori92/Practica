@@ -73,6 +73,53 @@ function registerBounds(lo,hi){
 // A fixed window of 12 contiguous white keys; choose by attack count,
 // then nearest to the median pitch, then lowest bound. No user or device
 // data participates, so the exact compact challenge is shared by all phones.
+// Very fast upper/lower neighbour returning to a held principal note.
+// Two attacks must be <=120 ms, both contiguous, and resolve to at least
+// twice that duration. Ordinary runs, repeated notes, turns with no held
+// resolution, articulation breaks and already-transferred notes are left alone.
+function fastFloreos(notes){
+ const groups=[];
+ for(let i=0;i+2<notes.length;){
+  const [a,b,c]=notes.slice(i,i+3),d1=b.at-a.at,d2=c.at-b.at,resolution=c.end-c.at;
+  const eligible=a.midi===c.midi&&Math.abs(a.midi-b.midi)>=1&&Math.abs(a.midi-b.midi)<=2&&d1>EPS&&d2>EPS&&Math.max(d1,d2)<=.12+EPS&&
+   Math.abs(a.end-b.at)<=.016&&Math.abs(b.end-c.at)<=.016&&resolution>=2*Math.max(d1,d2)-EPS&&
+   [a,b,c].every(n=>!n.staccato&&!Number.isFinite(n.handoffAt)&&!n.ornament)&&
+   (i+3>=notes.length||c.end<=notes[i+3].at+EPS);
+  if(eligible){groups.push(i);i+=3;}else i++;
+ }
+ return groups;
+}
+function ornamentChart(full){
+ const found=new Set(fastFloreos(full.notes));if(!found.size)return full;
+ const notes=[],targets=[],clock=full.clock;
+ for(let i=0;i<full.notes.length;){
+  const a=full.notes[i],source=full.sourceTargets[i];
+  if(!found.has(i)){notes.push({...a,i:notes.length});targets.push(source);i++;continue;}
+  const c=full.notes[i+2],parts=full.sourceTargets.slice(i,i+3),end=c.end,length=end-a.at;
+  const combined={...source,duration:clock.beatAt(end)-source.beat,ornamentSources:parts};
+  notes.push({...a,i:notes.length,end,length,long:combined.duration>=2-EPS,minimum:0,ornament:true,ornamentSources:parts});
+  targets.push(combined);i+=3;
+ }
+ const goldMeasures=arcadeDifficulty(notes,targets.map(n=>n.beat),clock,full.endBeat);
+ for(let i=0;i<notes.length;i++){
+  const n=notes[i];n.long=clock.beatAt(n.end)-clock.beatAt(n.at)>=2-EPS||i===notes.length-1;n.jumpAllowance=jumpRelease(n,notes[i+1]);n.targetDuration=Math.max(.001,n.length-n.jumpAllowance);n.displayEnd=n.at+n.targetDuration;
+  const f=holdFractions(n.length,n.long);n.minimum=n.targetDuration*f.minimum;n.fullRatio=f.full;
+ }
+ // Only altered charts get a new competitive identity. Unaffected full
+ // and compact challenges preserve the exact existing AR11 code.
+ const code=codeFor({title:'floreo-v1|'+full.code},[],[],full.lead,full.clock);
+ return {...full,code,previousOrnamentCode:full.code,notes,sourceTargets:targets,goldMeasures,ornamentCount:found.size};
+}
+// Only notes from an actually held, matched ornament are scheduled. This
+// is not a backing track: missed/expired notes never start automatically.
+function ornamentEvents(chart,n,plan,at){
+ if(!n?.ornament||!Array.isArray(n.ornamentSources)||!Number.isFinite(at))return [];
+ const events=plan(n.ornamentSources,chart.clock.secAt,chart.endBeat);
+ return events.flatMap((e,i)=>{
+  const next=events[i+1]?.on??n.end,end=Math.min(e.end,next,n.end),on=i===0&&at<e.on?at:Math.max(at,e.on);
+  return end>on+EPS?[{...e,on,end,keyEnd:Math.max(on,Math.min(end,e.keyEnd))}]:[];
+ });
+}
 function compactRange(full,maxWhites=12){
  if(!full?.register||full.register.whites<=maxWhites||!full.notes?.length)return null;
  const whites=full.register.keys.filter(k=>!k.dark).map(k=>k.m),freq=Array(128).fill(0);
@@ -87,24 +134,34 @@ function compactRange(full,maxWhites=12){
  }
  return best&&best.kept>0?best:null;
 }
+// Fold only the input/display pitch by octaves. The authored sound never
+// moves. A 12-white-key range covers every pitch class at least once.
+function foldPitch(midi,lo,hi){
+ let key=midi;
+ while(key<lo)key+=12;
+ while(key>hi)key-=12;
+ return key>=lo&&key<=hi?key:null;
+}
+function soundingPitch(matched,key){return Number.isInteger(matched?.soundingMidi)?matched.soundingMidi:key;}
 function compactChart(full){
  const range=compactRange(full);if(!range||!Array.isArray(full.sourceTargets)||full.sourceTargets.length!==full.notes.length)return null;
- const notes=[],targets=[],automatic=[],excludedSources=new Set();
- for(const [i,n] of full.notes.entries()){
-  const source=full.sourceTargets[i];
-  if(n.midi<range.lo||n.midi>range.hi){automatic.push(source);excludedSources.add(source);continue;}
-  notes.push({...n,i:notes.length});targets.push(source);
- }
+ const notes=full.notes.map((n,i)=>{
+  const key=foldPitch(n.midi,range.lo,range.hi);
+  if(key===null)throw Error('No se puede adaptar esta nota al registro compacto.');
+  return {...n,i,midi:key,...(key!==n.midi?{soundingMidi:n.midi}:{})};
+ });
+ const targets=full.sourceTargets.slice(),foldedCount=notes.filter(n=>Number.isInteger(n.soundingMidi)).length;
  const goldMeasures=arcadeDifficulty(notes,targets.map(n=>n.beat),full.clock,full.endBeat);
  for(let i=0;i<notes.length;i++){
   const n=notes[i];n.long=full.clock.beatAt(n.end)-full.clock.beatAt(n.at)>=2-EPS||i===notes.length-1;
   n.jumpAllowance=jumpRelease(n,notes[i+1]);n.targetDuration=Math.max(.001,n.length-n.jumpAllowance);n.displayEnd=n.at+n.targetDuration;
   const fractions=holdFractions(n.length,n.long);n.minimum=n.targetDuration*fractions.minimum;n.fullRatio=fractions.full;
  }
- // Full code is retained byte-for-byte; the variant has its own code with
- // a versioned compact rule and fixed bounds. Existing full marks survive.
- const code=codeFor({title:'compact-v1|'+full.code+'|'+range.lo+'-'+range.hi},[],[],full.lead,full.clock);
- return {...full,code,variant:'compact',fullCode:full.code,fullCount:full.notes.length,fullWhites:full.register.whites,register:registerBounds(range.lo,range.hi),notes,sourceTargets:targets,autoMelody:automatic,continuations:(full.continuations||[]).filter(t=>!excludedSources.has(t.source)),goldMeasures};
+ // Only compact records get a new identity for octave folding. Full
+ // records, timing, backing and original pitches remain untouched.
+ const oldCode=codeFor({title:'compact-v1|'+full.code+'|'+range.lo+'-'+range.hi},[],[],full.lead,full.clock);
+ const code=codeFor({title:'compact-v2-octave|'+full.code+'|'+range.lo+'-'+range.hi},[],[],full.lead,full.clock);
+ return {...full,code,previousCompactCode:oldCode,variant:'compact',fullCode:full.code,fullCount:full.notes.length,fullWhites:full.register.whites,register:registerBounds(range.lo,range.hi),notes,sourceTargets:targets,autoMelody:[],autoTargetCount:0,foldedCount,ornamentCount:notes.filter(n=>n.ornament).length,goldMeasures};
 }
 function codeFor(p,targets,backing,lead,clock,rules=RULES,scoring=null){
  // Hash the playable edition, not the device's import ID. Rules version keeps future ranks separate.
@@ -243,7 +300,7 @@ function challenge(piece,right,left,clock){
  const playbackPedals=[],pedalKeys=new Set();
  for(const t of piece.tracks||[])if(!t.percussion&&(t.soundInstrument===undefined||t.soundInstrument==='piano'))for(const d of t.playbackPedals||[]){const k=[d.beat,d.value].join('|');if(!pedalKeys.has(k)){pedalKeys.add(k);playbackPedals.push(d);}}
 
- return {...(piece.arcadeSource?{ensemble:true}:{}),explicitPedal,playbackPedals,code:codeFor(piece,parts.targets,parts.backing,lead,clock,RULES,scoring),previousCode,previousProgressCode,previousHoldCode,previousNoPenaltyCode,previousRecoveryCode,previousGoldCode,previousTouchCode,previousGraceCode,previousLockCode,previousMonoCode,sourceTargets:parts.targets,continuations:mono.continuations,goldMeasures,title:piece.title||'Partitura',notes,backing:parts.backing,lead,register:register(parts.targets),duration,endBeat,bpm:clock.bpm,clock};
+ return ornamentChart({...(piece.arcadeSource?{ensemble:true}:{}),explicitPedal,playbackPedals,code:codeFor(piece,parts.targets,parts.backing,lead,clock,RULES,scoring),previousCode,previousProgressCode,previousHoldCode,previousNoPenaltyCode,previousRecoveryCode,previousGoldCode,previousTouchCode,previousGraceCode,previousLockCode,previousMonoCode,sourceTargets:parts.targets,continuations:mono.continuations,goldMeasures,title:piece.title||'Partitura',notes,backing:parts.backing,lead,register:register(parts.targets),duration,endBeat,bpm:clock.bpm,clock});
 }
 function judge(chart){
  const states=chart.notes.map(n=>({...n,status:'waiting',attack:null,quality:0,durationCredit:0})),by=new Map(),held=new Map(),extras=[];
@@ -535,7 +592,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  const d=document.createElement('dialog');d.id='arcadeDialog';d.setAttribute('aria-labelledby','arcadeTitle');
  d.innerHTML=`<header class="arcade-head"><div class="arcade-heading"><small>TECLADO TÁCTIL · MODO ARCADE</small><h2 id="arcadeTitle"></h2></div><div class="arcade-head-actions"><button id="arcadeEffects" class="button secondary arcade-fx-toggle" type="button" aria-pressed="false" aria-label="Efectos intensos" title="Activar o desactivar efectos intensos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4zM19 3v4m-2-2h4"/></svg><span>FX</span></button><button id="arcadeRestart" class="button secondary arcade-action-icon" type="button" aria-label="Reiniciar partida" title="Reiniciar partida" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11a9 9 0 1 1 2.5 7M3 4v7h7"/></svg></button><button id="arcadeExit" class="button secondary arcade-action-icon" type="button" aria-label="Salir de Arcade" title="Salir de Arcade"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 21H5V3h8v4m0 10v4m-3-9h11m-4-4 4 4-4 4"/></svg></button></div></header>
  <section id="arcadeRotate" class="arcade-rotate" hidden aria-labelledby="arcadeRotateTitle"><div class="arcade-rotate-card"><svg aria-hidden="true" width="56" height="56" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="22" y="12" width="24" height="40" rx="4"/><path d="M31 46h6M8 32a19 19 0 0 1 11-17M8 32l-4-7m4 7 7-4M56 32a19 19 0 0 1-7 15"/></svg><h3 id="arcadeRotateTitle">Gira el dispositivo para jugar</h3><p>En el móvil, Arcade se juega en vertical.</p><p id="arcadeRotateNotice" role="status" hidden>Partida interrumpida. Tu récord anterior se conserva.</p></div></section>
- <section id="arcadeLobby" class="arcade-lobby"><div class="arcade-intro"><span class="arcade-tag">RETO DE PRECISIÓN</span><h3 id="arcadeIntroTitle"></h3><p id="arcadeDetails"></p><p id="arcadeTimbre"></p><div id="arcadeCompactChoice" hidden><label for="arcadeRegisterMode">Registro del teclado</label><select id="arcadeRegisterMode"><option value="compact">Compacto · 12 teclas blancas</option><option value="full">Completo · registro original</option></select><p id="arcadeCompactHint" class="small" role="status"></p></div><p>Toca la melodía superior y supera tu marca.</p><details class="arcade-disclosure" id="arcadeLobbyRules"><summary>Cómo se juega</summary><p>Solo toca la melodía superior, una nota a la vez. Si una nota larga coincide con la siguiente, el acompañamiento conserva su sonido restante. Cada dedo conserva su tecla hasta levantarlo; deslizar no genera ataques. El acompañamiento suena a tempo original, aunque falles una nota. Las notas rápidas tienen un margen táctil: entre el 35 y el 50 % para conservar la racha y entre el 65 y el 75 % para lograr todos los puntos de duración, según el tiempo real de la nota. En blancas, figuras más largas y nota final, exige el 75 % para ambas cosas, con hasta 40 ms de margen al soltar (como máximo un 10 % del tiempo disponible). Un ataque válido algo tardío se valora aparte y no reduce dos veces la duración. En staccato, basta tocar a tiempo. Los retos dorados destacan por densidad, velocidad o saltos respecto al resto de la melodía; los ataques rápidos también tienen más peso. Ataque y duración puntúan por separado; media duración da media puntuación de sostenimiento. Si fallas el ataque, puedes recuperar la parte proporcional de duración que aún quedaba, pulsando antes del límite de sostenimiento de la barra y manteniendo hasta ese límite. No recuperas el ataque ni la racha. El staccato sigue siendo solo un ataque. En saltos grandes las barras dejan espacio para mover el dedo. Los errores no descuentan puntos, solo rompen la racha.</p><div class="arcade-rules"><span>8.500 precisión</span><span>1.500 racha</span><span>Retos dorados</span><span>Rápidas: margen táctil</span><span>Cortas ≥ 35–50 %</span><span>Largas y final ≥ 75 %</span><span>Sin ayudas</span></div><label class="arcade-backing-option" id="arcadeBackingOption"><input id="arcadeExpressiveBacking" type="checkbox" checked><span>Acompañamiento expresivo de piano<small>Pedal automático prudente si no hay pedal escrito. Conserva los matices y las notas.</small></span></label></details><label class="arcade-backing-option"><input id="arcadeDiagnosticEnabled" type="checkbox"><span>Diagnóstico temporal (3 partidas)<small>Registra los toques y sus tiempos únicamente en memoria. Al terminar tres partidas podrás exportar el archivo de análisis; no cambia tu puntuación ni envía datos automáticamente.</small></span></label><p class="arcade-warning" id="arcadeWarning" hidden></p><button id="arcadeStart" type="button" class="button primary">▶ Jugar</button></div><section class="arcade-ranks"><h3 id="arcadeRankHeading">Récords de esta partitura</h3><p class="arcade-local">Clasificación de los usuarios de este dispositivo.</p><ol id="arcadeRanks"></ol><details id="arcadeLegacy" hidden><summary>Récords de reglas anteriores</summary><div id="arcadeLegacy10Wrap" hidden><h4>AR10 · melodía con notas solapadas</h4><ol id="arcadeLegacy10Ranks"></ol></div><div id="arcadeLegacy9Wrap" hidden><h4>AR9 · permitía deslizamientos</h4><ol id="arcadeLegacy9Ranks"></ol></div><div id="arcadeLegacy8Wrap" hidden><h4>AR8 · duración del 75 % sin margen de suelta</h4><ol id="arcadeLegacy8Ranks"></ol></div><div id="arcadeLegacy7Wrap" hidden><h4>AR7 · duración completa hasta el 85 %</h4><ol id="arcadeLegacy7Ranks"></ol></div><div id="arcadeLegacy6Wrap" hidden><h4>AR6 · duración sin margen de puntuación completa</h4><ol id="arcadeLegacy6Ranks"></ol></div><div id="arcadeLegacy5Wrap" hidden><h4>AR5 · sin recuperación tardía</h4><ol id="arcadeLegacy5Ranks"></ol></div><div id="arcadeLegacy4Wrap" hidden><h4>AR4 · duración larga casi completa, sin descuentos</h4><ol id="arcadeLegacy4Ranks"></ol></div><div id="arcadeLegacy3Wrap" hidden><h4>AR3 · duración proporcional con descuento por extras</h4><ol id="arcadeLegacy3Ranks"></ol></div><div id="arcadeLegacy2Wrap" hidden><h4>AR2 · puntuación progresiva anterior</h4><ol id="arcadeLegacy2Ranks"></ol></div><div id="arcadeLegacy1Wrap" hidden><h4>AR1 · reglas originales</h4><ol id="arcadeLegacyRanks"></ol></div></details></section></section>
+ <section id="arcadeLobby" class="arcade-lobby"><div class="arcade-intro"><span class="arcade-tag">RETO DE PRECISIÓN</span><h3 id="arcadeIntroTitle"></h3><p id="arcadeDetails"></p><p id="arcadeTimbre"></p><div id="arcadeCompactChoice" hidden><label for="arcadeRegisterMode">Registro del teclado</label><select id="arcadeRegisterMode"><option value="compact">Compacto · 12 teclas blancas</option><option value="full">Completo · registro original</option></select><p id="arcadeCompactHint" class="small" role="status"></p></div><p>Toca la melodía superior y supera tu marca.</p><details class="arcade-disclosure" id="arcadeLobbyRules"><summary>Cómo se juega</summary><p>Solo toca la melodía superior, una nota a la vez. Un floreo muy rápido que vuelve a la nota principal se muestra como una sola barra (~). Mantén esa tecla para interpretarlo; no suena si no la pulsas. Si una nota larga coincide con la siguiente, el acompañamiento conserva su sonido restante. Cada dedo conserva su tecla hasta levantarlo; deslizar no genera ataques. El acompañamiento suena a tempo original, aunque falles una nota. Las notas rápidas tienen un margen táctil: entre el 35 y el 50 % para conservar la racha y entre el 65 y el 75 % para lograr todos los puntos de duración, según el tiempo real de la nota. En blancas, figuras más largas y nota final, exige el 75 % para ambas cosas, con hasta 40 ms de margen al soltar (como máximo un 10 % del tiempo disponible). Un ataque válido algo tardío se valora aparte y no reduce dos veces la duración. En staccato, basta tocar a tiempo. Los retos dorados destacan por densidad, velocidad o saltos respecto al resto de la melodía; los ataques rápidos también tienen más peso. Ataque y duración puntúan por separado; media duración da media puntuación de sostenimiento. Si fallas el ataque, puedes recuperar la parte proporcional de duración que aún quedaba, pulsando antes del límite de sostenimiento de la barra y manteniendo hasta ese límite. No recuperas el ataque ni la racha. El staccato sigue siendo solo un ataque. En saltos grandes las barras dejan espacio para mover el dedo. Los errores no descuentan puntos, solo rompen la racha.</p><div class="arcade-rules"><span>8.500 precisión</span><span>1.500 racha</span><span>Retos dorados</span><span>Rápidas: margen táctil</span><span>Cortas ≥ 35–50 %</span><span>Largas y final ≥ 75 %</span><span>Sin ayudas</span></div><label class="arcade-backing-option" id="arcadeBackingOption"><input id="arcadeExpressiveBacking" type="checkbox" checked><span>Acompañamiento expresivo de piano<small>Pedal automático prudente si no hay pedal escrito. Conserva los matices y las notas.</small></span></label></details><label class="arcade-backing-option"><input id="arcadeDiagnosticEnabled" type="checkbox"><span>Diagnóstico temporal (3 partidas)<small>Registra los toques y sus tiempos únicamente en memoria. Al terminar tres partidas podrás exportar el archivo de análisis; no cambia tu puntuación ni envía datos automáticamente.</small></span></label><p class="arcade-warning" id="arcadeWarning" hidden></p><button id="arcadeStart" type="button" class="button primary">▶ Jugar</button></div><section class="arcade-ranks"><h3 id="arcadeRankHeading">Récords de esta partitura</h3><p class="arcade-local">Clasificación de los usuarios de este dispositivo.</p><ol id="arcadeRanks"></ol><details id="arcadeLegacy" hidden><summary>Récords de reglas anteriores</summary><div id="arcadeLegacy10Wrap" hidden><h4>AR10 · melodía con notas solapadas</h4><ol id="arcadeLegacy10Ranks"></ol></div><div id="arcadeLegacy9Wrap" hidden><h4>AR9 · permitía deslizamientos</h4><ol id="arcadeLegacy9Ranks"></ol></div><div id="arcadeLegacy8Wrap" hidden><h4>AR8 · duración del 75 % sin margen de suelta</h4><ol id="arcadeLegacy8Ranks"></ol></div><div id="arcadeLegacy7Wrap" hidden><h4>AR7 · duración completa hasta el 85 %</h4><ol id="arcadeLegacy7Ranks"></ol></div><div id="arcadeLegacy6Wrap" hidden><h4>AR6 · duración sin margen de puntuación completa</h4><ol id="arcadeLegacy6Ranks"></ol></div><div id="arcadeLegacy5Wrap" hidden><h4>AR5 · sin recuperación tardía</h4><ol id="arcadeLegacy5Ranks"></ol></div><div id="arcadeLegacy4Wrap" hidden><h4>AR4 · duración larga casi completa, sin descuentos</h4><ol id="arcadeLegacy4Ranks"></ol></div><div id="arcadeLegacy3Wrap" hidden><h4>AR3 · duración proporcional con descuento por extras</h4><ol id="arcadeLegacy3Ranks"></ol></div><div id="arcadeLegacy2Wrap" hidden><h4>AR2 · puntuación progresiva anterior</h4><ol id="arcadeLegacy2Ranks"></ol></div><div id="arcadeLegacy1Wrap" hidden><h4>AR1 · reglas originales</h4><ol id="arcadeLegacyRanks"></ol></div></details></section></section>
  <section id="arcadeGame" class="arcade-game" hidden><div class="arcade-hud"><div class="arcade-streak-hud"><small>RACHA</small><strong id="arcadeStreak">0</strong></div><div class="arcade-score-hud" role="group" aria-label="Puntos de 10.000"><small>PUNTOS</small><strong id="arcadePoints">0</strong><small> / 10.000</small></div><span id="arcadeFeedback" aria-live="polite"></span><div id="arcadeRecordHud" class="arcade-record-hud"><small id="arcadeRecordLabel" role="status">Récord:</small><strong id="arcadeRecordValue">—</strong></div></div><progress id="arcadeProgress" max="1" value="0" aria-label="Progreso de la partitura"></progress><div class="arcade-stage"><canvas id="arcadeCanvas" aria-label="Barras de la melodía"></canvas><div id="arcadeCount" class="arcade-count" hidden></div><div id="arcadeGold" class="arcade-gold" aria-hidden="true" hidden>✦ RETO DORADO ✦</div><div id="arcadeCombo" class="arcade-combo" aria-hidden="true" hidden></div></div><div id="arcadeKeyboard" aria-label="Piano táctil Arcade"></div></section>
  <section id="arcadeResult" class="arcade-lobby" hidden><div class="arcade-intro arcade-result-hero" id="arcadeResultHero"><p id="arcadeResultPiece" class="arcade-piece-name"></p><span class="arcade-record-badge" id="arcadeRecordBadge" hidden>✦ ¡NUEVO RÉCORD!</span><h3 id="arcadeResultLabel" tabindex="-1"></h3><div class="arcade-score-panel"><small>PUNTUACIÓN FINAL</small><p id="arcadeFinalPoints" class="arcade-final-points"></p><progress id="arcadeFinalMeter" max="10000" value="0" aria-label="Puntuación final"></progress></div><p id="arcadeResultMessage"></p><div class="arcade-result-actions"><button class="button primary" id="arcadeRetry" type="button">Volver a jugar</button><button class="button secondary" id="arcadeShare" type="button">Compartir resultado</button><button class="button plain" id="arcadeBack" type="button">Elegir otra partitura</button></div><small id="arcadeShareStatus" role="status" hidden></small><div id="arcadeDiagnosticPanel" hidden><p id="arcadeDiagnosticProgress" role="status"></p><button class="button secondary" id="arcadeDiagnosticExport" type="button" disabled>Exportar sesión de diagnóstico</button><small id="arcadeDiagnosticStatus" role="status"></small></div><details id="arcadeResultDetails" class="arcade-disclosure"><summary>Ver detalles</summary><p id="arcadeSummary"></p><p id="arcadePointsBreakdown"></p></details></div><section class="arcade-ranks"><h3 id="arcadeResultRankHeading">Récords de esta partitura</h3><ol id="arcadeResultRanks"></ol></section></section><dialog id="arcadeConfirm" class="arcade-confirm" role="alertdialog" aria-labelledby="arcadeConfirmTitle" aria-describedby="arcadeConfirmText"><div class="arcade-confirm-body"><h3 id="arcadeConfirmTitle"></h3><p id="arcadeConfirmText"></p><div class="arcade-confirm-actions"><button id="arcadeConfirmCancel" class="button secondary" type="button" autofocus>Cancelar</button><button id="arcadeConfirmApply" class="button primary" type="button">Confirmar</button></div></div></dialog><dialog id="arcadeInterrupted" class="arcade-confirm" role="alertdialog" aria-labelledby="arcadeInterruptedTitle" aria-describedby="arcadeInterruptedMessage"><div class="arcade-confirm-body"><h3 id="arcadeInterruptedTitle">Partida en pausa</h3><p id="arcadeInterruptedMessage">Tu progreso sigue aquí. Continúa cuando estés preparado.</p><div class="arcade-confirm-actions"><button id="arcadeInterruptedExit" class="button secondary" type="button">Salir</button><button id="arcadeInterruptedContinue" class="button primary" type="button">Continuar</button></div></div></dialog>`;
  document.body.append(d);
@@ -572,7 +629,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  function diagBegin(){
   if(!$('arcadeDiagnosticEnabled').checked)return;
   if(!diagnostic||diagnostic.code!==chart.code)diagnostic={schema:'practica.arcade.diagnostic/1',units:{at:'seconds from first note timeline',eventAt:'seconds from first note timeline',receivedMs:'milliseconds from diagnostic start',eventTimestamp:'browser event timestamp in milliseconds'},version:document.querySelector('meta[name=application-version]')?.content||null,code:chart.code,title:chart.title,
-    chart:{bpm:chart.bpm,duration:chart.duration,lead:chart.lead,notes:chart.notes.map(n=>({...n})),register:chart.register,...(chart.variant==='compact'?{variant:'compact',fullCount:chart.fullCount,automaticCount:chart.autoMelody.length}: {})},attempts:[],interrupted:[]};
+    chart:{bpm:chart.bpm,duration:chart.duration,lead:chart.lead,notes:chart.notes.map(n=>({...n})),register:chart.register,...(chart.variant==='compact'?{variant:'compact',fullCount:chart.fullCount,automaticCount:chart.autoMelody.length,foldedCount:chart.foldedCount}: {})},attempts:[],interrupted:[]};
   if(diagnostic.attempts.length>=3)return;
   const r=keyboard.getBoundingClientRect();
   attempt={origin:diagNow(),device:{ua:root.navigator?.userAgent,platform:root.navigator?.platform,maxTouchPoints:root.navigator?.maxTouchPoints,nativeTouch,viewport:[root.innerWidth,root.innerHeight],dpr:root.devicePixelRatio,standalone:!!root.navigator?.standalone,keyboard:{x:r.x,y:r.y,width:r.width,height:r.height},effects:intense},events:[],dropped:0};
@@ -638,6 +695,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
     if(n.status==='good')fx.award(n.i,k.c,n.gold);
     if(held.has(n.midi)&&['held','good'].includes(n.status)&&t>=n.at-.018&&t<=(n.displayEnd??n.end)+.018)contacts.push({x:k.c,width:k.w,gold:n.gold});
    }else{const x=k.x*w+1,bw=Math.max(3,k.w*w-2);const base=n.status==='good'?'#43d7a1':n.status==='miss'?'#e26d70':n.status==='held'?(n.gold?'#ffe486':'#a7f5de'):n.gold?'#dca436':'#4cadd9';const g=ctx.createLinearGradient(x,0,x+bw,0);g.addColorStop(0,base);g.addColorStop(.52,n.status==='waiting'?(n.gold?'#fff1a4':'#96ddf7'):base);g.addColorStop(1,base);ctx.fillStyle=g;ctx.fillRect(x,top,bw,height);ctx.fillStyle='#ffffff60';ctx.fillRect(x+1,top+1,Math.max(1,bw-2),2);}
+   if((n.ornament||Number.isInteger(n.soundingMidi))&&height>=17&&top>=0){ctx.save();ctx.fillStyle='#ecf8ff';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText((n.ornament?'~':'')+(Number.isInteger(n.soundingMidi)?(n.soundingMidi>n.midi?'↑':'↓'):'') ,k.c*w,top+2);ctx.restore();}
   }
   ctx.fillStyle='#061017';for(const g of separators){const top=Math.max(0,g.top),bottom=Math.min(hit,g.bottom);if(bottom>top)ctx.fillRect(g.x,top,g.width,bottom-top)}
   const activeGold=chart.goldMeasures.some(g=>t>=g.start&&t<g.end);if($('arcadeGold').hidden===activeGold)$('arcadeGold').hidden=!activeGold;
@@ -658,7 +716,8 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   while(ci<clicks.length&&clicks[ci].at<look){const c=clicks[ci++];if(c.at>=t-.045)rememberNode(sound(c.strong?1:0,c.at,.025,'click',null,null),c.at+.1)}
   while(q<queue.length&&start+queue[q].on<look){const e=queue[q++],at=start+e.on,end=start+e.end;if(end>t+.005)rememberNode(sound(e.note.midi,Math.max(t,at),Math.max(.01,end-Math.max(t,at)),'guide',null,e.mixEnvelope?{...e,mixOffset:Math.max(0,t-at)}:e),end)}
  }
- function releaseAll(){for(const id of presses.keys())release(heldId(id));presses.clear();paintKeys()}
+ function releaseContactSound(id,p){release(heldId(id));if(p?.ornamentNodes?.length){stopSound(p.ornamentNodes);p.ornamentNodes=[];}}
+ function releaseAll(){for(const [id,p] of presses)releaseContactSound(id,p);presses.clear();paintKeys()}
  function cleanup(){chart?.stopHarmonyPreview?.();epoch++;starting=false;const paused=interruption;interruption=null;if($('arcadeInterrupted').open)$('arcadeInterrupted').close();if(paused)paused.suspension?.then(()=>paused.audio.resume()).catch(()=>{});clearActionPrompt();clearInterval(timer);cancelAnimationFrame(frame);fx.reset();$('arcadeCombo').hidden=true;$('arcadeCombo').textContent='';$('arcadeGold').hidden=true;releaseAll();stopSound(nodes.map(n=>n.node));nodes=[];queue=[];if(audio)endVolume?.(audio);}
  function stop(){diagEnd(false);cleanup();game=null;}
  function finish(){if(mode!=='playing')return;result=game.finish(chart.duration+.22);diagEnd(true);cleanup();let saved=false;
@@ -694,8 +753,16 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  }
  function down(id,m,e,point=e,timing=null,startStamp=null){if(mode!=='playing'||pausedAt!==null||presses.has(id)){diagLog('downIgnored',{id,m,mode,paused:pausedAt!==null,duplicate:presses.has(id)});return;}if(rotatedPhone()){interruptRotation();return}
  const {at,rawAt,stamp}=timing||contactTime(e,id);
- presses.set(id,{m,x:point?.clientX,y:point?.clientY,startStamp:startStamp??stamp,lastStamp:stamp});const matched=game.on(m,at,id);diagLog('down',{id,m,eventAt:roundMs(at),eventTimestamp:roundMs(stamp),rawEventAt:roundMs(rawAt),timingRepaired:at!==rawAt,active:[...presses.keys()],matched:matched?.i??null,recovered:!!matched?.recovered,quality:matched?.quality??null});presses.get(id).gold=!!matched?.gold&&!matched.recovered;presses.get(id).handoffAt=matched?.handoffAt;sound(m,audio.currentTime,.25,'key',heldId(id),null);if(intense){const k=chart.register.keys.find(k=>k.m===m);if(k)fx.attack(k.c,!!matched&&!matched.recovered,!!matched?.gold&&!matched.recovered)}paintKeys();feedback(current());}
- function up(id,e,timing=null){if(!presses.has(id)){diagLog('upIgnored',{id,eventAt:roundMs(current(e))});return;}const p=presses.get(id),{at,rawAt,stamp}=timing||contactTime(e,id),m=p.m;game?.off(id,at);diagLog('up',{id,m,eventAt:roundMs(at),eventTimestamp:roundMs(stamp),rawEventAt:roundMs(rawAt),timingRepaired:at!==rawAt,active:[...presses.keys()]});release(heldId(id));presses.delete(id);paintKeys();if(mode==='playing'&&pausedAt===null)feedback(current());}
+ presses.set(id,{m,x:point?.clientX,y:point?.clientY,startStamp:startStamp??stamp,lastStamp:stamp});const matched=game.on(m,at,id);diagLog('down',{id,m,eventAt:roundMs(at),eventTimestamp:roundMs(stamp),rawEventAt:roundMs(rawAt),timingRepaired:at!==rawAt,active:[...presses.keys()],matched:matched?.i??null,recovered:!!matched?.recovered,quality:matched?.quality??null});presses.get(id).gold=!!matched?.gold&&!matched.recovered;presses.get(id).handoffAt=matched?.handoffAt;
+ if(matched?.ornament){
+  const contact=presses.get(id),atNow=Math.max(at,current());contact.ornamentNodes=[];
+  for(const event of ornamentEvents(chart,matched,plan,atNow)){
+   const t=audio.currentTime+Math.max(0,event.on-atNow),d=event.end-event.on;
+   const node=sound(event.note.midi,t,d,'key',null,event);if(node)contact.ornamentNodes.push(node);
+  }
+  diagLog('ornamentStart',{id,index:matched.i,scheduled:contact.ornamentNodes.length});
+ }else sound(soundingPitch(matched,m),audio.currentTime,.25,'key',heldId(id),null);if(intense){const k=chart.register.keys.find(k=>k.m===m);if(k)fx.attack(k.c,!!matched&&!matched.recovered,!!matched?.gold&&!matched.recovered)}paintKeys();feedback(current());}
+ function up(id,e,timing=null){if(!presses.has(id)){diagLog('upIgnored',{id,eventAt:roundMs(current(e))});return;}const p=presses.get(id),{at,rawAt,stamp}=timing||contactTime(e,id),m=p.m;game?.off(id,at);diagLog('up',{id,m,eventAt:roundMs(at),eventTimestamp:roundMs(stamp),rawEventAt:roundMs(rawAt),timingRepaired:at!==rawAt,active:[...presses.keys()]});releaseContactSound(id,p);presses.delete(id);paintKeys();if(mode==='playing'&&pausedAt===null)feedback(current());}
  // The Touch Events path is authoritative on actual touch devices. Safari
  // can retarget captured PointerEvents and cancel secondary pointer streams
  // around native gestures. Each changed touch has a stable, independent ID;
@@ -828,10 +895,10 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   const compact=c.variant==='compact';
   $('arcadeTitle').textContent=compact?'Arcade compacto':'Arcade';
   $('arcadeIntroTitle').textContent=c.title;
-  $('arcadeDetails').textContent=Math.round(c.bpm)+' ppm de inicio · '+c.notes.length+' notas · '+name(c.register.lo)+'–'+name(c.register.hi);
+  $('arcadeDetails').textContent=Math.round(c.bpm)+' ppm de inicio · '+c.notes.length+' notas · '+name(c.register.lo)+'–'+name(c.register.hi)+(c.ornamentCount?' · '+c.ornamentCount+' floreos asistidos':'');
   $('arcadeCompactChoice').hidden=!compactVariant;
   $('arcadeRegisterMode').value=compact?'compact':'full';
-  if(compactVariant){$('arcadeRegisterMode').options[1].textContent='Completo · '+fullChart.register.whites+' teclas blancas';$('arcadeCompactHint').textContent=compact?c.notes.length+' de '+c.fullCount+' notas para tocar · '+c.autoMelody.length+' automáticas. Récord independiente.':'Registro completo, sin notas excluidas. Récord independiente.';}
+  if(compactVariant){$('arcadeRegisterMode').options[1].textContent='Completo · '+fullChart.register.whites+' teclas blancas';$('arcadeCompactHint').textContent=compact?c.notes.length+' notas para tocar · '+c.foldedCount+' recolocadas por octava (↑/↓). Suenan en su altura original. Récord independiente.':'Registro completo, sin cambios de octava. Récord independiente.';}
   $('arcadeRankHeading').textContent=$('arcadeResultRankHeading').textContent=compact?'Récords · Compacto':compactVariant?'Récords · Completo':'Récords de esta partitura';
   $('arcadeBackingOption').hidden=!c.backing.length||!!c.ensemble;
   let harmony=$('arcadeHarmony');if(!harmony){harmony=document.createElement('section');harmony.id='arcadeHarmony';$('arcadeLobbyRules').after(harmony);}
@@ -854,5 +921,5 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  }
  return {open,active:()=>d.open};
 }
-return {repairTouchAttack,RULES,MAX_POINTS,MIN_WHITE,arcadePhone,devicePhone,compactRange,compactChart,performanceRating,expressiveBacking,melody,monophonicTargets,continuationEvents,countIn,register,challenge,judge,arcadeMeasures,arcadeDifficulty,repeatGeometry,jumpRelease,arcadeEffects,FX_LIMIT,FX_RINGS,FX_CELEBRATIONS,mount};
+return {repairTouchAttack,RULES,MAX_POINTS,MIN_WHITE,arcadePhone,devicePhone,compactRange,compactChart,foldPitch,soundingPitch,fastFloreos,ornamentChart,ornamentEvents,performanceRating,expressiveBacking,melody,monophonicTargets,continuationEvents,countIn,register,challenge,judge,arcadeMeasures,arcadeDifficulty,repeatGeometry,jumpRelease,arcadeEffects,FX_LIMIT,FX_RINGS,FX_CELEBRATIONS,mount};
 });
