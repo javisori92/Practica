@@ -29,7 +29,7 @@ function boot(){
    }
    const editPanel=panel(edit,'sheetEditActions','Editar'),sharePanel=panel(share,'sheetShareActions','Compartir y exportar'),morePanel=panel(more,'sheetMoreActions','Más opciones');
    const editData=by('sheetEditMetadata'),editScore=by('scanEditSaved'),deleteScore=by('sheetDeleteScore');
-   editPanel.append(editData,editScore);if(by('sheetEditCompact'))editPanel.append(by('sheetEditCompact'));sharePanel.append(print);if(by('sheetPdf'))sharePanel.append(by('sheetPdf'));if(originalActions)sharePanel.append(originalActions);
+   editPanel.append(editData,editScore);if(by('sheetEditCompact'))editPanel.append(by('sheetEditCompact'));if(by('sheetLinkArcade'))editPanel.append(by('sheetLinkArcade'));sharePanel.append(print);if(by('sheetPdf'))sharePanel.append(by('sheetPdf'));if(originalActions)sharePanel.append(originalActions);
    const partTools=document.createElement('div');partTools.className='sheet-part-tools';if(parts)partTools.append(parts);morePanel.append(partTools);
    const nav=document.createElement('div');nav.className='reading-tools';nav.setAttribute('aria-label','Vista de lectura');
    const zoomGroup=document.createElement('div');zoomGroup.className='sheet-zoom-group';zoomGroup.setAttribute('aria-label','Zoom de partitura');nav.append(zoomGroup);

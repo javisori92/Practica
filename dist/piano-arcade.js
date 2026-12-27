@@ -415,7 +415,7 @@ function compactChart(full){
 function codeFor(p,targets,backing,lead,clock,rules=RULES,scoring=null){
  // Hash the playable edition, not the device's import ID. Rules version keeps future ranks separate.
  const row=n=>[n.midi,Math.round(clock.secAt(n.beat)*100000),Math.round(clock.secAt(n.beat+n.duration)*100000),!!n.expr?.staccato,!!n.expr?.tied];
- const payload=[rules,p.title||'',p.composer||p.author||'',lead.duration.toFixed(5),targets.map(row),backing.map(row)];if(scoring)payload.push(scoring);if(p.arcadeSource)payload.push(p.arcadeSource);const s=JSON.stringify(payload);
+ const payload=[rules,p.title||'',p.composer||p.author||'',lead.duration.toFixed(5),targets.map(row),backing.map(row)];if(scoring)payload.push(scoring);if(p.arcadeSource)payload.push(p.arcadeSource);if(p.arcadeEdition)payload.push(p.arcadeEdition);const s=JSON.stringify(payload);
  let a=2166136261,b=2246822519;for(let i=0;i<s.length;i++){a=Math.imul(a^s.charCodeAt(i),16777619)>>>0;b=Math.imul(b^s.charCodeAt(i),3266489917)>>>0}
  return rules+'-'+a.toString(16).padStart(8,'0')+b.toString(16).padStart(8,'0');
 }
@@ -1272,7 +1272,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   const compact=c.variant==='compact';
   $('arcadeTitle').textContent=compact?'Arcade compacto':'Arcade';
   $('arcadeIntroTitle').textContent=c.title;$('arcadeTimbre').textContent='Teclado táctil · Timbre: '+(c.principalOnlySound?'Piano':String(timbreLabel||'Piano'));
-  $('arcadeDetails').textContent=Math.round(c.bpm)+' ppm de inicio · '+c.notes.length+' notas · '+name(c.register.lo)+'–'+name(c.register.hi)+(c.ornamentCount?' · '+c.ornamentCount+' floreos asistidos':'');
+  $('arcadeDetails').textContent=(c.linkedArcade?'Versión Arcade vinculada · ':'')+Math.round(c.bpm)+' ppm de inicio · '+c.notes.length+' notas · '+name(c.register.lo)+'–'+name(c.register.hi)+(c.ornamentCount?' · '+c.ornamentCount+' floreos asistidos':'');
   $('arcadeCompactChoice').hidden=!compact;
   if(compact)$('arcadeCompactHint').textContent='Registro adaptado automáticamente para este móvil. '+c.notes.length+' notas para tocar · '+c.foldedCount+' recolocadas por octava (↑/↓).'+(c.manualCompact?' Adaptación personalizada.':'')+' Suenan en su altura original. Récord independiente.';
   $('arcadeRankHeading').textContent=$('arcadeResultRankHeading').textContent=compact?'Récords · Compacto':'Récords de esta partitura';

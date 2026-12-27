@@ -1,3 +1,10 @@
+## 1.1.126
+
+- Repertorio: Vincular versión Arcade desde las opciones de una partitura importada. La copia alternativa conserva su fuente musical y se utiliza exclusivamente para Arcade; la original y sus estadísticas de Práctica/Recital se mantienen. Una sola entrada, etiqueta informativa, dificultad del reto y código de puntuación independientes. Sustituir/desvincular no borra marcas.
+- Libros y lotes portables: la versión Arcade opcional viaja con la fuente original y su configuración, verificada por SHA-256. Las copias anteriores siguen siendo compatibles; la adaptación se conserva también en el catálogo de IndexedDB incluido en respaldo.
+- Progreso → Récords: modalidades Práctica, Recital, Arcade y Expresión, mejores marcas agrupadas por obra y usuario en orden descendente, filtros por nivel, detalles e historial. En Arcade solo se clasifican códigos competitivos vigentes; las marcas anteriores o sin verificar permanecen aparte. Diseño adaptativo con controles accesibles y objetivos táctiles de 48 px, inspirado en Apple HIG y Material Design.
+- Se conserva el teclado y el juez de puntuación de Arcade 1.1.125.
+
 ## 1.1.125
 
 - Arcade: estelas cian y doradas más largas, tipo estrella fugaz, siempre detrás de las barras y con desvanecimiento al acercarse a la tecla. Latido de luz suave con destellos laterales en compases completos de espera y cuenta atrás completa; luz sostenida en la última nota larga tras una espera completa y atenuación al terminar. Mantiene el límite de frecuencia y movimiento reducido.

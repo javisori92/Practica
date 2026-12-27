@@ -143,6 +143,7 @@ async function decodeSource(s,budget){
  }
  return out;
 }
+function linkedMeta(v,known){const m=meta(v,known);return {...m,instruments:null,order:null};}
 async function pack({book,sections:groups=[],lessons},known){
  if(!Array.isArray(lessons)||!lessons.length||lessons.length>MAX_LESSONS)fail('El libro debe contener entre 1 y '+MAX_LESSONS+' lecciones.');
  const b=folder(book),g=sections(groups),ids=new Set(g.map(s=>s.id)),result=[];let used=0;
@@ -151,7 +152,9 @@ async function pack({book,sections:groups=[],lessons},known){
   const m=meta(l.meta,known),s=l.source;
   if(!isBytes(s?.bytes))fail('Falta la fuente original de '+m.title+'.');
   used+=s.bytes.length;if(s.originalFile&&!same(s.originalFile.bytes,s.bytes))used+=s.originalFile.bytes.length;if(used>MAX_BYTES)fail('El libro supera el límite de archivos musicales.');
-  result.push({section:l.section,meta:m,source:await encodeSource(s)});
+  let arcade;
+  if(l.arcade!==undefined){const a=l.arcade;if(!obj(a)||!isBytes(a.source?.bytes)||!['midi','musicxml'].includes(a.source.format))fail('Versión Arcade no válida.');used+=a.source.bytes.length;if(a.source.originalFile&&!same(a.source.originalFile.bytes,a.source.bytes))used+=a.source.originalFile.bytes.length;if(used>MAX_BYTES)fail('El libro supera el límite de archivos musicales.');arcade={meta:linkedMeta(a.meta,known),source:await encodeSource(a.source)};}
+  result.push({section:l.section,meta:m,source:await encodeSource(s),...(arcade?{arcade}:{})});
  }
  const json=JSON.stringify({format:FORMAT,version:VERSION,book:b,sections:g,lessons:result});
  if(codec.encode(json).length>MAX_FILE)fail('El libro supera 64 MB. Divide el repertorio en dos libros.');
@@ -162,7 +165,7 @@ async function unpack(input,known){
  let data;try{data=JSON.parse(input)}catch{fail('El archivo no contiene un libro Práctica válido.')}
  if(!obj(data)||data.format!==FORMAT||data.version!==VERSION||!Array.isArray(data.lessons)||!data.lessons.length||data.lessons.length>MAX_LESSONS)fail('Versión o formato de libro no compatible.');
  const b=folder(data.book),g=sections(data.sections),ids=new Set(g.map(s=>s.id)),budget={used:0},lessons=[];
- for(const l of data.lessons){if(!obj(l)||typeof l.section!=='string'||l.section&&!ids.has(l.section))fail('Lección fuera de una sección válida.');lessons.push({section:l.section,meta:meta(l.meta,known),source:await decodeSource(l.source,budget)});}
+ for(const l of data.lessons){if(!obj(l)||typeof l.section!=='string'||l.section&&!ids.has(l.section))fail('Lección fuera de una sección válida.');let arcade;if(l.arcade!==undefined){if(!obj(l.arcade)||!['midi','musicxml'].includes(l.arcade.source?.format))fail('Versión Arcade no válida.');arcade={meta:linkedMeta(l.arcade.meta,known),source:await decodeSource(l.arcade.source,budget)};}lessons.push({section:l.section,meta:meta(l.meta,known),source:await decodeSource(l.source,budget),...(arcade?{arcade}:{})});}
  return {book:b,sections:g,lessons};
 }
 const BATCH_FORMAT='practica-partituras';
@@ -181,6 +184,6 @@ async function unpackBatch(input,known){
  const validated=await unpack(JSON.stringify({format:FORMAT,version:VERSION,book:{name:'Lote'},sections:[],lessons:data.lessons.map(l=>({...l,section:''}))}),known);
  return validated.lessons;
 }
-const api={FORMAT,VERSION,BATCH_FORMAT,MAX_FILE,MAX_LESSONS,pack,unpack,packBatch,unpackBatch,fingerprint:digest,fromInternal,toInternal};
+const api={FORMAT,VERSION,BATCH_FORMAT,MAX_FILE,MAX_LESSONS,pack,unpack,packBatch,unpackBatch,fingerprint:digest,encodeLinkedSource:async s=>{if(!['midi','musicxml'].includes(s?.format))fail('Formato Arcade no válido.');return encodeSource(s);},decodeLinkedSource:async s=>{if(!['midi','musicxml'].includes(s?.format))fail('Formato Arcade no válido.');return decodeSource(s,{used:0});},fromInternal,toInternal};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.PracticaPortableBooks=Object.freeze(api);
 })(globalThis);

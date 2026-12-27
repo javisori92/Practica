@@ -22,7 +22,7 @@ const kv=new Map(),storage={getItem:k=>kv.get(k)||null,setItem:(k,v)=>kv.set(k,v
 const pctx=vm.createContext({localStorage:storage});vm.runInContext(prefs,pctx);
 assert.equal(pctx.arcadeDebugEnabled(),false);assert.equal(pctx.saveArcadeDebug(true),true);assert.equal(pctx.arcadeDebugEnabled(),true);assert.equal(pctx.saveArcadeDebug(false),true);assert.equal(pctx.arcadeDebugEnabled(),false);
 const cat=html.slice(html.indexOf('function arcadeCatalogCharts(p)'),html.indexOf('const arcadeCatalogRoutes'));
-const full={code:'full'},compact={code:'compact'};let phone=true;const cctx=vm.createContext({window:{},arcadeChart:()=>full,PracticaArcade:{devicePhone:()=>phone,compactChart:()=>compact}});vm.runInContext(cat,cctx);
+const full={code:'full'},compact={code:'compact'};let phone=true;const cctx=vm.createContext({window:{},arcadePlayable:p=>p,arcadeChart:()=>full,PracticaArcade:{devicePhone:()=>phone,compactChart:()=>compact}});vm.runInContext(cat,cctx);
 assert.deepEqual(Array.from(cctx.arcadeCatalogCharts({}),x=>x.code),['compact']);phone=false;assert.deepEqual(Array.from(cctx.arcadeCatalogCharts({}),x=>x.code),['full']);phone=true;cctx.PracticaArcade.compactChart=()=>null;assert.deepEqual(Array.from(cctx.arcadeCatalogCharts({}),x=>x.code),['full']);
 assert.match(src,/id="arcadeDebugOption" hidden/);assert.doesNotMatch(src,/id="arcadeRegisterMode"/);
 console.log('PASS device debug defaults off, persists explicit setting, selected record variant only, compact choice removed.');
