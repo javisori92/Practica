@@ -34,9 +34,14 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   d=pg.locator('.as-dialog[open]');d.wait_for(timeout=5000)
   d.get_by_role('button',name='Partitura',exact=True).click()
   d.locator('.as-score-pane svg').wait_for(timeout=30000)
+  d.locator('.as-score-pane svg').evaluate('e=>e.dataset.sameStrip="yes"')
+  assert d.locator('.as-score-pane svg path.Note').count()>=16
+  first=d.locator('[data-editor-cursor]').get_attribute('x1')
   d.get_by_role('button',name='Compás siguiente').click()
   d.locator('.as-score-pane svg').wait_for(timeout=30000)
   assert d.locator('.as-position').inner_text().startswith('C. 2')
+  assert d.locator('.as-score-pane svg').get_attribute('data-same-strip')=='yes'
+  assert float(d.locator('[data-editor-cursor]').get_attribute('x1'))>float(first)
   d.get_by_role('button',name='Barras',exact=True).click()
   assert d.locator('.as-roll').is_visible()
   d.get_by_role('button',name='Guardar versión Arcade').click();pg.wait_for_function('saved!==null')

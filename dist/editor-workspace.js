@@ -26,7 +26,7 @@ function ico(b,kind,label){b.setAttribute('aria-label',label);b.title=label;retu
 async function open(options={}){
  if(!hasParts(options.xml)||options.pages?.length||options.forceReview)return root.PulsoEditor.open(options);
  if(doc().querySelector('.ew-dialog[open]'))throw Error('Ya tienes un documento abierto.');
- let xml=options.xml,parsed=await root.PulsoImport.read(new File([xml],'editor.musicxml')),selection=partsOf(xml)[0].id,measure=Math.max(0,Number(options.initialMeasure)||0),page=Math.floor(measure/8),dirty=false,busy=false,childOpen=false,view='tracks',closing=false,undo=[],redo=[],previewCtx=null,previewTimer=null;
+ let xml=options.xml,parsed=await root.PulsoImport.read(new File([xml],'editor.musicxml')),selection=partsOf(xml)[0].id,measure=Math.max(0,Number(options.initialMeasure)||0),page=Math.floor(measure/8),dirty=!!options.initialDirty,busy=false,childOpen=false,view='tracks',closing=false,undo=[],redo=[],previewCtx=null,previewTimer=null;
  const dlg=el('dialog','ew-dialog'),head=el('header','ew-head'),title=el('div','ew-heading'),h=el('h2','',options.initialTitle||parsed.title||'Partitura'),eyebrow=el('small','','EDITOR · DOCUMENTO'),close=button('Cerrar',cancel,'ew-link'),save=button('Guardar copia',persist,'ew-primary');
  dlg.setAttribute('aria-label','Editor musical');title.append(eyebrow,h);head.append(close,title,save);
  const tabs=el('nav','ew-tabs'),tabTracks=button('Pistas',()=>{view='tracks';draw()}),tabArcade=button('Arcade',()=>{view='arcade';draw()});tabs.setAttribute('aria-label','Espacio de trabajo');tabs.append(tabTracks,tabArcade);
@@ -72,7 +72,7 @@ async function open(options={}){
  }
  async function refresh(next){const p=await root.PulsoImport.read(new File([next],'editor.musicxml'));remember();xml=next;parsed=p;dirty=true;message('Cambios en el borrador. Guarda la obra completa cuando termines.');}
  function reopen(){childOpen=false;if(!closing&&!dlg.open){draw();dlg.showModal()}}
- async function editPart(){if(busy)return;stopPreview();try{const part=project(xml,selection),id=selection;
+ async function editPart(){if(busy)return;stopPreview();try{let cfg=null;try{cfg=root.PracticaVoiceTrack.readMetadata(xml,parsed)}catch{}const guide=cfg&&cfg.kind!=='source'&&root.PracticaVoiceTrack.choices(parsed).find(r=>r.id===cfg.trackId);if(guide?.t.xmlPart===selection)return arcade();const part=project(xml,selection),id=selection;
   if(!root.PulsoPianoEditor.candidate(part)&&!root.PulsoPianoEditor.monoCandidate(part))throw Error('Esta pista tiene una estructura que el editor no puede modificar con seguridad. Se conserva intacta.');
   childOpen=true;dlg.close('edit');root.PulsoPianoEditor.open({xml:part,mono:!root.PulsoPianoEditor.candidate(part),partDraft:true,partLabel:partsOf(xml).find(p=>p.id===id)?.name,initialMeasure:measure,initialTitle:name.value,commonMeterTempo:true,fixedMeasureCount:true,saveLabel:'Aplicar',onSave:async v=>refresh(merge(xml,id,v.xml)),onClose:reopen});
  }catch(e){reopen();message(e.message)}}

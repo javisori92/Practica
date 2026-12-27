@@ -16,9 +16,9 @@ def note(step,octave,dur=1,staff=1):
  return f'<note><pitch><step>{step}</step><octave>{octave}</octave></pitch><duration>{dur}</duration><voice>{staff}</voice><staff>{staff}</staff><type>{"whole" if dur==4 else "quarter"}</type></note>'
 def part(id,pattern,staves=1):
  attrs='<attributes><divisions>1</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time>'+('<staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef>' if staves==2 else '<clef><sign>G</sign><line>2</line></clef>')+'</attributes>'
- return f'<part id="{id}">'+''.join(f'<measure number="{i+1}">'+(attrs if not i else '')+pattern+'</measure>' for i in range(4))+'</part>'
+ return f'<part id="{id}">'+''.join(f'<measure number="{i+1}">'+(attrs if not i else '')+(('<direction placement="above"><direction-type><words font-style="italic" font-weight="bold" font-size="12">Cantabile</words></direction-type></direction>' if not i else '')+pattern)+'</measure>' for i in range(4))+'</part>'
 def score(two=False):
- a=part('P1',note('C',4)+note('D',4)+note('E',4)+note('F',4)+'<backup><duration>4</duration></backup>'+note('G',3,4,2),2)
+ a=part('P1',note('C',4).replace('</note>','<notations><articulations><staccato/></articulations><technical><fingering>2</fingering></technical></notations></note>')+note('D',4)+note('E',4)+note('F',4)+'<backup><duration>4</duration></backup>'+note('G',3,4,2),2)
  b=part('P2',note('G',4)+note('A',4)+note('B',4)+note('C',5))
  return '<score-partwise version="4.0"><work><work-title>Test original</work-title></work><part-list><score-part id="P1"><part-name>Piano</part-name></score-part>'+('<score-part id="P2"><part-name>Flute</part-name></score-part>' if two else '')+'</part-list>'+a+(b if two else '')+'</score-partwise>'
 with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
@@ -34,8 +34,14 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   d=pg.locator('.pse-piano-dialog[open]');d.wait_for(timeout=5000)
   d.get_by_role('button',name='Partitura',exact=True).click()
   d.locator('.pse-native-staff svg .editor-native-hit').first.wait_for(timeout=30000)
+  assert d.locator('.pse-native-staff svg .editor-native-hit').count()>=20
+  assert d.locator('.pse-native-staff svg [class~="Fingering"]').count()>0
+  assert d.locator('.pse-native-staff svg [class~="Articulation"]').count()>0
+  assert d.locator('.pse-native-staff svg [class~="StaffText"]').count()>0
+  d.locator('.pse-native-staff svg').evaluate('e=>e.dataset.sameStrip="yes"')
   d.locator('.pse-native-staff svg .editor-native-hit').first.click()
   d.locator('.pse-roll-inspector[open]').wait_for()
+  assert d.locator('.pse-native-staff svg').get_attribute('data-same-strip')=='yes'
   d.get_by_role('button',name='Barras',exact=True).click()
   assert d.locator('.pse-piano-grid').is_visible()
   d.locator('.pse-header .pse-primary').click();pg.wait_for_function('saved!==null')

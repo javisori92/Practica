@@ -1,3 +1,12 @@
+## 1.1.134
+
+- Editor Arcade: zoom independiente de tiempo y altura por dirección del pellizco, selector de eje y botones −/+, con anclaje en el centro del gesto. Se mantiene el desplazamiento con dos dedos y el modo de selección.
+- Selección de todas o ninguna de las pistas con un toque, además de pistas individuales. La reproducción alterna entre selección y conjunto completo; si se incluye Arcade se respetan las reservas de ataques del acompañamiento.
+- Subir o bajar una octava un grupo de notas en la melodía original con deshacer/rehacer. En la vista compacta, el mismo control modifica solo la tecla asignada, sin alterar la altura sonora.
+- Menú de tres puntos del editor por delante de las barras y la regla de compases.
+- Nueva partitura de piano: opción Generar pista Arcade a partir de la voz superior de todos los eventos de la mano derecha; revisión del rango y aplicación al borrador sin guardar todavía en el repertorio. El piano original permanece en sus dos pentagramas.
+- Vista previa de partitura continua mediante MuseScore, sin sustituir el piano roll. Respeta las indicaciones escritas; el cursor recorre la partitura sin regenerar el sistema en cada compás.
+
 ## 1.1.133
 
 - Editor Arcade: franja de 12 teclas calculada sobre la melodía actual, naranja para notas fuera del rango. Propuesta automática por frases, vista original/compacta con notas recolocadas en azul, ajustes de octava sobre la selección y aplicación o descarte antes de guardar. El mapa escrito se incluye en MusicXML, se verifica con la interpretación real y sus repeticiones, y se conserva en versiones vinculadas, copias portables y retos .parc. Las alturas sonoras y la partitura original se mantienen. Si no se define adaptación, Arcade continúa con su cálculo automático.
