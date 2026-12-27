@@ -116,8 +116,14 @@ function ornamentEvents(chart,n,plan,at){
  if(!n?.ornament||!Array.isArray(n.ornamentSources)||!Number.isFinite(at))return [];
  const events=plan(n.ornamentSources,chart.clock.secAt,chart.endBeat);
  return events.flatMap((e,i)=>{
-  const next=events[i+1]?.on??n.end,end=Math.min(e.end,next,n.end),on=i===0&&at<e.on?at:Math.max(at,e.on);
-  return end>on+EPS?[{...e,on,end,keyEnd:Math.max(on,Math.min(end,e.keyEnd))}]:[];
+  const next=events[i+1]?.on,joined=Number.isFinite(next),on=i===0&&at<e.on?at:Math.max(at,e.on);
+  // A held ornament is one legato gesture. Keep the written attacks, bridge
+  // the normal articulation gap, and overlap the next attack only slightly.
+  // Never run beyond the group or a contact release.
+  if(joined&&at>=next)return [];
+  const overlap=joined?Math.min(.012,(next-e.on)*.12):0;
+  const end=joined?Math.min(n.end,next+overlap):n.end;
+  return end>on+EPS?[{...e,on,end,keyEnd:joined?Math.max(on,next):end,legatoIn:i>0,legatoOut:joined,autoLegato:true}]:[];
  });
 }
 function compactRange(full,maxWhites=12){
@@ -143,11 +149,59 @@ function foldPitch(midi,lo,hi){
  return key>=lo&&key<=hi?key:null;
 }
 function soundingPitch(matched,key){return Number.isInteger(matched?.soundingMidi)?matched.soundingMidi:key;}
+// The compact register is fixed, but a pitch class can have two positions
+// inside it. Optimize the whole melodic line: keep a common octave through
+// connected phrases wherever possible, favour written pitches, and prefer
+// octave changes at rests, barlines or pre-existing leaps. No new notes,
+// timing changes, or user-dependent decisions enter the challenge.
+function phraseOctaves(notes,lo,hi){
+ if(!notes.length)return [];
+ const rows=[],octaveCost=.45;
+ const outside=n=>n.midi<lo||n.midi>hi;
+ const isolated=notes.map((n,i)=>{
+  const left=notes[i-1],right=notes[i+1];
+  if(!outside(n)||left&&outside(left)||right&&outside(right))return false;
+  // A single excursion at a phrase edge (or between separated events)
+  // needs only its own octave adjustment. A stepwise summit inside a
+  // connected phrase instead participates in the full optimization.
+  return !left||!right||Math.abs(n.midi-left.midi)>=7||Math.abs(right.midi-n.midi)>=7||n.at-left.end>=.12||right.at-n.end>=.12;
+ });
+ for(let i=0;i<notes.length;i++){
+  const n=notes[i],prev=notes[i-1],choices=[];
+  for(let k=Math.ceil((lo-n.midi)/12);k<=Math.floor((hi-n.midi)/12);k++)choices.push(k);
+  choices.sort((a,b)=>Math.abs(a)-Math.abs(b)||a-b);
+  const gap=prev?Math.max(0,n.at-prev.end):0,interval=prev?Math.abs(n.midi-prev.midi):0;
+  const barline=prev&&Number.isFinite(n.measure)&&n.measure!==prev.measure;
+  // Repeated notes should stay on one key even across a short rest.
+  // An isolated written octave leap is a natural boundary; it need not
+  // force a nearby phrase to change register as well.
+  const transition=(isolated[i]||isolated[i-1]) ? .2 : interval===0&&gap<.5?6:gap>=.12?.35:interval>=12?.8:interval>=7?1.4:barline?1.35:4.5;
+  rows.push(choices.map(k=>{
+   const midi=n.midi+k*12,base=octaveCost*Math.abs(k);
+   if(!i)return {k,midi,cost:base,from:-1};
+   let best=null;for(let j=0;j<rows[i-1].length;j++){
+    const p=rows[i-1][j],change=Math.abs(k-p.k);
+    // Avoid two different consecutive notes becoming the same key if
+    // another in-range option exists; repeated authored notes stay repeated.
+    const collision=interval>0&&midi===p.midi?3:0;
+    const cost=p.cost+base+change*transition+collision;
+    if(!best||cost<best.cost-EPS)best={k,midi,cost,from:j};
+   }
+   return best;
+  }));
+ }
+ const last=rows.at(-1);let j=0;
+ for(let k=1;k<last.length;k++)if(last[k].cost<last[j].cost-EPS)j=k;
+ const out=Array(notes.length);
+ for(let i=rows.length-1;i>=0;i--){const cell=rows[i][j];out[i]=cell.midi;j=cell.from;}
+ return out;
+}
 function compactChart(full){
  const range=compactRange(full);if(!range||!Array.isArray(full.sourceTargets)||full.sourceTargets.length!==full.notes.length)return null;
+ const pitches=phraseOctaves(full.notes,range.lo,range.hi);
  const notes=full.notes.map((n,i)=>{
-  const key=foldPitch(n.midi,range.lo,range.hi);
-  if(key===null)throw Error('No se puede adaptar esta nota al registro compacto.');
+  const key=pitches[i];
+  if(!Number.isInteger(key))throw Error('No se puede adaptar esta nota al registro compacto.');
   return {...n,i,midi:key,...(key!==n.midi?{soundingMidi:n.midi}:{})};
  });
  const targets=full.sourceTargets.slice(),foldedCount=notes.filter(n=>Number.isInteger(n.soundingMidi)).length;
@@ -157,11 +211,13 @@ function compactChart(full){
   n.jumpAllowance=jumpRelease(n,notes[i+1]);n.targetDuration=Math.max(.001,n.length-n.jumpAllowance);n.displayEnd=n.at+n.targetDuration;
   const fractions=holdFractions(n.length,n.long);n.minimum=n.targetDuration*fractions.minimum;n.fullRatio=fractions.full;
  }
- // Only compact records get a new identity for octave folding. Full
+ // Only compact layouts that actually change receive a new identity. Full
  // records, timing, backing and original pitches remain untouched.
  const oldCode=codeFor({title:'compact-v1|'+full.code+'|'+range.lo+'-'+range.hi},[],[],full.lead,full.clock);
- const code=codeFor({title:'compact-v2-octave|'+full.code+'|'+range.lo+'-'+range.hi},[],[],full.lead,full.clock);
- return {...full,code,previousCompactCode:oldCode,variant:'compact',fullCode:full.code,fullCount:full.notes.length,fullWhites:full.register.whites,register:registerBounds(range.lo,range.hi),notes,sourceTargets:targets,autoMelody:[],autoTargetCount:0,foldedCount,ornamentCount:notes.filter(n=>n.ornament).length,goldMeasures};
+ const v2Code=codeFor({title:'compact-v2-octave|'+full.code+'|'+range.lo+'-'+range.hi},[],[],full.lead,full.clock);
+ const changed=notes.some((n,i)=>n.midi!==foldPitch(full.notes[i].midi,range.lo,range.hi));
+ const code=changed?codeFor({title:'compact-v3-phrases|'+v2Code},[],[],full.lead,full.clock):v2Code;
+ return {...full,code,previousCompactCode:changed?v2Code:oldCode,variant:'compact',fullCode:full.code,fullCount:full.notes.length,fullWhites:full.register.whites,register:registerBounds(range.lo,range.hi),notes,sourceTargets:targets,autoMelody:[],autoTargetCount:0,foldedCount,ornamentCount:notes.filter(n=>n.ornament).length,goldMeasures};
 }
 function codeFor(p,targets,backing,lead,clock,rules=RULES,scoring=null){
  // Hash the playable edition, not the device's import ID. Rules version keeps future ranks separate.
@@ -921,5 +977,5 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  }
  return {open,active:()=>d.open};
 }
-return {repairTouchAttack,RULES,MAX_POINTS,MIN_WHITE,arcadePhone,devicePhone,compactRange,compactChart,foldPitch,soundingPitch,fastFloreos,ornamentChart,ornamentEvents,performanceRating,expressiveBacking,melody,monophonicTargets,continuationEvents,countIn,register,challenge,judge,arcadeMeasures,arcadeDifficulty,repeatGeometry,jumpRelease,arcadeEffects,FX_LIMIT,FX_RINGS,FX_CELEBRATIONS,mount};
+return {repairTouchAttack,RULES,MAX_POINTS,MIN_WHITE,arcadePhone,devicePhone,compactRange,compactChart,foldPitch,phraseOctaves,soundingPitch,fastFloreos,ornamentChart,ornamentEvents,performanceRating,expressiveBacking,melody,monophonicTargets,continuationEvents,countIn,register,challenge,judge,arcadeMeasures,arcadeDifficulty,repeatGeometry,jumpRelease,arcadeEffects,FX_LIMIT,FX_RINGS,FX_CELEBRATIONS,mount};
 });

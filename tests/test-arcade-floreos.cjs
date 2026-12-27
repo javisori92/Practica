@@ -9,6 +9,13 @@ assert.equal(c.ornamentCount,1);assert.equal(c.notes.length,6);assert(c.previous
 const o=c.notes[0];assert(o.ornament&&!o.staccato);
 assert.deepEqual(o.ornamentSources.map(n=>n.midi),[60,62,60]);assert(Math.abs(o.end-.6)<1e-8);
 const audio=A.ornamentEvents(c,o,ctx.PulsoPlayback.plan,0);assert.equal(audio.length,3);assert.deepEqual(Array.from(audio,e=>e.note.midi),[60,62,60]);assert.deepEqual(Array.from(audio,e=>Math.round(e.on*1000)),[0,100,200]);
+assert(audio.every(e=>e.autoLegato));
+assert.deepEqual(Array.from(audio,e=>e.legatoIn),[false,true,true]);
+assert.deepEqual(Array.from(audio,e=>e.legatoOut),[true,true,false]);
+assert(audio[0].end>=audio[1].on&&audio[1].end>=audio[2].on);
+assert(audio[0].end-audio[1].on<=.012+1e-8);
+assert(Math.abs(audio[2].end-o.end)<1e-8);
+assert.equal(A.ornamentEvents(c,o,ctx.PulsoPlayback.plan,.102).length,2);
 assert.equal(A.ornamentEvents(c,o,ctx.PulsoPlayback.plan,.23).length,1);assert.equal(A.ornamentEvents(c,o,ctx.PulsoPlayback.plan,.7).length,0);
 const all=A.judge(c);for(const n of c.notes){all.on(n.midi,n.at,'f');all.off('f',n.at+n.targetDuration);}
 assert.equal(all.finish(c.duration).points,10000);
@@ -17,8 +24,8 @@ const short=A.judge(c);short.on(o.midi,o.at,'f');short.off('f',.10);assert.equal
 const ordinary=A.challenge(p,[n(60,0,.25),n(62,.25,.25),n(60,.5,.25),n(64,.75,1)],[],clock);assert.equal(ordinary.ornamentCount,undefined);assert.equal(ordinary.notes.length,4);
 const staccato=A.challenge(p,[n(60,0,.25,{staccato:true}),n(62,.25,.25),n(60,.5,1)],[],clock);assert.equal(staccato.ornamentCount,undefined);
 const slow=A.challenge({...p,bpm:100},[n(60,0,.25),n(62,.25,.25),n(60,.5,1)],[],ctx.PulsoTimeline.timeline({...p,bpm:100}));assert.equal(slow.ornamentCount,undefined);
-// When a compact window omits the principal, all three original sounds are
-// transferred to accompaniment instead of an invented extended note.
+// Even when a compact window folds the principal, all three sounds keep
+// their original pitches and are gated by the touch.
 const wide=[n(36,0,.25),n(38,.25,.25),n(36,.5,1),...Array.from({length:20},(_,i)=>n(72+i%4,2+i*.25,.25)),n(96,8,1)];
 const w=A.challenge({...p,notation:{measureStarts:[0,4,8,12]}},wide,[],clock),v=A.compactChart(w);
 assert.equal(w.ornamentCount,1);assert.equal(v.notes[0].soundingMidi,36);assert.deepEqual(v.notes[0].ornamentSources.map(n=>n.midi),[36,38,36]);

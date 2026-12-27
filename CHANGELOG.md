@@ -1,3 +1,8 @@
+## 1.1.116
+
+- Arcade: los floreos asistidos suenan en legato, con ataques originales, enlaces sin hueco y un solapamiento muy breve. Se siguen activando solo al pulsar y mantener la tecla; al soltarla se cancelan los sonidos pendientes. No cambia la puntuación del reto completo.
+- Arcade compacto: análisis determinista del contorno melódico y los límites de las frases para mantener una misma octava cuando sea posible. Se favorecen los cambios en silencios, compases o saltos ya existentes, evitando cambios aislados y colisiones entre teclas. Todas las notas conservan su altura sonora y sus tiempos. Solo las distribuciones compactas efectivamente modificadas reciben un nuevo código de desafío; las demás conservan los récords vigentes.
+
 ## 1.1.115
 
 - Arcade: asistencia exclusiva para floreos extremadamente rápidos. Dos notas contiguas de hasta 120 ms que alternan por grado conjunto y vuelven a una nota principal de al menos el doble de duración forman una sola barra (~). Al mantener su tecla, suenan las tres notas originales; al soltarla se cancelan los sonidos restantes. Se puntúan el ataque y sostenimiento del grupo; las escalas, repeticiones, pasajes rápidos sin resolución, solapamientos y articulaciones separadas mantienen sus ataques normales. Compacto respeta los grupos. Solo los retos completos afectados por floreos cambian de código; los demás conservan sus marcas.

@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
    release="release:releaseTone,stopSound:silence,plan:PulsoPlayback.plan,outputTime:"
    assert sound in html and release in html
    html=html.replace(key,key+"window.qa.chart={notes:c.notes,duration:c.duration,count:c.ornamentCount,queue:queue.length};")
-   html=html.replace(sound,"sound:(m,t,d,k,id,e)=>{if(k==='key'&&id===null&&e)window.qa.ornaments.push({m,t,d,on:e.on});const n=e?.note;")
+   html=html.replace(sound,"sound:(m,t,d,k,id,e)=>{if(k==='key'&&id===null&&e)window.qa.ornaments.push({m,t,d,on:e.on,legatoIn:e.legatoIn,legatoOut:e.legatoOut,autoLegato:e.autoLegato});const n=e?.note;")
    html=html.replace(release,"release:releaseTone,stopSound:nodes=>{if(nodes?.length)window.qa.cancel.push({length:nodes.length,time:window.qa.audio.currentTime});silence(nodes)},plan:PulsoPlayback.plan,outputTime:")
    route.fulfill(response=r,body=html)
   pg.route(lambda u:u.rstrip('/')==url.rstrip('/'),hook)
@@ -31,15 +31,20 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   assert pg.evaluate('qa.ornaments.length')==0
   anchor=pg.evaluate('qa.starts[0]+1.6');cdp=pg.context.new_cdp_session(pg)
   def wait(t):pg.evaluate("""t=>new Promise(r=>{const poll=()=>PracticaTiming.outputTime(qa.audio,null,performance.now(),performance.timeOrigin)>=t?r():setTimeout(poll,1);poll()})""",t)
-  def play(n,hold):
+  def play(n,hold,lead=0):
    r=pg.locator(f'#arcadeKeyboard [data-midi="{n["midi"]}"]').bounding_box();point={'x':r['x']+r['width']/2,'y':r['y']+r['height']*.85,'id':1,'radiusX':3,'radiusY':3,'force':1}
-   wait(anchor+n['at']);cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[point]})
+   wait(anchor+n['at']-lead);cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[point]})
    wait(anchor+n['at']+hold);cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
   play(chart['notes'][0],chart['notes'][0]['targetDuration']*.90)
   assert len(pg.evaluate('qa.ornaments'))==3,(pg.evaluate('qa.ornaments'),chart,pg.evaluate('qa.starts.slice(0,8)'),pg.locator('#arcadeFeedback').text_content(),errors)
+  joined=pg.evaluate('qa.ornaments')
+  assert all(e['autoLegato'] for e in joined),joined
+  assert [e['legatoOut'] for e in joined]==[True,True,False],joined
+  assert [e['legatoIn'] for e in joined]==[False,True,True],joined
+  assert all(joined[i]['t']+joined[i]['d']>=joined[i+1]['t']-.001 for i in [0,1]),joined
   # Skip the second ornament. No automatic start despite the score reaching it.
   wait(anchor+chart['notes'][2]['at']-.06);assert len(pg.evaluate('qa.ornaments'))==3,(pg.evaluate('qa.ornaments'),chart,pg.evaluate('qa.starts.slice(0,8)'),pg.locator('#arcadeFeedback').text_content(),errors)
-  play(chart['notes'][2],.04)
+  play(chart['notes'][2],.025,.045)
   data=pg.evaluate('({events:qa.ornaments,canceled:qa.cancel})');assert len(data['events'])==6,data
   assert data['canceled'][-1]['length']==3 and data['canceled'][-1]['time']<data['events'][4]['t'],data
   for n in chart['notes'][3:]:play(n,n['targetDuration']*.85)
