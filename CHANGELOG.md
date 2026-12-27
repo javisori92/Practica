@@ -1,3 +1,7 @@
+## 1.1.124
+
+- Arcade: se restaura la ruta táctil local del teclado de 1.1.122 tras detectar cancelaciones del navegador en el iPhone. Se conserva la tecla inicial al deslizar el dedo y la entrada multitáctil. Sin cambios en puntuación, tolerancias, adaptación, editor ni efectos.
+
 ## 1.1.123
 
 - Arcade compacto: análisis métrico de frases con anacrusa, contando a partir del primer compás completo. Se prefieren periodos de 2, 4, 8, 16 y 32 compases y el inicio de la siguiente anacrusa, sin forzar cortes de notas sostenidas ni ignorar silencios, cadencias o cambios de tonalidad. Respeta compases irregulares, cambios de métrica y retornos de repetición. Se conserva el editor sin cambios; los mapas manuales y sus identidades siguen siendo válidos.

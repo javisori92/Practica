@@ -1048,7 +1048,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   while(q<queue.length&&start+queue[q].on<look){const e=queue[q++],at=start+e.on,end=start+e.end;if(end>t+.005)rememberNode(sound(e.note.midi,Math.max(t,at),Math.max(.01,end-Math.max(t,at)),'guide',null,e.mixEnvelope?{...e,mixOffset:Math.max(0,t-at)}:e),end)}
  }
  function releaseContactSound(id,p){release(heldId(id));if(p?.ornamentNodes?.length){stopSound(p.ornamentNodes);p.ornamentNodes=[];}}
- function releaseAll(){for(const [id,p] of presses)releaseContactSound(id,p);presses.clear();nativeContacts.clear();paintKeys()}
+ function releaseAll(){for(const [id,p] of presses)releaseContactSound(id,p);presses.clear();paintKeys()}
  function cleanup(){chart?.stopHarmonyPreview?.();epoch++;starting=false;const paused=interruption;interruption=null;if($('arcadeInterrupted').open)$('arcadeInterrupted').close();if(paused)paused.suspension?.then(()=>paused.audio.resume()).catch(()=>{});clearActionPrompt();clearInterval(timer);cancelAnimationFrame(frame);fx.reset();$('arcadeCombo').hidden=true;$('arcadeCombo').textContent='';$('arcadeGold').hidden=true;releaseAll();stopSound(nodes.map(n=>n.node));nodes=[];queue=[];if(audio)endVolume?.(audio);}
  function stop(){diagEnd(false);cleanup();game=null;}
  function finish(){if(mode!=='playing')return;result=game.finish(chart.duration+.22);diagEnd(true);cleanup();let saved=false;
@@ -1099,13 +1099,6 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  // around native gestures. Each changed touch has a stable, independent ID;
  // the pointer path remains available for mouse, pen and pointer-only devices.
  const nativeTouch='ontouchstart' in root&&Number(root.navigator?.maxTouchPoints)>0;
- // Keep ownership even when a contact starts in a gap. A duplicate start
- // or a compatibility pointer event cannot turn a moving finger into a new attack.
- const nativeContacts=new Set();let lastNativeContact=-Infinity;
- function nativeStartKey(point){
-  const b=point.target?.closest?.('#arcadeKeyboard button[data-midi]');
-  return b&&keyboard.contains(b)?Number(b.dataset.midi):keyAt(point);
- }
  // Each contact owns its original key until lift/cancel. Movement
  // never ends an attack or starts another. Observe native timestamps for
  // Safari repair and optionally retain diagnostic evidence of key changes.
@@ -1114,33 +1107,25 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   if(touch)p.lastStamp=event.timeStamp;
   if(attempt){const m=keyAt(point);if(m!==p.m)diagLog('moveHit',{id,from:p.m,m,ignored:true,x:roundMs(point.clientX),y:roundMs(point.clientY),distance:Math.hypot(point.clientX-p.x,point.clientY-p.y)});}
  }
- const fromNativeTouch=e=>nativeTouch&&(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents===true||((e.pointerType==='mouse'||!e.pointerType)&&(nativeContacts.size>0||phoneDevice&&diagNow()-lastNativeContact<500)));
+ const fromNativeTouch=e=>nativeTouch&&e.pointerType==='touch';
  keyboard.addEventListener('pointerdown',e=>{
   if(mode!=='playing'||fromNativeTouch(e)||(e.pointerType!=='touch'&&e.button!==0))return;
   const m=keyAt(e);if(m==null)return;e.preventDefault();try{keyboard.setPointerCapture(e.pointerId)}catch{}down('p'+e.pointerId,m,e);
  });
  keyboard.addEventListener('pointermove',e=>{if(!fromNativeTouch(e))moveContact('p'+e.pointerId,e,e,e.pointerType==='touch')});
- for(const type of ['pointerup','pointercancel','lostpointercapture'])keyboard.addEventListener(type,e=>{if(presses.has('p'+e.pointerId)||!fromNativeTouch(e))up('p'+e.pointerId,e)});
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])keyboard.addEventListener(type,e=>{if(!fromNativeTouch(e))up('p'+e.pointerId,e)});
  keyboard.addEventListener('touchstart',e=>{
   if(mode!=='playing')return;if(e.cancelable)e.preventDefault();if(!nativeTouch)return;
-  for(const point of Array.from(e.changedTouches||[])){
-   const id='t'+point.identifier;if(nativeContacts.has(id))continue;
-   if(point.target&&!keyboard.contains(point.target))continue;
-   nativeContacts.add(id);lastNativeContact=diagNow();const m=nativeStartKey(point);
-   diagLog('touchHit',{id,m,x:roundMs(point.clientX),y:roundMs(point.clientY)});if(m!=null)down(id,m,e,point);
-  }
+  for(const point of Array.from(e.changedTouches||[])){const m=keyAt(point);diagLog('touchHit',{id:'t'+point.identifier,m,x:roundMs(point.clientX),y:roundMs(point.clientY)});if(m!=null)down('t'+point.identifier,m,e,point)}
  },{passive:false});
  keyboard.addEventListener('touchmove',e=>{
   if(mode!=='playing')return;if(e.cancelable)e.preventDefault();if(!nativeTouch)return;
   for(const point of Array.from(e.changedTouches||[]))moveContact('t'+point.identifier,point,e,true);
  },{passive:false});
- for(const type of ['touchend','touchcancel'])document.addEventListener(type,e=>{
-  if(!nativeTouch)return;const active=new Set(Array.from(e.touches||[],p=>'t'+p.identifier));
-  for(const point of Array.from(e.changedTouches||[])){const id='t'+point.identifier;
-   if(!nativeContacts.has(id)||active.has(id))continue;
-   if(mode==='playing'&&e.cancelable)e.preventDefault();nativeContacts.delete(id);lastNativeContact=diagNow();up(id,e);
-  }
- },{capture:true,passive:false});
+ for(const type of ['touchend','touchcancel'])keyboard.addEventListener(type,e=>{
+  if(mode==='playing'&&e.cancelable)e.preventDefault();if(!nativeTouch)return;
+  for(const point of Array.from(e.changedTouches||[]))up('t'+point.identifier,e);
+ },{passive:false});
  for(const type of ['contextmenu','selectstart','gesturestart','gesturechange','gestureend','dragstart'])keyboard.addEventListener(type,e=>{if(mode==='playing'&&e.cancelable)e.preventDefault()},{passive:false});
  d.addEventListener('keydown',e=>{if(mode==='playing'&&e.target.matches('.arcade-key')&&(e.key===' '||e.key==='Enter')){e.preventDefault();if(!e.repeat)down('k'+e.target.dataset.midi,+e.target.dataset.midi,e)}});
  d.addEventListener('keyup',e=>{if(e.target.matches('.arcade-key')&&(e.key===' '||e.key==='Enter')){e.preventDefault();up('k'+e.target.dataset.midi,e)}});

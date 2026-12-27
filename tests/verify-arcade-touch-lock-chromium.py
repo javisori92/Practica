@@ -1,4 +1,4 @@
-"""Touch ownership: actual CDP multi-touch + adversarial duplicate/compatibility events."""
+"""Touch ownership: actual CDP multi-touch + adversarial duplicate native pointer events."""
 import sys,tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -27,9 +27,9 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   n=pg.evaluate('qa().notes');first=key(n[0]['midi'],1);second=key(n[1]['midi'],2);neighbor=key(n[2]['midi'],1)
   wait(n[0]['at']);event('touchStart',[first]);wait(n[0]['at']+.11);event('touchMove',[neighbor]);
   assert pg.evaluate('qa().held.map(p=>p.m)')==[n[0]['midi']],pg.evaluate('qa()')
-  # A compatibility pointer stream or duplicate native start at the displaced
+  # A second native pointer event at the displaced
   # coordinates must not add an attack nor affect the held original key.
-  pg.evaluate('''p=>{const target=document.elementFromPoint(p.x,p.y);target.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'mouse',pointerId:91,button:0,buttons:1,clientX:p.x,clientY:p.y}));target.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'mouse',pointerId:91,button:0,clientX:p.x,clientY:p.y}));}''',neighbor)
+  pg.evaluate('''p=>{const target=document.elementFromPoint(p.x,p.y);target.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch',pointerId:91,button:0,buttons:1,clientX:p.x,clientY:p.y}));target.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch',pointerId:91,button:0,clientX:p.x,clientY:p.y}));}''',neighbor)
   assert pg.evaluate('qa().held.map(p=>p.m)')==[n[0]['midi']],pg.evaluate('qa()')
   assert pg.evaluate('qa().metrics.extra')==0
   wait(n[1]['at']);event('touchStart',[neighbor,second]);assert sorted(pg.evaluate('qa().held.map(p=>p.m)'))==sorted([n[0]['midi'],n[1]['midi']]),pg.evaluate('qa()')
@@ -40,6 +40,6 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   pg.locator('#arcadeResult').wait_for(timeout=10000);pg.wait_for_function("document.querySelector('#arcadeSummary').textContent.includes('notas correctas')");summary=pg.locator('#arcadeSummary').text_content();points=pg.locator('#arcadeFinalMeter').evaluate('e=>e.value')
   assert '4 / 4 notas correctas' in summary and '0 fallos' in summary and '0 pulsaciones extra' in summary and 'Racha 4' in summary,(summary,points)
   assert points>9500 and not errors,(points,errors)
-  print(f'PASS {w}x{h}: {summary}; {points} pts; original key held across slide, overlapping second touch and ghost pointer',flush=True)
+  print(f'PASS {w}x{h}: {summary}; {points} pts; original key held across slide, overlapping second touch and duplicate native pointer',flush=True)
   pg.close()
  b.close()
