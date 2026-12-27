@@ -1,3 +1,10 @@
+## 1.1.141
+
+- Grabadora de piano: transporte fijo y compacto, paneles de ajustes y grabaciones independientes y plegables. Se mantienen los flujos de importación, guardado, exportación, reproducción, práctica y edición de manos.
+- Registro del teclado desplazable y altura ajustable mediante tirador independiente; nombres opcionales y barras con acabado 3D de Práctica. Se mantienen los contactos multitáctiles y los eventos MIDI.
+- Grabación libre en tiempo real (milisegundos) o con metrónomo, tempo y compás seleccionables, un compás de entrada y metrónomo opcional al reproducir/practicar. Ambos modos preservan ataques, duración, intensidad y pedal sin cuantizar.
+- La reproducción usa el reloj del AudioContext y programación anticipada de los tiempos originales. Velocidad 100 % por defecto al grabar o cargar; archivos .record anteriores compatibles.
+
 ## 1.1.140
 
 - Partitura por sistemas: nombres alineados bajo sus notas, espaciado horizontal localizado para los pasajes densos y sin reducir el tamaño de las notas. Se preserva la geometría de los sistemas no afectados en la maquetación original.

@@ -1,0 +1,22 @@
+"""Mount the actual free-recorder module; only the audio/MIDI hardware is stubbed."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import sys
+base=Path(__file__).resolve().parents[1]/'dist';css=(base/'piano-free.css').read_text();js=(base/'piano-free.js').read_text()
+html='<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font:15px system-ui}.button{border:1px solid #aeb8c2;border-radius:8px;background:#fff;color:#172641}.primary{background:#245c9e;color:white}.button:disabled{opacity:.5}#pianoFreeDialog{margin:0}'+css+'</style><button id="pianoFreeOpen">Grabadora</button><script>'+js+'</script><script>window.PianoMIDI={supported:()=>false};const a={get currentTime(){return performance.now()/1000},resume:async()=>{}};PracticaPianoFree.mount({profile:{id:"QA",name:"QA"},getAudio:()=>a,sound:()=>null,release:()=>{},stopSound:()=>{},canOpen:()=>true});</script>'
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=sys.argv[1],args=['--no-sandbox','--mute-audio'])
+ for w,h in [(320,568),(390,844),(844,390),(1024,768),(1366,768)]:
+  p=b.new_page(viewport={'width':w,'height':h},has_touch=w<1300,is_mobile=w<1300,accept_downloads=True);errs=[];p.on('pageerror',lambda e:errs.append(str(e)));p.route('http://qa.test/',lambda r:r.fulfill(body=html,content_type='text/html'));p.goto('http://qa.test/');p.locator('#pianoFreeOpen').click();d=p.locator('#pianoFreeDialog');d.wait_for()
+  def canvas():return p.locator('#pfCanvas').bounding_box()['height']
+  def check_toolbar():
+   for id in ['pfRecord','pfStop','pfPlay','pfFolder','pfMenu','pfClose']:
+    r=p.locator('#'+id).bounding_box();assert r and r['width']>=43.5 and r['height']>=43.5 and r['x']>=-1 and r['x']+r['width']<=w+1,(w,h,id,r)
+  check_toolbar();assert not p.locator('.pf-actions').is_visible();before=canvas()
+  p.locator('#pfMenu').click();assert p.locator('#pfSettingsPanel').is_visible() and not p.locator('#pfLibraryPanel').is_visible();assert p.locator('#pfTitle').count();p.locator('#pfFolder').click();assert p.locator('#pfLibraryPanel').is_visible() and not p.locator('#pfSettingsPanel').is_visible();p.keyboard.press('Escape');assert d.is_visible() and not p.locator('.pf-actions').is_visible();assert abs(canvas()-before)<2
+  p.locator('#pfRecord').click();p.wait_for_function("document.querySelector('#pianoFreeDialog').dataset.mode==='record'");check_toolbar();assert p.locator('#pfMenu').is_disabled() and p.locator('#pfFolder').is_disabled()
+  p.locator('#pfKeyboard [data-midi="60"]').focus();p.keyboard.press('Space');p.wait_for_timeout(250);p.locator('#pfStop').click();p.wait_for_function("document.querySelector('#pianoFreeDialog').dataset.mode==='idle'");assert p.locator('#pfFolder').get_attribute('data-unsaved') is not None
+  p.locator('#pfFolder').click();p.locator('#pfSave').click();assert p.locator('#pfFolder').get_attribute('data-unsaved') is None;assert p.locator('#pfLibrary option').count()==2
+  with p.expect_download() as downloaded:p.locator('#pfExport').click()
+  assert downloaded.value.suggested_filename.endswith('.record');p.on('dialog',lambda dialog:dialog.accept());p.locator('#pfFile').set_input_files(downloaded.value.path());p.wait_for_function("document.querySelector('#pianoFreeDialog').dataset.mode==='idle'&&document.querySelector('#pfFolder').hasAttribute('data-unsaved')");p.locator('#pfFolder').click();p.locator('#pfSave').click();assert p.locator('#pfLibrary option').count()==3;p.locator('#pfPractice').click();p.wait_for_function("document.querySelector('#pianoFreeDialog').dataset.mode==='practice'");p.locator('#pfStop').click();p.locator('#pfFolder').click();p.locator('#pfDelete').click();assert p.locator('#pfLibrary option').count()==2;p.locator('#pfLibrary').select_option(index=1);p.locator('#pfFolder').click();p.locator('#pfPlay').click();p.wait_for_function("document.querySelector('#pianoFreeDialog').dataset.mode==='play'");assert not p.locator('.pf-actions').is_visible();p.locator('#pfStop').click();p.locator('#pfFolder').click();p.locator('#pfClose').click();assert not d.is_visible();p.locator('#pianoFreeOpen').click();assert not p.locator('.pf-actions').is_visible() and not p.locator('#pfFolder').get_attribute('aria-expanded')=='true';assert not errs,errs;print('PASS',w,h,'toolbar, settings/file panels, recording, save/export/play/stop/reopen',flush=True);p.close()
+ b.close()

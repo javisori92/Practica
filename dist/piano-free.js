@@ -3,6 +3,14 @@
 'use strict';
 const FORMAT='practica-piano-libre', VERSION=1, MAX=600, COUNT=12000, LIMIT=8*1024*1024, PREFIX='practica.piano-free.v1.', black=m=>[1,3,6,8,10].includes(m%12), name=m=>['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'][m%12]+(Math.floor(m/12)-1);
 const time=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=MAX, int=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b, str=(x,n,required=false)=>typeof x==='string'&&x.length<=n&&(!required||!!x.trim())&&!/[\x00-\x1f\x7f]/.test(x), uid=()=>root.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+function timingSettings(v){
+ if(v==null||v.mode==='free')return {mode:'free'};
+ if(v.mode!=='tempo'||!int(v.bpm,30,240)||![2,3,4].includes(v.beats))throw Error('Tempo o compás inválido.');
+ return {mode:'tempo',bpm:v.bpm,beats:v.beats};
+}
+function schedulePlan(record,notes,rate=1){
+ return notes.map(n=>({midi:n.midi,at:n.start/rate,duration:Math.max(.001,(soundedEnd(n,record)-n.start)/rate),velocity:n.velocity}));
+}
 function validate(r){
  if(!r||r.format!==FORMAT||r.version!==VERSION||!str(r.id,100,true)||!str(r.title,140,true)||!str(r.subtitle,140)||!str(r.composer,100)||!str(r.performer,100)||!['touch','midi'].includes(r.input)||!Number.isFinite(r.created)||r.created<0||!time(r.duration)||!Array.isArray(r.notes)||!r.notes.length||r.notes.length>COUNT||!Array.isArray(r.pedal)||r.pedal.length>COUNT*2)throw Error('Grabación libre no válida.');
  const ids=new Set(),notes=r.notes.map(n=>{
@@ -10,7 +18,7 @@ function validate(r){
   ids.add(n.id);return {id:n.id,midi:n.midi,start:n.start,end:n.end,hand:n.hand,velocity:n.velocity,releaseVelocity:n.releaseVelocity??null,channel:n.channel,startMs:n.start*1000,endMs:n.end*1000};
  }).sort((a,b)=>a.start-b.start||a.midi-b.midi||a.end-b.end);
  const pedal=r.pedal.map(e=>{if(r.input!=='midi'||!e||!time(e.at)||e.at>r.duration||!int(e.channel,0,15)||!int(e.value,0,127))throw Error('Evento de pedal inválido.');return {at:e.at,channel:e.channel,value:e.value,atMs:e.at*1000}}).sort((a,b)=>a.at-b.at);
- return {format:FORMAT,version:VERSION,id:r.id,title:r.title,subtitle:r.subtitle,composer:r.composer,performer:r.performer,input:r.input,created:r.created,duration:r.duration,durationMs:r.duration*1000,timeUnit:'seconds',notes,pedal};
+ return {format:FORMAT,version:VERSION,id:r.id,title:r.title,subtitle:r.subtitle,composer:r.composer,performer:r.performer,input:r.input,created:r.created,duration:r.duration,durationMs:r.duration*1000,timeUnit:'seconds',timing:timingSettings(r.timing),notes,pedal};
 }
 function parse(s){if(typeof s!=='string'||s.length>LIMIT)throw Error('Archivo demasiado grande.');return validate(JSON.parse(s))}
 function hands(input){
@@ -72,18 +80,34 @@ function repository(storage,profile){
  const key=PREFIX+encodeURIComponent(profile),load=()=>{const x=JSON.parse(storage.getItem(key)||'[]');if(!Array.isArray(x)||x.length>100)throw Error('Grabaciones locales inválidas.');return x.map(validate)};
  return {load,save(r){r=validate(r);const a=load(),i=a.findIndex(v=>v.id===r.id);if(i>=0)a[i]=r;else{if(a.length>=100)throw Error('Límite de grabaciones. Exporta alguna para liberar espacio.');a.unshift(r)}storage.setItem(key,JSON.stringify(a));return r},remove(id){storage.setItem(key,JSON.stringify(load().filter(a=>a.id!==id)))}};
 }
-function mount({profile,getAudio,sound,release,stopSound,canOpen,palette}){
+function mount({profile,getAudio,sound,click,release,stopSound,canOpen,palette}){
  const trigger=document.getElementById('pianoFreeOpen');if(!trigger||!profile)return;
  const $=id=>document.getElementById(id),d=document.createElement('dialog');d.id='pianoFreeDialog';d.setAttribute('aria-labelledby','pfHeading');
- d.innerHTML=`<header class="pf-head"><div><div class="overline">PIANO · MODO LIBRE</div><h2 id="pfHeading">Grabadora</h2></div><button id="pfClose" aria-label="Cerrar grabadora" type="button" class="button plain">Cerrar</button></header>
- <section class="pf-actions"><div class="pf-row"><label>Entrada <select id="pfInput" aria-label="Entrada del grabador"><option value="touch">Piano táctil</option><option value="midi">Piano USB MIDI</option></select></label><button id="pfMidiConnect" type="button" class="button secondary" hidden>Conectar MIDI</button><select id="pfMidiDevices" aria-label="Teclado MIDI" hidden></select><button id="pfRecord" class="button primary" type="button">● Grabar</button><button id="pfStop" class="button secondary" type="button" disabled>■ Detener</button><button id="pfPlay" class="button secondary" type="button">▶ Escuchar</button><button id="pfPractice" class="button secondary" type="button">Practicar</button></div>
- <div class="pf-row"><select id="pfLibrary" aria-label="Grabaciones guardadas"></select><button id="pfImport" class="button plain" type="button">Importar</button><button id="pfExport" class="button plain" type="button">Exportar</button><button id="pfSave" class="button primary" type="button">Guardar</button><input id="pfFile" type="file" accept=".record,application/json" hidden></div>
- <details id="pfDetails"><summary>Datos y opciones de grabación</summary><div class="pf-fields"><label>Título<input id="pfTitle" maxlength="140"></label><label>Subtítulo<input id="pfSubtitle" maxlength="140"></label><label>Autor<input id="pfComposer" maxlength="100"></label><label>Intérprete<input id="pfPerformer" maxlength="100"></label><label>Manos<select id="pfHand"><option value="both">Ambas manos</option><option value="right">Mano derecha</option><option value="left">Mano izquierda</option></select></label><label>Velocidad<select id="pfRate"><option value=".5">50%</option><option value=".75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option></select></label><label><input id="pfVelocity" type="checkbox"> Evaluar intensidad (MIDI)</label><label><input id="pfPedal" type="checkbox"> Evaluar pedal (MIDI)</label><label>Nota<select id="pfNote" aria-label="Nota para editar"></select></label><label>Mano de la nota<select id="pfNoteHand"><option value="right">Derecha</option><option value="left">Izquierda</option></select></label><button id="pfDelete" type="button" class="button plain">Eliminar grabación</button></div><small>La mano se propone por registro y contexto; puedes corregirla. Se conservan los tiempos y no se genera partitura.</small></details>
- </section><div class="pf-stage"><div class="pf-status"><span id="pfStatus" role="status">Toca para improvisar. Graba cuando quieras conservar tu interpretación.</span><time id="pfClock">0,00 s</time></div><canvas id="pfCanvas" aria-label="Barras de notas ascendentes durante la grabación y descendentes durante la práctica"></canvas><div class="pf-register"><button id="pfLower" type="button" aria-label="Registro más grave">‹</button><span id="pfRange"></span><button id="pfHigher" type="button" aria-label="Registro más agudo">›</button></div><div id="pfKeyboard" aria-label="Teclado táctil"></div></div>`;
+ const icon=(path,fill=false)=>`<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" focusable="false" fill="${fill?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+ const tool=(id,name,svg,cls='secondary',extra='')=>`<button id="${id}" aria-label="${name}" title="${name}" type="button" class="button ${cls} pf-tool" ${extra}>${svg}<span>${name}</span></button>`;
+ d.innerHTML=`<header class="pf-head"><div class="pf-heading"><div class="overline">PIANO · GRABACIÓN</div><h2 id="pfHeading">Grabadora</h2></div><div class="pf-transport" role="group" aria-label="Grabación y reproducción">${tool('pfRecord','Grabar',icon('<circle cx="12" cy="12" r="7"/>',true),'primary')}${tool('pfStop','Detener',icon('<rect x="6" y="6" width="12" height="12" rx="1"/>',true),'secondary','disabled')}${tool('pfPlay','Escuchar',icon('<path d="M7 4l13 8L7 20z"/>',true))}</div><div class="pf-tools" role="group" aria-label="Herramientas de grabadora">${tool('pfFolder','Grabaciones',icon('<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),'plain','aria-controls="pfLibraryPanel" aria-expanded="false"')}${tool('pfMenu','Ajustes',icon('<path d="M4 6h16M4 12h16M4 18h16"/>'),'plain','aria-controls="pfSettingsPanel" aria-expanded="false"')}${tool('pfClose','Cerrar',icon('<path d="M6 6l12 12M18 6L6 18"/>'),'plain')}</div></header>
+ <section class="pf-actions" hidden><section id="pfSettingsPanel" class="pf-panel" aria-label="Ajustes de grabadora" hidden><h3 class="pf-panel-title">Grabación</h3><div class="pf-row pf-recording-settings"><label>Entrada <select id="pfInput" aria-label="Entrada del grabador"><option value="touch">Piano táctil</option><option value="midi">Piano USB MIDI</option></select></label><button id="pfMidiConnect" type="button" class="button secondary" hidden>Conectar MIDI</button><select id="pfMidiDevices" aria-label="Teclado MIDI" hidden></select></div><div class="pf-fields pf-timing-fields"><label>Modo de grabación<select id="pfTiming"><option value="free">Libre · tiempo real (ms)</option><option value="tempo">Con metrónomo</option></select></label><label id="pfBpmField" hidden>Tempo (ppm)<input id="pfBpm" type="number" inputmode="numeric" min="30" max="240" step="1" value="100"></label><label id="pfBeatsField" hidden>Compás<select id="pfBeats"><option value="2">2/4</option><option value="3">3/4</option><option value="4" selected>4/4</option></select></label><label class="pf-check"><input id="pfKeyNames" type="checkbox" checked> Nombres de teclas</label></div><p id="pfTimingHint" class="pf-hint">Se graban los tiempos tal como los tocas, sin cuantizar.</p><div id="pfDetails"><h3 class="pf-panel-title">Datos y reproducción</h3><div class="pf-fields"><label>Título<input id="pfTitle" maxlength="140"></label><label>Subtítulo<input id="pfSubtitle" maxlength="140"></label><label>Autor<input id="pfComposer" maxlength="100"></label><label>Intérprete<input id="pfPerformer" maxlength="100"></label><label>Manos<select id="pfHand"><option value="both">Ambas manos</option><option value="right">Mano derecha</option><option value="left">Mano izquierda</option></select></label><label>Velocidad de reproducción<select id="pfRate"><option value=".5">50%</option><option value=".75">75%</option><option value="1" selected>100% · original</option><option value="1.25">125%</option></select></label><label class="pf-check" id="pfPlayClickField" hidden><input id="pfPlayClick" type="checkbox"> Metrónomo al escuchar o practicar</label><label><input id="pfVelocity" type="checkbox"> Evaluar intensidad (MIDI)</label><label><input id="pfPedal" type="checkbox"> Evaluar pedal (MIDI)</label><label>Nota<select id="pfNote" aria-label="Nota para editar"></select></label><label>Mano de la nota<select id="pfNoteHand"><option value="right">Derecha</option><option value="left">Izquierda</option></select></label></div><small>La mano se propone por registro y contexto; puedes corregirla. Se conservan los tiempos y no se genera partitura.</small></div></section><section id="pfLibraryPanel" class="pf-panel" aria-label="Grabaciones guardadas" hidden><h3 class="pf-panel-title">Grabaciones</h3><div class="pf-row pf-library-row"><select id="pfLibrary" aria-label="Grabaciones guardadas"></select><div class="pf-file-actions"><button id="pfImport" class="button plain" type="button">Importar</button><button id="pfExport" class="button plain" type="button">Exportar</button><button id="pfSave" class="button primary" type="button">Guardar</button><button id="pfPractice" class="button secondary" type="button">Practicar</button><button id="pfDelete" type="button" class="button plain">Eliminar grabación</button></div><input id="pfFile" type="file" accept=".record,application/json" hidden></div></section>
+ </section><div class="pf-stage"><div class="pf-status"><span id="pfStatus" role="status">Toca para improvisar. Graba cuando quieras conservar tu interpretación.</span><time id="pfClock">0,00 s</time></div><canvas id="pfCanvas" aria-label="Barras de notas ascendentes durante la grabación y descendentes durante la práctica"></canvas><div class="pf-register"><button id="pfLower" type="button" aria-label="Registro más grave">‹</button><div id="pfGrip" role="slider" tabindex="0" aria-label="Altura y registro del teclado" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" title="Arrastra arriba o abajo para ajustar la altura; a los lados para recorrer el teclado"><span class="pf-grip-handle" aria-hidden="true"></span><span id="pfRange"></span></div><button id="pfHigher" type="button" aria-label="Registro más agudo">›</button></div><div id="pfKeyboard" aria-label="Teclado táctil"></div></div>`;
  document.body.append(d);
  const canvas=$('pfCanvas'),keys=$('pfKeyboard'),el=id=>$(id),repo=repository(root.localStorage,profile.id);let mode='idle',current=null,dirty=false,cap=null,midi=null,input='touch',audio=null,epoch=0,anchor=0,startIndex=0,frame=0,guideNodes=[],lo=48,hi=72,layout=[],pressed=new Map(),deferred=new Map(),pedals=new Map(),recent=[],pointer=new Map(),history=[],rate=1,played=[],pending=null;
- let visualPalette={left:'#54a9ff',right:'#50d49a'};
+ let activeTiming={mode:'free'},audioAnchor=0,metroIndex=0,metroEnabled=false,scheduleTimer=0,playPlan=[];
+ let visualPalette={left:'#54a9ff',right:'#50d49a'},gripDrag=null,keyboardHeight=null;
+ const whitePitches=Array.from({length:128},(_,m)=>m).filter(m=>!black(m));
  const clock=()=>performance.now()/1000,eventTime=e=>{const now=performance.now(),raw=Number(e?.timeStamp),at=raw>1e12?raw-(performance.timeOrigin||0):raw;return Number.isFinite(at)&&at>0&&Math.abs(now-at)<60000?at/1000:now/1000}, say=x=>el('pfStatus').textContent=x, hcolor=h=>visualPalette[h==='left'?'left':'right'], heldId=tag=>'piano-free:'+tag;
+ const prefsKey='practica.piano-free.options.v1.'+encodeURIComponent(profile.id);
+ function readPrefs(){try{return JSON.parse(root.localStorage.getItem(prefsKey)||'{}')||{}}catch{return {}}}
+ function readTiming(){return el('pfTiming').value==='tempo'?timingSettings({mode:'tempo',bpm:Math.max(30,Math.min(240,Math.round(Number(el('pfBpm').value)||100))),beats:Number(el('pfBeats').value)||4}):{mode:'free'}}
+ function syncTiming(save=false){
+  const tempo=el('pfTiming').value==='tempo';if(save&&tempo)el('pfBpm').value=String(readTiming().bpm);el('pfBpmField').hidden=el('pfBeatsField').hidden=!tempo;
+  el('pfTimingHint').textContent=tempo?'Cuenta de entrada de un compás. El metrónomo guía el pulso, pero los tiempos se guardan sin cuantizar.':'Tiempo libre en milisegundos. Se conserva tu interpretación sin cuantizar.';
+  keys.classList.toggle('pf-hide-names',!el('pfKeyNames').checked);
+  el('pfPlayClickField').hidden=current?.timing?.mode!=='tempo';
+  if(save)try{root.localStorage.setItem(prefsKey,JSON.stringify({mode:el('pfTiming').value,bpm:Number(el('pfBpm').value)||100,beats:Number(el('pfBeats').value)||4,names:el('pfKeyNames').checked,playClick:el('pfPlayClick').checked}))}catch{}
+ }
+ const prefs=readPrefs();el('pfTiming').value=prefs.mode==='tempo'?'tempo':'free';el('pfBpm').value=String(int(prefs.bpm,30,240)?prefs.bpm:100);el('pfBeats').value=String([2,3,4].includes(prefs.beats)?prefs.beats:4);el('pfKeyNames').checked=prefs.names!==false;el('pfPlayClick').checked=prefs.playClick===true;
+ for(const id of ['pfTiming','pfBpm','pfBeats','pfKeyNames','pfPlayClick'])el(id).addEventListener('change',()=>syncTiming(true));
+ syncTiming();
+ function elapsed(){return mode==='play'&&audio?audio.currentTime-audioAnchor:clock()-anchor}
  function toneOn(m,tag,v){if(!audio){audio=getAudio();audio?.resume?.().catch(()=>{})}if(audio)sound(m,audio.currentTime,.25,heldId(tag),v)}
  function toneOff(tag){release(heldId(tag))}
  function stopKeys(){for(const tag of [...pressed.keys(),...deferred.keys()])toneOff(tag);pressed.clear();deferred.clear();pointer.clear();pedals.clear();paintKeys()}
@@ -111,9 +135,25 @@ function mount({profile,getAudio,sound,release,stopSound,canOpen,palette}){
   layout=[];let wi=0;
   keys.replaceChildren();for(const m of all){const dark=black(m),x=dark?wi*w-w*.31:wi*w,width=dark?w*.62:w;if(!dark)wi++;const b=document.createElement('button');b.type='button';b.className='pf-key '+(dark?'black':'white');b.dataset.midi=m;b.setAttribute('aria-label',name(m));b.style.left=(x*100)+'%';b.style.width=(width*100)+'%';if(!dark)b.textContent=name(m);keys.append(b);layout.push({m,x,w:width,b})}keys.style.setProperty('--pf-white-count',whites.length);el('pfRange').textContent=name(lo)+' – '+name(hi);paintKeys();
  }
+ // The rail is independent of the playable keys. Horizontal dragging moves
+ // the visible white-key window by integral pitches and never sends input.
+ function canPan(){return input==='touch'&&(mode==='idle'||mode==='record')&&!pressed.size}
+ function whiteWindow(start,count){
+  const maxStart=Math.max(0,Math.min(whitePitches.length-count,whitePitches.findIndex(m=>m>115)-1));
+  const first=Math.max(0,Math.min(maxStart,start));
+  setRange(whitePitches[first],whitePitches[first+count-1]);
+ }
+ function heightBounds(){const total=keys.getBoundingClientRect().height+canvas.getBoundingClientRect().height;return {min:Math.min(70,Math.max(32,total-35)),max:Math.max(32,total-65)}}
+ function resizeKeys(value){const {min,max}=heightBounds();keyboardHeight=Math.max(min,Math.min(Math.max(min,max),value));keys.style.setProperty('--pf-key-height',keyboardHeight+'px');const percent=Math.round(keyboardHeight/Math.max(1,keyboardHeight+canvas.clientHeight)*100);el('pfGrip').setAttribute('aria-valuenow',String(percent));el('pfGrip').setAttribute('aria-valuetext','Altura del teclado: '+Math.round(keyboardHeight)+' píxeles · '+el('pfRange').textContent);}
+ const grip=el('pfGrip');
+ grip.addEventListener('pointerdown',e=>{if(e.button!==0||gripDrag||pressed.size||mode==='pending')return;try{grip.setPointerCapture(e.pointerId)}catch{return}e.preventDefault();gripDrag={id:e.pointerId,x:e.clientX,y:e.clientY,start:whitePitches.indexOf(lo),count:layout.filter(k=>!black(k.m)).length,width:keys.clientWidth,height:keys.getBoundingClientRect().height,axis:null,last:0};});
+ grip.addEventListener('pointermove',e=>{const g=gripDrag;if(!g||g.id!==e.pointerId||pressed.size)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;if(!g.axis){if(Math.max(Math.abs(dx),Math.abs(dy))<6)return;g.axis=Math.abs(dx)>Math.abs(dy)?'x':'y'}e.preventDefault();if(g.axis==='x'&&canPan()){const n=Math.round(-dx/Math.max(1,g.width/g.count));if(n!==g.last){g.last=n;whiteWindow(g.start+n,g.count)}}else if(g.axis==='y'){resizeKeys(g.height-dy)}});
+ for(const ev of ['pointerup','pointercancel','lostpointercapture'])grip.addEventListener(ev,e=>{if(gripDrag?.id===e.pointerId)gripDrag=null});
+ grip.addEventListener('keydown',e=>{if(pressed.size||mode==='pending')return;if(['ArrowLeft','ArrowRight'].includes(e.key)&&canPan()){e.preventDefault();whiteWindow(whitePitches.indexOf(lo)+(e.key==='ArrowRight'?1:-1),layout.filter(k=>!black(k.m)).length)}else if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();resizeKeys(keys.getBoundingClientRect().height+(e.key==='ArrowUp'?15:-15));}});
+ if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(d.open&&keyboardHeight!==null){const {min,max}=heightBounds();if(keyboardHeight>max+1||keyboardHeight<min-1)resizeKeys(keyboardHeight)}}).observe(d);
  function fitRecord(){const ns=selectedNotes();if(!ns.length)return;let a=Math.min(...ns.map(n=>n.midi)),b=Math.max(...ns.map(n=>n.midi)),mid=(a+b)/2;setRange(Math.min(a,Math.floor(mid)-12),Math.max(b,Math.ceil(mid)+12))}
  function paintKeys(){
-  const down=new Set([...pressed.values()].map(n=>n.midi)),lit=new Map(),t=(clock()-anchor)*rate;
+  const down=new Set([...pressed.values()].map(n=>n.midi)),lit=new Map(),t=elapsed()*rate;
   if(mode==='play'||mode==='practice')for(const n of selectedNotes())if(n.start<=t&&n.end>t){const previous=lit.get(n.midi);lit.set(n.midi,previous&&previous!==n.hand?'both':n.hand)}
   for(const k of layout){const hand=lit.get(k.m)|| (k.m<60?'left':'right');k.b.classList.toggle('down',down.has(k.m));k.b.style.setProperty('--key-light',hand==='both'?'linear-gradient(90deg,'+hcolor('left')+' 50%,'+hcolor('right')+' 50%)':hcolor(hand));k.b.classList.toggle('lit',lit.has(k.m))}
  }
@@ -124,25 +164,37 @@ function mount({profile,getAudio,sound,release,stopSound,canOpen,palette}){
  keys.addEventListener('contextmenu',e=>e.preventDefault());
  keys.addEventListener('click',e=>{if(!e.detail&&input==='touch'&&e.target.matches('.pf-key')){const m=+e.target.dataset.midi,tag='access:'+m;noteOn(m,eventTime(e),tag);setTimeout(()=>noteOff(m,clock(),tag),180)}});
  function selectedNotes(){const h=el('pfHand').value;return (current?.notes||[]).filter(n=>h==='both'||n.hand===h)}
- function highlight(hex){const n=parseInt(hex.slice(1),16);return '#'+[16,8,0].map(shift=>Math.round((n>>shift&255)*.55+255*.45).toString(16).padStart(2,'0')).join('')}
+ function glassBar(c,x,y,width,height,hand,active){
+  const color=hcolor(hand),radius=Math.min(6,width*.3,height*.28),bottom=y+height;
+  c.save();c.beginPath();if(c.roundRect)c.roundRect(x,y,width,height,radius);else c.rect(x,y,width,height);
+  const alpha=a=>/^#[\da-f]{6}$/i.test(color)?color+Math.round(a*255).toString(16).padStart(2,'0'):color;
+  const fill=c.createLinearGradient(x,y,x+width,bottom);fill.addColorStop(0,alpha(.94));fill.addColorStop(.42,alpha(active?.99:.90));fill.addColorStop(1,alpha(.77));c.fillStyle=fill;c.fill();
+  const reflection=c.createLinearGradient(x,y,x+width,y);reflection.addColorStop(0,'rgba(255,255,255,.21)');reflection.addColorStop(.15,'rgba(255,255,255,.10)');reflection.addColorStop(.35,'rgba(255,255,255,.025)');reflection.addColorStop(.78,'rgba(0,0,0,.10)');reflection.addColorStop(1,'rgba(255,255,255,.10)');c.fillStyle=reflection;c.fill();
+  c.lineWidth=active?1.4:.8;c.strokeStyle=active?'rgba(246,255,255,.73)':'rgba(235,247,255,.36)';c.stroke();
+  if(width>9&&height>11){c.beginPath();c.moveTo(x+radius,y+2);c.lineTo(x+width-radius,y+2);c.strokeStyle='rgba(255,255,255,.57)';c.lineWidth=1;c.stroke()}c.restore();
+ }
  function draw(){
   if(!d.open)return;const r=canvas.getBoundingClientRect(),W=r.width,H=r.height;if(W<=0||H<=0)return;const dp=Math.min(2,root.devicePixelRatio||1);if(canvas.width!==Math.round(W*dp)||canvas.height!==Math.round(H*dp)){canvas.width=Math.round(W*dp);canvas.height=Math.round(H*dp)}
   const c=canvas.getContext('2d');c.setTransform(dp,0,0,dp,0,0);c.fillStyle='#18273b';c.fillRect(0,0,W,H);c.strokeStyle='#30435a';c.lineWidth=1;
   for(const k of layout.filter(k=>!black(k.m))){c.beginPath();c.moveTo(k.x*W,0);c.lineTo(k.x*W,H);c.stroke()}
-  const now=clock(),t=(now-anchor)*rate,scale=Math.max(70,H/3.5),falling=mode==='play'||mode==='practice';
+  const now=clock(),t=elapsed()*rate,scale=Math.max(70,H/3.5),falling=mode==='play'||mode==='practice';
   const ns=falling?selectedNotes():[...recent.filter(n=>n.end>now-H/scale-1).map(n=>({midi:n.midi,start:n.at,end:n.end,hand:n.midi<60?'left':'right'})),...[...pressed.values()].map(n=>({midi:n.midi,start:n.at,end:now,hand:n.midi<60?'left':'right'}))];
-  for(const n of ns){const k=layout.find(a=>a.m===n.midi);if(!k)continue;const y=falling?H-(n.end-t)*scale:H-(now-n.start)*scale,bot=falling?H-(n.start-t)*scale:H-(now-n.end)*scale;if(bot<0||y>H)continue;const x=k.x*W+1,width=Math.max(2,k.w*W-2),top=Math.max(0,y),bottom=Math.min(H,bot);if(bottom<=top)continue;const gradient=c.createLinearGradient(x,0,x+width,0);gradient.addColorStop(0,hcolor(n.hand));gradient.addColorStop(.52,highlight(hcolor(n.hand)));gradient.addColorStop(1,hcolor(n.hand));c.fillStyle=gradient;c.fillRect(x,top,width,Math.max(2,bottom-top));}
-  c.fillStyle='#bf263e';c.fillRect(0,H-2,W,2);el('pfClock').textContent=(mode==='record'||falling?Math.max(0,t):0).toFixed(2).replace('.',',')+' s';paintKeys();
+  for(const n of ns){const k=layout.find(a=>a.m===n.midi);if(!k)continue;const y=falling?H-(n.end-t)*scale:H-(now-n.start)*scale,bot=falling?H-(n.start-t)*scale:H-(now-n.end)*scale;if(bot<0||y>H)continue;const x=k.x*W+1,width=Math.max(2,k.w*W-2),top=Math.max(0,y),bottom=Math.min(H,bot);if(bottom<=top)continue;glassBar(c,x,top,width,bottom-top,n.hand,bot>=H-2);}
+  c.fillStyle='#bf263e';c.fillRect(0,H-2,W,2);const shown=mode==='record'||falling?Math.max(0,t):current?.duration||0, timing=mode==='record'||falling?activeTiming:current?.timing||readTiming();el('pfClock').textContent=timing.mode==='tempo'?Math.floor(shown*timing.bpm/60/timing.beats)+1+'.'+(Math.floor(shown*timing.bpm/60)%timing.beats+1)+' · '+shown.toFixed(3).replace('.',',')+' s':Math.round(shown*1000)+' ms';el('pfClock').title=timing.mode==='tempo'?timing.bpm+' ppm · '+timing.beats+'/4':'Tiempo real en milisegundos';paintKeys();
  }
  function refresh(){
   try{history=repo.load()}catch(e){say(e.message);history=[]}
   el('pfLibrary').replaceChildren(new Option(history.length?'Grabaciones guardadas':'Sin grabaciones guardadas',''),...history.map(r=>new Option(r.title,r.id)));el('pfLibrary').value=history.some(r=>r.id===current?.id)?current.id:'';
   for(const [id,key] of [['pfTitle','title'],['pfSubtitle','subtitle'],['pfComposer','composer'],['pfPerformer','performer']])el(id).value=current?.[key]||'';
   el('pfNote').replaceChildren(new Option('Selecciona una nota',''),...(current?.notes||[]).map(n=>new Option(name(n.midi)+' · '+n.start.toFixed(3)+' s · '+(n.hand==='left'?'Izquierda':'Derecha'),n.id)));
-  sync();
+  syncTiming();sync();
  }
+ const actions=d.querySelector('.pf-actions');let panel='';
+ function showPanel(next,focusBack=false){const previous=panel;panel=next;actions.hidden=!panel;for(const [id,key] of [['pfMenu','settings'],['pfFolder','library']]){el(id).setAttribute('aria-expanded',String(panel===key));el(key==='settings'?'pfSettingsPanel':'pfLibraryPanel').hidden=panel!==key;}if(panel)actions.scrollTop=0;else if(focusBack&&previous)el(previous==='settings'?'pfMenu':'pfFolder').focus({preventScroll:true});}
+ el('pfMenu').onclick=()=>showPanel(panel==='settings'?'':'settings');el('pfFolder').onclick=()=>showPanel(panel==='library'?'':'library');
  function sync(){const busy=mode!=='idle',ready=!!current?.notes?.length,selected=!!el('pfNote').value;d.dataset.mode=mode;
-  for(const id of ['pfInput','pfMidiConnect','pfMidiDevices','pfLibrary','pfImport','pfHand','pfRate','pfTitle','pfSubtitle','pfComposer','pfPerformer'])el(id).disabled=busy;
+  if(busy&&panel)showPanel('');el('pfMenu').disabled=el('pfFolder').disabled=busy;el('pfFolder').toggleAttribute('data-unsaved',dirty);const fileLabel=dirty?'Grabaciones · cambios sin guardar':'Grabaciones';el('pfFolder').title=fileLabel;el('pfFolder').setAttribute('aria-label',fileLabel);
+  for(const id of ['pfInput','pfMidiConnect','pfMidiDevices','pfLibrary','pfImport','pfHand','pfRate','pfTitle','pfSubtitle','pfComposer','pfPerformer','pfTiming','pfBpm','pfBeats','pfKeyNames','pfPlayClick'])el(id).disabled=busy;
   for(const id of ['pfLower','pfHigher'])el(id).disabled=mode==='play'||mode==='practice'||mode==='pending';
   el('pfRecord').disabled=busy||input==='midi'&&!midi;el('pfStop').disabled=!busy;el('pfPlay').disabled=busy||!ready||!selectedNotes().length;el('pfPractice').disabled=busy||!ready||!selectedNotes().length||input==='midi'&&!midi;
   el('pfSave').disabled=busy||!ready||!dirty;el('pfExport').disabled=busy||!ready;el('pfDelete').disabled=busy||!history.some(r=>r.id===current?.id);el('pfNote').disabled=busy||!ready;el('pfNoteHand').disabled=busy||!selected;el('pfVelocity').disabled=el('pfPedal').disabled=busy||current?.input!=='midi'||input!=='midi';
@@ -156,21 +208,47 @@ function mount({profile,getAudio,sound,release,stopSound,canOpen,palette}){
  el('pfInput').onchange=()=>{++epoch;midi?.stop();midi=null;stopKeys();input=el('pfInput').value;sync();say(input==='midi'?'Conecta el teclado MIDI.':'Piano táctil listo.')};
  el('pfMidiConnect').onclick=connect;el('pfMidiDevices').onchange=()=>attach().catch(e=>{say(e.message);sync()});
  el('pfHand').onchange=()=>{fitRecord();sync()};
- function loop(){if(!d.open)return;const t=clock()-anchor;if(mode==='record'&&(t>=MAX||cap.notes.length+cap.held.size>=COUNT))stop();else if(mode==='play'||mode==='practice'){
-   if(mode==='play'){const ref=selectedNotes();while(startIndex<ref.length&&ref[startIndex].start/rate<=t+.13){const n=ref[startIndex++],late=Math.max(0,t-n.start/rate),len=Math.max(.01,(soundedEnd(n,current)-n.start)/rate-late),node=sound(n.midi,audio.currentTime+Math.max(0,n.start/rate-t),len,null,n.velocity);if(node)guideNodes.push(node)}}
+ // AudioContext's monotonic clock controls the playback timeline, while
+ // event timestamps from touch/MIDI remain the original recorded times.
+ function scheduleAudio(){
+  if(!audio||!['record','play','practice'].includes(mode))return;
+  const now=audio.currentTime,horizon=now+.2;
+  if(mode==='play')while(startIndex<playPlan.length&&audioAnchor+playPlan[startIndex].at<=horizon){
+   const n=playPlan[startIndex++],at=audioAnchor+n.at,end=at+n.duration;
+   if(end<=now)continue;
+   const node=sound(n.midi,Math.max(now,at),Math.max(.001,end-Math.max(now,at)),null,n.velocity);if(node)guideNodes.push(node);
+  }
+  if(metroEnabled&&activeTiming.mode==='tempo'){
+   const beat=60/activeTiming.bpm/rate;
+   while(audioAnchor+metroIndex*beat<=horizon){
+    const at=audioAnchor+metroIndex*beat;
+    if(mode!=='record'&&at>=audioAnchor+current.duration/rate)break;
+    if(at>=now-.025){const node=click?.(metroIndex%activeTiming.beats===0,Math.max(now,at));if(node)guideNodes.push(node)}
+    metroIndex++;
+   }
+  }
+ }
+ function loop(){if(!d.open)return;const t=elapsed();if(mode==='record'&&(t>=MAX||cap.notes.length+cap.held.size>=COUNT))stop();else if(mode==='play'||mode==='practice'){
    if(t>=current.duration/rate+.12)stop(true);else if(mode==='practice')say(t<0?'Prepárate… '+Math.ceil(-t):'Toca cuando las barras llegan al teclado.');
-  }draw();frame=requestAnimationFrame(loop)}
+  }else if(mode==='record'&&activeTiming.mode==='tempo')say(t<0?'Cuenta de entrada · '+Math.max(1,Math.ceil(-t*activeTiming.bpm/60)):'Grabando · '+activeTiming.bpm+' ppm · '+activeTiming.beats+'/4');
+  draw();frame=requestAnimationFrame(loop)}
  async function start(kind){
   if(mode!=='idle')return;if(kind==='record'&&dirty&&!confirm('¿Descartar cambios sin guardar?'))return;
   if(kind!=='record'&&!selectedNotes().length)return;
   stopKeys();recent=[];mode='pending';sync();audio=getAudio();if(!audio){mode='idle';sync();say('Audio no disponible.');return}
   const request=pending={};try{await audio.resume()}catch(e){if(pending===request){mode='idle';sync();say('No se pudo activar el audio.')}return}if(pending!==request||!d.open)return;pending=null;
-  rate=kind==='record'?1:Number(el('pfRate').value)||1;anchor=clock()+(kind==='practice'?2:kind==='play'?.08:0);cap=kind==='play'?null:capture(input,anchor);startIndex=0;mode=kind;
+  rate=kind==='record'?1:Number(el('pfRate').value)||1;activeTiming=kind==='record'?readTiming():timingSettings(current.timing);
+  if(kind==='record')el('pfRate').value='1';
+  metroEnabled=activeTiming.mode==='tempo'&&(kind==='record'||el('pfPlayClick').checked);
+  const lead=kind==='record'&&metroEnabled?60/activeTiming.bpm*activeTiming.beats+.08:kind==='practice'?2:kind==='play'?.08:0;
+  anchor=clock()+lead;audioAnchor=audio.currentTime+lead;metroIndex=kind==='record'&&metroEnabled?-activeTiming.beats:0;
+  cap=kind==='play'?null:capture(input,anchor);startIndex=0;playPlan=kind==='play'?schedulePlan(current,selectedNotes(),rate):[];mode=kind;
+  clearInterval(scheduleTimer);scheduleAudio();scheduleTimer=setInterval(scheduleAudio,25);
   if(kind==='record'){current=null;dirty=false;say('Grabando… las barras suben mientras tocas.')}else{fitRecord();say(kind==='play'?'Escuchando la interpretación grabada.':'Prepárate… 2')};sync()
  }
  function stop(completed=false){
-  if(mode==='idle')return;const old=mode;pending=null;mode='idle';stopSound(guideNodes);guideNodes=[];const data=cap?.finish(clock());cap=null;stopKeys();
-  if(old==='record'&&data?.notes.length){current=validate({format:FORMAT,version:VERSION,id:uid(),title:'Grabación '+new Date().toLocaleString('es-ES'),subtitle:'',composer:'',performer:profile.name||'',input,created:Date.now(),...data});dirty=true;fitRecord();say('Grabación terminada. '+current.notes.length+' notas. Añade datos y guarda.')}
+  if(mode==='idle')return;const old=mode;pending=null;mode='idle';clearInterval(scheduleTimer);scheduleTimer=0;stopSound(guideNodes);guideNodes=[];const data=cap?.finish(clock());cap=null;stopKeys();
+  if(old==='record'&&data?.notes.length){current=validate({format:FORMAT,version:VERSION,id:uid(),title:'Grabación '+new Date().toLocaleString('es-ES'),subtitle:'',composer:'',performer:profile.name||'',input,created:Date.now(),timing:activeTiming,...data});dirty=true;fitRecord();say('Grabación terminada. '+current.notes.length+' notas. Añade datos y guarda.')}
   else if(old==='record')say('No se grabaron notas.');
   else if(old==='practice'&&completed&&data){const r=score(selectedNotes(),data,rate,{velocity:input==='midi'&&current.input==='midi'&&el('pfVelocity').checked,pedal:input==='midi'&&current.input==='midi'&&el('pfPedal').checked,referencePedal:current.pedal});say(r.points+' / 1000 puntos · '+r.correct+' aciertos · '+r.missed+' omitidas · '+r.extra+' extra. No se mezcla con el ranking de partituras.')}
   else say(old==='practice'?'Práctica detenida sin puntuación.':'Reproducción detenida.');refresh();draw()
@@ -181,14 +259,14 @@ function mount({profile,getAudio,sound,release,stopSound,canOpen,palette}){
  el('pfNote').onchange=()=>{const n=current?.notes.find(n=>n.id===el('pfNote').value);if(n)el('pfNoteHand').value=n.hand;sync()};
  el('pfNoteHand').onchange=()=>{const selected=el('pfNote').value,n=current?.notes.find(n=>n.id===selected);if(n){n.hand=el('pfNoteHand').value;dirty=true;refresh();el('pfNote').value=selected;sync()}};
  el('pfSave').onclick=()=>{try{current=repo.save(current);dirty=false;refresh();say('Grabación guardada en este dispositivo.')}catch(e){say(e.message)}};
- el('pfLibrary').onchange=()=>{if(!el('pfLibrary').value)return;if(dirty&&!confirm('¿Descartar cambios sin guardar?')){refresh();return}current=history.find(r=>r.id===el('pfLibrary').value);dirty=false;fitRecord();refresh();say('Grabación abierta.')};
+ el('pfLibrary').onchange=()=>{if(!el('pfLibrary').value)return;if(dirty&&!confirm('¿Descartar cambios sin guardar?')){refresh();return}current=history.find(r=>r.id===el('pfLibrary').value);el('pfRate').value='1';dirty=false;fitRecord();refresh();say('Grabación abierta.')};
  el('pfDelete').onclick=()=>{if(current&&confirm('¿Eliminar esta grabación del dispositivo?'))try{repo.remove(current.id);current=null;dirty=false;refresh();say('Grabación eliminada.')}catch(e){say(e.message)}};
  el('pfImport').onclick=()=>{const f=el('pfFile');if(/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)f.removeAttribute('accept');f.click()};
- el('pfFile').onchange=async()=>{const f=el('pfFile').files[0];el('pfFile').value='';if(!f||mode!=='idle'||dirty&&!confirm('¿Descartar cambios sin guardar?'))return;const request=pending={};mode='pending';sync();try{if(f.size>LIMIT)throw Error('Archivo demasiado grande.');let r=parse(await f.text());if(pending!==request||!d.open)return;if(history.some(n=>n.id===r.id)){if(!confirm('Ya existe esta grabación. ¿Conservar ambas como copias independientes?'))return;r={...r,id:uid()}}current=r;dirty=true;fitRecord();refresh();say('Archivo abierto. Pulsa Guardar para conservarlo.')}catch(e){if(pending===request)say(e.message)}finally{if(pending===request){pending=null;mode='idle';sync()}}};
+ el('pfFile').onchange=async()=>{const f=el('pfFile').files[0];el('pfFile').value='';if(!f||mode!=='idle'||dirty&&!confirm('¿Descartar cambios sin guardar?'))return;const request=pending={};mode='pending';sync();try{if(f.size>LIMIT)throw Error('Archivo demasiado grande.');let r=parse(await f.text());if(pending!==request||!d.open)return;if(history.some(n=>n.id===r.id)){if(!confirm('Ya existe esta grabación. ¿Conservar ambas como copias independientes?'))return;r={...r,id:uid()}}current=r;el('pfRate').value='1';dirty=true;fitRecord();refresh();say('Archivo abierto. Pulsa Guardar para conservarlo.')}catch(e){if(pending===request)say(e.message)}finally{if(pending===request){pending=null;mode='idle';sync()}}};
  el('pfExport').onclick=()=>{try{const r=validate(current),a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(r)],{type:'application/json;charset=utf-8'}));a.href=u;a.download=(r.title.replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,100)||'grabacion')+'.record';d.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);say('Archivo exportado con tiempos originales.')}catch(e){say(e.message)}};
- function close(){if(mode!=='idle')stop();d.close()}
- trigger.hidden=false;trigger.onclick=()=>{if(canOpen&&!canOpen())return;visualPalette=palette?.()||{left:'#54a9ff',right:'#50d49a'};audio=getAudio();audio?.resume?.().catch(()=>{});setRange(lo,hi);refresh();d.showModal();if(dirty)say('Borrador conservado en esta sesión. Guarda o exporta para conservarlo al cerrar la aplicación.');loop()};
- el('pfClose').onclick=close;d.oncancel=e=>{e.preventDefault();close()};d.onclose=()=>{if(mode!=='idle')stop();++epoch;midi?.stop();midi=null;stopKeys();cancelAnimationFrame(frame);recent=[]};document.addEventListener('visibilitychange',()=>{if(document.hidden&&d.open){stop();stopKeys()}});root.addEventListener?.('pagehide',()=>{if(d.open){stop();midi?.stop();stopKeys()}});
+ function close(){if(mode!=='idle')stop();showPanel('');d.close()}
+ trigger.hidden=false;trigger.onclick=()=>{if(canOpen&&!canOpen())return;visualPalette=palette?.()||{left:'#54a9ff',right:'#50d49a'};audio=getAudio();audio?.resume?.().catch(()=>{});setRange(lo,hi);refresh();showPanel('');d.showModal();if(dirty)say('Borrador conservado en esta sesión. Guarda o exporta para conservarlo al cerrar la aplicación.');loop()};
+ el('pfClose').onclick=close;d.oncancel=e=>{e.preventDefault();if(panel)showPanel('',true);else close()};d.onclose=()=>{if(mode!=='idle')stop();++epoch;midi?.stop();midi=null;stopKeys();cancelAnimationFrame(frame);recent=[]};document.addEventListener('visibilitychange',()=>{if(document.hidden&&d.open){stop();stopKeys()}});root.addEventListener?.('pagehide',()=>{if(d.open){stop();midi?.stop();stopKeys()}});
 }
-const api={FORMAT,VERSION,validate,parse,hands,capture,soundedEnd,score,repository,mount};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PracticaPianoFree=api;
+const api={FORMAT,VERSION,validate,parse,hands,capture,soundedEnd,score,repository,mount,timingSettings,schedulePlan};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PracticaPianoFree=api;
 })(typeof globalThis==='undefined'?window:globalThis);

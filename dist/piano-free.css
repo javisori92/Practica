@@ -27,35 +27,61 @@
 #pfKeyboard .pf-key.down,#pfKeyboard .pf-key.lit{background:var(--key-light)!important}
 #pfKeyboard[data-input=midi] .pf-key{pointer-events:none}
 @media(max-height:500px) and (orientation:landscape){#pianoFreeDialog .pf-head{padding-block:3px}#pianoFreeDialog .pf-head button,#pianoFreeDialog .pf-row button,#pianoFreeDialog .pf-row select{min-height:34px;padding:4px 8px}#pianoFreeDialog .pf-actions{max-height:32%;padding-block:4px}#pianoFreeDialog .pf-status{font-size:11px;padding-block:4px}#pfKeyboard{height:clamp(60px,calc(100vw / var(--pf-white-count,15) * 6.2),29dvh)}}
-/* While playing or capturing, maximize the cascade. Other controls return
-   after Stop and stay accessible at rest, including unsaved edits. */
-#pianoFreeDialog:not([data-mode="idle"]) .pf-actions>.pf-row:nth-child(2),
-#pianoFreeDialog:not([data-mode="idle"]) #pfDetails,
-#pianoFreeDialog:not([data-mode="idle"]) .pf-actions>.pf-row:first-child>*:not(#pfStop){display:none!important}
-#pianoFreeDialog:not([data-mode="idle"]) .pf-actions{display:block;max-height:none;overflow:visible}
-#pianoFreeDialog:not([data-mode="idle"]) .pf-actions>.pf-row:first-child{justify-content:flex-end}
-@media(max-height:500px) and (orientation:landscape){
- #pianoFreeDialog[data-mode="idle"] .pf-actions{grid-template-columns:minmax(0,1fr) max-content;gap:3px 7px}
- #pianoFreeDialog[data-mode="idle"] .pf-actions>.pf-row:first-child{grid-column:1/-1}
- #pianoFreeDialog[data-mode="idle"] #pfDetails{padding:0;align-self:start}
- #pianoFreeDialog[data-mode="idle"] #pfDetails[open]{grid-column:1/-1}
- #pianoFreeDialog .pf-register{min-height:25px}
-}
-
 /* Keep the saved-take name visible rather than squeezing it beside actions. */
 #pianoFreeDialog .pf-row button,#pianoFreeDialog .pf-row select,#pianoFreeDialog .pf-head button{min-height:48px}
 #pianoFreeDialog .pf-fields input:not([type=checkbox]),#pianoFreeDialog .pf-fields select,#pianoFreeDialog .pf-fields button{min-height:48px}
 #pianoFreeDialog .pf-fields label:has(input[type=checkbox]){min-height:48px;align-items:center;grid-template-columns:auto 1fr}
-#pianoFreeDialog #pfDetails summary{min-height:48px;padding-block:12px;box-sizing:border-box}
 #pianoFreeDialog .pf-register button{min-width:48px;min-height:48px}
 #pfLibrary{flex:1 1 260px;min-width:min(100%,240px);text-overflow:ellipsis}
-@media(max-width:680px){
- #pianoFreeDialog .pf-actions>.pf-row:nth-child(2){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
- #pianoFreeDialog .pf-actions>.pf-row:nth-child(2)>#pfLibrary{grid-column:1/-1;width:100%;min-width:0}
- #pianoFreeDialog .pf-actions>.pf-row:nth-child(2)>button{min-width:0;padding-inline:5px}
-}
 @media(max-height:500px) and (orientation:landscape){
  #pianoFreeDialog .pf-head button,#pianoFreeDialog .pf-row button,#pianoFreeDialog .pf-row select,#pianoFreeDialog .pf-register button,#pianoFreeDialog #pfDetails summary{min-height:44px}
  #pianoFreeDialog[data-mode="idle"] .pf-actions{max-height:36%}
- #pianoFreeDialog #pfDetails summary{padding-block:10px}
+ 
+}
+
+/* Persistent transport: the optional inspectors never consume space when closed. */
+#pianoFreeDialog .pf-head{gap:6px;min-width:0;flex-wrap:nowrap}
+#pianoFreeDialog .pf-heading{min-width:0;margin-right:auto}
+#pianoFreeDialog .pf-transport,#pianoFreeDialog .pf-tools{display:flex;align-items:center;gap:4px;flex:none}
+#pianoFreeDialog .pf-tool{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:44px;min-height:44px;padding:6px 9px;white-space:nowrap}
+#pianoFreeDialog .pf-tool svg{flex:none}
+#pianoFreeDialog .pf-actions[hidden],#pianoFreeDialog .pf-panel[hidden]{display:none!important}
+#pianoFreeDialog .pf-panel{display:grid;gap:7px;min-width:0}
+#pianoFreeDialog .pf-file-actions{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+#pianoFreeDialog .pf-library-row{align-items:stretch}
+#pianoFreeDialog .pf-tool[aria-expanded=true]{background:var(--accent-soft,#e9f1fb);color:var(--accent-dark,#245c9e)}
+#pianoFreeDialog .pf-tool:focus-visible{outline:2px solid var(--accent,#3767af);outline-offset:2px}
+@media(max-width:900px){#pianoFreeDialog .pf-tool{padding:5px;min-width:44px;min-height:44px}#pianoFreeDialog .pf-tool span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+@media(max-width:560px){#pianoFreeDialog .pf-head{justify-content:space-between;padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right));gap:4px}#pianoFreeDialog .pf-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#pianoFreeDialog .pf-transport,#pianoFreeDialog .pf-tools{gap:3px}#pianoFreeDialog .pf-library-row{display:grid;grid-template-columns:1fr}#pianoFreeDialog .pf-file-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#pianoFreeDialog .pf-file-actions button{min-width:0;white-space:normal}}
+@media(max-width:320px){#pianoFreeDialog .pf-head{padding-inline:6px}#pianoFreeDialog .pf-transport,#pianoFreeDialog .pf-tools{gap:2px}}
+
+#pianoFreeDialog #pfFolder[data-unsaved]{position:relative}#pianoFreeDialog #pfFolder[data-unsaved]::after{content:"";position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:#c47b0b;border:1px solid var(--paper,#fff)}
+
+#pianoFreeDialog .pf-panel-title{font-size:.85rem;font-weight:750;margin:0;color:var(--ink,#172641)}
+
+@media(max-height:500px) and (orientation:landscape){#pianoFreeDialog .pf-register{min-height:25px}}
+
+/* Independent two-axis register rail: no touch event reaches playable keys. */
+#pianoFreeDialog #pfGrip{display:flex;flex:1 1 0;min-width:0;min-height:44px;align-items:center;justify-content:center;flex-direction:column;gap:4px;padding:4px 8px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;color:#e3eaf3;outline-offset:-2px}
+#pianoFreeDialog #pfGrip:active{cursor:grabbing}
+#pianoFreeDialog .pf-grip-handle{width:44px;height:4px;border-radius:4px;background:#a0aec0;pointer-events:none}
+#pianoFreeDialog #pfRange{pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#pianoFreeDialog #pfGrip:focus-visible{outline:2px solid #ffb28e}
+#pianoFreeDialog #pfKeyboard{height:var(--pf-key-height,clamp(70px,calc(100vw / var(--pf-white-count,15) * 6.2),min(34dvh,290px)));max-height:calc(100% - 100px)}
+@media(max-height:500px) and (orientation:landscape){#pianoFreeDialog #pfKeyboard{height:var(--pf-key-height,clamp(60px,calc(100vw / var(--pf-white-count,15) * 6.2),29dvh));max-height:calc(100% - 76px)}}
+
+#pianoFreeDialog .pf-timing-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+#pianoFreeDialog .pf-timing-fields [hidden],#pianoFreeDialog #pfPlayClickField[hidden]{display:none!important}
+#pianoFreeDialog .pf-hint{margin:0;color:var(--muted,#5d6b7b);font-size:.77rem;line-height:1.35}
+#pianoFreeDialog .pf-check{display:flex;align-items:center;min-height:44px}
+#pfKeyboard.pf-hide-names .pf-key{font-size:0}
+#pianoFreeDialog #pfBpm{font-variant-numeric:tabular-nums}
+html[data-appearance=dark] #pianoFreeDialog .pf-head .pf-tool:not(.primary){
+ background:var(--paper,#202e45);color:var(--ink,#f4f6fb);border-color:var(--line,#52617a)
+}
+html[data-appearance=dark] #pianoFreeDialog .pf-head .pf-tool[aria-expanded=true]{
+ background:var(--night-selected,#405677);color:var(--ink,#f4f6fb);border-color:#94b1d5
+}
+html[data-appearance=dark] #pianoFreeDialog .pf-head .pf-tool.primary{
+ background:var(--ruta-coral,#ff8567);color:#18243a
 }
