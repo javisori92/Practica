@@ -1,3 +1,7 @@
+## 1.1.120
+
+- Arcade compacto: optimización musical de octavas por frases, con referencia flexible a periodos de 2, 4, 8, 16 y 32 compases y a silencios, notas largas y cambios de tonalidad. Los motivos repetidos de ritmo semejante intentan utilizar las mismas teclas; se penalizan los saltos artificiales y las inversiones del dibujo melódico. El sonido, la duración original y el registro completo no cambian. Solo los mapas compactos modificados reciben una nueva identidad competitiva.
+
 ## 1.1.118
 
 - Acompañamiento armonizado: Estilo, Volumen y Probar acompañamiento solo aparecen al activarlo, en Práctica, Recital, Reproductor y Arcade. Al desactivarlo se conservan los ajustes guardados.

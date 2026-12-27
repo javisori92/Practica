@@ -154,7 +154,7 @@ function soundingPitch(matched,key){return Number.isInteger(matched?.soundingMid
 // connected phrases wherever possible, favour written pitches, and prefer
 // octave changes at rests, barlines or pre-existing leaps. No new notes,
 // timing changes, or user-dependent decisions enter the challenge.
-function phraseOctaves(notes,lo,hi){
+function legacyPhraseOctaves(notes,lo,hi){
  if(!notes.length)return [];
  const rows=[],octaveCost=.45;
  const outside=n=>n.midi<lo||n.midi>hi;
@@ -196,9 +196,119 @@ function phraseOctaves(notes,lo,hi){
  for(let i=rows.length-1;i>=0;i--){const cell=rows[i][j];out[i]=cell.midi;j=cell.from;}
  return out;
 }
+// Plan octave changes for the whole melody. Musical boundaries are soft
+// preferences: a rest, sustained phrase ending, key change or pickup-aware
+// 2/4/8/16/32-bar period permits a change, never requires one.
+function phraseOctaves(notes,lo,hi,context={}){
+ if(!notes.length)return [];
+ const source=context.sourceTargets||[],clock=context.clock,beat=i=>source[i]?.beat??(clock?.beatAt?clock.beatAt(notes[i].at):notes[i].at);
+ const duration=i=>source[i]?.duration??(clock?.beatAt?clock.beatAt(notes[i].end)-beat(i):notes[i].end-notes[i].at);
+ const gap=i=>i?Math.max(0,notes[i].at-notes[i-1].end):0;
+ const boundary=notes.map((n,i)=>{
+  if(!i)return 0;
+  const p=notes[i-1],bar=Number.isFinite(n.measure)&&n.measure!==p.measure;
+  const measure=n.measure-(clock?.pickup>EPS?1:0);
+  const keyChange=Number.isInteger(source[i]?.keyFifths)&&Number.isInteger(source[i-1]?.keyFifths)&&source[i].keyFifths!==source[i-1].keyFifths;
+  const pulse=clock?.pulseAt?.(beat(i)),unit=pulse?.unit||1;
+  const cadential=duration(i-1)>=Math.max(1.5,2*unit)-EPS;
+  if(gap(i)>=.12||keyChange)return 1;
+  if(cadential)return 1.3;
+  if(bar&&measure>0&&measure%2===0)return measure%32===0?1.8:measure%16===0?2:measure%8===0?2.4:measure%4===0?2.7:3;
+  if(bar)return 5;
+  return 11;
+ });
+ const outside=n=>n.midi<lo||n.midi>hi;
+ const isolated=notes.map((n,i)=>{
+  const left=notes[i-1],right=notes[i+1];
+  return outside(n)&&!(left&&outside(left))&&!(right&&outside(right))&&(!left||!right||Math.abs(n.midi-left.midi)>=7||Math.abs(right.midi-n.midi)>=7||gap(i)>=.12||gap(i+1)>=.12);
+ });
+ const choices=notes.map(n=>{
+  const out=[];for(let k=Math.ceil((lo-n.midi)/12);k<=Math.floor((hi-n.midi)/12);k++)out.push(n.midi+12*k);
+  return out.sort((a,b)=>Math.abs(a-n.midi)-Math.abs(b-n.midi)||a-b);
+ });
+ function localCost(i,m,p){
+  const n=notes[i],base=.3*Math.abs((m-n.midi)/12);
+  if(!i)return base;
+  const prev=notes[i-1],original=n.midi-prev.midi,interval=m-p;
+  const offset=Math.abs((interval-original)/12);
+  let cost=base+offset*((isolated[i]||isolated[i-1])?.2:boundary[i]);
+  cost+=.7*Math.max(0,Math.abs(interval)-Math.abs(original));
+  if(original&&interval&&Math.sign(original)!==Math.sign(interval))cost+=(Math.abs(original)<7?6:1.5);
+  if(original&&interval===0)cost+=10;
+  if(!original&&interval!==0)cost+=12;
+  return cost;
+ }
+ function solve(locks){
+  const rows=[];
+  for(let i=0;i<notes.length;i++){
+   const available=locks.has(i)?[locks.get(i)]:choices[i];
+   rows.push(available.map(m=>{
+    if(!i)return {m,cost:localCost(i,m,0),from:-1};
+    let best=null;for(let j=0;j<rows[i-1].length;j++){
+     const p=rows[i-1][j],cost=p.cost+localCost(i,m,p.m);
+     if(!best||cost<best.cost-EPS)best={m,cost,from:j};
+    }return best;
+   }));
+  }
+  let j=0;const last=rows.at(-1);for(let k=1;k<last.length;k++)if(last[k].cost<last[j].cost-EPS)j=k;
+  const cost=last[j].cost,out=Array(notes.length);
+  for(let i=rows.length-1;i>=0;i--){const cell=rows[i][j];out[i]=cell.m;j=cell.from;}
+  return {out,cost};
+ }
+ // Detect recognisable returns in ANY imported melody, not title-specific
+ // exceptions. Matching uses pitch classes and rhythmic agreement in beats
+ // (independent of tempo), allowing octave-displaced reprises. Require
+ // substantial non-overlapping runs and avoid repeated single-note patterns.
+ const pc=i=>notes[i].midi%12,min=6,seen=new Map(),matches=[];
+ const pitchKey=i=>Array.from({length:min},(_,j)=>pc(i+j)).join(',');
+ const delta=i=>Math.max(EPS,beat(i+1)-beat(i));
+ for(let i=0;i+min<=notes.length;i++){
+  const key=pitchKey(i);if(new Set(key.split(',')).size<3)continue;
+  const prior=seen.get(key)||[];
+  // Keep the search and extension bounded for very large/ostinato scores.
+  for(const a of prior){
+   if(i-a<min)continue;
+   if(a>0&&i>0&&pc(a-1)===pc(i-1)&&Math.abs(delta(a-1)-delta(i-1))<.05)continue;
+   let len=min;while(len<512&&a+len<i&&i+len<notes.length&&pc(a+len)===pc(i+len))len++;
+   if(len<min)continue;
+   let agreement=0;for(let j=0;j<len-1;j++){
+    const x=delta(a+j),y=delta(i+j);
+    if(Math.abs(x-y)<=Math.max(.06,.12*Math.max(x,y)))agreement++;
+   }
+   if(agreement/(len-1)<.70)continue;
+   matches.push({a,b:i,len});
+  }
+  if(prior.length<8){prior.push(i);seen.set(key,prior);}
+ }
+ matches.sort((x,y)=>y.len-x.len||x.a-y.a||x.b-y.b);
+ let locks=new Map(),best=solve(locks);
+ // A motif reward makes repeated phrases physically reusable, but never
+ // forces a severely worse contour or impossible note. Accepted locks are
+ // retained, so further reprises can reuse them without oscillation.
+  const mismatch=(out,m)=>{let n=0;for(let j=0;j<m.len;j++)if(out[m.a+j]!==out[m.b+j])n++;return n;};
+ for(const m of matches.slice(0,Math.min(64,Math.max(4,Math.floor(250000/notes.length))))){
+  const oldMismatch=mismatch(best.out,m);if(!oldMismatch)continue;
+  let selected=best,selectedLocks=locks,objective=best.cost+oldMismatch*5;
+  for(const from of [m.a,m.b]){
+   const candidateLocks=new Map(locks);let ok=true;
+   for(let j=0;j<m.len;j++){
+    const key=best.out[from+j];
+    for(const i of [m.a+j,m.b+j]){if(!choices[i].includes(key)||candidateLocks.has(i)&&candidateLocks.get(i)!==key){ok=false;break;}candidateLocks.set(i,key);}
+    if(!ok)break;
+   }
+   if(!ok)continue;
+   const candidate=solve(candidateLocks),score=candidate.cost+mismatch(candidate.out,m)*5;
+   if(score<objective-EPS){selected=candidate;selectedLocks=candidateLocks;objective=score;}
+  }
+  if(selected!==best){best=selected;locks=selectedLocks;}
+ }
+ return best.out;
+}
+
 function compactChart(full){
  const range=compactRange(full);if(!range||!Array.isArray(full.sourceTargets)||full.sourceTargets.length!==full.notes.length)return null;
- const pitches=phraseOctaves(full.notes,range.lo,range.hi);
+ const pitches=phraseOctaves(full.notes,range.lo,range.hi,full);
+ const previousPitches=legacyPhraseOctaves(full.notes,range.lo,range.hi);
  const notes=full.notes.map((n,i)=>{
   const key=pitches[i];
   if(!Number.isInteger(key))throw Error('No se puede adaptar esta nota al registro compacto.');
@@ -215,9 +325,11 @@ function compactChart(full){
  // records, timing, backing and original pitches remain untouched.
  const oldCode=codeFor({title:'compact-v1|'+full.code+'|'+range.lo+'-'+range.hi},[],[],full.lead,full.clock);
  const v2Code=codeFor({title:'compact-v2-octave|'+full.code+'|'+range.lo+'-'+range.hi},[],[],full.lead,full.clock);
- const changed=notes.some((n,i)=>n.midi!==foldPitch(full.notes[i].midi,range.lo,range.hi));
- const code=changed?codeFor({title:'compact-v3-phrases|'+v2Code},[],[],full.lead,full.clock):v2Code;
- return {...full,code,previousCompactCode:changed?v2Code:oldCode,variant:'compact',fullCode:full.code,fullCount:full.notes.length,fullWhites:full.register.whites,register:registerBounds(range.lo,range.hi),notes,sourceTargets:targets,autoMelody:[],autoTargetCount:0,foldedCount,ornamentCount:notes.filter(n=>n.ornament).length,goldMeasures};
+ const changed=previousPitches.some((m,i)=>m!==foldPitch(full.notes[i].midi,range.lo,range.hi));
+ const previousCode=changed?codeFor({title:'compact-v3-phrases|'+v2Code},[],[],full.lead,full.clock):v2Code;
+ const remapped=pitches.some((m,i)=>m!==previousPitches[i]);
+ const code=remapped?codeFor({title:'compact-v4-musical-phrases|'+previousCode+'|'+pitches.join(',')},[],[],full.lead,full.clock):previousCode;
+ return {...full,code,previousCompactCode:remapped?previousCode:changed?v2Code:oldCode,variant:'compact',fullCode:full.code,fullCount:full.notes.length,fullWhites:full.register.whites,register:registerBounds(range.lo,range.hi),notes,sourceTargets:targets,autoMelody:[],autoTargetCount:0,foldedCount,ornamentCount:notes.filter(n=>n.ornament).length,goldMeasures};
 }
 function codeFor(p,targets,backing,lead,clock,rules=RULES,scoring=null){
  // Hash the playable edition, not the device's import ID. Rules version keeps future ranks separate.
