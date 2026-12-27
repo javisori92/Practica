@@ -1,3 +1,7 @@
+## 1.1.113
+
+- Arcade (AR11): la melodía exigida nunca contiene dos notas simultáneas. Si una nueva nota melódica entra antes de terminar la anterior, se recortan solo la barra y su duración evaluable; el sonido escrito restante pasa al acompañamiento automático, respetando la articulación y sin duplicar una nota repetida. Se conservan el tempo, ataques, duración total, deslizamiento desactivado y multitoque independiente. Las marcas AR10 anteriores quedan separadas y no aparecen en el catálogo vigente. No se modifica la partitura original ni Práctica/Recital.
+
 ## 1.1.112
 
 - Reproductor: ajustes de reproducción accesibles desde el icono de controles; el acompañamiento automático basado en acordes escritos aparece antes de la repetición A–B. Se puede activar o desactivar durante la escucha sin volver al inicio; la reproducción se prepara de nuevo desde la posición actual. El pedal y la interpretación expresiva automática también se pueden activar o desactivar durante la escucha cuando proceden, conservando las indicaciones originales. Se mantienen los ajustes por partitura y no se cambian las reglas de Arcade ni Práctica/Recital.
