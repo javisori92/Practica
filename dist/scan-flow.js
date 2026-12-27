@@ -161,6 +161,7 @@
  $('scanEditSaved').onclick=async()=>{
   try{
    const draft=await bridge.original();$('sheetViewer').close();
+   if(window.PracticaVoiceTrack?.candidate(draft.xml)){await bridge.openVoiceEditor(draft.xml,{initialTitle:draft.initialTitle,reconstructed:draft.reconstructed,onSave:v=>bridge.saveEdited(v.xml,v.title)});return;}
    editor({...draft,preferBars:true});
   }catch(error){bridge.tell(error?.message||'No se pudo abrir la partitura en el editor.');}
  };

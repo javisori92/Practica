@@ -1,3 +1,8 @@
+## 1.1.121
+
+- Partituras multiinstrumentales: pista Voice única, melódica y en tono real para Arcade. Aviso de importación con opción de crearla en el editor o descartar; editor permite copiar pistas o compases y editar notas sin alterar las demás partes. Guardado y compartición de la versión editada en MusicXML completo.
+- Práctica y Recital: selección de pista, prioridad al instrumento propio y opción de piano sin cambiar el perfil, con entrada táctil, micrófono o MIDI. La referencia Voice no se duplica como acompañamiento. Las partituras existentes se conservan; Arcade pide preparar Voice cuando falta.
+
 ## 1.1.120
 
 - Arcade compacto: optimización musical de octavas por frases, con referencia flexible a periodos de 2, 4, 8, 16 y 32 compases y a silencios, notas largas y cambios de tonalidad. Los motivos repetidos de ritmo semejante intentan utilizar las mismas teclas; se penalizan los saltos artificiales y las inversiones del dibujo melódico. El sonido, la duración original y el registro completo no cambian. Solo los mapas compactos modificados reciben una nueva identidad competitiva.

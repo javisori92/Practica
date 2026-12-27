@@ -17,6 +17,9 @@ for name,step in [('A','C'),('B','G')]:
  xml+=f'<part id="{name}"><measure number="1">'+attrs()+(note(step,4,inst=name+'-i')+note('E' if name=='A' else 'B',4,inst=name+'-i').replace('<note>','<note><chord/>'))*4+'</measure></part>'
 for name,step in [('P1','D'),('P2','F')]:
  xml+=f'<part id="{name}"><measure number="1">'+attrs(True)+note(step,5,1,name+'-i')*4+'<backup><duration>4</duration></backup>'+note(step,3,2,name+'-i')*4+'</measure></part>'
+# A dedicated non-transposing reference melody; never a backing track.
+xml=xml.replace('</part-list>','<score-part id="V"><part-name>Voice</part-name><score-instrument id="V-i"><instrument-name>Voice</instrument-name></score-instrument></score-part></part-list>')
+xml+='<part id="V"><measure number="1">'+attrs()+''.join(note(step,oct,inst='V-i') for step,oct in [('A',5),('C',6),('A',5),('C',6)])+'</measure></part>'
 xml+='<part id="D"><measure number="1">'+attrs()+''.join(f'<note><unpitched><display-step>E</display-step><display-octave>4</display-octave></unpitched><duration>1</duration><instrument id="{i}"/><voice>1</voice><type>quarter</type></note>' for i in ['D-k','D-u']*2)+'</measure></part></score-partwise>'
 # Remove piano score-parts and their music, retaining flute, violin and drums.
 import re
@@ -38,18 +41,15 @@ with sync_playwright() as p:
   for mode in ['lesson','recital','player']:
    pg.locator('#homePage [data-flow='+mode+']').click()
    assert pg.locator('#pieces').is_visible()
-   assert not pg.locator('#pieces [data-piece]').filter(has_text='QA orquesta sin piano').count(),mode
+   assert pg.locator('#pieces [data-piece]').filter(has_text='QA orquesta sin piano').count()==1,mode
    pg.locator('#catalogBack').click()
   pg.locator('#homeArcade').click()
   pg.locator('#pieces [data-piece]').filter(has_text='QA orquesta sin piano').click()
-  chooser=pg.locator('.ensemble-source-dialog');chooser.wait_for(timeout=30000)
-  options=chooser.locator('option').all_text_contents()
-  assert options==['Flauta','Violín'],options
-  chooser.locator('select').select_option(label='Violín');chooser.get_by_role('button',name='Continuar').click()
   pg.locator('#arcadeIntroTitle').wait_for(timeout=30000)
+  assert not pg.locator('.ensemble-source-dialog').is_visible()
   details=pg.locator('#arcadeDetails').inner_text()
-  assert '4 notas' in details,details
+  assert '4 notas' in details and 'La5–Do6' in details,details
   assert not errors,errors
-  print('PASS',w,h,'catalogue only Arcade; explicit pitched sources:',options,details,flush=True)
+  print('PASS',w,h,'catalogue in all modes; Arcade directly uses Voice:',details,flush=True)
   pg.close()
  b.close()

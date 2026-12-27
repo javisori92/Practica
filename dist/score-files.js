@@ -85,8 +85,12 @@
   by('scoreFilesLibrary').onclick=()=>{if(busy)return;dialog.close();d.querySelector('#homePage [data-page="library"]')?.click()};
   function close(){if(!busy&&dialog.open)dialog.close();}
   by('scoreFilesClose').onclick=close;dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
-  function openEditor(xml,initialTitle,draft=null){
+  async function openEditor(xml,initialTitle,draft=null){
    if(!root.PulsoEditor?.open)throw Error('El editor no está disponible. Recarga Práctica.');
+   if(root.PracticaVoiceTrack?.candidate(xml)){
+    await bridge.openVoiceEditor(xml,{initialTitle,reconstructed:draft?.reconstructed,saveLabel:'Guardar en repertorio',onSave:async value=>draft?bridge.saveImportedDraft(value.xml,value.title,draft.draftSource):bridge.saveEdited(value.xml,value.title)});
+    dialog.close();return;
+   }
    // Validate supported structure before closing the file menu.
    if(!root.PulsoPianoEditor?.monoCandidate(xml))root.PulsoEditor.parse(xml);
    root.PulsoEditor.open({xml,initialTitle,preferBars:true,saveLabel:'Guardar en repertorio',onSave:async value=>draft?bridge.saveImportedDraft(value.xml,value.title,draft.draftSource):bridge.saveEdited(value.xml,value.title),onSaveFile:({xml,title})=>saveAs(xml,{title}),onExportNative:({xml})=>bridge.exportDraft(xml,'mscz'),onExportHtml:async({xml,title})=>{const blob=await bridge.exportDraft(xml,'html');const a=d.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=stem(title)+'.html';d.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),12000)}});
@@ -96,9 +100,9 @@
     if(editor){const note=d.createElement('p');note.className='pse-message';note.setAttribute('role','status');note.textContent='MIDI reconstruido: las figuras, voces y compases pueden diferir de la escritura original. Revísalos antes de incorporar la partitura.';editor.prepend(note);}
    }
   }
-  by('scoreFilesNewForm').onsubmit=e=>{e.preventDefault();try{const title=by('scoreFilesName').value;const context=root.PracticaFingeringBridge?.generalContext?.()||{},instrument=context.instrument||bridge.selectedInstrument?.()||'piano',name=context.instrumentName||bridge.instruments?.().find(i=>i.id===instrument)?.name;const blank=instrument==='piano'?(by('scoreFilesLayout').value==='four'?blankFourHands:blankPiano):blankMono;openEditor(blank({instrument,name,title,meter:by('scoreFilesMeter').value,key:by('scoreFilesKey').value,bpm:by('scoreFilesBpm').value,measures:by('scoreFilesMeasures').value}),title);}catch(e){say(e?.message||'No se pudo crear la partitura.');}};
+  by('scoreFilesNewForm').onsubmit=async e=>{e.preventDefault();try{const title=by('scoreFilesName').value;const context=root.PracticaFingeringBridge?.generalContext?.()||{},instrument=context.instrument||bridge.selectedInstrument?.()||'piano',name=context.instrumentName||bridge.instruments?.().find(i=>i.id===instrument)?.name;const blank=instrument==='piano'?(by('scoreFilesLayout').value==='four'?blankFourHands:blankPiano):blankMono;await openEditor(blank({instrument,name,title,meter:by('scoreFilesMeter').value,key:by('scoreFilesKey').value,bpm:by('scoreFilesBpm').value,measures:by('scoreFilesMeasures').value}),title);}catch(e){say(e?.message||'No se pudo crear la partitura.');}};
   by('scoreFilesChoose').onclick=()=>{if(busy)return;const input=by('scoreFilesInput');if(applePicker(root.navigator))input.removeAttribute('accept');input.click();};
-  by('scoreFilesInput').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file||busy)return;busy=true;by('scoreFilesChoose').disabled=true;say('Abriendo archivo…');try{const draft=await bridge.openEditable(file);openEditor(draft.xml,draft.initialTitle,draft);}catch(e){say(e?.message||'No se pudo abrir la partitura.');}finally{busy=false;by('scoreFilesChoose').disabled=false;}};
+  by('scoreFilesInput').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file||busy)return;busy=true;by('scoreFilesChoose').disabled=true;say('Abriendo archivo…');try{const draft=await bridge.openEditable(file);await openEditor(draft.xml,draft.initialTitle,draft);}catch(e){say(e?.message||'No se pudo abrir la partitura.');}finally{busy=false;by('scoreFilesChoose').disabled=false;}};
  }
  function openImport(){const d=root.document,dialog=d?.getElementById('scoreFilesDialog');if(!dialog)return false;const trigger=d.getElementById('scoreFilesOpen');if(!dialog.open){if(trigger)trigger.click();else dialog.showModal();}d.getElementById('scoreFilesChoose')?.click();return true;}
  const api=Object.freeze({openImport,blankPiano,blankFourHands,blankMono,saveAs,keys,stem,titleFromFile,applePicker});
