@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#172641"><meta name="apple-mobile-web-app-title" content="Práctica"><meta name="application-version" content="1.1.139"><script src="audio-output.js?v=1.1.96"></script><script src="piano-key-native-glyphs.js?v=1.1.57"></script><script src="piano-key-staff.js?v=1.1.139"></script><link rel="icon" href="practica.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><title>Práctica · Estudio musical</title><style>:root{color-scheme:light;--bg:#f6f5fb;--paper:#fff;--ink:#221b35;--muted:#665e79;--soft:#ece8f3;--accent:#6745cf;--accent-dark:#5134aa;--tint:#eee8ff;--stage:#1b1430;--stage-grid:#352b4c;--green:#107e65;--shadow:0 12px 35px #35245c0a;--radius:21px;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,input,select{font:inherit}button{cursor:pointer}button:disabled,select:disabled,input:disabled{opacity:.55;cursor:not-allowed}[hidden]{display:none!important}a{color:var(--accent-dark)}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #9a7eff;outline-offset:3px}input,select{color:var(--ink);border:1px solid #ded7ea;border-radius:10px;background:#fff;padding:7px;min-width:0}select{max-width:100%}.top{background:#ffffffed;border-bottom:1px solid var(--soft);position:relative;z-index:1}.top-inner{max-width:1180px;margin:auto;height:70px;padding:0 24px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}.brand{display:flex;justify-self:start;align-items:center;gap:12px;color:var(--ink);font-weight:770;font-size:23px;background:none;border:0;padding:0;letter-spacing:-.7px}.brand small{font-size:10px;font-weight:650;letter-spacing:.13em;color:var(--muted);margin-left:7px}.mark{display:grid;place-items:center;height:39px;width:39px;background:#231633;color:#cbbaff;border-radius:14px;box-shadow:0 4px 10px #2c194134}.tabs{display:flex;gap:5px;background:#f3f0f9;padding:4px;border-radius:13px}.tabs button,.segments button{border:0;background:none;color:var(--muted);border-radius:9px;padding:9px 13px;font-size:13px;font-weight:660;white-space:nowrap}.tabs .active{background:#fff;color:var(--accent-dark);box-shadow:0 1px 5px #37256315}.icon{width:37px;height:37px;border:1px solid var(--soft);border-radius:12px;background:#fff;color:var(--muted);font-weight:740;font-size:17px;display:inline-grid;place-items:center}.top .icon{justify-self:end}.shell{max-width:1180px;margin:auto;padding:28px 24px 12px}.app-grid{display:grid;grid-template-columns:257px minmax(0,1fr);gap:22px;align-items:start}.card{border:1px solid #eae5f1;border-radius:var(--radius);background:var(--paper);box-shadow:var(--shadow)}.library{padding:21px 17px}.overline{font-size:10px;font-weight:790;letter-spacing:.14em;color:#735ba2;line-height:1.55}.minidot{display:inline-block;width:7px;height:7px;margin:0 4px 1px 0;border-radius:99px;background:#9372ed}.library-title{display:flex;align-items:center;justify-content:space-between;margin:9px 0 13px}.library-title h2,h2{font-size:23px;margin:0;letter-spacing:-.65px}.tiny-number{background:var(--tint);border-radius:9px;padding:4px 8px;color:var(--accent-dark);font-size:12px;font-weight:740}.segments{display:inline-flex;gap:3px;padding:3px;background:#f3f0f8;border-radius:12px;max-width:100%;flex-wrap:wrap}.segments button{font-size:12px;padding:7px 9px}.segments button.selected{background:#fff;color:var(--accent-dark);box-shadow:0 1px 5px #37256315}.pieces{list-style:none;padding:0;margin:13px 0;display:grid;gap:5px;max-height:430px;overflow:auto}.piece{width:100%;display:flex;align-items:center;text-align:left;gap:9px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--ink);padding:8px}.piece.selected{border-color:#e4d7ff;background:#f4eeff}.piece:hover{background:#f5f2fa}.piece-mark{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;color:#6042ae;background:#ede6f8;font-size:15px}.piece-data{min-width:0}.piece-data strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}.piece-data small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.button{border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:730;text-decoration:none;padding:10px 14px;min-height:42px;border-radius:12px;white-space:nowrap}.button.primary{color:white;background:var(--accent);box-shadow:0 4px 10px #6745cf32}.button.primary:hover{background:var(--accent-dark)}.button.secondary{color:var(--accent-dark);background:#f3efff;border-color:#e8dfff}.button.plain{background:transparent;color:var(--accent-dark);border-color:#eae5f1}.wide{width:100%}.text-button{border:0;background:none;color:var(--accent-dark);font-size:12px;font-weight:680;padding:4px 2px;text-align:left}.small{font-size:12px;line-height:1.5}.library-note{margin:8px 0;color:var(--muted)}.work{min-width:0;display:grid;gap:12px}.work-head{position:relative;padding:2px 0 1px}.work-head .guide{position:absolute;right:0;top:3px}.work-head h1{font-size:clamp(28px,4vw,47px);letter-spacing:-.055em;font-weight:785;margin:5px 135px 5px 0;line-height:1.03;overflow-wrap:anywhere}.muted{color:var(--muted)}#pieceMeta{margin:5px 0 0;font-size:13px}.track-row{margin-top:9px;display:flex;gap:8px;align-items:center;font-size:12px;font-weight:680}.warning{color:#8e4a12;margin:7px 0 0}.stage{overflow:hidden;background:var(--stage);color:#ede8fb;border-color:#302740}.stage-top{padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:4px;border-bottom:1px solid var(--stage-grid)}.stage .segments{background:#2c2240}.stage .segments button{color:#d6cbe9}.stage .segments button.selected{background:#4b3969;color:#fff}.stage-details{display:flex;align-items:center;gap:6px;font-size:11px;color:#d9cdef;white-space:nowrap}.dark-icon{width:30px;height:30px;background:#2c2240;border-color:#4b3966;color:#eee4ff}.canvas-wrap{height:clamp(195px,31vh,340px);position:relative;overflow:hidden;isolation:isolate}canvas{width:100%;height:100%;display:block}.overlay{position:absolute;inset:0;display:grid;place-content:center;background:#1a102a9c;pointer-events:none}.overlay strong{font-size:58px;color:#fff;text-shadow:0 2px 18px #3a1967}.next-pill{position:absolute;left:8px;top:8px;font-size:11px;border-radius:11px;padding:5px 8px;background:#2b2043d9;color:#e9d9ff;pointer-events:none;max-width:calc(100% - 16px);text-overflow:ellipsis;overflow:hidden;white-space:nowrap}.next-pill:empty{display:none}.keyboard{height:92px;position:relative;isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none;background:#d3c8e9;display:flex}.pkey{position:absolute;top:0;padding:0;touch-action:none;border-radius:0 0 6px 6px;appearance:none;font-size:11px;font-weight:740;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px}.pkey.white{height:100%;border:1px solid #b9aecb;background:linear-gradient(180deg,#f5f0ff,#fff 66%);color:#675483;z-index:1}.pkey.black{height:62%;background:linear-gradient(180deg,#352946,#21172e);color:#e1d3f0;border:1px solid #160d20;z-index:2;box-shadow:0 3px 4px #1c102548;font-size:9px}.pkey.target.white{background:#dbccff;color:#412682}.pkey.target.black{background:#7150ba}.pkey.down{background:#9e7aff!important;color:#221636!important}.stage-foot{min-height:33px;padding:7px 10px;display:flex;align-items:center;gap:8px;font-size:11px;color:#cfc1e4}.stage-foot #status{flex:1}.stage-foot #liveMic{color:#84e4c4}.transport{padding:9px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.tempo{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;margin-left:auto;color:var(--muted)}.tempo input{width:56px;padding:6px 4px;text-align:center}.beat-lights{margin-left:6px;display:flex;gap:4px;max-width:105px;overflow:hidden}.beat-lights i{width:7px;height:7px;border-radius:50%;background:#dfd7ec;flex:none}.beat-lights i.on{background:#7c56e7;box-shadow:0 0 0 2px #e4d7ff}.settings,.reference{padding:14px}.setting-row,.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.setting-row .segments{margin-top:5px}.setting-row #micConfig{font-size:11px;display:grid;gap:5px}.mode-label{margin:12px 0 5px}.level-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.level{display:grid;gap:4px;text-align:left;padding:9px;border:1px solid var(--soft);background:white;color:var(--ink);border-radius:12px}.level.selected{background:#f4eeff;border-color:#cbb6ff}.level span{font-size:10px;color:var(--accent-dark);font-weight:740}.level strong{font-size:12px}.level small{color:var(--muted);font-size:11px;line-height:1.3}.settings #settingsHint{margin:8px 0 0}.result,.ranking{padding:20px}.ranking h1,.result h2{margin:4px 0;font-size:34px;letter-spacing:-.045em}.rank-filters{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.rank-filters label{display:grid;gap:4px;font-size:12px;font-weight:700}.rank-filters select{max-width:250px}.rank-row{display:grid;grid-template-columns:25px minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--soft);padding:11px 0}.rank-row strong,.rank-row small{overflow-wrap:anywhere}.rank-row small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.rank-row .value{color:var(--accent-dark);font-weight:790}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.metric{background:#f6f2fd;padding:9px;border-radius:12px;min-width:0}.metric strong,.metric small{display:block}.metric strong{font-size:23px;color:var(--accent-dark)}.metric small{font-size:11px;color:var(--muted)}.save-row{display:flex;gap:5px;flex-wrap:wrap}.save-row input{min-height:40px}.detail-list{max-height:220px;overflow:auto;margin:8px 0}.detail-list li{font-size:12px;margin:4px 0}.reference img{max-width:100%;max-height:65vh;display:block;margin:auto;border-radius:10px}.reference .row div:first-child{flex:1;min-width:0}.reference h2{overflow-wrap:anywhere}.toast{position:fixed;z-index:7;bottom:max(15px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#2c2140;color:#fff;padding:12px 15px;border-radius:13px;box-shadow:0 7px 20px #0004;max-width:calc(100vw - 20px);width:max-content;font-size:13px;line-height:1.5}dialog{border:1px solid var(--soft);border-radius:20px;padding:19px;color:var(--ink);width:min(500px,calc(100vw - 28px))}dialog::backdrop{background:#21153277}dialog .close{float:right}dialog li,dialog p{font-size:14px;line-height:1.55;margin-bottom:8px}footer{display:flex;justify-content:space-between;gap:7px;font-size:11px;color:var(--muted);padding:17px 0}.error{color:#a12739}
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#172641"><meta name="apple-mobile-web-app-title" content="Práctica"><meta name="application-version" content="1.1.140"><script src="audio-output.js?v=1.1.96"></script><script src="piano-key-native-glyphs.js?v=1.1.57"></script><script src="piano-key-staff.js?v=1.1.139"></script><link rel="icon" href="practica.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><title>Práctica · Estudio musical</title><style>:root{color-scheme:light;--bg:#f6f5fb;--paper:#fff;--ink:#221b35;--muted:#665e79;--soft:#ece8f3;--accent:#6745cf;--accent-dark:#5134aa;--tint:#eee8ff;--stage:#1b1430;--stage-grid:#352b4c;--green:#107e65;--shadow:0 12px 35px #35245c0a;--radius:21px;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,input,select{font:inherit}button{cursor:pointer}button:disabled,select:disabled,input:disabled{opacity:.55;cursor:not-allowed}[hidden]{display:none!important}a{color:var(--accent-dark)}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #9a7eff;outline-offset:3px}input,select{color:var(--ink);border:1px solid #ded7ea;border-radius:10px;background:#fff;padding:7px;min-width:0}select{max-width:100%}.top{background:#ffffffed;border-bottom:1px solid var(--soft);position:relative;z-index:1}.top-inner{max-width:1180px;margin:auto;height:70px;padding:0 24px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}.brand{display:flex;justify-self:start;align-items:center;gap:12px;color:var(--ink);font-weight:770;font-size:23px;background:none;border:0;padding:0;letter-spacing:-.7px}.brand small{font-size:10px;font-weight:650;letter-spacing:.13em;color:var(--muted);margin-left:7px}.mark{display:grid;place-items:center;height:39px;width:39px;background:#231633;color:#cbbaff;border-radius:14px;box-shadow:0 4px 10px #2c194134}.tabs{display:flex;gap:5px;background:#f3f0f9;padding:4px;border-radius:13px}.tabs button,.segments button{border:0;background:none;color:var(--muted);border-radius:9px;padding:9px 13px;font-size:13px;font-weight:660;white-space:nowrap}.tabs .active{background:#fff;color:var(--accent-dark);box-shadow:0 1px 5px #37256315}.icon{width:37px;height:37px;border:1px solid var(--soft);border-radius:12px;background:#fff;color:var(--muted);font-weight:740;font-size:17px;display:inline-grid;place-items:center}.top .icon{justify-self:end}.shell{max-width:1180px;margin:auto;padding:28px 24px 12px}.app-grid{display:grid;grid-template-columns:257px minmax(0,1fr);gap:22px;align-items:start}.card{border:1px solid #eae5f1;border-radius:var(--radius);background:var(--paper);box-shadow:var(--shadow)}.library{padding:21px 17px}.overline{font-size:10px;font-weight:790;letter-spacing:.14em;color:#735ba2;line-height:1.55}.minidot{display:inline-block;width:7px;height:7px;margin:0 4px 1px 0;border-radius:99px;background:#9372ed}.library-title{display:flex;align-items:center;justify-content:space-between;margin:9px 0 13px}.library-title h2,h2{font-size:23px;margin:0;letter-spacing:-.65px}.tiny-number{background:var(--tint);border-radius:9px;padding:4px 8px;color:var(--accent-dark);font-size:12px;font-weight:740}.segments{display:inline-flex;gap:3px;padding:3px;background:#f3f0f8;border-radius:12px;max-width:100%;flex-wrap:wrap}.segments button{font-size:12px;padding:7px 9px}.segments button.selected{background:#fff;color:var(--accent-dark);box-shadow:0 1px 5px #37256315}.pieces{list-style:none;padding:0;margin:13px 0;display:grid;gap:5px;max-height:430px;overflow:auto}.piece{width:100%;display:flex;align-items:center;text-align:left;gap:9px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--ink);padding:8px}.piece.selected{border-color:#e4d7ff;background:#f4eeff}.piece:hover{background:#f5f2fa}.piece-mark{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;color:#6042ae;background:#ede6f8;font-size:15px}.piece-data{min-width:0}.piece-data strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}.piece-data small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.button{border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:730;text-decoration:none;padding:10px 14px;min-height:42px;border-radius:12px;white-space:nowrap}.button.primary{color:white;background:var(--accent);box-shadow:0 4px 10px #6745cf32}.button.primary:hover{background:var(--accent-dark)}.button.secondary{color:var(--accent-dark);background:#f3efff;border-color:#e8dfff}.button.plain{background:transparent;color:var(--accent-dark);border-color:#eae5f1}.wide{width:100%}.text-button{border:0;background:none;color:var(--accent-dark);font-size:12px;font-weight:680;padding:4px 2px;text-align:left}.small{font-size:12px;line-height:1.5}.library-note{margin:8px 0;color:var(--muted)}.work{min-width:0;display:grid;gap:12px}.work-head{position:relative;padding:2px 0 1px}.work-head .guide{position:absolute;right:0;top:3px}.work-head h1{font-size:clamp(28px,4vw,47px);letter-spacing:-.055em;font-weight:785;margin:5px 135px 5px 0;line-height:1.03;overflow-wrap:anywhere}.muted{color:var(--muted)}#pieceMeta{margin:5px 0 0;font-size:13px}.track-row{margin-top:9px;display:flex;gap:8px;align-items:center;font-size:12px;font-weight:680}.warning{color:#8e4a12;margin:7px 0 0}.stage{overflow:hidden;background:var(--stage);color:#ede8fb;border-color:#302740}.stage-top{padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:4px;border-bottom:1px solid var(--stage-grid)}.stage .segments{background:#2c2240}.stage .segments button{color:#d6cbe9}.stage .segments button.selected{background:#4b3969;color:#fff}.stage-details{display:flex;align-items:center;gap:6px;font-size:11px;color:#d9cdef;white-space:nowrap}.dark-icon{width:30px;height:30px;background:#2c2240;border-color:#4b3966;color:#eee4ff}.canvas-wrap{height:clamp(195px,31vh,340px);position:relative;overflow:hidden;isolation:isolate}canvas{width:100%;height:100%;display:block}.overlay{position:absolute;inset:0;display:grid;place-content:center;background:#1a102a9c;pointer-events:none}.overlay strong{font-size:58px;color:#fff;text-shadow:0 2px 18px #3a1967}.next-pill{position:absolute;left:8px;top:8px;font-size:11px;border-radius:11px;padding:5px 8px;background:#2b2043d9;color:#e9d9ff;pointer-events:none;max-width:calc(100% - 16px);text-overflow:ellipsis;overflow:hidden;white-space:nowrap}.next-pill:empty{display:none}.keyboard{height:92px;position:relative;isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none;background:#d3c8e9;display:flex}.pkey{position:absolute;top:0;padding:0;touch-action:none;border-radius:0 0 6px 6px;appearance:none;font-size:11px;font-weight:740;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px}.pkey.white{height:100%;border:1px solid #b9aecb;background:linear-gradient(180deg,#f5f0ff,#fff 66%);color:#675483;z-index:1}.pkey.black{height:62%;background:linear-gradient(180deg,#352946,#21172e);color:#e1d3f0;border:1px solid #160d20;z-index:2;box-shadow:0 3px 4px #1c102548;font-size:9px}.pkey.target.white{background:#dbccff;color:#412682}.pkey.target.black{background:#7150ba}.pkey.down{background:#9e7aff!important;color:#221636!important}.stage-foot{min-height:33px;padding:7px 10px;display:flex;align-items:center;gap:8px;font-size:11px;color:#cfc1e4}.stage-foot #status{flex:1}.stage-foot #liveMic{color:#84e4c4}.transport{padding:9px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.tempo{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;margin-left:auto;color:var(--muted)}.tempo input{width:56px;padding:6px 4px;text-align:center}.beat-lights{margin-left:6px;display:flex;gap:4px;max-width:105px;overflow:hidden}.beat-lights i{width:7px;height:7px;border-radius:50%;background:#dfd7ec;flex:none}.beat-lights i.on{background:#7c56e7;box-shadow:0 0 0 2px #e4d7ff}.settings,.reference{padding:14px}.setting-row,.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.setting-row .segments{margin-top:5px}.setting-row #micConfig{font-size:11px;display:grid;gap:5px}.mode-label{margin:12px 0 5px}.level-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.level{display:grid;gap:4px;text-align:left;padding:9px;border:1px solid var(--soft);background:white;color:var(--ink);border-radius:12px}.level.selected{background:#f4eeff;border-color:#cbb6ff}.level span{font-size:10px;color:var(--accent-dark);font-weight:740}.level strong{font-size:12px}.level small{color:var(--muted);font-size:11px;line-height:1.3}.settings #settingsHint{margin:8px 0 0}.result,.ranking{padding:20px}.ranking h1,.result h2{margin:4px 0;font-size:34px;letter-spacing:-.045em}.rank-filters{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.rank-filters label{display:grid;gap:4px;font-size:12px;font-weight:700}.rank-filters select{max-width:250px}.rank-row{display:grid;grid-template-columns:25px minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--soft);padding:11px 0}.rank-row strong,.rank-row small{overflow-wrap:anywhere}.rank-row small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.rank-row .value{color:var(--accent-dark);font-weight:790}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.metric{background:#f6f2fd;padding:9px;border-radius:12px;min-width:0}.metric strong,.metric small{display:block}.metric strong{font-size:23px;color:var(--accent-dark)}.metric small{font-size:11px;color:var(--muted)}.save-row{display:flex;gap:5px;flex-wrap:wrap}.save-row input{min-height:40px}.detail-list{max-height:220px;overflow:auto;margin:8px 0}.detail-list li{font-size:12px;margin:4px 0}.reference img{max-width:100%;max-height:65vh;display:block;margin:auto;border-radius:10px}.reference .row div:first-child{flex:1;min-width:0}.reference h2{overflow-wrap:anywhere}.toast{position:fixed;z-index:7;bottom:max(15px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#2c2140;color:#fff;padding:12px 15px;border-radius:13px;box-shadow:0 7px 20px #0004;max-width:calc(100vw - 20px);width:max-content;font-size:13px;line-height:1.5}dialog{border:1px solid var(--soft);border-radius:20px;padding:19px;color:var(--ink);width:min(500px,calc(100vw - 28px))}dialog::backdrop{background:#21153277}dialog .close{float:right}dialog li,dialog p{font-size:14px;line-height:1.55;margin-bottom:8px}footer{display:flex;justify-content:space-between;gap:7px;font-size:11px;color:var(--muted);padding:17px 0}.error{color:#a12739}
 @media(max-width:800px){.brand small{display:none}.shell{padding:17px 12px 6px}.top-inner{height:61px;padding:0 12px}.app-grid{grid-template-columns:minmax(0,1fr);gap:11px}.work{grid-row:1;gap:8px}.library{padding:13px}.pieces{grid-template-columns:repeat(2,minmax(0,1fr))}.work-head h1{font-size:32px}.canvas-wrap{height:clamp(150px,27vh,270px)}.keyboard{height:90px}#keyHelp{display:none}}
 @media(max-width:370px){.work-head h1{font-size:28px;margin-right:101px}.guide{padding:6px;font-size:11px}.top-inner{padding:0 7px}.shell{padding-left:6px;padding-right:6px}.stage-details{gap:4px}.tempo{margin-left:0}.setting-row{align-items:flex-start;flex-wrap:wrap}.canvas-wrap{height:155px}.pkey{font-size:9px}.level{padding:6px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
@@ -565,7 +565,7 @@ body[data-page="results"] .app-grid,body[data-page="results"] .work{grid-templat
 #rankSummary .rank-piece-stats>summary{cursor:pointer;font-size:.92rem;font-weight:650;color:#315875;padding:10px 0}
 #rankSummary .rank-piece-stats{border-top:1px solid #e4dfd6}
 @media(max-width:600px){#rankFilterPanel .rank-filter-body{padding:10px 12px}#rankFilterDone{width:100%}#rankActiveFilters{font-size:.78rem}}
-</style><style>.output-peak{width:100%;height:10px;background:#dfe6ed;position:relative;overflow:hidden;border-radius:6px;margin:6px 0}.output-peak>div{height:100%;width:0;background:linear-gradient(90deg,#20a776 0%,#6bbf78 75%,#e0ad42 99%);transition:width 80ms linear}.output-peak>i{position:absolute;left:91.6667%;top:0;bottom:0;width:2px;background:#24374a}.output-peak+small{display:block;color:var(--muted);font-size:.77rem}#studioOptionsBody .output-peak{display:block;min-height:10px}</style><link rel="stylesheet" href="appearance.css?v=1.1.137"><link rel="stylesheet" href="design-audit.css?v=1.1.138"><link rel="stylesheet" href="menu-chrome.css?v=1.1.107"><script defer src="menu-chrome.js?v=1.1.117"></script><link rel="stylesheet" href="lucide-ui.css?v=1.1.91"></head>
+</style><style>.output-peak{width:100%;height:10px;background:#dfe6ed;position:relative;overflow:hidden;border-radius:6px;margin:6px 0}.output-peak>div{height:100%;width:0;background:linear-gradient(90deg,#20a776 0%,#6bbf78 75%,#e0ad42 99%);transition:width 80ms linear}.output-peak>i{position:absolute;left:91.6667%;top:0;bottom:0;width:2px;background:#24374a}.output-peak+small{display:block;color:var(--muted);font-size:.77rem}#studioOptionsBody .output-peak{display:block;min-height:10px}</style><link rel="stylesheet" href="appearance.css?v=1.1.140"><link rel="stylesheet" href="design-audit.css?v=1.1.138"><link rel="stylesheet" href="menu-chrome.css?v=1.1.107"><script defer src="menu-chrome.js?v=1.1.117"></script><link rel="stylesheet" href="lucide-ui.css?v=1.1.91"></head>
 <body>
 <header class="top"><div class="top-inner"><button class="brand" id="homeBrand" aria-label="Práctica, inicio"><span class="mark"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12h4l3-7 4 14 3-7h6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Práctica<small>Estudio musical</small></span></button><button type="button" class="button plain" id="navHome" data-page="home" aria-label="Menú principal"><span class="nav-home-full">Menú principal</span><span class="nav-home-short" aria-hidden="true">Inicio</span></button><button id="help" class="icon" aria-label="Ayuda">?</button></div></header>
 <main class="shell">
@@ -688,7 +688,7 @@ body[data-page="results"] .app-grid,body[data-page="results"] .work{grid-templat
 </div>
 <section id="rankingPage" hidden class="card ranking"><button class="text-button flow-back" data-back="home" type="button">Menú principal</button><div class="overline"><span class="minidot"></span> MARCAS DE ESTE DISPOSITIVO</div><h1>Récords</h1><p class="muted" id="rankIntro">Tu actividad y mejores marcas en este dispositivo.</p><div id="rankModalities" role="group" aria-label="Modalidad de récords"><button type="button" data-rank-flow="lesson" aria-pressed="true">Práctica</button><button type="button" data-rank-flow="recital" aria-pressed="false">Recital</button><button type="button" data-rank-flow="arcade" aria-pressed="false">Arcade</button><button type="button" data-rank-flow="expression" aria-pressed="false">Expresión</button></div><div class="rank-level-select"><label for="rankLevel">Nivel de la partitura</label><select id="rankLevel"><option value="all">Todos los niveles</option></select></div><div class="rank-tabs" role="tablist" aria-label="Tipo de consulta"><button id="rankTabSummary" role="tab" aria-selected="false" aria-controls="rankSummaryPanel" tabindex="-1" type="button">Resumen</button><button id="rankTabMarks" role="tab" aria-selected="true" aria-controls="rankMarksPanel" type="button">Mejores marcas</button><button id="rankTabHistory" role="tab" aria-selected="false" aria-controls="rankHistoryPanel" tabindex="-1" type="button">Historial y evolución</button></div><details id="rankFilterPanel" class="rank-filter-panel"><summary><span class="rank-filter-name"><strong>Filtros</strong><span id="rankActiveFilters" class="small muted"></span></span><span class="rank-filter-chevron" aria-hidden="true">⌄</span></summary><div class="rank-filter-body"><div class="rank-filters"><label id="rankScopeWrap">Registros <select id="rankScope"><option value="user">Mi usuario</option><option value="all">Todos los usuarios</option><option value="legacy">Marcas anteriores</option></select></label><label>Instrumento <select id="rankInstrument"></select></label><label>Pieza <select id="rankPiece"></select></label><label hidden>Modalidad <select id="rankFlow"><option value="all">Todas</option><option value="lesson">Práctica</option><option value="recital">Recital</option><option value="expression">Reto de expresión</option><option value="arcade">Arcade</option></select></label><label>Modo <select id="rankMode"><option value="all">Todos</option><option value="notes">Solo notas</option><option value="rhythm">Ritmo</option><option value="pulse">Práctica completa</option></select></label></div><details class="rank-advanced"><summary>Filtros avanzados</summary><div class="rank-filters rank-filters-advanced"><label id="rankHandsWrap" hidden>Manos <select id="rankHands"><option value="all">Todas</option><option>Mano derecha</option><option>Mano izquierda</option><option>Ambas manos</option></select></label><label>Entrada <select id="rankInput"><option value="all">Todas</option><option value="touch">Piano táctil</option><option value="mic">Micrófono</option><option value="midi">Teclado USB · MIDI</option></select></label><label id="rankCriterionWrap">Evaluación <select id="rankCriterion"><option value="all">Todos los criterios</option><option value="current">Precisión actual</option><option value="previous">Criterios anteriores</option></select></label><label id="rankDifficultyWrap">Exigencia <select id="rankDifficulty"><option value="all">Todas</option><option value="flexible">Flexible</option><option value="balanced">Equilibrada</option><option value="expert">Experta</option></select></label><label id="rankTempoWrap">Tempo <select id="rankTempo"><option value="all">Todos</option></select></label></div></details><button id="rankFilterDone" type="button" class="button secondary">Listo</button></div></details><section id="rankMarksPanel" role="tabpanel" aria-labelledby="rankTabMarks"><h2 class="rank-section-heading">Mejores marcas</h2><p id="rankFairness" class="small muted">Compara únicamente piezas, modos, entradas, tempos y criterios iguales.</p><div id="rankList"></div></section><section id="rankSummaryPanel" role="tabpanel" aria-labelledby="rankTabSummary" hidden><h2 class="rank-section-heading" id="rankActivityTitle">Actividad de hoy</h2><p id="rankSummaryFairness" class="small muted"></p><div id="rankTopList"></div><div id="rankSummary" hidden></div></section>
 <section id="rankHistoryPanel" class="rank-trend" role="tabpanel" aria-labelledby="rankTabHistory" hidden><h2 id="rankTrendTitle">Evolución</h2><p class="muted small">Compara hasta 50 intentos del mismo alumno con la misma pieza, instrumento y configuración.</p><label for="rankSeries">Alumno y serie</label><select id="rankSeries"></select><div id="rankGraph"></div></section></section>
-<footer>© Práctica · Estudio musical <small class="app-version">v1.1.139</small> <span>El micrófono solo se activa al probarlo, afinar o tocar. · <a href="./sounds/ATTRIBUTION.txt" target="_blank" rel="noopener">Créditos de los sonidos</a></span></footer>
+<footer>© Práctica · Estudio musical <small class="app-version">v1.1.140</small> <span>El micrófono solo se activa al probarlo, afinar o tocar. · <a href="./sounds/ATTRIBUTION.txt" target="_blank" rel="noopener">Créditos de los sonidos</a></span></footer>
 </main>
 <div id="scoreIntro" hidden role="dialog" aria-modal="true" aria-labelledby="scoreIntroTitle" aria-describedby="scoreIntroSubtitle scoreIntroAuthor">
  <section class="score-intro-card" aria-labelledby="scoreIntroTitle">
@@ -3013,7 +3013,7 @@ function annotationInk(page,cursorOnly=false,headingY=null){
 // copy. The actual worksheet retains its notes, original lyric text and
 // original bytes. Only when no lyrics are present can we safely remove the
 // synthetic lyric SVG paths by their class.
-function spacingLyricSource(bytes){
+function spacingLyricSource(bytes,plan=null){
  const doc=new DOMParser().parseFromString(new TextDecoder().decode(bytes),'application/xml'),root=doc.documentElement;
  if(root.localName!=='score-partwise'||doc.querySelector('parsererror'))return {bytes,added:0};
  const existing=[...root.querySelectorAll('lyric')],hasRealLyrics=existing.length>0;
@@ -3028,18 +3028,23 @@ function spacingLyricSource(bytes){
  const child=(n,key)=>[...n.children].find(e=>e.localName===key);
  const make=k=>doc.createElementNS(root.namespaceURI,k);
  let added=0,markerRows=0;
- for(const bar of root.querySelectorAll('part > measure')){
-  let group=[];
+ for(const bars of scoreMeasureGroups(root)){
+ let divisions=1;
+ for(const [measure,bar] of bars.entries()){
+  let group=[],cursor=0,last=0;
+
   function flush(){
    if(!group.length)return;
    // Chords use a single spacing column (the widest printed name).
    const pitchNames=group.map(n=>{const p=child(n,'pitch');return p?writtenPitch(child(p,'step')?.textContent,child(p,'alter')?.textContent):null}).filter(Boolean);
+   const hints=plan?group.map(n=>plan.get(measure+':'+Number(last.toFixed(5))+':'+(Number(child(n,'staff')?.textContent)||1))).filter(Boolean):[];
    const target=group.find(n=>n.getAttribute('print-object')!=='no'&&child(n,'pitch'));
-   if(target&&pitchNames.length){
-    const text=make('text');text.setAttribute('font-size','16');
+   if(target&&pitchNames.length&&(!plan||hints.length)){
+    const hint=plan?{rows:Math.max(...hints.map(h=>h.rows)),font:Math.max(...hints.map(h=>h.font)),horizontal:hints.some(h=>h.horizontal)}:null;
+    const text=make('text');text.setAttribute('font-size',String(hint?.font||16));
     // Pad slightly so teaching labels at normal lyric proportions remain comfortable
     // even on narrower screens. The synthetic SVG text is never shown.
-    text.textContent='M'+pitchNames.reduce((a,b)=>a.length>=b.length?a:b)+'M';
+    const widest=pitchNames.reduce((a,b)=>a.length>=b.length?a:b);text.textContent=hint?(hint.horizontal?widest:'·'):'M'+widest+'M';
     const later=[...target.children].find(e=>['play','listen'].includes(e.localName));
     // Reserve a small native verse lane for each chord member, not only
     // horizontal room. This keeps vertical name stacks readable on two staves.
@@ -3047,11 +3052,11 @@ function spacingLyricSource(bytes){
     const chordRows=Math.min(8,Math.max(1,...staffCounts.values()));
     // One extra disposable lyric lane gives compact mobile landscapes
     // clearance for a legible font floor in vertically stacked chords.
-    const rows=chordRows+(chordRows>1?1:0);
+    const rows=hint?hint.rows:chordRows+(chordRows>1?1:0);
     for(let i=0;i<rows;i++){
      const lyric=make('lyric');lyric.setAttribute('number',String(verse+i));if(color)lyric.setAttribute('color',color);
      const syllabic=make('syllabic');syllabic.textContent='single';
-     const spacer=i===0?text:make('text');if(i){spacer.setAttribute('font-size','16');spacer.textContent='·'}
+     const spacer=i===0?text:make('text');if(i){spacer.setAttribute('font-size',String(hint?.font||16));spacer.textContent='·'}
      if(color)spacer.setAttribute('color',color);lyric.append(syllabic,spacer);target.insertBefore(lyric,later||null);markerRows++;
     }
     added++;
@@ -3059,13 +3064,39 @@ function spacingLyricSource(bytes){
    group=[];
   }
   for(const n of bar.children){
-   if(n.localName!=='note'){flush();continue}
+   if(n.localName!=='note'){
+    flush();if(n.localName==='attributes'&&child(n,'divisions'))divisions=Number(child(n,'divisions').textContent)||divisions;
+    if(n.localName==='backup'||n.localName==='forward')cursor+=(n.localName==='backup'?-1:1)*(Number(child(n,'duration')?.textContent)||0)/divisions;
+    continue;
+   }
+   if(!child(n,'chord')){flush();last=cursor;cursor+=(Number(child(n,'duration')?.textContent)||0)/divisions;}
    if(child(n,'grace')||child(n,'cue')||child(n,'rest')||n.getAttribute('print-object')==='no'){flush();continue}
-   if(!child(n,'chord'))flush();group.push(n)
+   group.push(n)
   }
   flush()
  }
+ }
  return {bytes:added?new TextEncoder().encode(new XMLSerializer().serializeToString(doc)):bytes,added,color,markerRows};
+}
+// The reading projection changes only the page allowance and retains every
+// system boundary from the no-names native engraving when requested.
+function readingPageAllowance(bytes,plan){
+ if(!plan?.preserve)return bytes;
+ const doc=new DOMParser().parseFromString(new TextDecoder().decode(bytes),'application/xml'),root=doc.documentElement;
+ const child=(n,key)=>[...n.children].find(e=>e.localName===key),make=k=>doc.createElementNS(root.namespaceURI,k);
+ let d=child(root,'defaults');if(!d){d=make('defaults');root.insertBefore(d,child(root,'credit')||child(root,'part-list')||null)}
+ let page=child(d,'page-layout');if(!page){page=make('page-layout');const later=[...d.children].find(e=>!['scaling','concert-score'].includes(e.localName));d.insertBefore(page,later||null)}
+ let w=child(page,'page-width');if(!w){w=make('page-width');page.insertBefore(w,[...page.children].find(e=>e.localName==='page-margins')||null)}
+ w.textContent=String(Math.ceil((Number(w.textContent)||1200)*Math.max(1,plan.widthFactor||1)));
+ for(const bars of scoreMeasureGroups(root))for(const i of plan.breaks){
+  const m=bars[i];if(!m)continue;
+  for(const c of root.localName==='score-partwise'?[m]:[...m.children].filter(e=>e.localName==='part')){
+   let pr=child(c,'print');if(!pr){pr=make('print');c.insertBefore(pr,c.firstChild)}
+   if(pr.getAttribute('new-page')!=='yes')pr.setAttribute('new-system','yes');
+  }
+ }
+ for(const print of root.querySelectorAll('print'))for(const p of [...print.children].filter(e=>e.localName==='page-layout')){const v=child(p,'page-width');if(v)v.textContent=String(Math.ceil((Number(v.textContent)||1200)*Math.max(1,plan.widthFactor||1)));}
+ return enc.encode(new XMLSerializer().serializeToString(doc));
 }
 // The on-screen view can omit song lyrics without touching stored XML or
 // exports. Removing them before engraving lets MuseScore reflow measures.
@@ -3211,7 +3242,7 @@ function writtenChordReadingSource(bytes){
  }
  return changed?enc.encode(new XMLSerializer().serializeToString(d)):bytes;
 }
-async function render(src,piece,wantHorizontal=false,responsiveWidth=0,wideNames=false,hideLyrics=false,wideSafety=false,videoOptions=null,systemCount=null,systemWidthFactor=1,permitSpacing=true,adaptiveBreaks=null,editorNative=false){
+async function render(src,piece,wantHorizontal=false,responsiveWidth=0,wideNames=false,hideLyrics=false,wideSafety=false,videoOptions=null,systemCount=null,systemWidthFactor=1,permitSpacing=true,adaptiveBreaks=null,editorNative=false,readingPlan=null){
  const E=await getEngine();
  let layout=null,bytes=src.bytes,format=src.format;
  if(format==='musicxml')bytes=writtenChordReadingSource(hiddenTempoReadingSource(bytes));
@@ -3224,8 +3255,9 @@ async function render(src,piece,wantHorizontal=false,responsiveWidth=0,wideNames
   }
   layout=nativeLayout(bytes,responsiveWidth,wideNames,wideSafety,systemCount,systemWidthFactor,adaptiveBreaks);bytes=layout.bytes;format='musicxml';
  }
+ if(readingPlan&&format==='musicxml')bytes=readingPageAllowance(bytes,readingPlan);
  const notationBytes=bytes,annotated=format==='musicxml'&&!editorNative?(videoOptions?videoAnnotateSource(bytes,videoOptions):practiceAnnotationSource(bytes,wideNames)):{bytes,visible:0};
- const spaced=permitSpacing&&wideNames&&format==='musicxml'?spacingLyricSource(annotated.bytes):{bytes:annotated.bytes,added:0};
+ const spaced=permitSpacing&&(wideNames||readingPlan)&&format==='musicxml'?spacingLyricSource(annotated.bytes,readingPlan?.hints):{bytes:annotated.bytes,added:0};
  bytes=spaced.bytes;
  const s=await timeout(E.load(format,bytes.slice()),35000),spacingApplied=spaced.added>0;
  let fallbackSpacing=false;
@@ -3485,7 +3517,7 @@ function setFingerings(enabled){
 }
 function setNoteNames(enabled){
  enabled=!!enabled;if(enabled===noteNamesEnabled)return;
- noteNamesEnabled=enabled;if(state&&motion==='systems'){buildVertical();showVertical(latest.beat,true,latest.clock);return}if(key&&lastOpen&&document.body.dataset.instrument!=='voice'&&motion!=='systems'){open(...lastOpen,true,true);return}if(state&&selectedSystem>=0){const i=selectedSystem;selectedSystem=-1;display(i);show(latest.beat,latest.follow,latest.clock,latest.target,latest.centerNotes)}
+ noteNamesEnabled=enabled;if(key&&lastOpen&&document.body.dataset.instrument!=='voice'){open(...lastOpen,true,true);return}if(state&&selectedSystem>=0){const i=selectedSystem;selectedSystem=-1;display(i);show(latest.beat,latest.follow,latest.clock,latest.target,latest.centerNotes)}
 }
 const portraitScoreScreen=matchMedia('(orientation: portrait) and (max-width: 600px)');
 function portraitFlow(){return !!(state?.horizontal&&motion==='flow'&&portraitScoreScreen.matches&&document.body.classList.contains('focus-mode'))}
@@ -4530,7 +4562,7 @@ function scoreAnnotations(block,scale){
    for(const c of list.sort((a,b)=>a.x-b.x||(names?a.headY-b.headY:b.headY-a.headY))){
     // Different label widths must not invert the pitch order in a chord.
     const minRow=(lastRow.get(c.key)??-1)+1;
-    const o=put(ends,c.x,c.text,size,c.key,{...c,size},minRow);lastRow.set(c.key,o.row);o.half=half(c.text,size);
+    const o=names&&motion==='systems'?{...c,size,row:minRow,x:c.x,text:c.text,key:c.key}:put(ends,c.x,c.text,size,c.key,{...c,size},minRow);lastRow.set(c.key,o.row);o.half=half(c.text,size);
     (rows[o.row]??=[]).push(o);
    }
    return rows;
@@ -4538,7 +4570,7 @@ function scoreAnnotations(block,scale){
   for(const c of candidates){const item=byStaff[c.staff-1];(c.type==='name'?item.names:item.fingers).push(c)}
   const hitsInk=(c,baseline)=>c.ink.some(o=>x(o.x1)>c.x-c.half&&x(o.x0)<c.x+c.half&&y(o.y1)>baseline-c.size-2&&y(o.y0)<baseline+3);
   function placeRows(staff,i,type){
-   const names=type==='name',size=names?nameSize:fingerSize,gap=Math.max(3,Math.round(size*.22)),rowStep=size+Math.max(4,Math.round(size*.32));
+   const names=type==='name',size=names?nameSize:fingerSize,gap=Math.max(3,Math.round(size*.22)),rowStep=size+Math.max(4,Math.round(size*(names&&motion==='systems'?.5:.32)));
    const rows=rowsOf(names?staff.names:staff.fingers,names,size),dir=names?1:-1;
    const boundary=names?(byStaff[i+1]?.top??(inkHeight+rowStep*Math.min(24,rows.length+2)))-gap:(byStaff[i-1]?.bottom??0)+gap;
    let baseline=names?staff.bottom+gap+size:staff.top-gap;
@@ -4850,6 +4882,87 @@ function verticalHeadingMetrics(sy,systems,page,scale,viewportWidth,viewportHeig
  const titleSize=Math.round(Math.max(18,Math.min(34,preferred,Math.max(18,(viewportHeight||400)*.115))));
  return {insetLeft:Math.max(0,(left-b.x)*scale),insetRight:Math.max(0,(b.x+b.w-right)*scale),titleSize,metaSize:Math.max(12,Math.min(17,Math.round(titleSize*.52)))};
 }
+function verticalBlocks(f){return f.systems.map(sy=>({crop:sy.crop,first:sy.measures[0].index,last:sy.measures.at(-1).index,lines:sy.lines}));}
+function verticalDisplayScale(f,width,height,outer){
+ const blocks=verticalBlocks(f),player=document.body.dataset.flow==='player';
+ const base=sharedVerticalBase(blocks,width,verticalReferenceWidth(f.systems),height,document.body.classList.contains('focus-mode'),()=>player?0:6,document.body.dataset.instrument==='piano');
+ const bounds=sharedVerticalZoomBounds(blocks,blocks.map(()=>base),outer);
+ const factor=Math.max(.56,Math.min(bounds.maximum,(1+.8*scoreZoomValue/100)/(1+.8*(f.layoutZoom||0)/100)));
+ return {base,factor};
+}
+function readingSpacingPlan(f,scale,boost=1){
+ const hints=new Map(),add=(c,horizontal,rows=1)=>{
+  const prior=hints.get(c.key),font=Math.max(8,Math.min(60,Math.ceil(c.size/Math.max(.05,scale)*.28*boost)));
+  hints.set(c.key,{rows:Math.max(prior?.rows||0,rows),font:Math.max(prior?.font||0,font),horizontal:horizontal||prior?.horizontal||false});
+ };
+ let expansion=1;
+ for(const sy of f.systems){
+  const size=scoreNameFontSize(sy.lines,scale),groups=new Map();
+  for(const m of sy.measures)for(const a of m.xAnchors){
+   const byStaff=new Map();
+   for(const {note,head} of a.pairs||[]){
+    if(!note.name)continue;
+    const group=byStaff.get(note.staff)||[];group.push({note,head});byStaff.set(note.staff,group);
+   }
+   for(const [staff,items] of byStaff){
+    const x=items.map(v=>v.head.center??v.head.x).reduce((x,v)=>Math.abs(v-a.x)<Math.abs(x-a.x)?v:x);
+    const half=Math.max(...items.map(v=>Math.max(size/2,v.note.name.length*size*.30+2)));
+    const c={key:m.index+':'+Number((a.beat-m.beat).toFixed(5))+':'+staff,x:x*scale,half,size,rows:items.length};
+    const list=groups.get(staff)||[];list.push(c);groups.set(staff,list);
+   }
+  }
+  let deficit=0;
+  for(const list of groups.values()){
+   let total=0;
+   for(let i=1;i<list.length;i++){
+    const a=list[i-1],b=list[i],need=a.half+b.half+4-(b.x-a.x);
+    if(need>0){add(a,true,a.rows);add(b,true,b.rows);total+=need;}
+   }
+   deficit=Math.max(deficit,total);
+  }
+  expansion=Math.max(expansion,1+(deficit+5)/Math.max(1,sy.crop.w*scale));
+ }
+ // Inspect actual placement at the original scale, including written
+ // dynamics/ledger lines. Reserve dummy verse rows only for the affected
+ // onset and staff instead of changing every measure's vertical spacing.
+ const current=state;state=f;
+ try{for(const block of verticalBlocks(f)){
+  const lanes=scoreAnnotations(block,scale);
+  for(const c of lanes.unplacedNames||[]){
+   const beat=Number(c.key),m=f.measures.slice(block.first,block.last+1).find(m=>beat>=m.beat-1e-5&&beat<m.end-1e-5);if(!m)continue;
+   const key=m.index+':'+Number((beat-m.beat).toFixed(5))+':'+c.staff;
+   const chord=m.xAnchors.find(a=>Math.abs(a.beat-beat)<1e-5)?.pairs?.filter(p=>p.note.staff===c.staff).length||1;
+   add({key,size:c.text.length?lanes.nameSize:12},false,Math.min(8,chord+1));
+  }
+ }}finally{state=current;}
+ return {hints,widthFactor:Math.min(3,1+(expansion-1)*boost),breaks:f.systems.slice(1).map(sy=>sy.measures[0].index)};
+}
+// When the user retains the native system boundaries, reuse every whole
+// system that required no lyric space verbatim. This prevents a wider
+// disposable page allowance from expanding the unrelated systems as well.
+function localReadingSystems(baseline,spaced,plan){
+ const changed=new Set([...plan.hints.keys()].map(k=>baseline.measures[Number(k.split(':')[0])]?.system));
+ if(!changed.size||changed.size>=baseline.systems.length||baseline.pages.length+spaced.pages.length>40)return spaced;
+ const prefix=spaced.pages.length;spaced.pages=[...spaced.pages,...baseline.pages];
+ for(const [i,old] of baseline.systems.entries()){
+  if(changed.has(i))continue;
+  const measures=old.measures.map(m=>({...m,page:m.page+prefix}));
+  for(const m of measures)spaced.measures[m.index]=m;
+  spaced.systems[i]={...old,page:old.page+prefix,measures};
+ }
+ return spaced;
+}
+function readingPlacementScore(f,scale){
+ const current=state;state=f;let omitted=0,collisions=0;
+ try{for(const block of verticalBlocks(f)){
+  const lanes=scoreAnnotations(block,scale);omitted+=(lanes.unplacedNames||[]).length;
+  const labels=lanes.labels;
+  for(let i=0;i<labels.length;i++)for(let j=i+1;j<labels.length;j++){
+   const a=labels[i],b=labels[j];if(Math.abs(a.y-b.y)<Math.min(a.size,b.size)&&Math.abs(a.x-b.x)<a.half+b.half+2)collisions++;
+  }
+ }}finally{state=current;}
+ return omitted*3+collisions;
+}
 function buildVertical(){
  const outer=$('engravedVertical');outer.dataset.layoutWidth=String(state.layoutWidth||0);
  // Reserve the vertical scrollbar before measuring. Otherwise replacing
@@ -4858,48 +4971,20 @@ function buildVertical(){
  outer.style.overflowX='auto';
  outer.replaceChildren();
  const frag=document.createDocumentFragment(),width=outer.clientWidth||$('engraved').clientWidth||innerWidth;
- const referenceWidth=verticalReferenceWidth(state.systems);
- const blocks=state.systems.map(sy=>({crop:sy.crop,first:sy.measures[0].index,last:sy.measures.at(-1).index,lines:sy.lines}));
- const player=document.body.dataset.flow==='player',viewportHeight=outer.clientHeight;
- // Reading names are a layer, not a reason to compress native staff ink.
- // Additional name rows extend the scrollable system rather than reducing
- // the size of the notes, including on shallow landscape screens.
- const sharedBase=sharedVerticalBase(blocks,width,referenceWidth,viewportHeight,document.body.classList.contains('focus-mode'),()=>player?0:6,document.body.dataset.instrument==='piano');
+ const blocks=verticalBlocks(state),viewportHeight=outer.clientHeight;
+ const {base:sharedBase,factor}=verticalDisplayScale(state.readingReference||state,width,viewportHeight,outer);
  const bases=blocks.map(()=>sharedBase);
- const bounds=sharedVerticalZoomBounds(blocks,bases,outer);
- // A committed zoom is already reflected in native system width. Only
- // preview the remaining delta while a finger is still on the control.
- const baseZoom=1+.8*(state.layoutZoom||0)/100,desiredZoom=1+.8*scoreZoomValue/100;
- const factor=Math.max(.56,Math.min(bounds.maximum,desiredZoom/baseZoom));
+ const baseZoom=1+.8*(state.layoutZoom||0)/100;
  for(const [i,sy] of state.systems.entries()){
   const wrap=document.createElement('section');wrap.className='engraved-vsystem';wrap.dataset.firstMeasure=String(sy.measures[0].index);wrap.dataset.lastMeasure=String(sy.measures.at(-1).index);
   const node=state.pages[sy.page].cloneNode(true),b=sy.crop,block=blocks[i],base=bases[i],scale=base*factor;
   if(state.nativeFingerings&&!fingeringsEnabled)for(const el of node.querySelectorAll('[class~="Fingering"]'))el.remove();
   const sectionWidth=b.w*scale+20;
   sy.zoomBounds={minimum:base/baseZoom,maximum:base/baseZoom*1.8};wrap.style.width=sectionWidth+'px';wrap.style.maxWidth='none';
-  const lanes=scoreAnnotations(block,scale),overflowLabels=[];
-  if(lanes.unplacedNames?.length){
-   // Most names fit in their staff's own space. For tightly written
-   // multistaff scores, group overflow by staff beneath the system in
-   // collision-free lanes rather than hiding notes or changing scale.
-   const byStaff=new Map(),size=Math.max(11,lanes.nameSize),step=size+5,half=c=>Math.max(size/2,c.text.length*size*.30+2);
-   for(const c of lanes.unplacedNames){const list=byStaff.get(c.staff)||[];list.push(c);byStaff.set(c.staff,list);}
-   let baseline=b.h*scale+lanes.height+size+4;
-   for(const [staff,list] of [...byStaff].sort((a,b)=>a[0]-b[0])){
-    const rows=[],last=new Map();
-    for(const c of list.sort((a,b)=>a.x-b.x||a.headY-b.headY)){
-     const min=(last.get(c.key)??-1)+1;let r=min;while(rows[r]!==undefined&&rows[r]+half(c)+3>c.x)r++;
-     rows[r]=c.x+half(c);last.set(c.key,r);
-     const {ink,...mark}=c;lanes.labels.push({...mark,size,y:baseline+(r+1)*step,overflow:true});
-    }
-    const label=svgNode('text');label.setAttribute('x',b.x+4/scale);label.setAttribute('y',b.y+baseline/scale);label.setAttribute('font-size',String(11/scale));label.setAttribute('font-family','system-ui,sans-serif');label.setAttribute('fill','#315875');label.textContent=(document.body.dataset.instrument==='piano'&&block.lines.length===10)?(staff===1?'Mano derecha':'Mano izquierda'):'Pentagrama '+staff;overflowLabels.push(label);
-    baseline+=(rows.length+2)*step;
-   }
-   lanes.height=Math.max(lanes.height,baseline-b.h*scale);
-  }
+  const lanes=scoreAnnotations(block,scale);
   const extra=lanes.height/scale;
   sy.verticalLanes={lanes,scale,height:b.h+extra};
-  clipVerticalSystemInk(node,b);for(const label of overflowLabels)node.append(label);
+  clipVerticalSystemInk(node,b);
   for(const a of [...lanes.labels,...lanes.fingers]){const t=svgNode('text');t.setAttribute('x',b.x+a.x/scale);t.setAttribute('y',b.y+a.y/scale);t.setAttribute('text-anchor','middle');t.setAttribute('font-size',(a.size||lanes.textSize)/scale);t.setAttribute('font-family','system-ui,sans-serif');t.setAttribute('font-weight','650');t.setAttribute('class',a.type==='name'?'note-name':'fingering-number');t.dataset.staff=String(a.staff);if(a.uid!=null)t.dataset.head=String(a.uid);t.setAttribute('fill','#315875');t.textContent=a.text;node.append(t)}
   node.setAttribute('viewBox',[b.x,b.y,b.w,b.h+extra].join(' '));node.setAttribute('width',String(b.w));node.setAttribute('height',String(b.h+extra));node.setAttribute('preserveAspectRatio','xMidYMid meet');
   if(i===0){
@@ -5038,9 +5123,9 @@ function refreshVerticalViewport(){
  if(h!==verticalLayoutHeight||widthChanged){
   buildVertical();showVertical(latest.beat,true,latest.clock);
  }
- if(!state.respectLayout&&!state.requestedSystemCount&&verticalReflowNeeded(state.layoutWidth,w)){
+ if((!state.respectLayout&&!state.requestedSystemCount&&verticalReflowNeeded(state.layoutWidth,w))||(state.readingActive&&Math.abs(w-state.readingWidth)>Math.max(48,state.readingWidth*.07))){
   clearTimeout(verticalResizeTimer);const opened=lastOpen;
-  verticalResizeTimer=setTimeout(()=>{if(!opened||lastOpen!==opened||motion!=='systems'||!state||state.respectLayout||!verticalReflowNeeded(state.layoutWidth,el.clientWidth))return;open(...opened,true,true)},320);
+  verticalResizeTimer=setTimeout(()=>{if(!opened||lastOpen!==opened||motion!=='systems'||!state||(!state.readingActive&&(state.respectLayout||!verticalReflowNeeded(state.layoutWidth,el.clientWidth))))return;open(...opened,true,true)},320);
  }
 }
 // Layout writes during a ResizeObserver callback could trigger a WebKit
@@ -5088,6 +5173,44 @@ async function open(piece,part,force=false,preserveFeedback=false){
    if(!fallback&&fits(fresh))saveCachedLayout(cacheKey,piece.id,fresh);
   }
   if(seq!==epoch)return;
+  fresh.layoutZoom=respect||fresh.requestedSystemCount||fresh.sourceBreaks?0:layoutZoom;
+  if(motion==='systems'&&noteNamesEnabled&&document.body.dataset.instrument!=='voice'&&fresh.exactMeasures){
+   const baseline=fresh,outer=$('engravedVertical');
+   $('engravedScore').hidden=true;$('engravedVertical').hidden=false;
+   const width=outer.clientWidth||layoutWidth,height=outer.clientHeight||$('engraved').clientHeight||innerHeight;
+   const {base,factor}=verticalDisplayScale(baseline,width,height,outer),scale=base*factor;
+   const originalPlan=readingSpacingPlan(baseline,scale);
+   if(originalPlan.hints.size){
+    const preserve=respect||!!scoreSystemCount;
+    let best=readingPlacementScore(baseline,scale);
+    const valid=retry=>retry?.exactMeasures&&retry.measures.length===baseline.measures.length&&JSON.stringify(retry.starts)===JSON.stringify(baseline.starts)&&(!preserve||JSON.stringify(retry.systems.map(s=>s.measures[0].index))===JSON.stringify(baseline.systems.map(s=>s.measures[0].index)));
+    const readingKey=await scoreCache?.fingerprint(src,layoutCacheOptions(piece,part,['systems-reading-spacing-v2',cacheKey,Math.round(scale*1000),preserve]));
+    const cached=await cachedLayout(readingKey);
+    if(seq!==epoch)return;
+    if(valid(cached)&&readingPlacementScore(cached,scale)<=best){fresh=cached;best=readingPlacementScore(cached,scale);}
+    // Usually one local spacing pass suffices. A second is reserved for
+    // genuinely dense symbols/lyrics or an original line that must widen.
+    let attemptedWidth=0;
+    if(!cached||best>0)for(const boost of [1.32,1.55]){
+     const plan=readingSpacingPlan(baseline,scale,boost);plan.preserve=preserve;
+     // A native system can overflow because the prose spacing is wider
+     // than the initial estimate. Increase the page allowance, not glyphs.
+     if(preserve){plan.widthFactor=Math.max(plan.widthFactor,attemptedWidth?Math.min(7,attemptedWidth*1.8):1);attemptedWidth=plan.widthFactor;}
+
+     try{
+      const retry=await render(src,piece,false,nativeWidth,false,hideLyrics,false,null,respect?null:scoreSystemCount,1,true,null,false,plan);
+      if(seq!==epoch)return;
+      if(!valid(retry))continue;
+      if(preserve)localReadingSystems(baseline,retry,plan);
+      const score=readingPlacementScore(retry,scale);
+      if(score<=best){fresh=retry;best=score;}
+      if(!score)break;
+     }catch(e){if(seq!==epoch)return;console.warn('Espacio para nombres:',e?.message||e);}
+    }
+    if(fresh!==baseline){saveCachedLayout(readingKey,piece.id,fresh);fresh.readingReference=baseline;fresh.readingSpaced=true;}
+   }
+   fresh.readingActive=true;fresh.readingWidth=width;
+  }
   fresh.navigation=motion==='systems'?piece.navigation?.route||null:null;fresh.respectLayout=respect;fresh.layoutWidth=respect?0:layoutWidth;fresh.layoutZoom=respect||fresh.requestedSystemCount||fresh.sourceBreaks?0:layoutZoom;state=fresh;syncSystemCount();syncFingeringControls();syncLyricsControl();$('engravedScore').hidden=motion==='systems';$('engravedVertical').hidden=motion!=='systems';if(motion==='systems')buildVertical();
   setStatus(fresh.inferred?'Notación reconstruida a partir del MIDI.':!fresh.exactMeasures?'Partitura original. El seguimiento no está disponible en este archivo.':'');
   if(fresh.inferred&&!fresh.starts.length)setStatus('Notación reconstruida a partir del MIDI, sin seguimiento.');
@@ -8122,7 +8245,8 @@ function finishPausedPerformance(){
  else finishResult(false,s,state.at);
  return true;
 }
-$('performancePauseExit').onclick=async()=>{if(await confirmPerformanceAction('¿Terminar el intento?','Se conservará el resultado parcial de lo que has tocado; no contará como una interpretación completa.','Terminar'))finishPausedPerformance()};
+function emptyStopCanCancel(s){return !!s&&!s.actual.length&&!s.finishing&&(s.pending||!s.polyphonic);}
+$('performancePauseExit').onclick=async()=>{if(emptyStopCanCancel(session)){cancelSession('Práctica detenida. No se han registrado notas.');return;}const pendingCapture=session?.polyphonic&&!session.actual.length;if(await confirmPerformanceAction('¿Terminar el intento?',pendingCapture?'Se analizará el audio registrado. Si no se detectan notas, no se mostrará un resultado.':'Se conservará el resultado parcial de lo que has tocado; no contará como una interpretación completa.','Terminar'))finishPausedPerformance()};
 $('performancePauseDialog').addEventListener('cancel',e=>e.preventDefault());
 document.addEventListener('close',e=>{if(e.target!==$('performancePauseDialog'))showPerformancePause();},true);
 function cancelSession(message='Pulsa Iniciar para empezar.',keepFocus=false){
@@ -8441,6 +8565,11 @@ function finish(complete=false){
 }
 function finishResult(complete,s,t){
  if(session!==s||s.resultPending)return;
+ // A manually stopped attempt without a recorded attack is a cancellation,
+ // not a zero-point performance. Check after any delayed mic flush and before
+ // finalizing a recording or building/persisting a result. Wrong notes are
+ // still actual attacks; natural completion retains its existing evaluation.
+ if(!complete&&!s.actual.length){cancelSession('Práctica detenida. No se han registrado notas.');return;}
  const take=s.recitalTake;s.recitalTake=null;const finishedTake=take?take.finish(now(),complete).catch(e=>{tell('No se pudo guardar la interpretación: '+e.message);return null}):null;
  const keepTake=entries=>finishedTake?.then(r=>{if(!r)return;let feedback=entries||[];
   if(r.input==='mic'){const detected=(r.detected||[]).filter(n=>!n.uncertain&&n.endMs!==null);feedback=feedback.filter(e=>e.value!=='miss'&&detected.some(n=>n.midi===e.midi+(r.scoreTranspose||0)&&Math.abs(n.startMs-(s.clock?.secAt(e.beat)||0)*1000)<=250));}
@@ -10017,17 +10146,22 @@ function resultReviewEntries(r,score,bar=4,staff=null){
  return (r.result?.details||[]).flatMap(d=>{
   const n=r.detailNotes?.[d.index];if(!n||!Number.isFinite(n.beat)||!Number.isFinite(n.midi)||!['hit','miss','wrong','early','late'].includes(d.status))return [];
   const written=r.inst==='piano'?Number(n.voiceKey?.split(':').at(-2)):null;
-  const value=d.corrected?'corrected':d.status==='hit'?(Number.isFinite(d.articulationScore)&&d.articulationScore<75||Number.isFinite(d.durationScore)&&d.durationScore<75?'timing':'hit'):['early','late'].includes(d.status)?'timing':'miss';
+  if(r.mode==='notes'&&!d.corrected&&!['hit','early','late'].includes(d.status))return [];
+  const value=r.mode==='notes'?(d.corrected?'corrected':'hit'):d.corrected?'corrected':d.status==='hit'?(Number.isFinite(d.articulationScore)&&d.articulationScore<75||Number.isFinite(d.durationScore)&&d.durationScore<75?'timing':'hit'):['early','late'].includes(d.status)?'timing':'miss';
   const label={hit:'Acertada',corrected:'Corregida',miss:'Fallo u omisión',timing:'Desajuste de ritmo, duración o articulación'}[value];
   return [{index:d.index,beat:n.beat+origin,midi:n.midi,staff:staff||(written===1||written===2?written:null),value,label}];
  });
+}
+function resultReviewLegend(mode){
+ const labels=[['#077b55','●','Acierto'],['#bb2c42','●','Fallo u omisión'],['#b6500a','●','Corregida'],['#965500','●','Desajuste rítmico']];
+ return mode==='notes'?[labels[0],labels[2]]:labels;
 }
 function resultReviewLoader(r,score,part,inst,bar){
  // Capture all context now: a later toggle must not read another piece or mode.
  let request=null;const [rh,lh]=pianoHands(score,r.part);
  const entries=resultReviewEntries(r,score,bar,inst==='piano'?(part===rh?1:part===lh?2:null):null),strips=[];
  return (panel,stats=null)=>{
-  if(!entries.length||r.expr||inst==='voice'||score.freeRecording||score.freePerformance||score.windFree){panel.append(item('p','No hay una partitura de revisión disponible para este intento.','result-score-status'));return;}
+  if((!entries.length&&!(r.mode==='notes'&&r.detailNotes?.length))||r.expr||inst==='voice'||score.freeRecording||score.freePerformance||score.windFree){panel.append(item('p','No hay una partitura de revisión disponible para este intento.','result-score-status'));return;}
   const host=item('div',null,'result-score-container'),status=item('p','Partitura disponible al desplegar.','result-score-status');
   status.setAttribute('role','status');host.append(status);panel.append(host);
   let started=false;
@@ -10037,10 +10171,10 @@ function resultReviewLoader(r,score,part,inst,bar){
     request??=PulsoEngrave.resultLayout(score,part,inst);
     const layout=await request;if(!host.isConnected)return;
     const rendered=PulsoEngrave.resultStrip(layout,stats?[]:entries,stats);
-    if(!stats&&!rendered.mapped)throw Error('No hay notas asociadas de forma segura.');
+    if(!stats&&entries.length&&!rendered.mapped)throw Error('No hay notas asociadas de forma segura.');
     if(stats&&!rendered.svg.querySelector('[data-result-measure]'))throw Error('No hay compases asociados.');
     const scroller=item('div',null,'result-score-scroll');scroller.tabIndex=0;scroller.setAttribute('role','region');scroller.setAttribute('aria-label',stats?'Desplazar precisión por compás':'Desplazar revisión por nota');scroller.append(rendered.svg);
-    if(!stats){const legend=item('div',null,'result-score-key');for(const [color,symbol,label] of [['#077b55','●','Acierto'],['#bb2c42','●','Fallo u omisión'],['#b6500a','●','Corregida'],['#965500','●','Desajuste rítmico']]){const v=item('span'),b=item('b',symbol);b.style.color=color;v.append(b,document.createTextNode(label));legend.append(v)}host.append(legend);}
+    if(!stats){const legend=item('div',null,'result-score-key');for(const [color,symbol,label] of resultReviewLegend(r.mode)){const v=item('span'),b=item('b',symbol);b.style.color=color;v.append(b,document.createTextNode(label));legend.append(v)}host.append(legend);}
     status.textContent=stats?'Desliza horizontalmente. Las barras coinciden con cada compás y miden las alturas acertadas.':rendered.unmapped?'Se han coloreado '+rendered.mapped+' notas; '+rendered.unmapped+' no se pudieron vincular con seguridad.':'Desliza horizontalmente para revisar las notas. Las notas no evaluadas conservan su color original.';
     host.append(scroller);scroller.scrollLeft=strips[0]?.scrollLeft||0;strips.push(scroller);
     scroller.addEventListener('scroll',()=>{for(const other of strips)if(other!==scroller&&Math.abs(other.scrollLeft-scroller.scrollLeft)>1)other.scrollLeft=scroller.scrollLeft;},{passive:true});
@@ -10898,9 +11032,9 @@ $('closeReference').addEventListener('click',()=>{if(referenceUrl)URL.revokeObje
  addEventListener('keydown',e=>{if(e.key==='Escape'&&focus&&!$('pianoRangeDialog').open&&!$('playerOptionsDialog').open&&!$('studioOptionsDialog').open&&!$('sessionConfirm').open&&!$('performancePauseDialog').open&&!e.defaultPrevented)$('exitFocus').click()});
 $('guide').addEventListener('click',guide);$('guideStop').onclick=()=>{stopGuide();status('Guía detenida · pulsa Empezar para practicar.')};
 $('start').addEventListener('click',startFlow);
-$('stop').addEventListener('click',async()=>{if(session?.resultPending){revealPendingResult();return;}if(session){
- const discard=session.finishing||session.recital;
- if(!await confirmPerformanceAction(discard?'¿Cancelar la interpretación?':'¿Finalizar la práctica?',discard?'Esta interpretación no se registrará.':'Verás los resultados de la parte que has tocado; no contará como pieza completa.',discard?'Cancelar interpretación':'Finalizar'))return;
+$('stop').addEventListener('click',async()=>{if(session?.resultPending){revealPendingResult();return;}if(emptyStopCanCancel(session)){cancelSession('Práctica detenida. No se han registrado notas.');return;}if(session){
+ const discard=session.finishing||session.recital,pendingCapture=session.polyphonic&&!session.actual.length;
+ if(!await confirmPerformanceAction(discard?'¿Cancelar la interpretación?':'¿Finalizar la práctica?',discard?'Esta interpretación no se registrará.':pendingCapture?'Se analizará el audio registrado. Si no se detectan notas, no se mostrará un resultado.':'Verás los resultados de la parte que has tocado; no contará como pieza completa.',discard?'Cancelar interpretación':'Finalizar'))return;
  }if(session?.finishing){cancelSession('Análisis cancelado. No se ha guardado la puntuación.');tell('Análisis cancelado. No se ha guardado la puntuación.')}else if(session?.recital){cancelSession('Recital cancelado. No se ha registrado.');tell('Recital cancelado. No se ha registrado.')}else if(typeof finishPausedPerformance!=='function'||!finishPausedPerformance())finish()});
 $('restart').addEventListener('click',async()=>{const recital=!!session?.recital;if(session&&!await confirmPerformanceAction('¿Reiniciar la interpretación?','Volverás al principio y perderás el progreso actual. Tus resultados guardados se conservan.','Reiniciar'))return;if(instrumentId==='voice'){repeatVoiceAttempt(recital);return;}cancelSession(undefined,true);start({recital})});
 function syncCascadeDialog(){

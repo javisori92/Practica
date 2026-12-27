@@ -185,3 +185,14 @@ html[data-appearance=dark] .users-dialog .users-status{background-color:#51362e;
 html[data-appearance=dark] body:not(.focus-mode) :is(#noteNamesToggle,#fingeringsToggle,#keyboardGuideToggle,#engravedPrev,#engravedNext,#playerOptions){background-color:var(--night-control-bg)!important;color:var(--night-control-ink)!important;border-color:var(--line)}
 html[data-appearance=dark] body:not(.focus-mode) :is(#noteNamesToggle,#fingeringsToggle,#keyboardGuideToggle,#playerOptions)[aria-pressed=true]{background-color:var(--night-selected)!important;border-color:#94b1d5}
 html[data-appearance=dark] #instrumentGuide :is(#guideEdit,#guideClose){color:var(--night-control-ink)!important;color-scheme:dark}
+
+/* Result detail cards are data chrome, not the light notation surface. */
+html[data-appearance=dark] #result :is(.metric,.result-brief){
+ background:var(--night-raised);color:var(--ink);border:1px solid var(--line);
+}
+html[data-appearance=dark] #result .metric:first-child{background:#384660;border-color:#677d9c}
+html[data-appearance=dark] #result .metric strong{color:var(--ink)}
+html[data-appearance=dark] #result .metric:first-child strong{color:#ffb19b}
+html[data-appearance=dark] #result :is(.metric small,.result-brief small){color:var(--muted)}
+html[data-appearance=dark] #result .result-metric-track{background:#121d30}
+html[data-appearance=dark] #result .result-metric-fill{background:var(--ruta-green)}

@@ -1,3 +1,10 @@
+## 1.1.140
+
+- Partitura por sistemas: nombres alineados bajo sus notas, espaciado horizontal localizado para los pasajes densos y sin reducir el tamaño de las notas. Se preserva la geometría de los sistemas no afectados en la maquetación original.
+- Resultados en modo noche: tarjetas de Total, Notas, Ritmo, Pulso e historial con superficies oscuras y contraste legible.
+- Terminar sin ataques registrados cancela la práctica sin resultados ni historial. Las entradas polifónicas pendientes se analizan antes de decidir.
+- Solo notas: el detalle de partitura conserva el color original de las notas no tocadas y presenta solo Acierto (verde) y Corregida (naranja). Los modos rítmicos conservan su valoración.
+
 ## 1.1.139
 
 - Arcade: inicio y resultados en dos tarjetas verticales del mismo ancho, centradas y adaptadas al espacio disponible. La clasificación tiene un área desplazable con cabecera fija y acciones accesibles.
