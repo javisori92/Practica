@@ -1,3 +1,9 @@
+## 1.1.139
+
+- Arcade: inicio y resultados en dos tarjetas verticales del mismo ancho, centradas y adaptadas al espacio disponible. La clasificación tiene un área desplazable con cabecera fija y acciones accesibles.
+- Piano Arcade en tablet: teclas activas aproximadamente un 20 % más largas, sin cambiar su ancho ni registro; se conservan las teclas laterales oscurecidas y el espacio útil para las barras.
+- Minipentagramas del teclado: el do central pertenece por defecto a clave de sol. Cuando la voz de sol incluye notas inferiores, el límite baja a la nota real más grave; las teclas sin notas de la obra conservan una división estable.
+
 ## 1.1.138
 
 - Partitura por sistemas: nueva preferencia «Respetar maquetación», conserva los saltos originales o permite redistribuir sistemas de forma adaptativa. Se eliminan los avisos superpuestos de maquetación. Los nombres de notas mantienen el mismo tamaño de grabado y amplían el espacio desplazable para las etiquetas.

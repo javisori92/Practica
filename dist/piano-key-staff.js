@@ -13,7 +13,7 @@
  const clefBounds={treble:[-1.449,5.665],bass:[-.004,3.469]};
  function describe(m,requested){
   if(!Number.isInteger(m)||m<0||m>127||steps[m%12]<0)return [];
-  const clefs=Array.isArray(requested)&&requested.length?[...new Set(requested.filter(c=>c==='treble'||c==='bass'))]:m===60?['treble','bass']:[m<60?'bass':'treble'];
+  const clefs=Array.isArray(requested)&&requested.length?[...new Set(requested.filter(c=>c==='treble'||c==='bass'))]:[m<60?'bass':'treble'];
   return clefs.map(clef=>{
    let written=m,shift=0;
    if(clef==='treble'){while(written>84){written-=12;shift++}while(written<55){written+=12;shift--}}
@@ -97,44 +97,37 @@
   let lo=0,hi=a.length;while(lo<hi){const mid=(lo+hi)>>1;if(a[mid].beat<=beat+1e-5)lo=mid+1;else hi=mid;}
   return a[lo-1]?.clef||null;
  }
- function choices(state,m){return state?.overrides?.[m]|| (state?.uniform?[state.uniform]:state?.boundary!=null?(state.boundary===59&&m===60?['treble','bass']:[m<=state.boundary?'bass':'treble']):undefined)}
- // Precompute only changes that the written notes actually require. In a
- // two-hand overlap, move the boundary minimally; a crossing chord can
- // carry per-key overrides (or both clefs for a written unison).
+ function choices(state,m){return state?.overrides?.[m]|| (state?.uniform?[state.uniform]:state?.boundary!=null?[m<=state.boundary?'bass':'treble']:undefined)}
+ // Default split: middle C belongs to treble, even if the melody starts
+ // much higher. If the written treble descends below C, extend treble
+ // down to its lowest note. Keep the written clef for exceptional
+ // pitches, without changing the split for the unused neighbouring keys.
  function plan(records,{single=false}={}){
   const ordered=records.filter(n=>Number.isFinite(n.beat)&&Number.isInteger(n.midi)&&['treble','bass'].includes(n.clef)).sort((a,b)=>a.beat-b.beat||a.midi-b.midi);
   if(!ordered.length)return [];
-  const all=new Set(ordered.map(n=>n.clef));
-  const allBass=ordered.filter(n=>n.clef==='bass').map(n=>n.midi),allTreble=ordered.filter(n=>n.clef==='treble').map(n=>n.midi);
-  // In the exposed keyboard the pitches outside a hand's range still use
-  // the appropriate clef; preserve the written clefs of the actual notes.
-  const bassTop=allBass.length?Math.max(...allBass):-1,trebleBottom=allTreble.length?Math.min(...allTreble):128;
-  const initialBoundary=allTreble.length?trebleBottom-1:bassTop;
-  if(all.size===1||bassTop<trebleBottom)return [{beat:0,boundary:initialBoundary,overrides:initialBoundary===59&&allTreble.includes(60)?{60:['treble']}: {}}];
-  const groups=[];
-  for(const n of ordered){let g=groups.at(-1);if(!g||Math.abs(n.beat-g.beat)>1e-5){g={beat:n.beat,by:new Map()};groups.push(g)}if(!g.by.has(n.midi))g.by.set(n.midi,new Set());g.by.get(n.midi).add(n.clef);}
-  const out=[];let state={beat:0,boundary:Math.max(-1,Math.min(127,initialBoundary)),overrides:{}};
-  for(const [index,g] of groups.entries()){
-   const c=new Set([...g.by.values()].flatMap(x=>[...x]));
-   let next=state;
-   if(single&&c.size===1){const clef=[...c][0]; const boundary=clef==='treble'?Math.min(...g.by.keys())-1:Math.max(...g.by.keys());if(state.boundary!==boundary)next={beat:g.beat,boundary,overrides:{}};}
-   else{
-    const exact=Array.from(g.by).every(([m,v])=>{const shown=choices(state,m)||[];return shown.length===v.size&&shown.every(s=>v.has(s))});
-    if(!exact||index===0){
-     const bass=Array.from(g.by).filter(([,v])=>v.has('bass')).map(([m])=>m),treble=Array.from(g.by).filter(([,v])=>v.has('treble')).map(([m])=>m);
-     const low=bass.length?Math.max(...bass):-1,high=treble.length?Math.min(...treble)-1:127;
-     let boundary=state.boundary??59;
-     if(low<=high)boundary=Math.max(low,Math.min(high,boundary));
-     else {
-      let best=Infinity,chosen=boundary;
-      for(let b=-1;b<=127;b++){const wrong=[...g.by].filter(([m,v])=>!v.has(m<=b?'bass':'treble')).length;const cost=wrong*200+Math.abs(b-boundary);if(cost<best){best=cost;chosen=b}}boundary=chosen;
-     }
-     const overrides=boundary===state.boundary&&!state.uniform?{...state.overrides}:{};
-     for(const [m,v] of g.by){const base=boundary===59&&m===60?['treble','bass']:[m<=boundary?'bass':'treble'];if(base.length===v.size&&base.every(x=>v.has(x)))delete overrides[m];else overrides[m]=['treble','bass'].filter(x=>v.has(x));}
-     if(state.boundary!==boundary||state.uniform||JSON.stringify(overrides)!==JSON.stringify(state.overrides))next={beat:g.beat,boundary,overrides};
-    }
+  const boundary=ordered.reduce((b,n)=>n.clef==='treble'?Math.min(b,n.midi-1):b,59);
+  const base=m=>m<=boundary?'bass':'treble',byPitch=new Map(),groups=[];
+  for(const n of ordered){
+   let p=byPitch.get(n.midi);if(!p)byPitch.set(n.midi,p=new Set());p.add(n.clef);
+   let g=groups.at(-1);if(!g||Math.abs(n.beat-g.beat)>1e-5){g={beat:n.beat,by:new Map()};groups.push(g)}
+   if(!g.by.has(n.midi))g.by.set(n.midi,new Set());g.by.get(n.midi).add(n.clef);
+  }
+  const fixed={},variable=new Set();
+  for(const [m,clefs] of byPitch){
+   if(clefs.size>1)variable.add(m);
+   else if(!clefs.has(base(m)))fixed[m]=[...clefs];
+  }
+  let state={beat:0,boundary,overrides:fixed},out=[state];
+  for(const g of groups){
+   const overrides={...state.overrides};
+   for(const [m,clefs] of g.by){
+    if(!variable.has(m))continue;
+    if(clefs.size===1&&clefs.has(base(m)))delete overrides[m];
+    else overrides[m]=['treble','bass'].filter(c=>clefs.has(c));
    }
-   if(index===0||next!==state){if(index===0)next={...next,beat:0};out.push(next);state=next;}
+   if(JSON.stringify(overrides)!==JSON.stringify(state.overrides)){
+    state={beat:g.beat,boundary,overrides};if(g.beat===0)out[0]=state;else out.push(state);
+   }
   }
   return out;
  }

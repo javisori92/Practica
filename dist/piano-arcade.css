@@ -48,7 +48,7 @@
 #arcadeDialog .arcade-key:focus-visible{outline:2px solid #5ae6bb;outline-offset:-3px}
 @media(max-width:600px){#arcadeDialog{width:100%;height:100dvh;max-height:100dvh;border-radius:0}#arcadeDialog .arcade-lobby{padding:14px}#arcadeDialog .arcade-intro{padding:20px 14px}#arcadeDialog .arcade-head{padding-bottom:8px}}
 @media(max-height:500px) and (orientation:landscape){#arcadeDialog{height:100dvh;border-radius:0}#arcadeDialog .arcade-head{padding-block:5px}#arcadeDialog .arcade-hud{padding-block:4px}}
-@media(min-width:740px) and (min-height:520px){#arcadeDialog .arcade-lobby{grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;align-items:start}}
+
 /* Reversible intense visual mode. Neither dimensions nor hit regions change. */
 #arcadeDialog .arcade-head-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
 #arcadeDialog .arcade-fx-toggle{min-width:56px;padding-inline:9px;font-weight:800;font-size:.81rem}
@@ -239,3 +239,37 @@
 #arcadeDialog[data-layout="tablet"] .arcade-inactive-key.white{height:100%;border:1px solid #152130;border-top:0;background:linear-gradient(#2c3b4b,#445266 20%,#3a485a 92%,#283647)}
 #arcadeDialog[data-layout="tablet"] .arcade-inactive-key.black{height:62%;z-index:1;border:1px solid #080f18;background:linear-gradient(90deg,#0b141f,#253345 25%,#101b28 85%,#090f19);box-shadow:0 2px 2px #07111a66}
 #arcadeDialog[data-layout="tablet"][data-mode="playing"] .arcade-head{padding-block:max(8px,env(safe-area-inset-top)) 8px}
+
+
+/* Challenge and result cards share one centered column; gameplay geometry
+   remains untouched. The leaderboard header is outside its scroll region. */
+#arcadeDialog :is(#arcadeLobby,#arcadeResult){
+ grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(160px,1fr);
+ align-content:start;align-items:start;justify-items:center;
+ padding-inline:max(clamp(14px,3vw,32px),env(safe-area-inset-left),env(safe-area-inset-right));
+}
+#arcadeDialog :is(#arcadeLobby,#arcadeResult)>.arcade-intro,
+#arcadeDialog :is(#arcadeLobby,#arcadeResult)>.arcade-ranks{
+ width:min(100%,760px);box-sizing:border-box;min-width:0;
+}
+#arcadeDialog .arcade-ranks{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;text-align:center;max-height:100%;min-height:0}
+#arcadeDialog .arcade-ranks .arcade-ranks-heading{min-width:0}
+#arcadeDialog .arcade-ranks .arcade-local{margin:.35rem 0 0}
+#arcadeDialog .arcade-ranks-scroll{
+ max-height:clamp(124px,32dvh,300px);min-height:0;min-width:0;
+ overflow:auto;overscroll-behavior-y:contain;touch-action:pan-y;
+ text-align:left;scrollbar-gutter:stable;border-radius:8px;
+}
+#arcadeDialog .arcade-ranks-scroll:focus-visible{outline:2px solid #97e9dc;outline-offset:2px}
+#arcadeDialog .arcade-ranks-scroll>ol{margin:0}
+#arcadeDialog .arcade-ranks-scroll li span:first-child{min-width:2ch;text-align:center;font-variant-numeric:tabular-nums}
+#arcadeDialog .arcade-ranks-scroll li strong{font-variant-numeric:tabular-nums}
+
+#arcadeDialog #arcadeStart{width:min(100%,330px)}
+@media(min-width:740px) and (min-height:520px){
+ #arcadeDialog #arcadeResultHero{padding:20px;gap:10px}
+ #arcadeDialog #arcadeResult .arcade-result-actions{
+  width:min(100%,620px);grid-template-columns:repeat(3,minmax(0,1fr));
+ }
+ #arcadeDialog #arcadeResult .arcade-result-actions .button{min-width:0;white-space:normal}
+}

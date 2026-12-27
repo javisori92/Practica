@@ -15,6 +15,11 @@ with sync_playwright() as pw:
   if w>=550:
    assert r['n']>10 and max(r['staffY'])-min(r['staffY'])<1 and max(r['labelY'])-min(r['labelY'])<1,r
    assert [53,['bass']] in r['clefs'] and [55,['treble']] in r['clefs'],r
+  cases=p.evaluate("""()=>{const a=PracticaKeyStaff,high=a.plan([{beat:0,midi:48,clef:'bass'},{beat:1,midi:67,clef:'treble'},{beat:2,midi:72,clef:'treble'}])[0];const low=a.plan([{beat:0,midi:43,clef:'bass'},{beat:1,midi:55,clef:'treble'},{beat:2,midi:72,clef:'treble'}])[0];const bass=a.plan([{beat:0,midi:43,clef:'bass'}])[0];return {high:[53,55,59,60,62,64,65,67].map(m=>a.choices(high,m)),low:[53,55,57,59,60].map(m=>a.choices(low,m)),bass:[53,59,60,62].map(m=>a.choices(bass,m)),fallback:a.describe(60).map(x=>x.clef)}}""")
+  assert cases['high']==[['bass']]*3+[['treble']]*5,cases
+  assert cases['low']==[['bass']]+[['treble']]*4,cases
+  assert cases['bass']==[['bass']]*2+[['treble']]*2,cases
+  assert cases['fallback']==['treble'],cases
   print(w,h,r['active'],r['n'],('staff delta '+str(max(r['staffY'])-min(r['staffY'])) if r['staffY'] else 'phone unchanged'),flush=True)
   p.close()
  b.close()

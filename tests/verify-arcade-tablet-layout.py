@@ -21,10 +21,11 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   pg.evaluate('''()=>{window.qa={records:[],alerts:[],freeze:null,noTrails:false,trails:[],sounds:[]};let context={state:'running',currentTime:0,resume(){return Promise.resolve()},suspend(){return Promise.resolve()}};const prof={id:'qa',name:'QA'};const piece={title:'Synthetic burn QA',bpm:120,meter:[4,4],notation:{measureStarts:[0,4,8,12]}};const notes=[{midi:60,beat:0,duration:4},{midi:61,beat:4,duration:1},{midi:67,beat:8,duration:2}];qa.chart=PracticaArcade.challenge(piece,notes,[],PulsoTimeline.timeline(piece));qa.api=PracticaArcade.mount({profile:prof,profiles:()=>[prof],readRecords:()=>qa.records,writeRecord:r=>qa.records.push(r),getAudio:()=>context,prepare:async()=>{},sound:(m)=>{qa.sounds.push(m);return null},release:()=>{},stopSound:()=>{},plan:()=>[],outputTime:a=>a.currentTime,notify:m=>qa.alerts.push(m),readEffects:()=>true,timbreLabel:'Piano'});qa.api.open(qa.chart)}''')
   pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for()
   if touch and w>=768:
-   geom=pg.evaluate('''()=>{const d=document.querySelector('#arcadeDialog').getBoundingClientRect(), k=document.querySelector('#arcadeKeyboard').getBoundingClientRect(),c=document.querySelector('#arcadeCanvas').getBoundingClientRect();return {w:d.width,h:d.height,k:k.width,left:k.left,stage:c.height,keys:qa.chartPlayed().register.whites,flank:document.querySelectorAll('.arcade-inactive-key').length}}''')
+   geom=pg.evaluate('''()=>{const d=document.querySelector('#arcadeDialog').getBoundingClientRect(), k=document.querySelector('#arcadeKeyboard').getBoundingClientRect(),c=document.querySelector('#arcadeCanvas').getBoundingClientRect();return {w:d.width,h:d.height,k:k.width,left:k.left,stage:c.height,keyHeight:k.height,keys:qa.chartPlayed().register.whites,flank:document.querySelectorAll('.arcade-inactive-key').length}}''')
    assert geom['w']==w and geom['h']==h,geom
    assert abs(geom['k']/geom['keys']-56)<1 and abs(geom['left']-(w-geom['k'])/2)<1,geom
-   assert geom['stage']>h*.62 and geom['flank']>0,geom
+   assert geom['stage']>h*.57 and geom['flank']>0,geom
+   assert 3.2<=geom['keyHeight']/(geom['k']/geom['keys'])<=3.5,geom
    assert pg.evaluate('PracticaArcade.deviceCapacity()')==w//56
    print('Tablet geometry',geom,flush=True)
   if reduced:
