@@ -1,3 +1,7 @@
+## 1.1.112
+
+- Reproductor: ajustes de reproducción accesibles desde el icono de controles; el acompañamiento automático basado en acordes escritos aparece antes de la repetición A–B. Se puede activar o desactivar durante la escucha sin volver al inicio; la reproducción se prepara de nuevo desde la posición actual. El pedal y la interpretación expresiva automática también se pueden activar o desactivar durante la escucha cuando proceden, conservando las indicaciones originales. Se mantienen los ajustes por partitura y no se cambian las reglas de Arcade ni Práctica/Recital.
+
 ## 1.1.111
 
 - Repertorio: categoría Videojuegos con nombre del videojuego opcional y subtítulo de procedencia en tarjetas, lista y ficha, sin alterar el subtítulo de la partitura. Incluye búsqueda, ordenación, copias de seguridad y libros/lotes portátiles. Se conservan películas y demás datos previos al cambiar de categoría.
