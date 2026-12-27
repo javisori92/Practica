@@ -161,3 +161,15 @@
  .as-zoom-group .as-button{min-width:29px}
  .as-footer:has(.as-octave:not([hidden])) .as-button{min-width:28px;padding-inline:4px}
 }
+
+/* The readout changes every frame; its footprint must not change with it. */
+.as-transport .as-position{flex:0 0 116px;width:116px;min-width:0;max-width:116px;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.as-transport .as-mix{flex:0 0 115px;width:115px;min-width:0;max-width:115px}
+@media(max-width:680px){
+ .as-transport .as-position{flex-basis:94px;width:94px;max-width:94px}
+ .as-transport .as-mix{flex-basis:90px;width:90px;max-width:90px}
+}
+@media(max-width:350px){
+ .as-transport .as-position{flex-basis:88px;width:88px;max-width:88px;font-size:.67rem}
+ .as-transport .as-mix{flex-basis:84px;width:84px;max-width:84px}
+}

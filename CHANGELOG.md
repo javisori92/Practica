@@ -1,3 +1,8 @@
+## 1.1.135
+
+- Transporte del editor: compás y pulso tienen ancho reservado; ningún control se desplaza al reproducir o cambiar el tipo de escucha.
+- Importación multiinstrumental: texto «tocarán con el piano», botones alineados dentro del cuadro y Cancelar siempre accesible, sin importar la orientación.
+
 ## 1.1.134
 
 - Editor Arcade: zoom independiente de tiempo y altura por dirección del pellizco, selector de eje y botones −/+, con anclaje en el centro del gesto. Se mantiene el desplazamiento con dos dedos y el modo de selección.

@@ -6,3 +6,10 @@
 @media(max-width:600px){.ensemble-row{grid-template-columns:minmax(0,1fr) auto auto}.ensemble-row strong{grid-column:1/-1}.ensemble-row label{min-height:44px}}
 .ensemble-source-dialog{width:min(440px,calc(100% - 32px));max-width:100%;padding:20px;border:1px solid #dfe5ec;border-radius:12px;background:var(--paper,#fff);color:var(--ink,#172641)}
 .ensemble-source-dialog h2{margin:0}.ensemble-source-dialog select{width:100%;min-height:44px}.ensemble-source-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+
+/* The import decision must offer three complete, reachable actions. */
+.ensemble-principal-dialog{box-sizing:border-box;max-height:calc(100dvh - 24px);overflow-y:auto}
+.ensemble-principal-dialog .ensemble-source-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;justify-content:stretch;gap:8px}
+.ensemble-principal-dialog .ensemble-source-actions .button{width:100%;margin:0;min-width:0;max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;line-height:1.25;text-align:center;padding:10px 12px}
+.ensemble-principal-dialog .ensemble-principal-cancel{grid-column:1/-1}
+@media(max-width:480px){.ensemble-principal-dialog .ensemble-source-actions{grid-template-columns:minmax(0,1fr)}}
