@@ -14,3 +14,12 @@ const part=S.pasteClip(S.clipboard([n]),8,16,uid);assert.equal(part[0].beat,8);a
 assert.equal(S.uniqueCuts([n,...part]).length,1);
 assert.throws(()=>S.overwrite([], [note(1,2,60),note(2,2,64)],uid));
 console.log('PASS continuous clipboard preserves relative timing, full measure silences, clipping, provenance, independent destination and monophonic conflicts.');
+const a=note(0,1,60),b=note(2,.25,62),d=note(4,1,64),rows=[a,b,d],ids=new Set([b.uid]);
+let edit=S.editProposal(rows,ids,3,0,'end',8,.25);
+assert.equal(edit.changes[0].duration,2);assert.equal(edit.limited,true);assert.equal(edit.rows[2],d);
+edit=S.editProposal(rows,ids,-3,0,'start',8,.25);
+assert.deepEqual([edit.changes[0].beat,edit.changes[0].duration],[1,1.25]);
+edit=S.editProposal(rows,ids,.25,1,null,8,.25);assert.deepEqual([edit.changes[0].beat,edit.changes[0].midi],[2.25,63]);assert.equal(edit.changed,true);
+edit=S.editProposal(rows,ids,2,0,null,8,.25);assert.equal(edit.changes[0].beat,3.75);assert.equal(edit.rows.find(x=>x.uid===d.uid),d);
+assert(S.mono(edit.rows));assert.equal(b.beat,2);assert.equal(b.duration,.25);
+console.log('PASS new-note move/resize proposals clamp at real adjacent notes and preserve other events.');

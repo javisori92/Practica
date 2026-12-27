@@ -1,3 +1,12 @@
+## 1.1.132
+
+- Piano roll: números de compás discretos arriba, alineados a las líneas reales de compás. El doble toque en una posición libre añade una nota. El movimiento y la duración de las notas recién añadidas se previsualizan y guardan con los mismos valores, limitados al espacio libre para no borrar otras notas.
+
+- Transporte del editor: un único botón alterna Play/Pausa en el mismo sitio, incluido durante la preparación del sonido; Stop sigue reiniciando la posición.
+
+- Editor Arcade: pellizco para ampliar y reducir barras y alturas con anclaje en el punto de contacto; dos dedos desplazan el piano roll aun durante una selección múltiple, sin deseleccionar ni modificar notas. Un dedo selecciona, mueve o redimensiona; ambos bordes de la barra son editables. Lápiz para añadir y papelera directa con deshacer/rehacer. Copia y pegado mantienen el cursor, posiciones relativas y notas de origen.
+- Separador arrastrable entre pistas y piano roll para ajustar sus alturas; controles agrupados en pantallas bajas horizontales, teclado y ratón compatibles. El editor de partituras originales y la puntuación Arcade no cambian.
+
 ## 1.1.131
 
 - Editor Arcade rediseñado como secuenciador continuo: pistas arriba, piano roll común abajo, selección de una o varias pistas visibles, notas o rangos de compases, copia y pegado en el cursor, arrastre de altura/tiempo, resize, añadir/borrar, deshacer/rehacer. Los compases copiados preservan también los silencios y la melodía Arcade sigue siendo monofónica. Se conserva el acompañamiento original y las asignaciones exactas de las notas reservadas al jugador; las demás pistas se mantienen como fuentes de solo lectura.

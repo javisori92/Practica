@@ -57,16 +57,28 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
    dlg.get_by_role('button',name='Mostrar Flute junto a otras pistas').click()
    assert dlg.locator('.as-note.as-source').count()>0 and dlg.locator('.as-note.as-arc').count()>0
    dlg.get_by_role('button',name='Melodía Arcade',exact=True).click();dlg.get_by_role('button',name='Compás anterior').click()
-   dlg.get_by_role('button',name='Reproducir').click();pg.wait_for_function("!document.querySelector('[aria-label=Pausar]').disabled")
-   pg.wait_for_timeout(350);dlg.get_by_role('button',name='Pausar').click()
+   assert dlg.locator('.as-transport .as-icon').count()==4
+   toggle=dlg.locator('.as-play-toggle');assert toggle.get_attribute('aria-label')=='Reproducir'
+   r=toggle.bounding_box();toggle.click();pg.wait_for_function("document.querySelector('.as-status').textContent.startsWith('Reproduciendo')")
+   assert toggle.get_attribute('aria-label')=='Pausar' and toggle.bounding_box()==r
+   pg.wait_for_timeout(350);toggle.click();assert toggle.get_attribute('aria-label')=='Reproducir' and toggle.bounding_box()==r
    pos=dlg.locator('.as-position').inner_text();pg.wait_for_timeout(200);assert dlg.locator('.as-position').inner_text()==pos
-   dlg.get_by_role('button',name='Detener').click();assert dlg.locator('.as-position').inner_text()=='C. 1 · 1'
+   toggle.click();pg.wait_for_function("document.querySelector('.as-status').textContent.startsWith('Reproduciendo')")
+   dlg.get_by_role('button',name='Detener').click();assert dlg.locator('.as-position').inner_text()=='C. 1 · 1' and toggle.get_attribute('aria-label')=='Reproducir'
+   if w==390:
+    # Pausing while the sound bank loads must cancel the pending start.
+    pg.evaluate("window.PulsoTimbres={prepare:()=>new Promise(r=>setTimeout(r,350))}")
+    toggle.click();pg.wait_for_function("document.querySelector('.as-status').textContent==='Preparando sonido…'")
+    toggle.click();pg.wait_for_timeout(450)
+    assert toggle.get_attribute('aria-label')=='Reproducir' and dlg.locator('.as-position').inner_text()=='C. 1 · 1'
+    pg.evaluate("delete window.PulsoTimbres")
+
    dlg.screenshot(path='/tmp/arcade131-'+str(w)+'.png')
   # Real mouse gestures on the bottom piano roll. Reposition a note,
   # lengthen it, undo both, and verify exact original provenance on save.
   if w in [390,1440]:
    note=dlg.locator('.as-note.as-arc').filter(has_text='Do5').first;note.wait_for()
-   r=note.bounding_box();x=r['x']+8;y=r['y']+r['height']/2
+   r=note.bounding_box();x=r['x']+r['width']/2;y=r['y']+r['height']/2
    pg.mouse.move(x,y);pg.mouse.down();pg.mouse.move(x+12,y-22,steps=4);pg.mouse.up()
    moved=dlg.locator('.as-note.as-arc').filter(has_text='Do♯5').first;moved.wait_for()
    r=moved.locator('.as-resize').bounding_box();pg.mouse.move(r['x']+r['width']/2,r['y']+r['height']/2);pg.mouse.down();pg.mouse.move(r['x']+r['width']/2+12,r['y']+r['height']/2,steps=4);pg.mouse.up()
@@ -84,7 +96,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   if w==390:
    # One contact on a note with pointer type touch (CDP rather than mouse).
    dlg.get_by_role('button',name='Detener').click();note=dlg.locator('.as-note.as-arc').filter(has_text='Do5').first;note.wait_for()
-   r=note.bounding_box();x=r['x']+8;y=r['y']+r['height']/2
+   r=note.bounding_box();x=r['x']+r['width']/2;y=r['y']+r['height']/2
    client=pg.context.new_cdp_session(pg)
    client.send('Emulation.setTouchEmulationEnabled',{'enabled':True,'maxTouchPoints':2})
    client.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
