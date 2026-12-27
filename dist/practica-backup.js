@@ -149,7 +149,7 @@
       if(has(p,'libraryView')){if(!['cards','list'].includes(p.libraryView))fail('Vista de repertorio no válida.');c.libraryView=p.libraryView;}
       for(const field of ['libraryFilters','arcadeLibraryFilters'])if(has(p,field)){
         const f=p[field];
-        if(!object(f)||!['all','folders','books','favorites','recent'].includes(f.collection)||!(f.folder===null||(['folders','books'].includes(f.collection)&&id(f.folder)))||!['all','Muy fácil','Fácil','Intermedio','Intermedia','Difícil','Experta'].includes(f.difficulty)||f.duration!==undefined&&!['all','Corta','Media','Larga'].includes(f.duration)||!['default','title','composer','style','film','type',...(field==='arcadeLibraryFilters'?['recent']:[])].includes(f.sort)||typeof f.scope!=='boolean')fail('Filtros de repertorio no válidos.');
+        if(!object(f)||!['all','folders','books','favorites','recent'].includes(f.collection)||!(f.folder===null||(['folders','books'].includes(f.collection)&&id(f.folder)))||!['all','Muy fácil','Fácil','Intermedio','Intermedia','Difícil','Experta'].includes(f.difficulty)||f.duration!==undefined&&!['all','Corta','Media','Larga'].includes(f.duration)||!['default','title','composer','style','film','game','type',...(field==='arcadeLibraryFilters'?['recent']:[])].includes(f.sort)||typeof f.scope!=='boolean')fail('Filtros de repertorio no válidos.');
         c[field]={collection:f.collection,folder:f.folder,difficulty:f.difficulty==='Intermedio'?'Intermedia':f.difficulty,...(f.duration!==undefined?{duration:f.duration}:{}),sort:f.sort,scope:f.scope};
       }
       for(const field of ['libraryFavorites','libraryRecents','arcadeRecents'])if(has(p,field)){

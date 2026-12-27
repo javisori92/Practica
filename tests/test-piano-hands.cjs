@@ -80,7 +80,7 @@ ctx.$=id=>{if(!nodes.has(id))nodes.set(id,{label:{},replaceChildren(...args){thi
 ctx.item=(tag,text)=>({tag,text});
 ctx.PracticaDifficulty=require('../dist/score-difficulty.js');ctx.pieceClassification=p=>({durationText:'Corta'});
 ctx.ensureScoreMetadata=p=>Promise.resolve(p);
-const folders=require("../dist/library-folders.js");ctx.libraryFolders={filmSubtitle:folders.filmSubtitle,idMeta:()=>({}),sheet:()=>{}};
+const folders=require("../dist/library-folders.js");ctx.libraryFolders={originSubtitle:folders.originSubtitle,idMeta:()=>({}),sheet:()=>{}};
 ctx.PulsoEngrave={original:()=>Promise.resolve(null)};
 for(const callback of ['cancelSession','stopGuide','renderLibrary','prepNotes','renderSheet','rememberLibraryPiece'])ctx[callback]=()=>{};
 ctx.namesByInstrument=new Map([['piano',['piano','Piano']]]);

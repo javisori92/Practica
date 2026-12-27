@@ -1,3 +1,7 @@
+## 1.1.111
+
+- Repertorio: categoría Videojuegos con nombre del videojuego opcional y subtítulo de procedencia en tarjetas, lista y ficha, sin alterar el subtítulo de la partitura. Incluye búsqueda, ordenación, copias de seguridad y libros/lotes portátiles. Se conservan películas y demás datos previos al cambiar de categoría.
+
 ## 1.1.110
 
 - Arcade: el catálogo de tarjetas y lista localiza los récords de las reglas actuales incluso si la partitura se interpreta con repeticiones desplegadas. Se verifica el código exacto del reto, sin atribuir marcas por título. Las puntuaciones de versiones anteriores permanecen guardadas pero no se muestran en el catálogo, conforme al criterio acordado. No se toca la puntuación, la mecánica ni el ranking de la partida.
