@@ -1,0 +1,20 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const src=fs.readFileSync(require.resolve('../dist/piano-arcade.js'),'utf8'),slice=(l,r)=>src.slice(src.indexOf(l),src.indexOf(r,src.indexOf(l)));
+const gradients=[],sprites=[],paints=[];
+function canvas(){const c={width:0,height:0,getContext:()=>g};
+ const grad=(...args)=>{const a={args,stops:[],addColorStop(x,color){a.stops.push([x,color])}};gradients.push(a);return a};
+ const g={createLinearGradient:grad,createRadialGradient:grad,fillRect(){},drawImage(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){},arc(){}};sprites.push(c);return c}
+const ctx=vm.createContext({document:{createElement:canvas},FX_PALETTES:{foil:[],gold:[]},clamp:(v,a,b)=>Math.max(a,Math.min(v,b))});
+vm.runInContext(slice('function glowSprites(){','function drawArcadeGlow('),ctx);
+const out=ctx.glowSprites();
+assert.equal(out.waitPulse.width,96);assert.equal(out.trail.width,48);
+const side=gradients.find(x=>x.args.join(',')==='0,0,96,0');assert(side);
+assert.equal(side.stops[0][1],side.stops.at(-1)[1]);assert.equal(side.stops[0][0],0);assert.equal(side.stops.at(-1)[0],1);
+const geom=ctx.trailBounds(80,220,32,260,150);assert.ok(geom.y<180);assert.ok(geom.h>70);assert.ok(geom.w>32);
+const fake={save(){},restore(){},drawImage(s,...args){paints.push({s,args,composite:this.globalCompositeOperation,alpha:this.globalAlpha})}};
+ctx.drawArcadeTrails(fake,[{...geom,alpha:1},{...geom,gold:true,alpha:.25}],out,false);
+assert.equal(paints.length,2);assert(paints.every(p=>p.composite==='destination-over'));
+assert.equal(paints[0].s,out.trail);assert.equal(paints[1].s,out.trailGold);assert.ok(paints[1].alpha<paints[0].alpha*.3);
+paints.length=0;ctx.drawArcadeTrails(fake,Array.from({length:100},()=>geom),out,true);assert.equal(paints.length,24);
+console.log('PASS visibly longer wake geometry, cyan/golden sprite, mirrored edges, behind all notes, fade toward attack and adaptive draw limit.');

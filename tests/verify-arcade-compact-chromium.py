@@ -25,17 +25,17 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   codes=pg.evaluate('qaSeed()');pg.locator('#homeBrand').click();pg.locator('#homeArcade').click()
   card=pg.locator('#pieces [data-piece]').filter(has_text='QA Compacto real');card.wait_for()
   cardtext=card.inner_text().replace('.','')
-  assert '7654' in cardtext,cardtext
+  assert ('7654' in cardtext)==(not is_phone),cardtext
   assert ('4321' in cardtext)==is_phone,cardtext
-  card.click();pg.locator('#arcadeDialog').wait_for();choice=pg.locator('#arcadeRegisterMode');ranks=pg.locator('#arcadeRanks')
+  card.click();pg.locator('#arcadeDialog').wait_for();ranks=pg.locator('#arcadeRanks')
+  assert pg.locator('#arcadeRegisterMode').count()==0
+  assert pg.locator('#arcadeCompactChoice').is_visible()==is_phone
   if is_phone:
-   assert choice.is_visible() and choice.input_value()=='compact';assert '8 notas para tocar · 2 recolocadas' in pg.locator('#arcadeCompactHint').inner_text()
+   assert '8 notas para tocar · 2 recolocadas' in pg.locator('#arcadeCompactHint').inner_text()
    assert '4321' in ranks.inner_text().replace('.','') and '7654' not in ranks.inner_text().replace('.','')
-   choice.select_option('full');assert '7654' in ranks.inner_text().replace('.','') and '4321' not in ranks.inner_text().replace('.','')
-   if w==390:assert pg.locator('#arcadeStart').is_disabled()
-   choice.select_option('compact');assert pg.locator('#arcadeStart').is_enabled()
   else:
-   assert choice.is_hidden() and '7654' in ranks.inner_text().replace('.','')
+   assert '7654' in ranks.inner_text().replace('.','') and '4321' not in ranks.inner_text().replace('.','')
+  assert pg.locator('#arcadeStart').is_enabled()
   pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for();pg.wait_for_function('qa.chart && qa.starts.length>0')
   chart=pg.evaluate('qa.chart')
   assert chart['code']==codes['compact' if is_phone else 'full'],chart

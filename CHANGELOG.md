@@ -1,3 +1,10 @@
+## 1.1.125
+
+- Arcade: estelas cian y doradas más largas, tipo estrella fugaz, siempre detrás de las barras y con desvanecimiento al acercarse a la tecla. Latido de luz suave con destellos laterales en compases completos de espera y cuenta atrás completa; luz sostenida en la última nota larga tras una espera completa y atenuación al terminar. Mantiene el límite de frecuencia y movimiento reducido.
+- Navegación: flecha superior izquierda y Elegir otra partitura vuelven al selector; Salir vuelve al inicio. Solo se confirma la salida o reinicio de una partida en curso.
+- Registro compacto: selección automática en móvil cuando corresponde, aviso informativo sin lista desplegable; tablet conserva registro completo. Se muestran récords correspondientes al registro activo, sin borrar los demás.
+- Depuración: modo optativo en Ajustes → Latencia y calibración, desactivado por defecto; el registro de tres partidas solo aparece cuando se habilita. No se registra ni envía automáticamente. El teclado y el sistema de puntuación de 1.1.124 se mantienen.
+
 ## 1.1.124
 
 - Arcade: se restaura la ruta táctil local del teclado de 1.1.122 tras detectar cancelaciones del navegador en el iPhone. Se conserva la tecla inicial al deslizar el dedo y la entrada multitáctil. Sin cambios en puntuación, tolerancias, adaptación, editor ni efectos.
