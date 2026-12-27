@@ -1,3 +1,7 @@
+## 1.1.118
+
+- Acompañamiento armonizado: Estilo, Volumen y Probar acompañamiento solo aparecen al activarlo, en Práctica, Recital, Reproductor y Arcade. Al desactivarlo se conservan los ajustes guardados.
+
 ## 1.1.117
 
 - Repertorio: migración automática del catálogo de partituras de localStorage a IndexedDB. El catálogo anterior solo se elimina del almacén limitado después de confirmar que la base de datos contiene la misma copia. Se conservan identificadores, archivos originales, organización y estadísticas. Se comprueba la versión previa a cada escritura y se evita sobrescribir otro catálogo abierto en otra pestaña.

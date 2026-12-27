@@ -27,16 +27,18 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         pg.locator('#playerOptions').click();d=pg.locator('#playerOptionsDialog')
         harmonized=d.locator('#writtenHarmonyPanel');harmonized.wait_for();toggle=harmonized.locator('input[type=checkbox]');expr=d.locator('#playerExpressiveChoice')
         assert toggle.is_enabled() and not toggle.is_checked()
+        assert harmonized.locator('select').is_hidden() and harmonized.locator('input[type=range]').is_hidden() and harmonized.locator('[data-harmony-preview]').is_hidden()
         assert pg.evaluate("document.querySelector('#writtenHarmonyPanel').compareDocumentPosition(document.querySelector('#playerLoop')) & Node.DOCUMENT_POSITION_FOLLOWING")!=0
         # The control must stay accessible even while reproduction is active.
-        toggle.check();harmonized.locator('select').select_option('arpeggio')
+        toggle.check();assert harmonized.locator('select').is_visible() and harmonized.locator('input[type=range]').is_visible() and harmonized.locator('[data-harmony-preview]').is_visible();harmonized.locator('select').select_option('arpeggio')
         d.locator('#playerOptionsDone').click();pg.locator('#playerPlay').click()
         pg.wait_for_function('__playerHarmonyQA().playing && __playerHarmonyQA().events>0 && __playerHarmonyQA().beat>1')
         pg.locator('#playerOptions').click();before=pg.evaluate('__playerHarmonyQA()');assert toggle.is_enabled() and toggle.is_checked()
         toggle.uncheck();pg.wait_for_function('__playerHarmonyQA().playing && __playerHarmonyQA().events===0 && __playerHarmonyQA().main>0')
         after=pg.evaluate('__playerHarmonyQA()');assert after['from']>=before['beat']-.25 and after['from']>0,(before,after)
         assert not toggle.is_checked() and toggle.is_enabled()
-        toggle.check();pg.wait_for_function('__playerHarmonyQA().playing && __playerHarmonyQA().events>0')
+        assert harmonized.locator('select').is_hidden() and harmonized.locator('input[type=range]').is_hidden() and harmonized.locator('[data-harmony-preview]').is_hidden()
+        toggle.check();assert harmonized.locator('select').is_visible() and harmonized.locator('select').input_value()=='arpeggio';pg.wait_for_function('__playerHarmonyQA().playing && __playerHarmonyQA().events>0')
         assert pg.evaluate('__playerHarmonyQA().from')>=after['from']
         # Existing expressive-pedal control is distinct and can likewise be switched live.
         if expr.is_enabled():
