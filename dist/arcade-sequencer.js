@@ -47,9 +47,10 @@ function editProposal(rows,ids,dx,dy,edge,end,step){
 function pasteClip(clip,cursor,end,uid){if(!clip?.rows?.length)throw Error('Copia primero las notas que quieres pegar.');const out=clip.rows.map(n=>({...n,uid:uid(),row:ARC,beat:cursor+n.beat,cuts:(n.cuts||[]).map(c=>({...c}))}));if(clip.isRange&&cursor+clip.span>end+EPS||out.some(n=>n.beat<0||n.beat+n.duration>end+EPS))throw Error('La selección no cabe en la duración de la obra. Elige otro punto de inserción.');return out;}
 // Portable written-pitch adaptation. The exact played-map signature is
 // generated from the real performance route after tempo and repeat resolution.
-const LAYOUT_META='practica-arcade-compact-layout-v1',layoutKey=(beat,midi)=>Math.round(beat*1e5)+':'+midi;
-function layoutShape(raw,engine){
- if(!raw||raw.version!==1||!engine.compactWindows().some(r=>r.lo===raw.lo&&r.hi===raw.hi)||!Array.isArray(raw.rows)||!raw.rows.length||raw.rows.length>30000)throw Error('Adaptación compacta no válida.');
+const LAYOUT_META='practica-arcade-compact-layout-v1',LAYOUTS_META='practica-arcade-compact-layout-v2',layoutKey=(beat,midi)=>Math.round(beat*1e5)+':'+midi;
+function layoutCapacity(raw){return Number.isInteger(raw?.lo)&&Number.isInteger(raw?.hi)&&raw.lo>=0&&raw.hi<=127&&raw.lo<=raw.hi?Array.from({length:raw.hi-raw.lo+1},(_,i)=>raw.lo+i).filter(m=>![1,3,6,8,10].includes(m%12)).length:0;}
+function layoutShape(raw,engine,capacity=layoutCapacity(raw)){
+ if(!raw||raw.version!==1||capacity<12||capacity>75||!engine.compactWindows(capacity).some(r=>r.lo===raw.lo&&r.hi===raw.hi)||!Array.isArray(raw.rows)||!raw.rows.length||raw.rows.length>30000)throw Error('Adaptación compacta no válida.');
  const seen=new Set(),rows=raw.rows.map(n=>{
   if(!Number.isFinite(n.beat)||n.beat<0||!Number.isFinite(n.duration)||n.duration<=EPS||!Number.isInteger(n.midi)||n.midi<0||n.midi>127||!Number.isInteger(n.key)||n.key<raw.lo||n.key>raw.hi||(n.key-n.midi)%12)throw Error('Nota inválida en la adaptación compacta.');
   const id=layoutKey(n.beat,n.midi);if(seen.has(id))throw Error('Notas duplicadas en la adaptación compacta.');seen.add(id);return {beat:n.beat,duration:n.duration,midi:n.midi,key:n.key};
@@ -60,33 +61,38 @@ function matchesLayout(layout,notes){
  const index=new Map(layout.rows.map(n=>[layoutKey(n.beat,n.midi),n]));
  return notes.every(n=>{const row=index.get(layoutKey(n.beat,n.midi));return row&&Math.abs(row.duration-n.duration)<2*EPS;});
 }
-function readLayout(xml,V,engine){
- const nodes=[...V.parseDoc(xml).querySelectorAll('miscellaneous-field')].filter(n=>n.getAttribute('name')===LAYOUT_META);
- if(!nodes.length)return null;if(nodes.length!==1||nodes[0].textContent.length>4*1024*1024)throw Error('Adaptación compacta duplicada o demasiado extensa.');
- return layoutShape(JSON.parse(nodes[0].textContent),engine);
+function readLayouts(xml,V,engine){
+ const nodes=[...V.parseDoc(xml).querySelectorAll('miscellaneous-field')],legacy=nodes.filter(n=>n.getAttribute('name')===LAYOUT_META),multi=nodes.filter(n=>n.getAttribute('name')===LAYOUTS_META),out={};
+ if(legacy.length>1||multi.length>1||[...legacy,...multi].some(n=>n.textContent.length>4*1024*1024))throw Error('Adaptación duplicada o demasiado extensa.');
+ if(legacy.length)out[12]=layoutShape(JSON.parse(legacy[0].textContent),engine,12);
+ if(multi.length){const payload=JSON.parse(multi[0].textContent);if(payload?.version!==2||!Array.isArray(payload.layouts)||payload.layouts.length>63)throw Error('Adaptaciones por dispositivo no válidas.');
+ for(const entry of payload.layouts){const capacity=entry?.capacity;if(!Number.isInteger(capacity)||capacity<13||capacity>75||Object.hasOwn(out,capacity))throw Error('Registro de teclado duplicado o no válido.');out[capacity]=layoutShape(entry.layout,engine,capacity);}}
+ return out;
 }
-function putLayout(xml,layout,V,engine){
- const doc=V.parseDoc(xml);for(const n of [...doc.querySelectorAll('miscellaneous-field')].filter(n=>n.getAttribute('name')===LAYOUT_META))n.remove();
- if(layout){const misc=doc.querySelector('identification > miscellaneous');if(!misc)throw Error('Falta la identificación de Arcade.');const n=doc.createElementNS(doc.documentElement.namespaceURI,'miscellaneous-field');n.setAttribute('name',LAYOUT_META);n.textContent=JSON.stringify(layoutShape(layout,engine));misc.append(n);}
- return V.xml(doc);
+function readLayout(xml,V,engine,capacity=12){return readLayouts(xml,V,engine)[capacity]||null;}
+function putLayouts(xml,layouts,V,engine){
+ const doc=V.parseDoc(xml);for(const n of [...doc.querySelectorAll('miscellaneous-field')].filter(n=>[LAYOUT_META,LAYOUTS_META].includes(n.getAttribute('name'))))n.remove();
+ const add=(name,value)=>{const misc=doc.querySelector('identification > miscellaneous');if(!misc)throw Error('Falta la identificación de Arcade.');const text=JSON.stringify(value);if(text.length>4*1024*1024)throw Error('Las adaptaciones superan el espacio admitido.');const n=doc.createElementNS(doc.documentElement.namespaceURI,'miscellaneous-field');n.setAttribute('name',name);n.textContent=text;misc.append(n);};
+ if(layouts[12])add(LAYOUT_META,layoutShape(layouts[12],engine,12));const others=Object.entries(layouts).filter(([k])=>Number(k)!==12).map(([k,layout])=>({capacity:Number(k),layout:layoutShape(layout,engine,Number(k))}));if(others.length)add(LAYOUTS_META,{version:2,layouts:others});return V.xml(doc);
 }
-function suggestLayout(notes,piece,clock,engine){
+function putLayout(xml,layout,V,engine){const layouts=readLayouts(xml,V,engine),capacity=layout?layoutCapacity(layout):12;if(layout)layouts[capacity]=layout;else delete layouts[capacity];return putLayouts(xml,layouts,V,engine);}
+function suggestLayout(notes,piece,clock,engine,capacity=12){
  if(!notes.length||!engine?.compactAutomatic)return null;
- const full=engine.challenge(piece,notes,[],clock),map=engine.compactAutomatic(full);if(!map)return null;
+ const full=engine.challenge(piece,notes,[],clock),map=engine.compactAutomatic(full,capacity);if(!map)return null;
  const targetKeys=new Map(full.sourceTargets.map((n,i)=>[layoutKey(n.beat,full.notes[i].midi),map.keys[i]]));
  return layoutShape({version:1,lo:map.lo,hi:map.hi,rows:notes.map(n=>({beat:n.beat,duration:n.duration,midi:n.midi,key:targetKeys.get(layoutKey(n.beat,n.midi))??engine.foldPitch(n.midi,map.lo,map.hi)}))},engine);
 }
 function materializeLayout(full,layout,engine,writtenBeat=b=>b){
- const l=layoutShape(layout,engine),idx=new Map(l.rows.map(n=>[layoutKey(n.beat,n.midi),n.key])),automatic=engine.compactAutomatic(full);
+ const capacity=layoutCapacity(layout),l=layoutShape(layout,engine,capacity),idx=new Map(l.rows.map(n=>[layoutKey(n.beat,n.midi),n.key])),automatic=engine.compactAutomatic(full,capacity);
  if(!automatic)throw Error('No se puede comprobar la adaptación compacta.');
  const keys=full.notes.map((n,i)=>idx.get(layoutKey(writtenBeat(full.sourceTargets[i]?.beat),n.midi)));
- const map={version:1,signature:automatic.signature,lo:l.lo,hi:l.hi,keys};
- if(!engine.validCompactMap(full,map,automatic))throw Error('La adaptación compacta no coincide con la melodía interpretada.');
+ const map={version:1,...(capacity===12?{}:{capacity}),signature:automatic.signature,lo:l.lo,hi:l.hi,keys};
+ if(!engine.validCompactMap(full,map,automatic,capacity))throw Error('La adaptación compacta no coincide con la melodía interpretada.');
  // If no compact game is needed, keep the full keyboard exactly as before.
- return !engine.compactRange(full)&&keys.every((k,i)=>k===full.notes[i].midi)?null:map;
+ return !engine.compactRange(full,capacity)&&keys.every((k,i)=>k===full.notes[i].midi)?null:map;
 }
 function layoutFromMap(full,map,notes,engine,writtenBeat=b=>b){
- if(!engine.validCompactMap(full,map)||!notes.length)return null;
+ const capacity=layoutCapacity(map);if(capacity<12||!engine.validCompactMap(full,map,engine.compactAutomatic(full,capacity),capacity)||!notes.length)return null;
  const choices=new Map();for(let i=0;i<full.notes.length;i++){const id=layoutKey(writtenBeat(full.sourceTargets[i]?.beat),full.notes[i].midi),key=map.keys[i];if(choices.has(id)&&choices.get(id)!==key)return null;choices.set(id,key);}
  try{return layoutShape({version:1,lo:map.lo,hi:map.hi,rows:notes.map(n=>({beat:n.beat,duration:n.duration,midi:n.midi,key:choices.get(layoutKey(n.beat,n.midi))??engine.foldPitch(n.midi,map.lo,map.hi)}))},engine);}catch{return null;}
 }
@@ -114,7 +120,11 @@ async function open(options,V){
  if(existing){const used=new Set();notes=sort(existing.t.notes.map(n=>{const cuts=(savedCfg?.cuts||[]).filter(c=>!used.has(cutKey(c))&&Math.abs(c.lo-n.beat)<EPS&&c.hi<=n.beat+n.duration+EPS&&(c.midi+transpose(srcById.get(c.trackId)?.t||{})===n.midi));cuts.forEach(c=>used.add(cutKey(c)));return {...n,uid:nextId(),row:ARC,cuts};}));
  independent=(savedCfg?.cuts||[]).filter(c=>!used.has(cutKey(c)));
  }else{const requested=Array.isArray(options.initialTrackIds)?source.filter(r=>options.initialTrackIds.includes(r.id)):[];notes=requested.length?allFromTracks(requested):allFromTrack(initialSource);}
- const engine=root.PracticaArcade;let savedLayout=null,draftLayout=null,compactView='original',cachedNotes=null,cachedLayout=null,compactWarning='',compactTouched=false;try{const embedded=options.priorLayout||(engine&&readLayout(options.xml,V,engine));if(embedded&&matchesLayout(embedded,notes))savedLayout=embedded;else if(embedded)compactWarning='La adaptación anterior no coincide con la melodía actual.';}catch{compactWarning='La adaptación anterior no se pudo comprobar.';}if(options.hadPriorCompact&&!savedLayout)compactWarning=compactWarning||'La adaptación anterior se conserva mientras no cambies la melodía.';
+ const engine=root.PracticaArcade,deviceCapacity=()=>engine?.deviceCapacity?.()||12;
+ let capacity=deviceCapacity(),savedLayouts={},savedLayout=null,draftLayout=null,compactView='original',cachedNotes=null,cachedLayout=null,compactWarning='',compactTouched=false,touchedCapacities=new Set();
+ try{const embedded=engine?readLayouts(options.xml,V,engine):{};const priors={...embedded,...options.priorLayouts,...(options.priorLayout?{[layoutCapacity(options.priorLayout)]:options.priorLayout}:{})};for(const [k,l] of Object.entries(priors)){if(matchesLayout(l,notes))savedLayouts[k]=l;else compactWarning='Una adaptación anterior no coincide con la melodía actual.';}}catch{compactWarning='La adaptación anterior no se pudo comprobar.';}
+ savedLayout=savedLayouts[capacity]||null;if(options.hadPriorCompact&&!savedLayout)compactWarning=compactWarning||'La adaptación anterior se conserva mientras no cambies la melodía.';
+
  let dirty=false,busy=false,modified=false,active=ARC,visible=new Set([ARC]),chosen=new Set(),range=null,rangeAnchor=null,cursor=edges[0],step=.25,px=48,rowHeight=22,mode='browse',view='roll',clip=null,undo=[],redo=[],gesture=null,closed=false,scoreTicket=0;
  const d=root.document,el=(tag,cls='',text='')=>{const e=d.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e},button=(text,action,cls='',label=text)=>{const b=el('button','as-button '+cls,text);b.type='button';b.setAttribute('aria-label',label);b.title=label;b.onclick=action;return b;};
  const dlg=el('dialog','as-dialog'),head=el('header','as-header'),title=el('div','as-title'),titleText=el('h2','',options.initialTitle||piece.title||'Partitura'),small=el('small','','EDITOR ARCADE'),closeBtn=button('Cerrar',close,'as-plain'),saveBtn=button('Guardar',()=>persist(true),'as-primary',options.saveLabel||'Guardar versión Arcade');title.append(small,titleText);head.append(closeBtn,title,saveBtn);dlg.setAttribute('aria-label','Editor de melodía Arcade');
@@ -153,29 +163,29 @@ async function open(options,V){
  splitter.addEventListener('keydown',e=>{if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;e.preventDefault();const space=Math.max(1,splitSpace());applySplit(e.key==='Home'?0:e.key==='End'?1:(timeline.clientHeight+(e.key==='ArrowDown'?24:-24))/space);});
  function barIndex(b){let l=0,h=edges.length-1;while(l+1<h){const mid=(l+h)>>1;if(edges[mid]<=b+EPS)l=mid;else h=mid;}return Math.min(l,edges.length-2);}
  const snap=b=>clamp(Math.round(b/step)*step,0,end),fmt=b=>Number(b.toFixed(2));
- function snapshot(){return {notes:notes.map(n=>({...n,cuts:(n.cuts||[]).map(c=>({...c}))})),independent:independent.map(c=>({...c})),legacy,modified,savedLayout,compactTouched};}
+ function snapshot(){return {notes:notes.map(n=>({...n,cuts:(n.cuts||[]).map(c=>({...c}))})),independent:independent.map(c=>({...c})),legacy,modified,savedLayouts:{...savedLayouts},touchedCapacities:[...touchedCapacities],compactTouched};}
  function remember(compactOnly=false){pause();undo.push(snapshot());if(undo.length>48)undo.shift();redo=[];dirty=true;if(!compactOnly){modified=true;draftLayout=null;compactView='original';cachedNotes=null;}}
- function history(from,to){if(!from.length)return;pause();to.push(snapshot());const v=from.pop();notes=v.notes;independent=v.independent;legacy=v.legacy;modified=v.modified;savedLayout=v.savedLayout||null;compactTouched=!!v.compactTouched;draftLayout=null;compactView='original';cachedNotes=null;dirty=true;chosen.clear();refresh();status(from===undo?'Cambio deshecho.':'Cambio rehecho.');}
+ function history(from,to){if(!from.length)return;pause();to.push(snapshot());const v=from.pop();notes=v.notes;independent=v.independent;legacy=v.legacy;modified=v.modified;savedLayouts={...v.savedLayouts};savedLayout=savedLayouts[capacity]||null;touchedCapacities=new Set(v.touchedCapacities);compactTouched=!!v.compactTouched;draftLayout=null;compactView='original';cachedNotes=null;dirty=true;chosen.clear();refresh();status(from===undo?'Cambio deshecho.':'Cambio rehecho.');}
  function trackRows(){return [{id:ARC,name:'Melodía Arcade',notes},...originalRows];}
  function visibleNotes(){return trackRows().filter(r=>visible.has(r.id)).flatMap(r=>r.notes);}
- function suggested(){if(cachedNotes!==notes){cachedNotes=notes;try{cachedLayout=suggestLayout(notes,piece,clock,engine);}catch{cachedLayout=null;}}return cachedLayout;}
+ function suggested(){if(cachedNotes!==notes){cachedNotes=notes;try{cachedLayout=suggestLayout(notes,piece,clock,engine,capacity);}catch{cachedLayout=null;}}return cachedLayout;}
  function displayedLayout(){return draftLayout||savedLayout||suggested();}
  function projected(){return active===ARC&&view==='roll'&&compactView==='proposal'&&!!(draftLayout||savedLayout);}
  function visualNotes(){const rows=visibleNotes();if(!projected())return rows;const map=new Map(displayedLayout().rows.map(n=>[layoutKey(n.beat,n.midi),n.key]));return rows.map(n=>n.row===ARC?{...n,originalMidi:n.midi,midi:map.get(layoutKey(n.beat,n.midi))??n.midi}:n);}
  function proposeCompact(){if(!notes.length)return;try{const plan=suggested();if(!plan)throw Error('No se pudo calcular el rango compacto.');pause();draftLayout=plan;compactView='proposal';scrollCenter=true;refresh();status('Vista previa: azul = nota desplazada. El sonido original no cambia. Aplica o descarta la propuesta.');}catch(e){status(e.message);}}
  function compareCompact(){pause();compactView=projected()?'original':'proposal';scrollCenter=true;refresh();}
- function applyCompact(){if(!draftLayout)return;remember(true);compactTouched=true;savedLayout=draftLayout;draftLayout=null;compactView='proposal';scrollCenter=true;refresh();status('Adaptación definida. Guarda para utilizar estas teclas en Arcade.');}
+ function applyCompact(){if(!draftLayout)return;remember(true);compactTouched=true;touchedCapacities.add(capacity);savedLayout=draftLayout;savedLayouts={...savedLayouts,[capacity]:savedLayout};draftLayout=null;compactView='proposal';scrollCenter=true;refresh();status('Adaptación definida. Guarda para utilizar estas teclas en Arcade.');}
  function discardCompact(){draftLayout=null;compactView='original';scrollCenter=true;refresh();status('Propuesta descartada. La melodía no ha cambiado.');}
- function removeCompact(){if(!savedLayout)return;remember(true);compactTouched=true;savedLayout=null;draftLayout=null;compactView='original';scrollCenter=true;refresh();status('Adaptación eliminada. Arcade volverá a calcularla automáticamente.');}
+ function removeCompact(){if(!savedLayout)return;remember(true);compactTouched=true;touchedCapacities.add(capacity);delete savedLayouts[capacity];savedLayout=null;draftLayout=null;compactView='original';scrollCenter=true;refresh();status('Adaptación eliminada. Arcade volverá a calcularla automáticamente.');}
  function shiftCompact(delta){
   if(!projected())return;const plan=displayedLayout(),selected=new Set(noteSelection().filter(n=>n.row===ARC).map(n=>layoutKey(n.beat,n.midi)));if(!selected.size)return;
   const rows=plan.rows.map(n=>selected.has(layoutKey(n.beat,n.midi))?{...n,key:n.key+delta}:n);
-  if(rows.some(n=>n.key<plan.lo||n.key>plan.hi)){status('Esa octava queda fuera de las 12 teclas.');return;}
+  if(rows.some(n=>n.key<plan.lo||n.key>plan.hi)){status('Esa octava queda fuera de las '+capacity+' teclas blancas.');return;}
   draftLayout={...plan,rows};compactView='proposal';scrollCenter=true;refresh();status('Octava de las teclas ajustada. Aplica o descarta la propuesta.');
  }
- function refreshCompact(){if(savedLayout&&!matchesLayout(savedLayout,notes)){savedLayout=null;compactView='original';}const plan=displayedLayout(),preview=projected();compactControls.hidden=view!=='roll'||active!==ARC||!plan;
+ function refreshCompact(){for(const [k,l] of Object.entries(savedLayouts))if(!matchesLayout(l,notes))delete savedLayouts[k];if(!draftLayout&&deviceCapacity()!==capacity){capacity=deviceCapacity();cachedNotes=null;compactView='original';scrollCenter=true;}savedLayout=savedLayouts[capacity]||null;const plan=displayedLayout(),preview=projected();compactControls.hidden=view!=='roll'||active!==ARC||!plan;
   if(!plan)return;if(active===ARC&&(plan.lo<bottomPitch||plan.hi>topPitch))scrollCenter=true;const outside=notes.filter(n=>n.midi<plan.lo||n.midi>plan.hi).length,shifted=plan.rows.filter(n=>n.midi!==n.key).length;
-  compactLabel.textContent='12 blancas · '+noteName(plan.lo)+'–'+noteName(plan.hi);compactCount.textContent=preview?shifted+' desplazadas':outside+' fuera del rango';compactCount.classList.toggle('as-outside-count',!preview&&outside>0);
+  compactLabel.textContent=capacity+' blancas · '+noteName(plan.lo)+'–'+noteName(plan.hi);compactCount.textContent=preview?shifted+' desplazadas':outside+' fuera del rango';compactCount.classList.toggle('as-outside-count',!preview&&outside>0);
   proposeBtn.hidden=!!draftLayout;proposeBtn.textContent='Proponer';compareBtn.hidden=!draftLayout&&!savedLayout;compareBtn.textContent=preview?'Original':'Compacta';applyBtn.hidden=!draftLayout;discardBtn.hidden=!draftLayout;resetCompactBtn.hidden=!savedLayout||!!draftLayout;for(const b of [proposeBtn,compareBtn,applyBtn,discardBtn,resetCompactBtn])b.disabled=busy;
   compactControls.dataset.preview=String(preview);
  }
@@ -271,9 +281,9 @@ async function open(options,V){
  async function complete(){if(!notes.length||!V.monophonic(notes))throw Error('La melodía Arcade debe tener una única voz y al menos una nota.');let out,config;
  // Preserve an unmodified original source configuration, including its
  // original exact competition identity when it was already selected.
- if(!modified&&!existing&&savedCfg?.kind==='source'&&!options.startCustom&&!savedLayout){out={doc:V.parseDoc(options.xml)};config=savedCfg;}
+ if(!modified&&!existing&&savedCfg?.kind==='source'&&!options.startCustom&&!Object.keys(savedLayouts).length){out={doc:V.parseDoc(options.xml)};config=savedCfg;}
  else{const m=makeModel();out={doc:V.parseDoc(V.xml(m.doc)),id:m.id};const checked=await parse(V.xml(out.doc)),entry=V.choices(checked).find(r=>r.t.xmlPart===out.id);if(!entry)throw Error('La melodía generada no se pudo verificar.');config=V.sourceConfig(checked,entry.index,legacy?'legacy':'custom',legacy?[]:effectiveCuts());V.checkedConfig(checked,config);}
- V.setTitle(out,titleText.textContent);let xml=V.putMetadata(out,config);if(engine)xml=putLayout(xml,savedLayout,V,engine);const checked=await parse(xml);V.readMetadata(xml,checked);if(savedLayout){const row=V.choices(checked).find(r=>r.id===config.trackId);if(!row||!matchesLayout(savedLayout,row.t.notes))throw Error('La adaptación no coincide con las notas guardadas.');}return {xml,title:titleText.textContent,piano:true,ensemble:true,arcadePrincipal:config,preservePreviousCompact:!modified&&!compactTouched&&!savedLayout,hasCompactLayout:!!savedLayout};}
+ V.setTitle(out,titleText.textContent);let xml=V.putMetadata(out,config);if(engine)xml=putLayouts(xml,savedLayouts,V,engine);const checked=await parse(xml);V.readMetadata(xml,checked);if(Object.keys(savedLayouts).length){const row=V.choices(checked).find(r=>r.id===config.trackId);if(!row||Object.values(savedLayouts).some(l=>!matchesLayout(l,row.t.notes)))throw Error('La adaptación no coincide con las notas guardadas.');}return {xml,title:titleText.textContent,piano:true,ensemble:true,arcadePrincipal:config,preservePreviousCompact:!modified&&!compactTouched&&!savedLayout,preservePreviousCompactMaps:!modified,compactTouchedCapacities:[...touchedCapacities],hasCompactLayout:Object.keys(savedLayouts).length>0};}
  async function persist(save){if(busy||draftLayout)return;pause();try{busy=true;refreshButtons();status('Comprobando melodía y acompañamiento…');const value=await complete();if(save){if(!options.onSave)throw Error('No se puede guardar en el repertorio.');await options.onSave(value);dirty=false;dispose('saved');}else{const r=options.onSaveFile?await options.onSaveFile(value):await root.PracticaScoreFiles.saveAs(value.xml,{title:value.title});status(r?.message||'MusicXML preparado.');}}catch(e){status(e.message||'No se pudo guardar.');}finally{busy=false;if(!closed)refreshButtons();}}
  function close(){if(busy)return;if(dirty&&!root.confirm('¿Cerrar sin guardar los cambios de la melodía Arcade?'))return;dispose('cancel');}
  function dispose(result){if(closed)return;pause();closed=true;scoreTicket++;cancelAnimationFrame(frameReq);cancelAnimationFrame(pinchFrame);pinchNext=null;observer?.disconnect();d.removeEventListener('visibilitychange',hidden);ctx?.close().catch(()=>{});dlg.close(result);dlg.remove();options.onClose?.(result);}
@@ -284,5 +294,5 @@ async function open(options,V){
  dlg.showModal();observer?.observe(dlg);refresh();status(configWarning||compactWarning||'Toca el nombre de una pista o marca varias. Copia notas y pégalas en Arcade.');
  return {element:dlg,close};
 }
-return {open,segment,clipboard,pasteClip,overwrite,uniqueCuts,mono,editProposal,layoutShape,matchesLayout,readLayout,putLayout,suggestLayout,materializeLayout,layoutFromMap};
+return {open,segment,clipboard,pasteClip,overwrite,uniqueCuts,mono,editProposal,layoutShape,layoutCapacity,matchesLayout,readLayout,readLayouts,putLayout,putLayouts,suggestLayout,materializeLayout,layoutFromMap};
 });

@@ -5,30 +5,30 @@
 const names=['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'];
 const label=m=>names[m%12]+(Math.floor(m/12)-1);
 const copy=m=>({...m,keys:m.keys.slice()});
-function createModel(engine,full){
- const automatic=engine.compactAutomatic(full);if(!automatic)throw Error('Esta partitura no permite una adaptación compacta.');
- const valid=engine.validCompactMap(full,full.arcadeCompact,automatic),initial=copy(valid?full.arcadeCompact:automatic),windows=engine.compactWindows();
+function createModel(engine,full,capacity=12){
+ const automatic=engine.compactAutomatic(full,capacity);if(!automatic)throw Error('Esta partitura no permite una adaptación compacta.');
+ const saved=full.arcadeCompactMaps?.[capacity]??(capacity===12?full.arcadeCompact:null),valid=engine.validCompactMap(full,saved,automatic,capacity),initial=copy(valid?saved:automatic),windows=engine.compactWindows(capacity);
  let draft=copy(initial),history=[];
  function change(next){if(engine.sameCompactMap(next,draft))return false;history.push(draft);if(history.length>25)history.shift();draft=next;return true;}
  function shift(indices,delta){
   if(delta!==12&&delta!==-12)throw Error('Solo se puede cambiar de octava.');
   const keys=draft.keys.slice();for(const i of new Set(indices)){if(!Number.isInteger(i)||i<0||i>=keys.length)throw Error('Selección no válida.');const m=keys[i]+delta;if(m<0||m>127)throw Error('Esa octava queda fuera del teclado MIDI.');keys[i]=m;}
-  const recentered=keys.every(m=>m>=draft.lo&&m<=draft.hi)?draft:engine.compactWindowFor(keys,draft);
+  const recentered=keys.every(m=>m>=draft.lo&&m<=draft.hi)?draft:engine.compactWindowFor(keys,draft,capacity);
   return change({...draft,keys,...(recentered?{lo:recentered.lo,hi:recentered.hi}:{})});
  }
  function moveBand(delta){const i=windows.findIndex(r=>r.lo===draft.lo),r=windows[i+delta];return r?change({...draft,lo:r.lo,hi:r.hi}):false;}
- function fit(){const r=engine.compactWindowFor(draft.keys,draft);return r?change({...draft,lo:r.lo,hi:r.hi}):false;}
- return {automatic,initial,validSaved:valid,hasStale:!!full.arcadeCompact&&!valid,get draft(){return draft;},get changed(){return !engine.sameCompactMap(initial,draft)||!!full.arcadeCompact&&!valid;},get manual(){return !engine.sameCompactMap(automatic,draft);},get outside(){return draft.keys.reduce((n,m)=>n+(m<draft.lo||m>draft.hi),0);},get valid(){return engine.validCompactMap(full,draft,automatic);},get canUndo(){return history.length>0;},get canMoveDown(){return windows[0].lo<draft.lo;},get canMoveUp(){return windows.at(-1).lo>draft.lo;},shift,moveBand,fit,reset:()=>change(copy(automatic)),undo:()=>{if(!history.length)return false;draft=history.pop();return true;},value:()=>{if(!engine.validCompactMap(full,draft,automatic))throw Error('Todas las notas deben quedar dentro de las doce teclas blancas.');return engine.sameCompactMap(automatic,draft)?null:copy(draft);}};
+ function fit(){const r=engine.compactWindowFor(draft.keys,draft,capacity);return r?change({...draft,lo:r.lo,hi:r.hi}):false;}
+ return {automatic,initial,validSaved:valid,hasStale:!!saved&&!valid,get draft(){return draft;},get changed(){return !engine.sameCompactMap(initial,draft)||!!saved&&!valid;},get manual(){return !engine.sameCompactMap(automatic,draft);},get outside(){return draft.keys.reduce((n,m)=>n+(m<draft.lo||m>draft.hi),0);},get valid(){return engine.validCompactMap(full,draft,automatic,capacity);},get canUndo(){return history.length>0;},get canMoveDown(){return windows[0].lo<draft.lo;},get canMoveUp(){return windows.at(-1).lo>draft.lo;},shift,moveBand,fit,reset:()=>change(copy(automatic)),undo:()=>{if(!history.length)return false;draft=history.pop();return true;},value:()=>{if(!engine.validCompactMap(full,draft,automatic,capacity))throw Error('Todas las notas deben quedar dentro de las teclas blancas del registro.');return engine.sameCompactMap(automatic,draft)?null:copy(draft);}};
 }
-function open(full,{onSave}={}){
- const doc=root.document,engine=root.PracticaArcade,model=createModel(engine,full),notes=full.notes,targets=full.sourceTargets;
+function open(full,{onSave,capacity=root.PracticaArcade.deviceCapacity?.()||12}={}){
+ const doc=root.document,engine=root.PracticaArcade,model=createModel(engine,full,capacity),notes=full.notes,targets=full.sourceTargets;
  const make=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
  const button=(text,action,cls='button secondary')=>{const b=make('button',text,cls);b.type='button';b.onclick=action;return b};
  const d=make('dialog',null,'compact-editor-dialog');d.setAttribute('aria-labelledby','compactEditorTitle');
  const h=make('h2','Adaptación compacta');h.id='compactEditorTitle';const header=make('header',null,'compact-editor-head'),heading=make('div');heading.append(make('p','EDITAR ARCADE','overline'),h,make('p',full.title||'Partitura','small muted'));const close=button('Cerrar',()=>exit(),'button plain');header.append(heading,close);
  const body=make('div',null,'compact-editor-body'),foot=make('footer',null,'compact-editor-foot'),workspace=make('div',null,'compact-editor-workspace'),inspector=make('details',null,'compact-editor-inspector'),inspectorBody=make('div',null,'compact-inspector-body');
  inspector.append(make('summary','Ajustes de adaptación'),inspectorBody);body.append(workspace,inspector);
- inspectorBody.append(make('p','La franja azul tiene doce teclas blancas. Desplaza las barras por octavas para adaptar las teclas que tocarás. Las notas originales sonarán a su altura y duración reales.','small muted'));
+ inspectorBody.append(make('p','La franja azul tiene '+capacity+' teclas blancas. Desplaza las barras por octavas para adaptar las teclas que tocarás. Las notas originales sonarán a su altura y duración reales.','small muted'));
  const status=make('p',null,'compact-editor-status small');status.setAttribute('role','status');workspace.append(status);
  const controls=make('div',null,'compact-editor-controls'),band=make('strong'),bandBack=button('↓ Franja',()=>run(()=>model.moveBand(-1))),bandNext=button('↑ Franja',()=>run(()=>model.moveBand(1))),bandFit=button('Centrar franja',()=>run(()=>model.fit()));controls.append(band,bandBack,bandNext,bandFit);inspectorBody.append(controls);
  const measureCount=Math.max(1,notes.at(-1).measure+1),edges=engine.arcadeMeasures(full.clock,full.endBeat),measureLabel=m=>'Compás '+(m+1);
@@ -64,7 +64,7 @@ function open(full,{onSave}={}){
  function choose(i){const m=notes[i].measure;if(mode==='note')selected=new Set([i]);else if(mode==='measure')setRange(m,m);else setRange(m,Math.min(m+Math.max(1,to-from+1)-1,measureCount-1));render();}
  function render(error=''){
   const p=pages[page],draft=model.draft,keys=draft.keys;
-  band.textContent=label(draft.lo)+' – '+label(draft.hi)+' · 12 blancas';bandBack.disabled=busy||!model.canMoveDown;bandNext.disabled=busy||!model.canMoveUp;bandFit.disabled=busy||!model.outside||!engine.compactWindowFor(keys,draft);
+  band.textContent=label(draft.lo)+' – '+label(draft.hi)+' · '+capacity+' blancas';bandBack.disabled=busy||!model.canMoveDown;bandNext.disabled=busy||!model.canMoveUp;bandFit.disabled=busy||!model.outside||!engine.compactWindowFor(keys,draft,capacity);
   const displaced=keys.reduce((n,m,i)=>n+(m!==notes[i].midi),0);
   status.textContent=error||(model.outside?model.outside+' notas quedan fuera de la franja. Corrige las barras rojas o desplaza la franja.':'Todas las notas caben en la franja · '+displaced+' desplazadas por octava · '+(model.manual?'Personalizada':'Automática')+(model.hasStale?' · La adaptación anterior no coincide con esta melodía.':''));
   status.classList.toggle('outside',!!error||model.outside>0);firstLabel.hidden=lastLabel.hidden=mode!=='phrase';first.value=String(from+1);last.value=String(to+1);

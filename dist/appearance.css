@@ -129,3 +129,59 @@ html[data-appearance=dark] body[data-page="library"] #library>.menu-library-bar 
 html[data-appearance=dark] body[data-page="library"] #library>.menu-library-bar :is(.library-search,#libraryViewSwitch,#libraryListOptions){background:var(--paper);color:var(--ink);border-color:var(--line)}
 html[data-appearance=dark] body[data-page="library"] #library>.menu-library-bar #search{background:transparent;color:var(--ink)}
 html[data-appearance=dark] body[data-page="library"] #library>.menu-library-bar #addScoreOpen{background:var(--ruta-coral);color:#18243a}
+
+/* Night controls: the browser's native picker follows the in-app appearance,
+   including pickers inserted after startup. Musical artwork remains light. */
+html[data-appearance=dark]{color-scheme:dark;--night-control-ink:#f4f6fb;--night-control-bg:#202e45;--night-control-border:var(--line)}
+html[data-appearance=dark] :is(select,option,optgroup,input:not([type=color],[type=range],[type=checkbox],[type=radio],[type=file],[type=hidden],[type=button],[type=submit],[type=reset]),textarea){
+ color-scheme:dark!important;background-color:var(--night-control-bg)!important;color:var(--night-control-ink)!important;border-color:var(--night-control-border)!important
+}
+html[data-appearance=dark] :is(option,optgroup){background-color:var(--bg)!important}
+html[data-appearance=dark] :is(input,textarea)::placeholder{color:var(--muted);opacity:1}
+html[data-appearance=dark] #library>.menu-library-bar #search{background:transparent!important}
+html[data-appearance=dark] .ensemble-source-dialog :is(select,option,optgroup){background:#111c30!important}
+html[data-appearance=dark] :is(input[type=checkbox],input[type=radio],input[type=range]){color-scheme:dark;accent-color:var(--accent)}
+/* All modal chrome, including dynamically opened confirmations and forms. */
+html[data-appearance=dark] dialog:where(:not(#arcadeDialog)){background-color:var(--paper);color:var(--ink);border-color:var(--line);color-scheme:dark}
+html[data-appearance=dark] :is(#guideEditDialog,#sessionConfirm,#performancePauseDialog,#deleteScoreDialog,#tempoConflictDialog,#batchScoreDialog,#installPracticeHelp,#pianoRangeDialog,#pianoSoundWelcome,#videoExportDialog){background-color:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] :is(dialog,.work-head,#modePanel,#voicePanel,#recitalPanel,#entryPanel,#practiceSettingsBar) :is(.button.secondary,.button.plain,.icon,.text-button):not(.primary){background-color:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] :is(dialog,.work-head,#modePanel,#voicePanel,#recitalPanel,#entryPanel,#practiceSettingsBar) :is(.button.primary,.pse-primary,.ew-primary,.as-primary){color:#18243a}
+html[data-appearance=dark] :is(dialog,#library,#rankingPage,#modePanel,#voicePanel,#recitalPanel,#entryPanel) :is(.segments,.tabs){background-color:var(--bg);border-color:var(--line)}
+html[data-appearance=dark] :is(dialog,#library,#rankingPage,#modePanel,#voicePanel,#recitalPanel,#entryPanel) :is(.segments button,.tabs button){color:var(--muted)}
+html[data-appearance=dark] :is(dialog,#library,#rankingPage,#modePanel,#voicePanel,#recitalPanel,#entryPanel) :is(.segments button.selected,.segments button[aria-pressed=true],.tabs button.selected,.tabs button[aria-pressed=true]){background-color:var(--night-selected);border-color:#94b1d5;color:var(--ink)}
+html[data-appearance=dark] :is(#voicePanel,#rankHistoryPanel,.score-zoom-controls,.player-loop-options,.warmup,.warm-up,.warm-panel,#tunerTarget,#warmupPanel,#pianoRangeDialog .cascade-settings,#guideEditDialog .guide-editor-scope,.guide-editor-score){background-color:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] :is(#tempoDown,#tempoUp,#tunerOpen,#focus,#closeReference){background-color:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] #rankHistoryPanel :is(p,small,.muted),html[data-appearance=dark] .score-zoom-controls small{color:var(--muted)}
+/* Toolbars are chrome, not score paper: use a consistent dark surface.
+   The score render, note glyphs and live performance colours stay untouched. */
+html[data-appearance=dark] body:not(.focus-mode) :is(.stage-top,.engraved-tools){color-scheme:dark;--ink:#f4f6fb;--muted:#c0ccdf;--accent:#ff9b7f;--accent-dark:#ffb19b;background-color:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] body:not(.focus-mode) :is(.stage-top,.engraved-tools) :is(.segments,.tabs,.piano-view-switch){background-color:var(--bg);border-color:var(--line)}
+html[data-appearance=dark] body:not(.focus-mode) :is(.stage-top,.engraved-tools) :is(.segments button,.tabs button,button,.icon){color:var(--ink)}
+html[data-appearance=dark] body:not(.focus-mode) :is(.stage-top,.engraved-tools) :is(.segments button.selected,.segments button[aria-pressed=true],.tabs button.selected){background-color:var(--night-selected);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] #studioOptionsBody :is(.stage-top,.engraved-tools){background-color:var(--paper)!important;color:var(--ink)!important;border-color:var(--line)}
+html[data-appearance=dark] #studioOptionsBody .stage-top .segments{background:var(--bg)}
+html[data-appearance=dark] #studioOptionsBody .stage-top .segments button{color:var(--ink)}
+html[data-appearance=dark] #studioOptionsBody .stage-top .segments button.selected{background:var(--night-selected);color:var(--ink)}
+html[data-appearance=dark] :is(#playerTransport,.focus-mode #playerTransport){background-color:var(--paper);color:var(--ink)}
+html[data-appearance=dark] #playerTransport button{background-color:var(--bg);color:var(--ink);border-color:var(--line)}
+/* Preserve diagrams/notation as intentionally pale artwork; reset contrast
+   on controls around these surfaces instead of tinting keys or staff lines. */
+html[data-appearance=dark] :is(.engraved,#engravedScore,#engravedVertical,#guitarTab,#rrScoreHost,.pse-staff,.pse-roll-content,.as-score-pane,.guide-editor-diagram,#guideDiagram,.wf-canvas-wrap,.wf-canvas,#pfKeyboard){color-scheme:light}
+html[data-appearance=dark] #instrumentGuide{background-color:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] #instrumentGuide :is(#guideEdit,#guideClose){color:var(--ink)}
+html[data-appearance=dark] #guideDiagram{background-color:#f7f9fc}
+html[data-appearance=dark] #guideEditDialog .guide-editor-legend{color:var(--muted)}
+html[data-appearance=dark] #engravedRetry{color:#18243a;background-color:#f7f9fc;border-color:#a6b0bd}
+html[data-appearance=dark] #guideEditDialog .guide-editor-zoom .button{color:var(--ink);background-color:var(--bg);border-color:var(--line)}
+/* Editor surfaces outside the playable canvas, and user/options menus. */
+html[data-appearance=dark] :is(.compact-editor-dialog,.ew-dialog,.as-dialog){--text:#f4f6fb;--accent-soft:var(--night-selected);color:var(--ink)}
+html[data-appearance=dark] :is(.compact-editor-dialog,.ew-dialog,.as-dialog) :is(.compact-mode-button[aria-pressed=true],.ew-button[aria-pressed=true]){background:var(--night-selected);color:var(--ink)}
+html[data-appearance=dark] .as-dialog .as-button.as-primary,html[data-appearance=dark] .ew-dialog .ew-primary{color:#18243a}
+html[data-appearance=dark] .pse-dialog :is(.pse-piano-add,.pse-piano-details,.pse-inspector,.pse-advanced,.pse-advanced-group,.pse-float-panel){background-color:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] .pse-dialog :is(.pse-selection,.pse-roll-zoom-label,.pse-roll-zoom output,.pse-piano-add summary,.pse-piano-details summary){color:var(--ink)}
+html[data-appearance=dark] .pse-dialog .pse-button[aria-pressed=true]:not(.pse-primary):not(.pse-right-hand):not(.pse-left-hand){background-color:var(--night-selected);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] .users-dialog :is(.users-more-toggle,.users-more-panel,.users-menu,.users-menu-button){background-color:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] .users-dialog .users-status{background-color:#51362e;color:#ffe1d1;border-color:#8f6152}
+html[data-appearance=dark] body:not(.focus-mode) :is(#noteNamesToggle,#fingeringsToggle,#keyboardGuideToggle,#engravedPrev,#engravedNext,#playerOptions){background-color:var(--night-control-bg)!important;color:var(--night-control-ink)!important;border-color:var(--line)}
+html[data-appearance=dark] body:not(.focus-mode) :is(#noteNamesToggle,#fingeringsToggle,#keyboardGuideToggle,#playerOptions)[aria-pressed=true]{background-color:var(--night-selected)!important;border-color:#94b1d5}
+html[data-appearance=dark] #instrumentGuide :is(#guideEdit,#guideClose){color:var(--night-control-ink)!important;color-scheme:dark}

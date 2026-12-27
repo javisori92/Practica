@@ -129,6 +129,7 @@ function ornamentEvents(chart,n,plan,at){
 }
 function compactRange(full,maxWhites=12){
  if(!full?.register||full.register.whites<=maxWhites||!full.notes?.length)return null;
+ if(!Number.isInteger(maxWhites)||maxWhites<12||maxWhites>75)return null;
  const whites=full.register.keys.filter(k=>!k.dark).map(k=>k.m),freq=Array(128).fill(0);
  for(const n of full.notes)freq[n.midi]++;
  const prefix=[0];for(const count of freq)prefix.push(prefix.at(-1)+count);
@@ -360,35 +361,39 @@ function compactSignature(full){
  for(let i=0;i<text.length;i++){a=Math.imul(a^text.charCodeAt(i),16777619)>>>0;b=Math.imul(b^text.charCodeAt(i),3266489917)>>>0;}
  return a.toString(16).padStart(8,'0')+b.toString(16).padStart(8,'0');
 }
-function compactWindows(){
+function compactWindows(capacity=12){
  const whites=Array.from({length:128},(_,i)=>i).filter(m=>!black(m));
- return whites.slice(0,-11).map((lo,i)=>({lo,hi:whites[i+11],whites:12}));
+ if(!Number.isInteger(capacity)||capacity<12||capacity>whites.length)return [];
+ return whites.slice(0,whites.length-capacity+1).map((lo,i)=>({lo,hi:whites[i+capacity-1],whites:capacity}));
 }
-function compactWindowFor(keys,preferred){
+function compactWindowFor(keys,preferred,capacity=12){
  if(!keys.length)return null;
  let lo=127,hi=0;for(const m of keys){if(!Number.isInteger(m)||m<0||m>127)return null;lo=Math.min(lo,m);hi=Math.max(hi,m);}
  const centre=preferred?(preferred.lo+preferred.hi)/2:(lo+hi)/2;
- return compactWindows().filter(r=>lo>=r.lo&&hi<=r.hi).sort((a,b)=>Math.abs((a.lo+a.hi)/2-centre)-Math.abs((b.lo+b.hi)/2-centre)||a.lo-b.lo)[0]||null;
+ return compactWindows(capacity).filter(r=>lo>=r.lo&&hi<=r.hi).sort((a,b)=>Math.abs((a.lo+a.hi)/2-centre)-Math.abs((b.lo+b.hi)/2-centre)||a.lo-b.lo)[0]||null;
 }
-function compactAutomatic(full){
+function compactAutomatic(full,capacity=12){
  if(!Array.isArray(full?.notes)||!full.notes.length||!Array.isArray(full.sourceTargets)||full.sourceTargets.length!==full.notes.length)return null;
- const range=compactRange(full),chosen=range||compactWindowFor(full.notes.map(n=>n.midi),full.register);
+ if(!compactWindows(capacity).length)return null;
+ const range=compactRange(full,capacity),chosen=range||compactWindowFor(full.notes.map(n=>n.midi),full.register,capacity);
  if(!chosen)return null;
- return {version:1,signature:compactSignature(full),lo:chosen.lo,hi:chosen.hi,keys:range?phraseOctaves(full.notes,chosen.lo,chosen.hi,full):full.notes.map(n=>n.midi)};
+ return {version:1,...(capacity===12?{}:{capacity}),signature:compactSignature(full),lo:chosen.lo,hi:chosen.hi,keys:range?phraseOctaves(full.notes,chosen.lo,chosen.hi,full):full.notes.map(n=>n.midi)};
 }
-function validCompactMap(full,map,automatic=compactAutomatic(full)){
- return !!automatic&&map?.version===1&&map.signature===automatic.signature&&compactWindows().some(r=>r.lo===map.lo&&r.hi===map.hi)&&Array.isArray(map.keys)&&map.keys.length===full.notes.length&&map.keys.every((m,i)=>Number.isInteger(m)&&m>=map.lo&&m<=map.hi&&(m-full.notes[i].midi)%12===0);
+function validCompactMap(full,map,automatic,capacity=map?.capacity??automatic?.capacity??12){
+ if(!compactWindows(capacity).length)return false;
+ automatic??=compactAutomatic(full,capacity);
+ return !!automatic&&map?.version===1&&(map.capacity??12)===capacity&&(automatic.capacity??12)===capacity&&map.signature===automatic.signature&&compactWindows(capacity).some(r=>r.lo===map.lo&&r.hi===map.hi)&&Array.isArray(map.keys)&&map.keys.length===full.notes.length&&map.keys.every((m,i)=>Number.isInteger(m)&&m>=map.lo&&m<=map.hi&&(m-full.notes[i].midi)%12===0);
 }
-function sameCompactMap(a,b){return !!a&&!!b&&a.signature===b.signature&&a.lo===b.lo&&a.hi===b.hi&&a.keys.length===b.keys.length&&a.keys.every((m,i)=>m===b.keys[i]);}
-function compactChart(full){
- const automatic=compactAutomatic(full);if(!automatic)return null;
+function sameCompactMap(a,b){return !!a&&!!b&&a.signature===b.signature&&(a.capacity??12)===(b.capacity??12)&&a.lo===b.lo&&a.hi===b.hi&&a.keys.length===b.keys.length&&a.keys.every((m,i)=>m===b.keys[i]);}
+function compactChart(full,capacity=12){
+ const automatic=compactAutomatic(full,capacity);if(!automatic)return null;
  // A map explicitly saved in a previous version retains its manual
  // challenge identity even if a newer automatic algorithm converges on
  // precisely those pitches. Reset is the user's choice, never migration.
- const saved=validCompactMap(full,full.arcadeCompact,automatic)?full.arcadeCompact:null,manual=!!saved;
- const regular=compactRange(full);if(!regular&&!manual)return null;
+ const stored=full.arcadeCompactMaps?.[String(capacity)]??(capacity===12?full.arcadeCompact:null),saved=validCompactMap(full,stored,automatic,capacity)?stored:null,manual=!!saved;
+ const regular=compactRange(full,capacity);if(!regular&&!manual)return null;
  const map=manual?saved:automatic,range=map,pitches=map.keys;
- const previousPitches=legacyPhraseOctaves(full.notes,automatic.lo,automatic.hi);
+ const previousPitches=capacity===12?legacyPhraseOctaves(full.notes,automatic.lo,automatic.hi):automatic.keys;
  const notes=full.notes.map((n,i)=>{
   const key=pitches[i];
   if(!Number.isInteger(key))throw Error('No se puede adaptar esta nota al registro compacto.');
@@ -409,8 +414,8 @@ function compactChart(full){
  const previousCode=changed?codeFor({title:'compact-v3-phrases|'+v2Code},[],[],full.lead,full.clock):v2Code;
  const remapped=automatic.keys.some((m,i)=>m!==previousPitches[i]);
  const automaticCode=remapped?codeFor({title:'compact-v4-musical-phrases|'+previousCode+'|'+automatic.keys.join(',')},[],[],full.lead,full.clock):previousCode;
- const code=manual?codeFor({title:'compact-v5-manual|'+full.code+'|'+range.lo+'-'+range.hi+'|'+pitches.join(',')},[],[],full.lead,full.clock):automaticCode;
- return {...full,code,previousCompactCode:manual?(regular?automaticCode:full.code):remapped?previousCode:changed?v2Code:oldCode,manualCompact:manual,variant:'compact',fullCode:full.code,fullCount:full.notes.length,fullWhites:full.register.whites,register:registerBounds(range.lo,range.hi),notes,sourceTargets:targets,autoMelody:[],autoTargetCount:0,foldedCount,ornamentCount:notes.filter(n=>n.ornament).length,goldMeasures};
+ const code=capacity===12?(manual?codeFor({title:'compact-v5-manual|'+full.code+'|'+range.lo+'-'+range.hi+'|'+pitches.join(',')},[],[],full.lead,full.clock):automaticCode):codeFor({title:'compact-v6-capacity|'+capacity+'|'+(manual?'manual':'automatic')+'|'+full.code+'|'+range.lo+'-'+range.hi+'|'+pitches.join(',')},[],[],full.lead,full.clock);
+ return {...full,code,previousCompactCode:capacity===12?(manual?(regular?automaticCode:full.code):remapped?previousCode:changed?v2Code:oldCode):null,manualCompact:manual,...(capacity===12?{}:{compactCapacity:capacity}),variant:'compact',fullCode:full.code,fullCount:full.notes.length,fullWhites:full.register.whites,register:registerBounds(range.lo,range.hi),notes,sourceTargets:targets,autoMelody:[],autoTargetCount:0,foldedCount,ornamentCount:notes.filter(n=>n.ornament).length,goldMeasures};
 }
 function codeFor(p,targets,backing,lead,clock,rules=RULES,scoring=null){
  // Hash the playable edition, not the device's import ID. Rules version keeps future ranks separate.
@@ -550,7 +555,7 @@ function challenge(piece,right,left,clock){
  const playbackPedals=[],pedalKeys=new Set();
  for(const t of piece.tracks||[])if(!t.percussion&&(t.soundInstrument===undefined||t.soundInstrument==='piano'))for(const d of t.playbackPedals||[]){const k=[d.beat,d.value].join('|');if(!pedalKeys.has(k)){pedalKeys.add(k);playbackPedals.push(d);}}
 
- return ornamentChart({...(piece.arcadeCompact?{arcadeCompact:piece.arcadeCompact}:{}),...(piece.arcadeSource?{ensemble:true}:{}),...(piece.principalOnlySound?{principalOnlySound:true}:{}),explicitPedal,playbackPedals,code:codeFor(piece,parts.targets,parts.backing,lead,clock,RULES,scoring),previousCode,previousProgressCode,previousHoldCode,previousNoPenaltyCode,previousRecoveryCode,previousGoldCode,previousTouchCode,previousGraceCode,previousLockCode,previousMonoCode,sourceTargets:parts.targets,continuations:mono.continuations,goldMeasures,title:piece.title||'Partitura',notes,backing:parts.backing,lead,register:register(parts.targets),duration,endBeat,bpm:clock.bpm,clock});
+ return ornamentChart({...(piece.arcadeCompact?{arcadeCompact:piece.arcadeCompact}:{}),...(piece.arcadeCompactMaps?{arcadeCompactMaps:piece.arcadeCompactMaps}:{}),arcadeLockedParc:!!piece.arcadeParcSpec,...(piece.arcadeSource?{ensemble:true}:{}),...(piece.principalOnlySound?{principalOnlySound:true}:{}),explicitPedal,playbackPedals,code:codeFor(piece,parts.targets,parts.backing,lead,clock,RULES,scoring),previousCode,previousProgressCode,previousHoldCode,previousNoPenaltyCode,previousRecoveryCode,previousGoldCode,previousTouchCode,previousGraceCode,previousLockCode,previousMonoCode,sourceTargets:parts.targets,continuations:mono.continuations,goldMeasures,title:piece.title||'Partitura',notes,backing:parts.backing,lead,register:register(parts.targets),duration,endBeat,bpm:clock.bpm,clock});
 }
 function judge(chart){
  const states=chart.notes.map(n=>({...n,status:'waiting',attack:null,quality:0,durationCredit:0})),by=new Map(),held=new Map(),extras=[];
@@ -887,7 +892,7 @@ function drawArcadeTrails(ctx,trails,sprites,economy){
  }
  ctx.restore();
 }
-function drawArcadeGlow(ctx,w,h,hit,contacts,fx,sprites){
+function drawArcadeGlow(ctx,w,h,hit,contacts,fx,sprites,lane={left:0,width:w}){
  ctx.save();
  // The celebrations are drawn behind the bars: a burst never obscures an
  // upcoming attack. One composite pass, small reused textures, no blur filter.
@@ -914,7 +919,7 @@ function drawArcadeGlow(ctx,w,h,hit,contacts,fx,sprites){
   ctx.drawImage(sprites.combo,w-size,0,size*2,size*2);
  }
  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
- const rail=ctx.createLinearGradient(0,hit-14,0,hit+2);rail.addColorStop(0,'rgba(25,132,205,0)');rail.addColorStop(.75,'rgba(68,177,255,.18)');rail.addColorStop(1,'rgba(154,236,255,.62)');ctx.fillStyle=rail;ctx.fillRect(0,hit-14,w,16);
+ const rail=ctx.createLinearGradient(0,hit-14,0,hit+2);rail.addColorStop(0,'rgba(25,132,205,0)');rail.addColorStop(.75,'rgba(68,177,255,.18)');rail.addColorStop(1,'rgba(154,236,255,.62)');ctx.fillStyle=rail;ctx.fillRect(lane.left,hit-14,lane.width,16);
  for(const c of contacts){const x=c.x*w,r=clamp(c.width*w*.73,22,50),y=hit-2,kind=c.gold?'combo':'hit';
   if(sprites[kind]){ctx.globalAlpha=.76;ctx.drawImage(sprites[kind],x-r,y-r,r*2,r*2);ctx.globalAlpha=1;}
   if(sprites.core){const core=clamp(c.width*w*.24,11,19);ctx.globalAlpha=.85;ctx.drawImage(sprites.core,x-core,y-core*1.30,core*2,core*2);ctx.globalAlpha=1;}
@@ -937,7 +942,7 @@ function drawArcadeGlow(ctx,w,h,hit,contacts,fx,sprites){
   ctx.beginPath();for(const {p,x,y} of b.rows)if(!p.dot){ctx.moveTo(x,y);ctx.lineTo(x-p.vx*.028,y-p.vy*.028);}ctx.stroke();
   ctx.fillStyle=b.color;ctx.beginPath();for(const {p,x,y} of b.rows){const r=Math.max(.6,p.size*.56);ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,Math.PI*2);}ctx.fill();
  }
- ctx.restore();ctx.fillStyle='#f2feff';ctx.fillRect(0,hit,w,2);
+ ctx.restore();ctx.fillStyle='#f2feff';ctx.fillRect(lane.left,hit,lane.width,2);
 }
 
 // Presentation only: rating tiers never participate in AR5 scoring or records.
@@ -967,6 +972,13 @@ function arcadePhone({ua='',mobile=false,touch=false,screenWidth=0,screenHeight=
 // a large age discrepancy; real delayed events keep their own timestamp.
 // No melody-aware selection: the observed receipt clock alone is used.
 function devicePhone(){return arcadePhone({ua:root.navigator?.userAgent||'',mobile:root.navigator?.userAgentData?.mobile===true,touch:(root.navigator?.maxTouchPoints||0)>0||root.matchMedia?.('(any-pointer: coarse)').matches===true,screenWidth:root.screen?.width||root.innerWidth,screenHeight:root.screen?.height||root.innerHeight});}
+// A tablet may report a desktop user agent, but has touch input and a
+// sufficiently large physical viewport. Desktop mice keep full-range play.
+function deviceTablet(){return !devicePhone()&&(/iPad|Tablet|Kindle|Silk/i.test(root.navigator?.userAgent||'')||((root.navigator?.maxTouchPoints||0)>0||root.matchMedia?.('(any-pointer: coarse)').matches===true)&&Math.min(root.screen?.width||root.innerWidth,root.screen?.height||root.innerHeight)>=600);}
+const TABLET_WHITE=56;
+function capacityForViewport({phone=false,tablet=false,width=0}={}){return phone?12:tablet?clamp(Math.floor(width/TABLET_WHITE)||12,12,75):null;}
+function deviceCapacity(width=root.innerWidth||root.screen?.width||0){return capacityForViewport({phone:devicePhone(),tablet:deviceTablet(),width});}
+
 function repairTouchAttack(rawAt,receivedAt,stamp,heldStamps,latencies=[]){
  if(!Number.isFinite(rawAt)||!Number.isFinite(receivedAt)||!Number.isFinite(stamp)||stamp<=0)return rawAt;
  if(receivedAt-rawAt<=.10||!heldStamps.some(s=>s===stamp))return rawAt;
@@ -974,13 +986,18 @@ function repairTouchAttack(rawAt,receivedAt,stamp,heldStamps,latencies=[]){
  const lag=sample.length?sample[Math.floor(sample.length/2)]:.015;
  return receivedAt-clamp(lag,0,.035);
 }
+function deviceChart(full,capacity=deviceCapacity()){
+ if(!capacity)return full;
+ if(full.arcadeLockedParc)return capacity===12?compactChart(full,12)||full:full;
+ return compactChart(full,capacity)||full;
+}
 function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepareVolume,endVolume,sound,release,stopSound,plan,outputTime,notify,onClose,onPlay,readEffects,writeEffects,readDebug,onExport,timbreLabel}){
  if(!profile)return null;
  const d=document.createElement('dialog');d.id='arcadeDialog';d.setAttribute('aria-labelledby','arcadeTitle');
  d.innerHTML=`<header class="arcade-head"><div class="arcade-heading-group"><button id="arcadeLibraryBack" class="button secondary arcade-action-icon" type="button" aria-label="Volver a partituras" title="Volver a partituras" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button><div class="arcade-heading"><small>TECLADO TÁCTIL · MODO ARCADE</small><h2 id="arcadeTitle"></h2></div></div><div class="arcade-head-actions"><button id="arcadeEffects" class="button secondary arcade-fx-toggle" type="button" aria-pressed="false" aria-label="Efectos intensos" title="Activar o desactivar efectos intensos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4zM19 3v4m-2-2h4"/></svg><span>FX</span></button><button id="arcadeRestart" class="button secondary arcade-action-icon" type="button" aria-label="Reiniciar partida" title="Reiniciar partida" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11a9 9 0 1 1 2.5 7M3 4v7h7"/></svg></button><button id="arcadeExit" class="button secondary arcade-action-icon" type="button" aria-label="Salir de Arcade" title="Salir de Arcade"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 21H5V3h8v4m0 10v4m-3-9h11m-4-4 4 4-4 4"/></svg></button></div></header>
  <section id="arcadeRotate" class="arcade-rotate" hidden aria-labelledby="arcadeRotateTitle"><div class="arcade-rotate-card"><svg aria-hidden="true" width="56" height="56" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="22" y="12" width="24" height="40" rx="4"/><path d="M31 46h6M8 32a19 19 0 0 1 11-17M8 32l-4-7m4 7 7-4M56 32a19 19 0 0 1-7 15"/></svg><h3 id="arcadeRotateTitle">Gira el dispositivo para jugar</h3><p>En el móvil, Arcade se juega en vertical.</p><p id="arcadeRotateNotice" role="status" hidden>Partida interrumpida. Tu récord anterior se conserva.</p></div></section>
  <section id="arcadeLobby" class="arcade-lobby"><div class="arcade-intro"><span class="arcade-tag">RETO DE PRECISIÓN</span><h3 id="arcadeIntroTitle"></h3><p id="arcadeDetails"></p><p id="arcadeTimbre"></p><div id="arcadeCompactChoice" hidden role="status"><strong>Teclado compacto · 12 teclas blancas</strong><p id="arcadeCompactHint" class="small"></p></div><p>Toca la melodía superior y supera tu marca.</p><details class="arcade-disclosure" id="arcadeLobbyRules"><summary>Cómo se juega</summary><p>Solo toca la melodía superior, una nota a la vez. Un floreo muy rápido que vuelve a la nota principal se muestra como una sola barra (~). Mantén esa tecla para interpretarlo; no suena si no la pulsas. Si una nota larga coincide con la siguiente, el acompañamiento conserva su sonido restante. Cada dedo conserva su tecla hasta levantarlo; deslizar no genera ataques. El acompañamiento suena a tempo original, aunque falles una nota. Las notas rápidas tienen un margen táctil: entre el 35 y el 50 % para conservar la racha y entre el 65 y el 75 % para lograr todos los puntos de duración, según el tiempo real de la nota. En blancas, figuras más largas y nota final, exige el 75 % para ambas cosas, con hasta 40 ms de margen al soltar (como máximo un 10 % del tiempo disponible). Un ataque válido algo tardío se valora aparte y no reduce dos veces la duración. En staccato, basta tocar a tiempo. Los retos dorados destacan por densidad, velocidad o saltos respecto al resto de la melodía; los ataques rápidos también tienen más peso. Ataque y duración puntúan por separado; media duración da media puntuación de sostenimiento. Si fallas el ataque, puedes recuperar la parte proporcional de duración que aún quedaba, pulsando antes del límite de sostenimiento de la barra y manteniendo hasta ese límite. No recuperas el ataque ni la racha. El staccato sigue siendo solo un ataque. En saltos grandes las barras dejan espacio para mover el dedo. Los errores no descuentan puntos, solo rompen la racha.</p><div class="arcade-rules"><span>8.500 precisión</span><span>1.500 racha</span><span>Retos dorados</span><span>Rápidas: margen táctil</span><span>Cortas ≥ 35–50 %</span><span>Largas y final ≥ 75 %</span><span>Sin ayudas</span></div><label class="arcade-backing-option" id="arcadeBackingOption"><input id="arcadeExpressiveBacking" type="checkbox" checked><span>Acompañamiento expresivo de piano<small>Pedal automático prudente si no hay pedal escrito. Conserva los matices y las notas.</small></span></label></details><label class="arcade-backing-option" id="arcadeDebugOption" hidden><input id="arcadeDiagnosticEnabled" type="checkbox"><span>Depuración de Arcade (3 partidas)<small>Registra los toques y sus tiempos únicamente en memoria. Al terminar tres partidas podrás exportar el archivo de análisis; no cambia tu puntuación ni envía datos automáticamente.</small></span></label><p class="arcade-warning" id="arcadeWarning" hidden></p><button id="arcadeStart" type="button" class="button primary">▶ Jugar</button><button id="arcadeExportParc" type="button" class="text-button" hidden>Compartir reto (.parc)</button></div><section class="arcade-ranks"><h3 id="arcadeRankHeading">Récords de esta partitura</h3><p class="arcade-local">Clasificación de los usuarios de este dispositivo.</p><ol id="arcadeRanks"></ol><details id="arcadeLegacy" hidden><summary>Récords de reglas anteriores</summary><div id="arcadeLegacy10Wrap" hidden><h4>AR10 · melodía con notas solapadas</h4><ol id="arcadeLegacy10Ranks"></ol></div><div id="arcadeLegacy9Wrap" hidden><h4>AR9 · permitía deslizamientos</h4><ol id="arcadeLegacy9Ranks"></ol></div><div id="arcadeLegacy8Wrap" hidden><h4>AR8 · duración del 75 % sin margen de suelta</h4><ol id="arcadeLegacy8Ranks"></ol></div><div id="arcadeLegacy7Wrap" hidden><h4>AR7 · duración completa hasta el 85 %</h4><ol id="arcadeLegacy7Ranks"></ol></div><div id="arcadeLegacy6Wrap" hidden><h4>AR6 · duración sin margen de puntuación completa</h4><ol id="arcadeLegacy6Ranks"></ol></div><div id="arcadeLegacy5Wrap" hidden><h4>AR5 · sin recuperación tardía</h4><ol id="arcadeLegacy5Ranks"></ol></div><div id="arcadeLegacy4Wrap" hidden><h4>AR4 · duración larga casi completa, sin descuentos</h4><ol id="arcadeLegacy4Ranks"></ol></div><div id="arcadeLegacy3Wrap" hidden><h4>AR3 · duración proporcional con descuento por extras</h4><ol id="arcadeLegacy3Ranks"></ol></div><div id="arcadeLegacy2Wrap" hidden><h4>AR2 · puntuación progresiva anterior</h4><ol id="arcadeLegacy2Ranks"></ol></div><div id="arcadeLegacy1Wrap" hidden><h4>AR1 · reglas originales</h4><ol id="arcadeLegacyRanks"></ol></div></details></section></section>
- <section id="arcadeGame" class="arcade-game" hidden><div class="arcade-hud"><div class="arcade-streak-hud"><small>RACHA</small><strong id="arcadeStreak">0</strong></div><div class="arcade-score-hud" role="group" aria-label="Puntos de 10.000"><small>PUNTOS</small><strong id="arcadePoints">0</strong><small> / 10.000</small></div><span id="arcadeFeedback" aria-live="polite"></span><div id="arcadeRecordHud" class="arcade-record-hud"><small id="arcadeRecordLabel" role="status">Récord:</small><strong id="arcadeRecordValue">—</strong></div></div><progress id="arcadeProgress" max="1" value="0" aria-label="Progreso de la partitura"></progress><div class="arcade-stage"><canvas id="arcadeCanvas" aria-label="Barras de la melodía"></canvas><div id="arcadeCount" class="arcade-count" hidden></div><div id="arcadeGold" class="arcade-gold" aria-hidden="true" hidden>✦ RETO DORADO ✦</div><div id="arcadeCombo" class="arcade-combo" aria-hidden="true" hidden></div></div><div id="arcadeKeyboard" aria-label="Piano táctil Arcade"></div></section>
+ <section id="arcadeGame" class="arcade-game" hidden><div class="arcade-hud"><div class="arcade-streak-hud"><small>RACHA</small><strong id="arcadeStreak">0</strong></div><div class="arcade-score-hud" role="group" aria-label="Puntos de 10.000"><small>PUNTOS</small><strong id="arcadePoints">0</strong><small> / 10.000</small></div><span id="arcadeFeedback" aria-live="polite"></span><div id="arcadeRecordHud" class="arcade-record-hud"><small id="arcadeRecordLabel" role="status">Récord:</small><strong id="arcadeRecordValue">—</strong></div></div><progress id="arcadeProgress" max="1" value="0" aria-label="Progreso de la partitura"></progress><div class="arcade-stage"><canvas id="arcadeCanvas" aria-label="Barras de la melodía"></canvas><div id="arcadeCount" class="arcade-count" hidden></div><div id="arcadeGold" class="arcade-gold" aria-hidden="true" hidden>✦ RETO DORADO ✦</div><div id="arcadeCombo" class="arcade-combo" aria-hidden="true" hidden></div></div><div class="arcade-keyboard-zone"><div class="arcade-inactive-keys" aria-hidden="true"></div><div id="arcadeKeyboard" aria-label="Piano táctil Arcade"></div></div></section>
  <section id="arcadeResult" class="arcade-lobby" hidden><div class="arcade-intro arcade-result-hero" id="arcadeResultHero"><p id="arcadeResultPiece" class="arcade-piece-name"></p><span class="arcade-record-badge" id="arcadeRecordBadge" hidden>✦ ¡NUEVO RÉCORD!</span><h3 id="arcadeResultLabel" tabindex="-1"></h3><div class="arcade-score-panel"><small>PUNTUACIÓN FINAL</small><p id="arcadeFinalPoints" class="arcade-final-points"></p><progress id="arcadeFinalMeter" max="10000" value="0" aria-label="Puntuación final"></progress></div><p id="arcadeResultMessage"></p><div class="arcade-result-actions"><button class="button primary" id="arcadeRetry" type="button">Volver a jugar</button><button class="button secondary" id="arcadeShare" type="button">Compartir resultado</button><button class="button plain" id="arcadeBack" type="button">Elegir otra partitura</button></div><small id="arcadeShareStatus" role="status" hidden></small><div id="arcadeDiagnosticPanel" hidden><p id="arcadeDiagnosticProgress" role="status"></p><button class="button secondary" id="arcadeDiagnosticExport" type="button" disabled>Exportar sesión de diagnóstico</button><small id="arcadeDiagnosticStatus" role="status"></small></div><details id="arcadeResultDetails" class="arcade-disclosure"><summary>Ver detalles</summary><p id="arcadeSummary"></p><p id="arcadePointsBreakdown"></p></details></div><section class="arcade-ranks"><h3 id="arcadeResultRankHeading">Récords de esta partitura</h3><ol id="arcadeResultRanks"></ol></section></section><dialog id="arcadeConfirm" class="arcade-confirm" role="alertdialog" aria-labelledby="arcadeConfirmTitle" aria-describedby="arcadeConfirmText"><div class="arcade-confirm-body"><h3 id="arcadeConfirmTitle"></h3><p id="arcadeConfirmText"></p><div class="arcade-confirm-actions"><button id="arcadeConfirmCancel" class="button secondary" type="button" autofocus>Cancelar</button><button id="arcadeConfirmApply" class="button primary" type="button">Confirmar</button></div></div></dialog><dialog id="arcadeInterrupted" class="arcade-confirm" role="alertdialog" aria-labelledby="arcadeInterruptedTitle" aria-describedby="arcadeInterruptedMessage"><div class="arcade-confirm-body"><h3 id="arcadeInterruptedTitle">Partida en pausa</h3><p id="arcadeInterruptedMessage">Tu progreso sigue aquí. Continúa cuando estés preparado.</p><div class="arcade-confirm-actions"><button id="arcadeInterruptedExit" class="button secondary" type="button">Salir</button><button id="arcadeInterruptedContinue" class="button primary" type="button">Continuar</button></div></div></dialog>`;
  document.body.append(d);
  const $=id=>d.querySelector('#'+id);$('arcadeTimbre').textContent='Teclado táctil · Timbre: '+(String(timbreLabel||'Piano'));const canvas=$('arcadeCanvas'),keyboard=$('arcadeKeyboard'),ctx=canvas.getContext('2d');
@@ -1048,6 +1065,33 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  };
 
  const phoneDevice=devicePhone();
+ // An iPad can request a desktop user agent. Touch capability plus the
+ // physical short screen edge identifies it without confusing desktop PCs.
+ const tabletDevice=deviceTablet();
+ d.dataset.layout=tabletDevice?'tablet':'standard';
+ const keyZone=keyboard.parentElement,inactive=keyZone.querySelector('.arcade-inactive-keys');
+ let decorationSignature='',challengeCapacity=null;
+ // DOM keyboard is the authoritative geometry. The visual lane mapping
+ // reads its actual width and centres within the full-size effects canvas.
+ function laneGeometry(w=canvas.clientWidth){
+  const laneWidth=keyboard.clientWidth||w,left=(w-laneWidth)/2;
+  return {left,width:laneWidth,x:v=>left+v*laneWidth,fraction:v=>w?(left+v*laneWidth)/w:v};
+ }
+ function decorateKeys(room,width,white){
+  const signature=[chart.register.lo,chart.register.hi,room,width].join(':');
+  if(signature===decorationSignature)return;decorationSignature=signature;inactive.replaceChildren();
+  if(!tabletDevice||width>=room-1)return;
+  // Extend the real chromatic pattern but do not expose interactive
+  // buttons, pitches, key labels or event targets in the shaded flanks.
+  const all=registerBounds(0,127),first=all.keys.find(k=>k.m===chart.register.lo),origin=(room-width)/2-first.x*all.whites*white,fragment=document.createDocumentFragment();
+  for(const k of all.keys){
+   if(k.m>=chart.register.lo&&k.m<=chart.register.hi)continue;
+   const x=origin+k.x*all.whites*white,w=k.w*all.whites*white;
+   if(x+w<=0||x>=room)continue;
+   const key=document.createElement('span');key.className='arcade-inactive-key '+(k.dark?'black':'white');key.style.left=x+'px';key.style.width=w+'px';fragment.append(key);
+  }
+  inactive.append(fragment);
+ }
  const rotatedPhone=()=>phoneDevice&&root.innerWidth>root.innerHeight;
  function syncOrientation(){
   const blocked=rotatedPhone();d.dataset.orientationBlocked=String(blocked);
@@ -1066,34 +1110,49 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  }
  function checkWidth(){if(!chart)return false;const allowed=syncOrientation(),width=d.clientWidth||innerWidth,style=getComputedStyle($('arcadeGame')),room=width-(parseFloat(style.paddingLeft)||0)-(parseFloat(style.paddingRight)||0)-2,ok=room/chart.register.whites>=MIN_WHITE;const warning=$('arcadeWarning');warning.hidden=ok;warning.textContent=ok?'':'El registro de esta melodía necesita '+chart.register.whites+' teclas blancas. '+(phoneDevice?'Usa una tablet u otra pantalla mayor':'Usa una pantalla mayor')+' para jugar con precisión.';$('arcadeStart').disabled=$('arcadeRetry').disabled=starting||!allowed||!ok;return allowed&&ok;}
  function paintKeys(){const held=new Set([...presses.values()].map(x=>x.m)),gold=new Set([...presses.values()].filter(x=>x.gold).map(x=>x.m));for(const [m,k] of renderKeys){k.classList.toggle('is-held',held.has(m));k.classList.toggle('is-gold-held',gold.has(m));}}
- function sizeKeys(){const width=keyboard.clientWidth||d.clientWidth,white=width/chart.register.whites;keyboard.style.setProperty('--arcade-height',Math.max(68,Math.min(white*4.3,d.clientHeight*.31,200))+'px');}
+ function sizeKeys(){
+  if(!chart)return;
+  if(tabletDevice){
+   const room=keyZone.clientWidth||d.clientWidth,width=Math.min(room,chart.register.whites*TABLET_WHITE),white=width/chart.register.whites;
+   keyboard.style.width=width+'px';
+   keyboard.style.setProperty('--arcade-height',Math.max(76,Math.min(white*2.85,d.clientHeight*.23,156))+'px');
+   decorateKeys(room,width,white);
+  }else{
+   const width=keyboard.clientWidth||d.clientWidth,white=width/chart.register.whites;
+   keyboard.style.setProperty('--arcade-height',Math.max(68,Math.min(white*4.3,d.clientHeight*.31,200))+'px');
+  }
+ }
  function buildKeys(){keyboard.replaceChildren();renderKeys=new Map();for(const k of chart.register.keys){const b=document.createElement('button');b.type='button';b.className='arcade-key '+(k.dark?'black':'white');b.dataset.midi=k.m;b.style.left=(k.x*100)+'%';b.style.width=(k.w*100)+'%';b.setAttribute('aria-label',name(k.m));keyboard.append(b);renderKeys.set(k.m,b);}
   sizeKeys();paintKeys();
  }
- function draw(t){if(!chart||!ctx||mode!=='playing')return;if(intense&&Number.isFinite(lastDraw)&&t-lastDraw>.075)slowUntil=t+1.35;const economy=intense&&t<slowUntil,interval=economy?1/30:intense?1/60:0;if(t-lastDraw<interval-.002)return;lastDraw=t;const renderStarted=root.performance?.now?.()??0,w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const dpr=intense?Math.max(1,Math.min(1.5,root.devicePixelRatio||1,Math.sqrt(600000/(w*h)))):Math.min(2,root.devicePixelRatio||1);if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ function draw(t){if(!chart||!ctx||mode!=='playing')return;if(intense&&Number.isFinite(lastDraw)&&t-lastDraw>.075)slowUntil=t+1.35;const economy=intense&&t<slowUntil,interval=economy?1/30:intense?1/60:0;if(t-lastDraw<interval-.002)return;lastDraw=t;const renderStarted=root.performance?.now?.()??0,w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const lane=laneGeometry(w),laneWidth=lane.width;const dpr=intense?Math.max(1,Math.min(1.5,root.devicePixelRatio||1,Math.sqrt(600000/(w*h)))):Math.min(2,root.devicePixelRatio||1);if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
   // The static background is a CSS gradient, so it is composited without
   // a full-size canvas readback/copy. A CSS-pixel effects layer keeps the
   // render cost independent of the phone's Retina pixel density.
   if(!intense){ctx.fillStyle='#101c2c';ctx.fillRect(0,0,w,h)}
-  ctx.fillStyle=intense?'#30466b80':'#203247';for(const k of chart.register.keys)if(!k.dark)ctx.fillRect(k.x*w,0,1,h);
+  if(lane.left>1){
+   ctx.fillStyle=intense?'#07111d80':'#091421';ctx.fillRect(0,0,lane.left,h);ctx.fillRect(lane.left+laneWidth,0,w-lane.left-laneWidth,h);
+   ctx.fillStyle='#597aa34d';ctx.fillRect(lane.left,0,1,h);ctx.fillRect(lane.left+laneWidth-1,0,1,h);
+  }
+  ctx.fillStyle=intense?'#30466b80':'#203247';for(const k of chart.register.keys)if(!k.dark)ctx.fillRect(lane.x(k.x),0,1,h);
   const px=h/LOOK,hit=h-2,contacts=[],separators=[],trails=intense?[]:null,trailLimit=economy?FX_TRAIL_ECONOMY:FX_TRAIL_LIMIT,held=intense?new Set([...presses.values()].map(x=>x.m)):null;
-  for(const n of game.states){if(n.end<t-(intense?FX_BURN_TIME:.22))continue;if(n.at>t+LOOK+.1)break;const k=chart.register.keys.find(k=>k.m===n.midi);if(!k)continue;const visual=repeatGeometry(n,px);if(visual.separator)separators.push({x:k.x*w,width:k.w*w,top:hit-(visual.separator.to-t)*px,bottom:hit-(visual.separator.from-t)*px});const y=hit-(visual.end-t)*px,bottom=hit-(n.at-t)*px,top=Math.max(-8,y),height=Math.max(2,Math.min(hit+4,bottom)-top);if(height<=2&&bottom<0)continue;
+  for(const n of game.states){if(n.end<t-(intense?FX_BURN_TIME:.22))continue;if(n.at>t+LOOK+.1)break;const k=chart.register.keys.find(k=>k.m===n.midi);if(!k)continue;const visual=repeatGeometry(n,px);if(visual.separator)separators.push({x:lane.x(k.x),width:k.w*laneWidth,top:hit-(visual.separator.to-t)*px,bottom:hit-(visual.separator.from-t)*px});const y=hit-(visual.end-t)*px,bottom=hit-(n.at-t)*px,top=Math.max(-8,y),height=Math.max(2,Math.min(hit+4,bottom)-top);if(height<=2&&bottom<0)continue;
    if(intense){
-    const gap=Math.min(3,k.w*w*.08),x=k.x*w+gap,bw=Math.max(3,k.w*w-gap*2);
+    const gap=Math.min(3,k.w*laneWidth*.08),x=lane.x(k.x)+gap,bw=Math.max(3,k.w*laneWidth-gap*2);
     if(y<hit)neonBar(ctx,x,top,bw,height,n.status,Math.abs(n.at-t)<.40||n.status==='held'||n.status==='good',n.gold);
     if(trails.length<trailLimit){const b=arcadeTrail(n,visual,t,x,bw,px,hit);if(b)trails.push(b);}
-    if(n.status==='good')fx.award(n.i,k.c,n.gold);
-    if(held.has(n.midi)&&['held','good'].includes(n.status)&&t>=n.at-.018&&t<=(n.displayEnd??n.end)+.018)contacts.push({x:k.c,width:k.w,gold:n.gold});
-   }else{const x=k.x*w+1,bw=Math.max(3,k.w*w-2);const base=n.status==='good'?'#43d7a1':n.status==='miss'?'#e26d70':n.status==='held'?(n.gold?'#ffe486':'#a7f5de'):n.gold?'#dca436':'#4cadd9';const g=ctx.createLinearGradient(x,0,x+bw,0);g.addColorStop(0,base);g.addColorStop(.52,n.status==='waiting'?(n.gold?'#fff1a4':'#96ddf7'):base);g.addColorStop(1,base);ctx.fillStyle=g;ctx.fillRect(x,top,bw,height);ctx.fillStyle='#ffffff60';ctx.fillRect(x+1,top+1,Math.max(1,bw-2),2);}
-   if((!intense||y<hit)&&(n.ornament||Number.isInteger(n.soundingMidi))&&height>=17&&top>=0){ctx.save();ctx.fillStyle='#ecf8ff';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText((n.ornament?'~':'')+(Number.isInteger(n.soundingMidi)?(n.soundingMidi>n.midi?'↑':'↓'):'') ,k.c*w,top+2);ctx.restore();}
+    if(n.status==='good')fx.award(n.i,lane.fraction(k.c),n.gold);
+    if(held.has(n.midi)&&['held','good'].includes(n.status)&&t>=n.at-.018&&t<=(n.displayEnd??n.end)+.018)contacts.push({x:lane.fraction(k.c),width:k.w*laneWidth/w,gold:n.gold});
+   }else{const x=lane.x(k.x)+1,bw=Math.max(3,k.w*laneWidth-2);const base=n.status==='good'?'#43d7a1':n.status==='miss'?'#e26d70':n.status==='held'?(n.gold?'#ffe486':'#a7f5de'):n.gold?'#dca436':'#4cadd9';const g=ctx.createLinearGradient(x,0,x+bw,0);g.addColorStop(0,base);g.addColorStop(.52,n.status==='waiting'?(n.gold?'#fff1a4':'#96ddf7'):base);g.addColorStop(1,base);ctx.fillStyle=g;ctx.fillRect(x,top,bw,height);ctx.fillStyle='#ffffff60';ctx.fillRect(x+1,top+1,Math.max(1,bw-2),2);}
+   if((!intense||y<hit)&&(n.ornament||Number.isInteger(n.soundingMidi))&&height>=17&&top>=0){ctx.save();ctx.fillStyle='#ecf8ff';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText((n.ornament?'~':'')+(Number.isInteger(n.soundingMidi)?(n.soundingMidi>n.midi?'↑':'↓'):'') ,lane.x(k.c),top+2);ctx.restore();}
   }
   if(intense)drawArcadeTrails(ctx,trails,sprites,economy);
   if(intense)drawWaitPulse(ctx,w,h,waitPulses,t,sprites.waitPulse,economy,waitFinale);
   // Repeated-note gaps are explicitly painted over all glows.
   ctx.fillStyle='#061017';for(const g of separators){const top=Math.max(0,g.top),bottom=Math.min(hit,g.bottom);if(bottom>top)ctx.fillRect(g.x,top,g.width,bottom-top)}
   const activeGold=chart.goldMeasures.some(g=>t>=g.start&&t<g.end);if($('arcadeGold').hidden===activeGold)$('arcadeGold').hidden=!activeGold;
-  if(intense){const metrics=game.metrics(),state=fx.step(t,contacts,metrics.streak,w,h,{gold:activeGold,record:recordAtStart!==null&&metrics.points>Math.max(0,recordAtStart)},economy?.62:1);drawArcadeGlow(ctx,w,h,hit,contacts,state,sprites);if((root.performance?.now?.()??renderStarted)-renderStarted>10)slowUntil=t+1.35;const combo=$('arcadeCombo');if(combo.hidden!==!state.combo)combo.hidden=!state.combo;if(state.combo&&combo.textContent!=='✦ RACHA '+state.combo+' ✦'){combo.textContent='✦ RACHA '+state.combo+' ✦';if(typeof combo.animate==='function'){combo.getAnimations?.().forEach(a=>a.cancel());combo.animate([{opacity:.60,transform:'translateX(-50%) scale(.94)'},{opacity:1,transform:'translateX(-50%) scale(1)'}],{duration:300,easing:'cubic-bezier(.2,.8,.2,1)'});}}}
-  else{ctx.fillStyle='#e6f4ff';ctx.fillRect(0,hit,w,2);}
+  if(intense){const metrics=game.metrics(),state=fx.step(t,contacts,metrics.streak,w,h,{gold:activeGold,record:recordAtStart!==null&&metrics.points>Math.max(0,recordAtStart)},economy?.62:1);drawArcadeGlow(ctx,w,h,hit,contacts,state,sprites,lane);if((root.performance?.now?.()??renderStarted)-renderStarted>10)slowUntil=t+1.35;const combo=$('arcadeCombo');if(combo.hidden!==!state.combo)combo.hidden=!state.combo;if(state.combo&&combo.textContent!=='✦ RACHA '+state.combo+' ✦'){combo.textContent='✦ RACHA '+state.combo+' ✦';if(typeof combo.animate==='function'){combo.getAnimations?.().forEach(a=>a.cancel());combo.animate([{opacity:.60,transform:'translateX(-50%) scale(.94)'},{opacity:1,transform:'translateX(-50%) scale(1)'}],{duration:300,easing:'cubic-bezier(.2,.8,.2,1)'});}}}
+  else{ctx.fillStyle='#e6f4ff';ctx.fillRect(lane.left,hit,laneWidth,2);}
   // Dim only the rendering stage after the final written note. The
   // hit-testing keyboard, audio clock, points and results remain untouched.
   const dim=intense?finaleLight(waitFinale,t).dim:0,opacity=dim?String(1-dim):'';
@@ -1118,13 +1177,13 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  function cleanup(){canvas.parentElement.style.opacity='';chart?.stopHarmonyPreview?.();epoch++;starting=false;const paused=interruption;interruption=null;if($('arcadeInterrupted').open)$('arcadeInterrupted').close();if(paused)paused.suspension?.then(()=>paused.audio.resume()).catch(()=>{});clearActionPrompt();clearInterval(timer);cancelAnimationFrame(frame);fx.reset();$('arcadeCombo').hidden=true;$('arcadeCombo').textContent='';$('arcadeGold').hidden=true;releaseAll();stopSound(nodes.map(n=>n.node));nodes=[];queue=[];if(audio)endVolume?.(audio);}
  function stop(){diagEnd(false);cleanup();game=null;}
  function finish(){if(mode!=='playing')return;result=game.finish(chart.duration+.22);diagEnd(true);cleanup();let saved=false;
-  try{const old=readRecords(profile.id).find(x=>x.code===chart.code);if(!old||result.points>old.points||result.points===old.points&&result.best>old.best){writeRecord({code:chart.code,title:chart.title.slice(0,140),points:result.points,best:result.best,when:Date.now()});saved=true}}catch{notify('No se pudo guardar la marca en este dispositivo.');}
+  try{const old=readRecords(profile.id).find(x=>x.code===chart.code);if(!old||result.points>old.points||result.points===old.points&&result.best>old.best){writeRecord({code:chart.code,...(chart.compactCapacity>12?{whiteCapacity:chart.compactCapacity}:{}),title:chart.title.slice(0,140),points:result.points,best:result.best,when:Date.now()});saved=true}}catch{notify('No se pudo guardar la marca en este dispositivo.');}
   show('result');diagStatus();const rating=performanceRating(result.points);$('arcadeResultHero').dataset.rating=rating.tone;$('arcadeResultPiece').textContent=chart.title+(chart.variant==='compact'?' · Compacto':'');$('arcadeResultLabel').textContent=rating.label;$('arcadeRecordBadge').hidden=!saved;$('arcadeResultMessage').textContent=rating.message;$('arcadeFinalPoints').textContent=fmt(result.points)+' / 10.000';$('arcadeFinalMeter').value=result.points;$('arcadeResultDetails').open=false;$('arcadeResult').scrollTop=0;$('arcadeSummary').textContent=result.correct+' / '+result.count+' notas correctas · '+result.missed+' fallos · '+result.extra+' pulsaciones extra · Racha '+result.best;$('arcadePointsBreakdown').textContent='Precisión: '+fmt(result.precisionPoints)+' / 8.500 (ataques '+fmt(result.attackPoints)+' · duración '+fmt(result.durationPoints)+') · Racha: '+fmt(result.streakPoints)+' / 1.500'+(result.extraPoints?' · Extra: −'+fmt(result.extraPoints):'')+(result.goldCount?' · Dorados sin fallos: '+result.goldPerfect+'/'+result.goldCount:'')+(result.recoveredNotes?' · Recuperación de duración: '+result.recoveredNotes+(result.recoveredNotes===1?' nota, ':' notas, ')+fmt(result.recoveredDurationPoints)+' pts (incluidos en duración)':'');$('arcadeShareStatus').textContent='';$('arcadeShareStatus').hidden=true;printRanks('arcadeResultRanks');$('arcadeResultLabel').focus({preventScroll:true});
  }
  function loop(){if(mode!=='playing'||pausedAt!==null)return;if(rotatedPhone()){interruptRotation();return}const t=current();for(const [id,p] of presses){if(!p.transferred&&Number.isFinite(p.handoffAt)&&t>=p.handoffAt){p.transferred=true;release(heldId(id));}}if(attempt){const now=diagNow();if(diagFrame!==null&&now-diagFrame>75)diagLog('frameGap',{gapMs:roundMs(now-diagFrame)});diagFrame=now;}game.tick(t);draw(t);feedback(t);const countdown=$('arcadeCount'),hide=t>=0,label=t<-chart.lead.duration?'Preparados':t<0?String(Math.min(chart.lead.count,Math.max(1,Math.ceil(-t/chart.lead.unit-1e-7)))):'';if(countdown.hidden!==hide)countdown.hidden=hide;if(countdown.textContent!==label)countdown.textContent=label;
   if(t>=chart.duration+.30){finish();return}frame=requestAnimationFrame(loop);
  }
- async function startGame(){chart?.stopHarmonyPreview?.();if(promptState||starting||mode!=='lobby'&&mode!=='result')return;if(!checkWidth()){if(!rotatedPhone())show('lobby');return}const request=++epoch;starting=true;$('arcadeStart').disabled=$('arcadeRetry').disabled=true;
+ async function startGame(){chart?.stopHarmonyPreview?.();if(promptState||starting||mode!=='lobby'&&mode!=='result')return;refreshDeviceChart();if(!checkWidth()){if(!rotatedPhone())show('lobby');return}const request=++epoch;starting=true;$('arcadeStart').disabled=$('arcadeRetry').disabled=true;
   try{audio=getAudio();if(!audio)throw Error('Audio no disponible.');await audio.resume();await prepare(audio,chart);if(request!==epoch||!d.open||document.hidden)return;if(!checkWidth()){if(rotatedPhone())interruptRotation();return}
    game=judge(chart);recordAtStart=ranks()[0]?.points??null;updateRecordHud(0);fx.reset();lastDraw=slowUntil=-Infinity;$('arcadeCombo').hidden=true;$('arcadeGold').hidden=true;result=null;lastHit='';queue=expressiveBacking(chart,plan(chart.backing,chart.clock.secAt,chart.endBeat),$('arcadeExpressiveBacking').checked&&!chart.ensemble).concat(continuationEvents(chart,plan),plan(chart.autoMelody||[],chart.clock.secAt,chart.endBeat),plan(chart.harmony?.()||[],chart.clock.secAt,chart.endBeat)).sort((a,b)=>a.on-b.on);prepareVolume?.(audio,chart,queue);q=ci=0;start=audio.currentTime+.35+chart.lead.duration;clicks=Array.from({length:chart.lead.count},(_,i)=>({at:start-chart.lead.duration+i*chart.lead.unit,strong:i%chart.lead.meterCount===0}));
    // Queue the entire count-in before any layout or canvas work can delay JS.
@@ -1158,7 +1217,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
    const node=sound(event.note.midi,t,d,'key',null,event,chart);if(node)contact.ornamentNodes.push(node);
   }
   diagLog('ornamentStart',{id,index:matched.i,scheduled:contact.ornamentNodes.length});
- }else if(matched||!chart.principalOnlySound)sound(soundingPitch(matched,m),audio.currentTime,.25,'key',heldId(id),null,chart);if(intense){const k=chart.register.keys.find(k=>k.m===m);if(k)fx.attack(k.c,!!matched&&!matched.recovered,!!matched?.gold&&!matched.recovered)}paintKeys();feedback(current());}
+ }else if(matched||!chart.principalOnlySound)sound(soundingPitch(matched,m),audio.currentTime,.25,'key',heldId(id),null,chart);if(intense){const k=chart.register.keys.find(k=>k.m===m);if(k)fx.attack(laneGeometry().fraction(k.c),!!matched&&!matched.recovered,!!matched?.gold&&!matched.recovered)}paintKeys();feedback(current());}
  function up(id,e,timing=null){if(!presses.has(id)){diagLog('upIgnored',{id,eventAt:roundMs(current(e))});return;}const p=presses.get(id),{at,rawAt,stamp}=timing||contactTime(e,id),m=p.m;game?.off(id,at);diagLog('up',{id,m,eventAt:roundMs(at),eventTimestamp:roundMs(stamp),rawEventAt:roundMs(rawAt),timingRepaired:at!==rawAt,active:[...presses.keys()]});releaseContactSound(id,p);presses.delete(id);paintKeys();if(mode==='playing'&&pausedAt===null)feedback(current());}
  // The Touch Events path is authoritative on actual touch devices. Safari
  // can retarget captured PointerEvents and cancel secondary pointer streams
@@ -1287,7 +1346,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   if(!d.open)return;
   if(rotatedPhone()){if(interruption){syncOrientation();return}interruptRotation();return}
   if(interruption){syncOrientation();sizeKeys();showInterrupted();return;}
-  if(mode==='playing'){if(!checkWidth()){stop();show('lobby');checkWidth()}else sizeKeys()}else checkWidth();
+  if(mode==='playing'){if(!checkWidth()){stop();show('lobby');checkWidth()}else sizeKeys()}else{if(mode==='lobby'&&!starting)refreshDeviceChart();checkWidth();}
  }
  root.addEventListener('resize',handleSize);
 
@@ -1295,12 +1354,12 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   const debug=readDebug?.()===true;$('arcadeDebugOption').hidden=!debug;
   if(!debug||diagnostic&&diagnostic.code!==c.code){diagnostic=null;attempt=null;$('arcadeDiagnosticEnabled').checked=false;}
   chart?.stopHarmonyPreview?.();chart=c;waitPulses=waitPulseTimes(c);waitFinale=waitingFinale(c,waitPulses);
-  const compact=c.variant==='compact';
+  const compact=c.variant==='compact',capacity=c.compactCapacity??12;
   $('arcadeTitle').textContent=compact?'Arcade compacto':'Arcade';
   $('arcadeIntroTitle').textContent=c.title;$('arcadeTimbre').textContent='Teclado táctil · Timbre: '+(c.principalOnlySound?'Piano':String(timbreLabel||'Piano'));
   $('arcadeDetails').textContent=(c.linkedArcade?'Versión Arcade vinculada · ':'')+Math.round(c.bpm)+' ppm de inicio · '+c.notes.length+' notas · '+name(c.register.lo)+'–'+name(c.register.hi)+(c.ornamentCount?' · '+c.ornamentCount+' floreos asistidos':'');
   $('arcadeCompactChoice').hidden=!compact;
-  if(compact)$('arcadeCompactHint').textContent='Registro adaptado automáticamente para este móvil. '+c.notes.length+' notas para tocar · '+c.foldedCount+' recolocadas por octava (↑/↓).'+(c.manualCompact?' Adaptación personalizada.':'')+' Suenan en su altura original. Récord independiente.';
+  if(compact){$('arcadeCompactChoice').querySelector('strong').textContent='Teclado compacto · '+capacity+' teclas blancas';$('arcadeCompactHint').textContent='Registro adaptado automáticamente para '+(phoneDevice?'este móvil':'esta pantalla')+'. '+c.notes.length+' notas para tocar · '+c.foldedCount+' recolocadas por octava (↑/↓).'+(c.manualCompact?' Adaptación personalizada.':'')+' Suenan en su altura original. Récord independiente.';}
   $('arcadeRankHeading').textContent=$('arcadeResultRankHeading').textContent=compact?'Récords · Compacto':'Récords de esta partitura';
   $('arcadeBackingOption').hidden=!c.backing.length||!!c.ensemble;
   let harmony=$('arcadeHarmony');if(!harmony){harmony=document.createElement('section');harmony.id='arcadeHarmony';$('arcadeLobbyRules').after(harmony);}
@@ -1309,15 +1368,22 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   const old1=ranks(c.previousCode).length,old2=ranks(c.previousProgressCode).length,old3=ranks(c.previousHoldCode).length,old4=ranks(c.previousNoPenaltyCode).length,old5=ranks(c.previousRecoveryCode).length,old6=ranks(c.previousGoldCode).length,old7=ranks(c.previousTouchCode).length,old8=ranks(c.previousGraceCode).length,old9=ranks(c.previousLockCode).length,old10=ranks(c.previousMonoCode).length;$('arcadeLegacy').hidden=c.variant==='compact'||!old1&&!old2&&!old3&&!old4&&!old5&&!old6&&!old7&&!old8&&!old9&&!old10;$('arcadeLegacy10Wrap').hidden=!old10;if(old10)printRanks('arcadeLegacy10Ranks',c.previousMonoCode);$('arcadeLegacy9Wrap').hidden=!old9;if(old9)printRanks('arcadeLegacy9Ranks',c.previousLockCode);$('arcadeLegacy8Wrap').hidden=!old8;if(old8)printRanks('arcadeLegacy8Ranks',c.previousGraceCode);$('arcadeLegacy7Wrap').hidden=!old7;if(old7)printRanks('arcadeLegacy7Ranks',c.previousTouchCode);$('arcadeLegacy6Wrap').hidden=!old6;if(old6)printRanks('arcadeLegacy6Ranks',c.previousGoldCode);$('arcadeLegacy5Wrap').hidden=!old5;if(old5)printRanks('arcadeLegacy5Ranks',c.previousRecoveryCode);$('arcadeLegacy4Wrap').hidden=!old4;if(old4)printRanks('arcadeLegacy4Ranks',c.previousNoPenaltyCode);$('arcadeLegacy1Wrap').hidden=!old1;$('arcadeLegacy2Wrap').hidden=!old2;$('arcadeLegacy3Wrap').hidden=!old3;if(old1)printRanks('arcadeLegacyRanks',c.previousCode);if(old2)printRanks('arcadeLegacy2Ranks',c.previousProgressCode);if(old3)printRanks('arcadeLegacy3Ranks',c.previousHoldCode);
   checkWidth();
  }
+ function refreshDeviceChart(force=false){
+  if(!fullChart)return;
+  const capacity=deviceCapacity();
+  if(!force&&capacity===challengeCapacity)return;
+  challengeCapacity=capacity;const selected=deviceChart(fullChart,capacity);compactVariant=selected.variant==='compact'?selected:null;
+  setLobbyChart(selected);
+ }
  function open(c,pieceId=null){
-  stop();fullChart=c;compactVariant=phoneDevice?compactChart(c):null;
+  stop();fullChart=c;
   $('arcadeRotateNotice').hidden=true;catalogPieceId=pieceId;mode='idle';
-  setLobbyChart(compactVariant||c);refreshFx();
+  refreshDeviceChart(true);refreshFx();
   $('arcadeStart').disabled=$('arcadeRetry').disabled=false;
   show('lobby');$('arcadeLobbyRules').open=false;$('arcadeLobby').scrollTop=0;
   d.showModal();checkWidth();requestAnimationFrame(checkWidth);
  }
  return {open,active:()=>d.open};
 }
-return {repairTouchAttack,RULES,MAX_POINTS,MIN_WHITE,arcadePhone,devicePhone,compactRange,compactChart,compactAutomatic,phraseMetricBoundaries,compactWindows,compactWindowFor,validCompactMap,sameCompactMap,foldPitch,phraseOctaves,soundingPitch,fastFloreos,ornamentChart,ornamentEvents,performanceRating,expressiveBacking,melody,monophonicTargets,continuationEvents,countIn,register,challenge,judge,arcadeMeasures,arcadeDifficulty,repeatGeometry,jumpRelease,waitPulseTimes,waitingPulse,waitingFinale,finaleLight,arcadeTrail,drawArcadeTrails,FX_BURN_TIME,arcadeEffects,FX_LIMIT,FX_RINGS,FX_CELEBRATIONS,mount};
+return {repairTouchAttack,RULES,MAX_POINTS,MIN_WHITE,arcadePhone,devicePhone,deviceTablet,deviceCapacity,deviceChart,capacityForViewport,TABLET_WHITE,compactRange,compactChart,compactAutomatic,phraseMetricBoundaries,compactWindows,compactWindowFor,validCompactMap,sameCompactMap,foldPitch,phraseOctaves,soundingPitch,fastFloreos,ornamentChart,ornamentEvents,performanceRating,expressiveBacking,melody,monophonicTargets,continuationEvents,countIn,register,challenge,judge,arcadeMeasures,arcadeDifficulty,repeatGeometry,jumpRelease,waitPulseTimes,waitingPulse,waitingFinale,finaleLight,arcadeTrail,drawArcadeTrails,FX_BURN_TIME,arcadeEffects,FX_LIMIT,FX_RINGS,FX_CELEBRATIONS,mount};
 });

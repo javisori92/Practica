@@ -38,22 +38,27 @@
  const ratio=(m,clefs)=>describe(m,clefs).reduce((sum,d)=>sum+bounds(d).height/WIDTH,0);
  function layout(width,freeHeight,hasMiddleC,names,screenWidth,screenHeight,midis,clefsFor){
   const nameSize=names?Math.min(20,Math.max(14,width*.23)):0;
-  let r=0;
-  for(const m of Array.isArray(midis)&&midis.length?midis:hasMiddleC?[60]:[21,108,76,43])r=Math.max(r,ratio(m,clefsFor?.(m)));
-  if(hasMiddleC)r=Math.max(r,ratio(60,clefsFor?.(60)));
+  // Use one viewBox for every visible key, so all five staff lines share
+  // the same baseline even when notes or octave marks extend the bounds.
+  const pitches=Array.isArray(midis)&&midis.length?midis:hasMiddleC?[60]:[21,108,76,43];
+  const entries=pitches.map(m=>describe(m,clefsFor?.(m))).filter(a=>a.length);
+  const extents=entries.flat().map(bounds);
+  const min=Math.min(-.23,...extents.map(b=>b.min)),max=Math.max(4.23,...extents.map(b=>b.max));
+  const frame={min,max,height:max-min},rows=Math.max(1,...entries.map(a=>a.length));
+  const r=frame.height/WIDTH*rows;
   const staffWidth=Math.min(82,width-8,(freeHeight-nameSize-10)/Math.max(r,1));
-  return {fits:Math.min(screenWidth,screenHeight)>=550&&width>=44&&staffWidth>=MIN_WIDTH,staffWidth,nameSize};
+  return {fits:Math.min(screenWidth,screenHeight)>=550&&width>=44&&staffWidth>=MIN_WIDTH,staffWidth,nameSize,frame,staffHeight:r*staffWidth};
  }
  function fits(...args){return layout(...args).fits}
- function staff(d){
+ function staff(d,frame){
   const g=native?.[d.clef];if(!g)return '';
-  const b=bounds(d),at=y(d.position);
+  const b=bounds(d),viewport=frame||b,at=y(d.position);
   const lines=Array.from({length:5},(_,i)=>'<path d="M0 '+i+'H'+BASE_STAFF_WIDTH+'"/>').join('');
   const ledger=d.ledger.map(p=>'<path d="M'+(g.noteX-g.ledgerBefore)+' '+y(p)+'H'+(g.noteX+g.ledgerAfter)+'"/>').join('');
   const mark=d.octave?'<text class="native-octave-mark" x="'+(g.noteX+.7459)+'" y="'+b.baseline+'" text-anchor="middle" font-family="Arial,sans-serif" font-size="'+b.font+'" font-weight="700" fill="currentColor">'+d.octave+'</text>':'';
-  return '<svg class="key-mini-staff native-key-staff" viewBox="-.125 '+b.min+' '+WIDTH+' '+b.height+'" width="'+WIDTH+'" height="'+b.height+'" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g class="native-staff-lines" fill="none" stroke="currentColor" stroke-width="'+g.staffStroke+'">'+lines+'</g><g class="native-ledger-lines" fill="none" stroke="currentColor" stroke-width="'+g.ledgerStroke+'">'+ledger+'</g><path class="native-key-clef" fill="currentColor" transform="translate('+g.clefX+' '+g.clefY+') scale('+g.clefScale+')" d="'+g.clefPath+'"/><path class="native-key-note" fill="currentColor" transform="translate('+g.noteX+' '+at+') scale('+g.noteScale+')" d="'+g.notePath+'"/>'+mark+'</svg>';
+  return '<svg class="key-mini-staff native-key-staff" viewBox="-.125 '+viewport.min+' '+WIDTH+' '+viewport.height+'" width="'+WIDTH+'" height="'+viewport.height+'" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g class="native-staff-lines" fill="none" stroke="currentColor" stroke-width="'+g.staffStroke+'">'+lines+'</g><g class="native-ledger-lines" fill="none" stroke="currentColor" stroke-width="'+g.ledgerStroke+'">'+ledger+'</g><path class="native-key-clef" fill="currentColor" transform="translate('+g.clefX+' '+g.clefY+') scale('+g.clefScale+')" d="'+g.clefPath+'"/><path class="native-key-note" fill="currentColor" transform="translate('+g.noteX+' '+at+') scale('+g.noteScale+')" d="'+g.notePath+'"/>'+mark+'</svg>';
  }
- function markup(m,clefs){return describe(m,clefs).map(staff).join('')}
+ function markup(m,clefs,frame){return describe(m,clefs).map(d=>staff(d,frame)).join('')}
  // The printed clef is determined by the actual written staff, not by MIDI
  // pitch. Extract a timeline before practice, including changes within bars.
  function readClefTimeline(doc,measureStarts){
@@ -100,14 +105,19 @@
   const ordered=records.filter(n=>Number.isFinite(n.beat)&&Number.isInteger(n.midi)&&['treble','bass'].includes(n.clef)).sort((a,b)=>a.beat-b.beat||a.midi-b.midi);
   if(!ordered.length)return [];
   const all=new Set(ordered.map(n=>n.clef));
-  if(all.size===1)return [{beat:0,uniform:ordered[0].clef,overrides:{}}];
+  const allBass=ordered.filter(n=>n.clef==='bass').map(n=>n.midi),allTreble=ordered.filter(n=>n.clef==='treble').map(n=>n.midi);
+  // In the exposed keyboard the pitches outside a hand's range still use
+  // the appropriate clef; preserve the written clefs of the actual notes.
+  const bassTop=allBass.length?Math.max(...allBass):-1,trebleBottom=allTreble.length?Math.min(...allTreble):128;
+  const initialBoundary=allTreble.length?trebleBottom-1:bassTop;
+  if(all.size===1||bassTop<trebleBottom)return [{beat:0,boundary:initialBoundary,overrides:initialBoundary===59&&allTreble.includes(60)?{60:['treble']}: {}}];
   const groups=[];
   for(const n of ordered){let g=groups.at(-1);if(!g||Math.abs(n.beat-g.beat)>1e-5){g={beat:n.beat,by:new Map()};groups.push(g)}if(!g.by.has(n.midi))g.by.set(n.midi,new Set());g.by.get(n.midi).add(n.clef);}
-  const out=[];let state={beat:0,boundary:59,overrides:{}};
+  const out=[];let state={beat:0,boundary:Math.max(-1,Math.min(127,initialBoundary)),overrides:{}};
   for(const [index,g] of groups.entries()){
    const c=new Set([...g.by.values()].flatMap(x=>[...x]));
    let next=state;
-   if(single&&c.size===1){const uniform=[...c][0];if(state.uniform!==uniform)next={beat:g.beat,uniform,overrides:{}};}
+   if(single&&c.size===1){const clef=[...c][0]; const boundary=clef==='treble'?Math.min(...g.by.keys())-1:Math.max(...g.by.keys());if(state.boundary!==boundary)next={beat:g.beat,boundary,overrides:{}};}
    else{
     const exact=Array.from(g.by).every(([m,v])=>{const shown=choices(state,m)||[];return shown.length===v.size&&shown.every(s=>v.has(s))});
     if(!exact||index===0){

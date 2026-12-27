@@ -1,3 +1,11 @@
+## 1.1.137
+
+- Arcade en tablets: pantalla completa, teclas útiles centradas de ancho proporcionado (hasta 56 píxeles CSS por blanca) y teclas laterales oscurecidas e inactivas. Mayor espacio vertical para las barras. Adaptación automática por frases si la melodía supera la capacidad visible; récords por configuración y sonido original conservado. Móvil mantiene 12 blancas y retos .parc conservan su verificación exacta.
+- Editor Arcade: la franja se ajusta al dispositivo y al espacio disponible. Los mapas de octava para distintos registros se conservan de forma independiente en MusicXML, versiones enlazadas, libros/lotes y copias compatibles; las notas de la melodía original no se modifican.
+- Revisión general del modo noche: selectores, cuadros, acciones y controles dinámicos adaptados sin cambiar los colores de las superficies musicales.
+- Menú de iPad: Biblioteca, Progreso y Herramientas a la izquierda; Escuchar y tocar a la derecha, con alturas naturales. Grabadora sustituye a Grabador.
+- Piano normal de tablet: altura automática un 20 % menor sin estrechar teclas; tecla negra al 55 % y ayuda visual alineada. Los minipentagramas comparten el mismo marco y los nombres la misma línea; las teclas graves por debajo de la voz de sol muestran clave de fa. El ajuste manual se conserva.
+
 ## 1.1.136
 
 - Selector de melodía principal Arcade: tarjeta centrada y tres botones verticales en todas las pantallas, con desplazamiento cuando no cabe. Selector nativo y acciones adaptados al modo noche.

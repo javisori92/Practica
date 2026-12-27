@@ -237,3 +237,31 @@ body[data-page="home"] footer span{text-align:right;min-width:0;overflow-wrap:an
  #homePage .home-menu-group{display:grid;grid-template-rows:auto minmax(0,1fr);align-self:stretch}
  #homePage .home-menu-group .ruta-nav{align-content:stretch}
 }
+
+/* Touch tablets: utility groups form two independent visual columns, rather
+   than stretching the shorter library/editor buttons to match the player. */
+@media(min-width:640px) and (min-height:600px) and (any-pointer:coarse){
+ html:not([data-appearance-text="150"]):not([data-appearance-text="200"]) #homePage .home-menu-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-areas:"library listen" "progress listen" "tools listen";
+  grid-auto-rows:auto;
+  align-items:start;
+  align-content:start;
+ }
+ #homePage .home-menu-grid>[aria-labelledby="homeLibraryTitle"]{grid-area:library}
+ #homePage .home-menu-grid>[aria-labelledby="homeListenTitle"]{grid-area:listen}
+ #homePage .home-menu-grid>[aria-labelledby="homeProgressTitle"]{grid-area:progress}
+ #homePage .home-menu-grid>[aria-labelledby="homeToolsTitle"]{grid-area:tools}
+ html:is([data-appearance-text="150"],[data-appearance-text="200"]) #homePage .home-menu-grid>.home-menu-group{grid-area:auto}
+ html:not([data-appearance-text="150"]):not([data-appearance-text="200"]) #homePage .home-menu-group{display:block;align-self:start}
+ html:not([data-appearance-text="150"]):not([data-appearance-text="200"]) #homePage .home-menu-group .ruta-nav,
+ html:not([data-appearance-text="150"]):not([data-appearance-text="200"]) #homePage .home-menu-group .ruta-nav:has(>.ruta-nav-row:not([hidden])~.ruta-nav-row:not([hidden])){
+  grid-template-columns:minmax(0,1fr);
+  grid-auto-rows:minmax(64px,auto);
+  align-content:start;
+ }
+ html:not([data-appearance-text="150"]):not([data-appearance-text="200"]) #homePage .home-menu-group .ruta-nav-row{
+  min-height:64px;height:auto;align-items:center;
+ }
+ html:not([data-appearance-text="150"]):not([data-appearance-text="200"]) #homePage .home-menu-group .ruta-nav-row svg{margin-top:0}
+}
