@@ -1,3 +1,9 @@
+## 1.1.131
+
+- Editor Arcade rediseñado como secuenciador continuo: pistas arriba, piano roll común abajo, selección de una o varias pistas visibles, notas o rangos de compases, copia y pegado en el cursor, arrastre de altura/tiempo, resize, añadir/borrar, deshacer/rehacer. Los compases copiados preservan también los silencios y la melodía Arcade sigue siendo monofónica. Se conserva el acompañamiento original y las asignaciones exactas de las notas reservadas al jugador; las demás pistas se mantienen como fuentes de solo lectura.
+- Transporte común con avance/retroceso por compás, play, pausa y stop, audición de pistas visibles o mezcla completa, y vista de partitura con el motor MuseScore. Editor de melodía accesible también desde partituras de piano de una sola parte con fuente editable, guardando una versión vinculada. Adaptación compacta y retos .parc verificados se mantienen independientes.
+- Comprobado en 12 resoluciones de navegador, arrastre táctil simulado, copia y pegado reales y visualización de partitura en tres tamaños. No cambia la puntuación Arcade.
+
 ## 1.1.130
 
 - Arcade (FX intensos): estela del ancho exacto de cada barra, visible durante toda su duración. Al desaparecer el extremo final en la línea del piano, el brillo se contrae y se disuelve en pequeñas partículas locales durante 280 ms. Las barras siguientes se dibujan por delante. No varían el teclado, las puntuaciones ni el audio.

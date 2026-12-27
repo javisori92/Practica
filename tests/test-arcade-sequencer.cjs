@@ -1,0 +1,16 @@
+'use strict';
+const S=require('../dist/arcade-sequencer.js'),assert=require('node:assert/strict');
+let i=0,uid=()=>String(++i);
+const note=(beat,duration,midi,cut=null)=>({uid:uid(),row:'src',beat,duration,midi,cuts:cut?[cut]:[]});
+const cut={trackId:'s',eventId:'n',midi:60,start:0,end:4,lo:0,hi:4};
+const n=note(0,4,60,cut),seg=S.segment(n,1,3);
+assert.deepEqual([seg.beat,seg.duration,seg.cuts[0].lo,seg.cuts[0].hi],[1,2,1,3]);
+const c=S.clipboard([note(3,1,70),note(5,.5,72)],[2,6]);
+assert.deepEqual(c.rows.map(n=>n.beat),[1,3]);assert.equal(c.span,4);assert.equal(c.isRange,true);
+const pasted=S.pasteClip(c,8,16,uid);assert.deepEqual(pasted.map(n=>n.beat),[9,11]);assert.throws(()=>S.pasteClip(c,13,16,uid));
+const track=[note(7,6,58),note(15,1,62)],r=S.overwrite(track,pasted,uid,[8,12]);
+assert.deepEqual(r.map(n=>[n.beat,n.duration,n.midi]),[[7,1,58],[9,1,70],[11,.5,72],[12,1,58],[15,1,62]]);
+const part=S.pasteClip(S.clipboard([n]),8,16,uid);assert.equal(part[0].beat,8);assert.deepEqual(part[0].cuts,[cut]);
+assert.equal(S.uniqueCuts([n,...part]).length,1);
+assert.throws(()=>S.overwrite([], [note(1,2,60),note(2,2,64)],uid));
+console.log('PASS continuous clipboard preserves relative timing, full measure silences, clipping, provenance, independent destination and monophonic conflicts.');

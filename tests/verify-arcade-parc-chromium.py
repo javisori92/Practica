@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   import json
   raw=json.loads(direct.read_text());assert raw['full']['code']==p.evaluate('baseChart') and raw['compact'] is not None
   with p.expect_file_chooser() as fc:p.locator('#sheetLinkArcade').click()
-  fc.value.set_files(str(root/'arcade.musicxml'));p.wait_for_function("messages.length>0",timeout=5000);assert p.evaluate("!!pieces[0].arcadeVersion"),p.evaluate("messages")
+  fc.value.set_files(str(root/'arcade.musicxml'));p.wait_for_function("!!pieces[0].arcadeVersion&&!importingScore",timeout=5000);assert p.evaluate("!!pieces[0].arcadeVersion"),p.evaluate("messages")
   result=p.evaluate('''async()=>{const p=pieces[0],stored=catalogStore.rows();const {arcadeVersion,...original}=p,child=arcadePlayable(p),c=arcadeChart(child),source=await originalForScore(child);return {same:JSON.stringify(original)===before,rows:stored.length,id:stored[0].id,level:original.diff,originalCode:arcadeChart(original).code,linkedCode:c.code,originalText:source.originalFile.name,notes:c.notes.length,title:PracticaArcadeLink.display(c,p).title,sourceText:new TextDecoder().decode(source.originalFile.bytes)}}''')
   assert result['same'] and result['rows']==1 and result['id']=='original-qa' and result['level']=='Difícil',result
   assert result['originalCode']!=result['linkedCode'] and result['title']=='Original QA' and result['originalText']=='arcade.musicxml' and result['notes']==4,result
