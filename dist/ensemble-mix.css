@@ -8,8 +8,8 @@
 .ensemble-source-dialog h2{margin:0}.ensemble-source-dialog select{width:100%;min-height:44px}.ensemble-source-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 
 /* The import decision must offer three complete, reachable actions. */
-.ensemble-principal-dialog{box-sizing:border-box;max-height:calc(100dvh - 24px);overflow-y:auto}
-.ensemble-principal-dialog .ensemble-source-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;justify-content:stretch;gap:8px}
+.ensemble-principal-dialog[open]{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(440px,calc(100vw - 32px));height:max-content;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
+.ensemble-principal-dialog .ensemble-source-actions{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;justify-content:stretch;gap:8px}
 .ensemble-principal-dialog .ensemble-source-actions .button{width:100%;margin:0;min-width:0;max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;line-height:1.25;text-align:center;padding:10px 12px}
 .ensemble-principal-dialog .ensemble-principal-cancel{grid-column:1/-1}
-@media(max-width:480px){.ensemble-principal-dialog .ensemble-source-actions{grid-template-columns:minmax(0,1fr)}}
+

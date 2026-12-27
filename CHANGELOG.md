@@ -1,3 +1,8 @@
+## 1.1.136
+
+- Selector de melodía principal Arcade: tarjeta centrada y tres botones verticales en todas las pantallas, con desplazamiento cuando no cabe. Selector nativo y acciones adaptados al modo noche.
+- Biblioteca de Partituras: en modo noche la cabecera comparte el fondo de la página en lugar de una tarjeta clara; búsqueda, selector Tarjetas/Lista y opciones conservan su superficie, y Añadir mantiene el naranja.
+
 ## 1.1.135
 
 - Transporte del editor: compás y pulso tienen ancho reservado; ningún control se desplaza al reproducir o cambiar el tipo de escucha.

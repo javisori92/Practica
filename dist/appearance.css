@@ -114,3 +114,18 @@ html[data-appearance=dark] :is(#rankingPage,#result) .rank-table .rank-mastered{
 html[data-appearance=dark] #library #filters{background:var(--bg);border-color:var(--line)}
 html[data-appearance=dark] #library #filters button:not(.selected){color:var(--ink);background:transparent}
 html[data-appearance=dark] #rankingPage .rank-filter-chevron{color:var(--muted)}
+
+/* Native picker and its containing card must share the selected app theme. */
+html[data-appearance=dark] .ensemble-source-dialog{color-scheme:dark;background:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] .ensemble-source-dialog :is(h2,h3,label){color:var(--ink)}
+html[data-appearance=dark] .ensemble-source-dialog :is(.small,.muted){color:var(--muted)}
+html[data-appearance=dark] .ensemble-source-dialog :is(select,option,.button.secondary,.button.plain){color-scheme:dark;background:var(--bg);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] .ensemble-source-dialog .button.primary{background:var(--ruta-coral);color:#18243a;border-color:transparent}
+/* The repertoire toolbar belongs to the page, not to a raised card.
+   Preserve an opaque matching surface only where sticky scrolling needs it. */
+html[data-appearance=dark] body[data-page="library"] #library>.menu-library-bar{background:var(--bg);box-shadow:none;border-color:transparent}
+html[data-appearance=dark] body[data-page="library"] #library>.menu-library-bar :is(.menu-library-head,.library-heading-row,.catalog-import-actions,.library-title,.catalog-list-count,#pieceCount,#catalogBack,.library-header-actions){background:transparent;box-shadow:none}
+html[data-appearance=dark] body[data-page="library"] #library>.menu-library-bar #catalogBack{border-color:transparent;color:var(--ink)}
+html[data-appearance=dark] body[data-page="library"] #library>.menu-library-bar :is(.library-search,#libraryViewSwitch,#libraryListOptions){background:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] body[data-page="library"] #library>.menu-library-bar #search{background:transparent;color:var(--ink)}
+html[data-appearance=dark] body[data-page="library"] #library>.menu-library-bar #addScoreOpen{background:var(--ruta-coral);color:#18243a}
