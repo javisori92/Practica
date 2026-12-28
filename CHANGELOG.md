@@ -1,3 +1,12 @@
+## 1.1.165
+
+- Melodías Arcade personalizadas: vínculos verificables entre barras jugables y eventos originales; las ediciones de octava y duración no cambian la partitura original ni duplican las notas vinculadas en el acompañamiento. Las notas originales se activan al acertar, conservando su ritmo, altura e instrumento. Arcade automático sin cambios.
+- Partitura continua: los nombres de nota conservan la maquetación y tamaño del pentagrama; ajuste moderado de texto y espacio puntual solo en casos de colisión.
+- Menú principal en ventanas amplias de escritorio con la misma distribución del iPad. Cabecera de selección y selector de instrumento corregidos en modo noche.
+- Los editores reproducen el recorrido real de repeticiones y casillas, conservando el cursor y los compases escritos. En ordenador, el lápiz dibuja arrastrando la duración de las notas y el piano roll admite zoom anclado por rueda o gesto de pellizco.
+- Letra: sílabas centradas y proporcionadas; se preservan las estrofas de las casillas correspondientes y se muestran los signos de repetición en vista por sistemas, manteniendo el despliegue continuo.
+- Se conserva el comportamiento de reproducción actual de Safari, Chrome y dispositivos táctiles.
+
 ## 1.1.164
 
 - Interpretación expresiva automática: pedal compartido guiado por compás, bajos y armonía, con prioridad para pedal escrito y articulaciones, y decaimiento en los silencios conjuntos.

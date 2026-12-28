@@ -239,7 +239,7 @@ body[data-page="home"] footer span{text-align:right;min-width:0;overflow-wrap:an
 }
 
 /* Touch tablets: aligned two-column utility grid with matching upper rows. */
-@media(min-width:640px) and (min-height:600px) and (any-pointer:coarse){
+@media(min-width:640px) and (min-height:600px) and (any-pointer:coarse),(min-width:960px) and (any-pointer:fine){
  html:not([data-appearance-text="150"]):not([data-appearance-text="200"]) #homePage .home-menu-grid{
   grid-template-columns:repeat(2,minmax(0,1fr));
   grid-template-areas:"library listen" "progress tools";

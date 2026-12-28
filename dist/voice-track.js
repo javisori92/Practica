@@ -54,9 +54,23 @@ function configShape(v){
   if(!c||!idOK(c.trackId)||!idOK(c.eventId)||!Number.isInteger(c.midi)||c.midi<0||c.midi>127||![c.start,c.end,c.lo,c.hi].every(finite)||c.start<0||c.end>100000||c.end<=c.start||c.lo<c.start-EPS||c.hi>c.end+EPS||c.hi<=c.lo+EPS)throw Error('Asignación de origen Arcade no válida.');
   return {trackId:c.trackId,eventId:c.eventId,midi:c.midi,start:c.start,end:c.end,lo:c.lo,hi:c.hi};
  });
- return {version:1,kind:v.kind,trackId:v.trackId,cuts};
+ // Optional per-target ownership, introduced only by the custom editor. A
+ // v1 file without this field retains its exact historical playback rules.
+ let links;if(v.links!==undefined){
+  if(v.kind!=='custom'||!Array.isArray(v.links)||!v.links.length||v.links.length>30000)throw Error('Vínculos de melodía Arcade no válidos.');
+  const reserved=new Map(cuts.map(c=>[c.trackId+'\u0001'+c.eventId,c])),used=new Set(),targets=new Set();
+  if(reserved.size!==cuts.length)throw Error('Un evento de origen no puede pertenecer a varias barras Arcade.');
+  links=v.links.map(l=>{
+   if(!l||!finite(l.beat)||l.beat<0||!finite(l.duration)||l.duration<=EPS||!Number.isInteger(l.midi)||l.midi<0||l.midi>127||!Array.isArray(l.events)||!l.events.length)throw Error('Barra Arcade sin vínculo de origen válido.');
+   const key=Math.round(l.beat*1e5)+':'+l.midi;if(targets.has(key))throw Error('Barras Arcade duplicadas.');targets.add(key);
+   let track=null;const events=l.events.map(e=>{if(!e||!idOK(e.trackId)||!idOK(e.eventId))throw Error('Vínculo de origen Arcade no válido.');const id=e.trackId+'\u0001'+e.eventId,c=reserved.get(id);if(!c||used.has(id)||Math.abs(c.lo-c.start)>EPS||Math.abs(c.hi-c.end)>EPS||c.start<l.beat-EPS||c.start>=l.beat+l.duration-EPS||track!==null&&track!==e.trackId)throw Error('Un vínculo debe identificar una nota completa de la misma voz y dentro de la barra.');track=e.trackId;used.add(id);return {trackId:e.trackId,eventId:e.eventId};});
+   return {beat:l.beat,duration:l.duration,midi:l.midi,events};
+  });
+  if(used.size!==cuts.length)throw Error('Hay notas de origen reservadas sin una barra Arcade asociada.');
+ }
+ return {version:1,kind:v.kind,trackId:v.trackId,cuts,...(links?{links}:{})};
 }
-function sourceConfig(p,index,kind='source',cuts=[]){const t=p.tracks[index];if(!t||!choices(p).some(x=>x.index===index))throw Error('Pista principal no disponible.');return configShape({version:1,kind,trackId:trackId(t,index),cuts});}
+function sourceConfig(p,index,kind='source',cuts=[],links){const t=p.tracks[index];if(!t||!choices(p).some(x=>x.index===index))throw Error('Pista principal no disponible.');return configShape({version:1,kind,trackId:trackId(t,index),cuts,...(links?{links}:{})});}
 function eventId(n,t,index,j){return n.sourceEventId||trackId(t,index)+'#'+j;}
 // Automatic reservations match attacks, not every same-pitch event
 // overlapping a held melody note. This preserves later repeated/floreo notes.
@@ -95,6 +109,7 @@ function checkedConfig(p,raw){
  if(v.kind!=='source'&&(!monophonic(main.t.notes)||main.t.transpose))throw Error('La melodía personalizada no es una única voz en tono real.');
  const events=new Map();for(const r of rows)for(let j=0;j<r.t.notes.length;j++){const n=r.t.notes[j];events.set(r.id+'\u0001'+eventId(n,r.t,r.index,j),n);}
  for(const c of v.cuts){const n=events.get(c.trackId+'\u0001'+c.eventId);if(c.trackId===v.trackId||!n||n.midi!==c.midi||Math.abs(n.beat-c.start)>EPS||Math.abs(n.beat+n.duration-c.end)>EPS)throw Error('No se encuentra una nota asignada al origen de la melodía.');}
+ if(v.links){const targets=new Map(v.links.map(l=>[Math.round(l.beat*1e5)+':'+l.midi,l]));if(targets.size!==main.t.notes.length||main.t.notes.some(n=>{const l=targets.get(Math.round(n.beat*1e5)+':'+n.midi);return !l||Math.abs(l.beat-n.beat)>EPS||Math.abs(l.duration-n.duration)>EPS;}))throw Error('Los vínculos de sonido no coinciden con la melodía jugable.');}
  return v;
 }
 function currentConfig(p){
@@ -143,6 +158,30 @@ function projectedCuts(p,c){
   if(continuous){prev.end=to;prev.writtenEnd=h;if(hi>lo+EPS){prev.intervals.push({lo,hi});}}else segments.push({start:from,end:to,writtenEnd:h,intervals:hi>lo+EPS?[{lo,hi}]:[]});
  }
  return segments.flatMap(v=>v.intervals.map(i=>({...c,start:v.start,end:v.end,...i})));
+}
+// Resolve a custom visual guide to the underlying performance. The source
+// ID and written onset are verified against the untouched score; repeat
+// expansion uses the same proven navigation route as the accompaniment.
+function linkedPlayback(p,main,tracks,config,transpose=(_p,t)=>Number(t.transpose)||0,timbre=(n,t)=>n.timbre||t.soundInstrument||'piano'){
+ if(!config?.links)return main;
+ const sourceById=new Map(tracks.map((t,i)=>[trackId(t,p.tracks.findIndex(x=>x.sourceTrackId&&x.sourceTrackId===t.sourceTrackId)>=0?p.tracks.findIndex(x=>x.sourceTrackId===t.sourceTrackId):i),t]));
+ const sourceEvents=new Map(),sequence=new Map();for(const [id,t] of sourceById){const index=p.tracks.findIndex(x=>x.sourceTrackId&&x.sourceTrackId===t.sourceTrackId),byEvent=new Map(),byPitch=new Map();for(const [j,n] of t.notes.entries()){byEvent.set(eventId(n,t,index<0?0:index,j),n);const a=byPitch.get(n.midi)||[];a.push(n);byPitch.set(n.midi,a);}for(const a of byPitch.values())a.sort((x,y)=>x.beat-y.beat);sourceEvents.set(id,byEvent);sequence.set(id,byPitch);}
+ const cutMap=new Map(config.cuts.map(c=>[c.trackId+'\u0001'+c.eventId,c])),links=new Map(config.links.map(l=>[Math.round(l.beat*1e5)+':'+l.midi,l])),visits=p.navigation?.route?.visits;
+ const writtenAt=beat=>{if(!visits?.length)return beat;let lo=0,hi=visits.length;while(lo<hi){const m=(lo+hi)>>1;if(visits[m].at<=beat+EPS)lo=m+1;else hi=m;}const v=visits[lo-1];if(!v||beat>=v.at+v.to-v.from+EPS)throw Error('No se pudo identificar la visita original de Arcade.');return v.from+beat-v.at;};
+ const projectedCache=new Map(),used=new Set();return main.map(m=>{
+  const written=writtenAt(m.beat),l=links.get(Math.round(written*1e5)+':'+m.midi);if(!l||Math.abs(l.beat-written)>EPS)throw Error('No se pudo identificar el vínculo de esta barra Arcade.');
+  const linkedSources=[];
+  for(const e of l.events){const key=e.trackId+'\u0001'+e.eventId,c=cutMap.get(key),t=sourceById.get(e.trackId);if(!c||!t)throw Error('La pista original vinculada a Arcade no está disponible.');
+   const add=n=>{const uid=e.trackId+'|'+n.beat+'|'+n.duration+'|'+n.midi+'|'+e.eventId;if(used.has(uid))return;used.add(uid);linkedSources.push({...n,midi:n.midi+transpose(p,t),timbre:timbre(n,t),arcadeOriginalLink:true});};
+   if(!visits?.length){const n=sourceEvents.get(e.trackId)?.get(e.eventId);if(!n||n.midi!==c.midi||Math.abs(n.beat-c.start)>EPS||Math.abs(n.duration-(c.end-c.start))>EPS)throw Error('La nota original vinculada no coincide.');add(n);}
+   else{
+    const offset=m.beat-l.beat,at=c.start+offset;if(at>=m.beat+m.duration-EPS)continue;const list=projectedCache.get(key)||projectedCuts(p,c);projectedCache.set(key,list);const segments=list.filter(x=>Math.abs(x.start-at)<EPS);if(segments.length!==1)throw Error('No se pudo verificar el vínculo en la repetición.');const segment=segments[0],source=sequence.get(e.trackId)?.get(c.midi)||[];
+    const matches=source.filter(n=>n.beat>=segment.start-EPS&&n.beat+n.duration<=segment.end+EPS&&n.beat<segment.end-EPS);
+    let cursor=segment.start;for(const n of matches){if(Math.abs(n.beat-cursor)>EPS)throw Error('La repetición cambia el evento de origen vinculado.');add(n);cursor=n.beat+n.duration;}if(Math.abs(cursor-segment.end)>EPS)throw Error('La repetición no conserva el sonido de origen.');
+   }
+  }
+  if(!linkedSources.length)throw Error('Una barra Arcade no conserva ningún sonido original.');return {...m,linkedSources:linkedSources.sort((a,b)=>a.beat-b.beat||a.midi-b.midi)};
+ });
 }
 function cutTracks(p,tracks,config){
  if(!config?.cuts?.length)return tracks;
@@ -311,5 +350,5 @@ function candidate(xmlText){
   return true;
  }catch{return false;}
 }
-return {guideConfig,attackCuts,requiresVoice,voiceIndex,issue,originals,monophonic,copyRange,candidate,open,parseDoc,createDraft,project,replaceVoice,generatedPart,boundaries,choices,suggestion,trackId,sourceConfig,currentConfig,principalIndex,referenceIndex,configShape,checkedConfig,readMetadata,putMetadata,copyAssigned,retainCuts,cutTracks,projectedCuts};
+return {guideConfig,attackCuts,linkedPlayback,requiresVoice,voiceIndex,issue,originals,monophonic,copyRange,candidate,open,parseDoc,createDraft,project,replaceVoice,generatedPart,boundaries,choices,suggestion,trackId,sourceConfig,currentConfig,principalIndex,referenceIndex,configShape,checkedConfig,readMetadata,putMetadata,copyAssigned,retainCuts,cutTracks,projectedCuts};
 });

@@ -127,6 +127,23 @@ function ornamentEvents(chart,n,plan,at){
   return end>on+EPS?[{...e,on,end,keyEnd:joined?Math.max(on,next):end,legatoIn:i>0,legatoOut:joined,autoLegato:true}]:[];
  });
 }
+// A linked bar is a control gesture, not a sounding score event. Playback
+// consists only of the authentic attacks reserved for that bar, on the
+// original clock. This planner never adds them to the accompaniment queue.
+function linkedPlaybackPlan(chart,plan){
+ const sources=(chart.notes||[]).flatMap(n=>n.linkedSources||[]);
+ return sources.length?plan(sources.slice().sort((a,b)=>a.beat-b.beat||a.midi-b.midi),chart.clock.secAt,chart.endBeat):[];
+}
+const linkedPlanCache=new WeakMap();
+function linkedEvents(chart,n,plan,at,prepared=null){
+ if(!Array.isArray(n?.linkedSources)||!Number.isFinite(at)||n.recovered)return [];
+ let events;if(prepared){let index=linkedPlanCache.get(prepared);if(!index){index=new Map(prepared.map(e=>[e.note,e]));linkedPlanCache.set(prepared,index);}events=n.linkedSources.map(x=>index.get(x)).filter(Boolean);}else events=plan(n.linkedSources,chart.clock.secAt,chart.endBeat);
+ return events.flatMap(e=>{const on=Math.max(at,e.on);return e.end>on+EPS?[{...e,on,keyEnd:Math.max(on,Number.isFinite(e.keyEnd)?e.keyEnd:e.end)}]:[];});
+}
+// An early release removes only source attacks that have not yet started.
+// Actual ongoing instruments retain the original written release.
+function pendingLinkedNodes(rows,at){return (rows||[]).filter(n=>n.at>at+EPS).map(n=>n.node);}
+
 function compactRange(full,maxWhites=12){
  if(!full?.register||full.register.whites<=maxWhites||!full.notes?.length)return null;
  if(!Number.isInteger(maxWhites)||maxWhites<12||maxWhites>75)return null;
@@ -421,7 +438,7 @@ function codeFor(p,targets,backing,lead,clock,rules=RULES,scoring=null){
  // Hash the playable edition, not the device's import ID. Rules version keeps future ranks separate.
  const row=n=>[n.midi,Math.round(clock.secAt(n.beat)*100000),Math.round(clock.secAt(n.beat+n.duration)*100000),!!n.expr?.staccato,!!n.expr?.tied];
  const identity=p.arcadeCodeIdentity;
- const payload=[rules,identity?.title??(p.title||''),identity?.composer??(p.composer||p.author||''),lead.duration.toFixed(5),targets.map(row),backing.map(row)];if(scoring)payload.push(scoring);if(p.arcadeSource)payload.push(p.arcadeSource);const edition=identity?identity.edition:p.arcadeEdition;if(edition)payload.push(edition);const s=JSON.stringify(payload);
+ const payload=[rules,identity?.title??(p.title||''),identity?.composer??(p.composer||p.author||''),lead.duration.toFixed(5),targets.map(row),backing.map(row)];if(targets.some(n=>n.linkedSources))payload.push(['linked-source-v1',targets.map(n=>(n.linkedSources||[]).map(x=>[row(x),x.timbre||'piano',x.sourceEventId||null,x.expr||null,x.playback||null]))]);if(scoring)payload.push(scoring);if(p.arcadeSource)payload.push(p.arcadeSource);const edition=identity?identity.edition:p.arcadeEdition;if(edition)payload.push(edition);const s=JSON.stringify(payload);
  let a=2166136261,b=2246822519;for(let i=0;i<s.length;i++){a=Math.imul(a^s.charCodeAt(i),16777619)>>>0;b=Math.imul(b^s.charCodeAt(i),3266489917)>>>0}
  return rules+'-'+a.toString(16).padStart(8,'0')+b.toString(16).padStart(8,'0');
 }
@@ -524,11 +541,12 @@ function challenge(piece,right,left,clock){
  if(parts.targets.length>30000||parts.backing.length>90000)throw Error('La partitura es demasiado extensa para Arcade.');
  const lead=countIn(clock);
  const last=[parts.targets,parts.backing].reduce((end,rows)=>rows.reduce((e,n)=>Math.max(e,n.beat+n.duration),end),0);
- const written=piece.notation?.measureStarts?.at(-1);const endBeat=Math.max(last,Number.isFinite(written)?written:0),duration=clock.secAt(endBeat);
+ const linked=parts.targets.some(n=>Array.isArray(n.linkedSources));const sourceEnd=linked?parts.targets.reduce((z,n)=>Math.max(z,...(n.linkedSources||[]).map(x=>Math.max(x.beat+x.duration,x.playback?.sustainUntil||0))),0):0;
+ const written=piece.notation?.measureStarts?.at(-1);const endBeat=Math.max(last,Number.isFinite(written)?written:0,sourceEnd,linked&&Number.isFinite(piece.notation?.end)?piece.notation.end:0),duration=clock.secAt(endBeat);
  if(!Number.isFinite(duration)||duration<=0)throw Error('No se puede calcular la duración de esta partitura.');
  function createNotes(targets){return targets.map((n,i)=>{const at=clock.secAt(n.beat),end=clock.secAt(n.beat+n.duration),length=end-at;
   const long=n.duration>=2-EPS||i===targets.length-1,minimum=long?length*.75:length*.5;
-  return {i,midi:n.midi,at,end,length,long,minimum,staccato:!!(n.expr?.staccato&&!n.expr?.tied),window:clamp(length*.33,.085,.18)};});}
+  return {i,midi:n.midi,at,end,length,long,minimum,staccato:!n.linkedSources&&!!(n.expr?.staccato&&!n.expr?.tied),window:clamp(length*.33,.085,.18),...(n.linkedSources?{linkedSources:n.linkedSources}:{})};});}
  function prepareNotes(notes,targets){
   const gold=arcadeDifficulty(notes,targets.map(n=>n.beat),clock,endBeat);
   for(let i=0;i<notes.length;i++){const n=notes[i];n.jumpAllowance=jumpRelease(n,notes[i+1]);n.targetDuration=Math.max(.001,n.length-n.jumpAllowance);n.displayEnd=n.at+n.targetDuration;const fractions=holdFractions(n.length,n.long);n.minimum=n.targetDuration*fractions.minimum;n.fullRatio=fractions.full;}
@@ -555,7 +573,7 @@ function challenge(piece,right,left,clock){
  const playbackPedals=[],pedalKeys=new Set();
  for(const t of piece.tracks||[])if(!t.percussion&&(t.soundInstrument===undefined||t.soundInstrument==='piano'))for(const d of t.playbackPedals||[]){const k=[d.beat,d.value].join('|');if(!pedalKeys.has(k)){pedalKeys.add(k);playbackPedals.push(d);}}
 
- return ornamentChart({...(piece.arcadeCompact?{arcadeCompact:piece.arcadeCompact}:{}),...(piece.arcadeCompactMaps?{arcadeCompactMaps:piece.arcadeCompactMaps}:{}),arcadeLockedParc:!!piece.arcadeParcSpec,...(piece.arcadeSource?{ensemble:true}:{}),...(piece.principalOnlySound?{principalOnlySound:true}:{}),explicitPedal,playbackPedals,code:codeFor(piece,parts.targets,parts.backing,lead,clock,RULES,scoring),previousCode,previousProgressCode,previousHoldCode,previousNoPenaltyCode,previousRecoveryCode,previousGoldCode,previousTouchCode,previousGraceCode,previousLockCode,previousMonoCode,sourceTargets:parts.targets,continuations:mono.continuations,goldMeasures,title:piece.title||'Partitura',notes,backing:parts.backing,lead,register:register(parts.targets),duration,endBeat,bpm:clock.bpm,clock});
+ const chart={...(piece.arcadeCompact?{arcadeCompact:piece.arcadeCompact}:{}),...(piece.arcadeCompactMaps?{arcadeCompactMaps:piece.arcadeCompactMaps}:{}),arcadeLockedParc:!!piece.arcadeParcSpec,...(piece.arcadeSource?{ensemble:true}:{}),...(piece.principalOnlySound?{principalOnlySound:true}:{}),explicitPedal,playbackPedals,code:codeFor(piece,parts.targets,parts.backing,lead,clock,RULES,scoring),previousCode,previousProgressCode,previousHoldCode,previousNoPenaltyCode,previousRecoveryCode,previousGoldCode,previousTouchCode,previousGraceCode,previousLockCode,previousMonoCode,sourceTargets:parts.targets,continuations:mono.continuations,goldMeasures,title:piece.title||'Partitura',notes,backing:parts.backing,lead,register:register(parts.targets),duration,endBeat,bpm:clock.bpm,clock};return linked?chart:ornamentChart(chart);
 }
 function judge(chart){
  const states=chart.notes.map(n=>({...n,status:'waiting',attack:null,quality:0,durationCredit:0})),by=new Map(),held=new Map(),extras=[];
@@ -1036,7 +1054,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  <section id="arcadeResult" class="arcade-lobby" hidden><div class="arcade-intro arcade-result-hero" id="arcadeResultHero"><p id="arcadeResultPiece" class="arcade-piece-name"></p><span class="arcade-record-badge" id="arcadeRecordBadge" hidden>✦ ¡NUEVO RÉCORD!</span><h3 id="arcadeResultLabel" tabindex="-1"></h3><div class="arcade-score-panel"><small>PUNTUACIÓN FINAL</small><p id="arcadeFinalPoints" class="arcade-final-points"></p><progress id="arcadeFinalMeter" max="10000" value="0" aria-label="Puntuación final"></progress></div><p id="arcadeResultMessage"></p><div class="arcade-result-actions"><button class="button primary" id="arcadeRetry" type="button">Volver a jugar</button><button class="button secondary" id="arcadeShare" type="button">Compartir resultado</button><button class="button plain" id="arcadeBack" type="button">Elegir otra partitura</button></div><small id="arcadeShareStatus" role="status" hidden></small><div id="arcadeDiagnosticPanel" hidden><p id="arcadeDiagnosticProgress" role="status"></p><button class="button secondary" id="arcadeDiagnosticExport" type="button" disabled>Exportar sesión de diagnóstico</button><small id="arcadeDiagnosticStatus" role="status"></small></div><details id="arcadeResultDetails" class="arcade-disclosure"><summary>Ver detalles</summary><p id="arcadeSummary"></p><p id="arcadePointsBreakdown"></p></details></div><section class="arcade-ranks" aria-labelledby="arcadeResultRankHeading"><div class="arcade-ranks-heading"><h3 id="arcadeResultRankHeading">Récords de esta partitura</h3></div><div class="arcade-ranks-scroll" tabindex="0" role="region" aria-labelledby="arcadeResultRankHeading"><ol id="arcadeResultRanks"></ol></div></section></section><dialog id="arcadeConfirm" class="arcade-confirm" role="alertdialog" aria-labelledby="arcadeConfirmTitle" aria-describedby="arcadeConfirmText"><div class="arcade-confirm-body"><h3 id="arcadeConfirmTitle"></h3><p id="arcadeConfirmText"></p><div class="arcade-confirm-actions"><button id="arcadeConfirmCancel" class="button secondary" type="button" autofocus>Cancelar</button><button id="arcadeConfirmApply" class="button primary" type="button">Confirmar</button></div></div></dialog><dialog id="arcadeInterrupted" class="arcade-confirm" role="alertdialog" aria-labelledby="arcadeInterruptedTitle" aria-describedby="arcadeInterruptedMessage"><div class="arcade-confirm-body"><h3 id="arcadeInterruptedTitle">Partida en pausa</h3><p id="arcadeInterruptedMessage">Tu progreso sigue aquí. Continúa cuando estés preparado.</p><div class="arcade-confirm-actions"><button id="arcadeInterruptedExit" class="button secondary" type="button">Salir</button><button id="arcadeInterruptedContinue" class="button primary" type="button">Continuar</button></div></div></dialog>`;
  document.body.append(d);
  const $=id=>d.querySelector('#'+id);$('arcadeTimbre').textContent='Teclado táctil · Timbre: '+(String(timbreLabel||'Piano'));const canvas=$('arcadeCanvas'),keyboard=$('arcadeKeyboard'),ctx=canvas.getContext('2d');
- let chart=null,fullChart=null,compactVariant=null,catalogPieceId=null,mode='idle',audio=null,game=null,start=0,queue=[],q=0,clicks=[],ci=0,timer=0,frame=0,epoch=0,renderKeys=new Map(),presses=new Map(),nodes=[],lastHit='',result=null,recordAtStart=null,starting=false,promptState=null,pausedAt=null,interruption=null;
+ let chart=null,fullChart=null,compactVariant=null,catalogPieceId=null,mode='idle',audio=null,game=null,start=0,queue=[],linkPlan=[],q=0,clicks=[],ci=0,timer=0,frame=0,epoch=0,renderKeys=new Map(),presses=new Map(),nodes=[],lastHit='',result=null,recordAtStart=null,starting=false,promptState=null,pausedAt=null,interruption=null;
  const fmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.'),heldId=id=>'arcade:'+id;
  const fx=arcadeEffects(),sprites=glowSprites();let intense=false,lastDraw=-Infinity,slowUntil=-Infinity,waitPulses=[],waitFinale=null;
  function syncFx(value){intense=value===true;d.dataset.effects=intense?'intense':'classic';$('arcadeEffects').setAttribute('aria-pressed',String(intense));fx.reset();lastDraw=slowUntil=-Infinity;if(game)fx.seed(game.states,game.metrics().streak,{gold:!$('arcadeGold').hidden,record:recordAtStart!==null&&game.metrics().points>recordAtStart});$('arcadeCombo').hidden=true;}
@@ -1179,7 +1197,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
     if(n.status==='good')fx.award(n.i,lane.fraction(k.c),n.gold);
     if(held.has(n.midi)&&['held','good'].includes(n.status)&&t>=n.at-.018&&t<=(n.displayEnd??n.end)+.018)contacts.push({x:lane.fraction(k.c),width:k.w*laneWidth/w,gold:n.gold});
    }else{const x=lane.x(k.x)+1,bw=Math.max(3,k.w*laneWidth-2);const base=n.status==='good'?'#43d7a1':n.status==='miss'?'#e26d70':n.status==='held'?(n.gold?'#ffe486':'#a7f5de'):n.gold?'#dca436':'#4cadd9';const g=ctx.createLinearGradient(x,0,x+bw,0);g.addColorStop(0,base);g.addColorStop(.52,n.status==='waiting'?(n.gold?'#fff1a4':'#96ddf7'):base);g.addColorStop(1,base);ctx.fillStyle=g;ctx.fillRect(x,top,bw,height);ctx.fillStyle='#ffffff60';ctx.fillRect(x+1,top+1,Math.max(1,bw-2),2);}
-   if((!intense||y<hit)&&(n.ornament||Number.isInteger(n.soundingMidi))&&height>=17&&top>=0){ctx.save();ctx.fillStyle='#ecf8ff';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText((n.ornament?'~':'')+(Number.isInteger(n.soundingMidi)?(n.soundingMidi>n.midi?'↑':'↓'):'') ,lane.x(k.c),top+2);ctx.restore();}
+   if((!intense||y<hit)&&(n.ornament||n.linkedSources?.length>1||Number.isInteger(n.soundingMidi))&&height>=17&&top>=0){ctx.save();ctx.fillStyle='#ecf8ff';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText((n.ornament||n.linkedSources?.length>1?'~':'')+(Number.isInteger(n.soundingMidi)?(n.soundingMidi>n.midi?'↑':'↓'):'') ,lane.x(k.c),top+2);ctx.restore();}
   }
   if(intense)drawArcadeTrails(ctx,trails,sprites,economy);
   if(intense)drawWaitPulse(ctx,w,h,waitPulses,t,sprites.waitPulse,economy,waitFinale);
@@ -1207,9 +1225,9 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   while(ci<clicks.length&&clicks[ci].at<look){const c=clicks[ci++];if(c.at>=t-.045)rememberNode(sound(c.strong?1:0,c.at,.025,'click',null,null),c.at+.1)}
   while(q<queue.length&&start+queue[q].on<look){const e=queue[q++],at=start+e.on,end=start+e.end;if(end>t+.005)rememberNode(sound(e.note.midi,Math.max(t,at),Math.max(.01,end-Math.max(t,at)),'guide',null,e.mixEnvelope?{...e,mixOffset:Math.max(0,t-at)}:e),end)}
  }
- function releaseContactSound(id,p){release(heldId(id));if(p?.ornamentNodes?.length){stopSound(p.ornamentNodes);p.ornamentNodes=[];}}
+ function releaseContactSound(id,p){release(heldId(id));if(p?.ornamentNodes?.length){stopSound(p.ornamentNodes);p.ornamentNodes=[];}if(p?.linkedNodes?.length&&p.linkedMatch?.status!=='good'){stopSound(pendingLinkedNodes(p.linkedNodes,audio?.currentTime??Infinity));p.linkedNodes=[];}}
  function releaseAll(){for(const [id,p] of presses)releaseContactSound(id,p);presses.clear();paintKeys()}
- function cleanup(){canvas.parentElement.style.opacity='';chart?.stopHarmonyPreview?.();epoch++;starting=false;const paused=interruption;interruption=null;if($('arcadeInterrupted').open)$('arcadeInterrupted').close();if(paused)paused.suspension?.then(()=>paused.audio.resume()).catch(()=>{});clearActionPrompt();clearInterval(timer);cancelAnimationFrame(frame);fx.reset();$('arcadeCombo').hidden=true;$('arcadeCombo').textContent='';$('arcadeGold').hidden=true;releaseAll();stopSound(nodes.map(n=>n.node));nodes=[];queue=[];if(audio)endVolume?.(audio);}
+ function cleanup(){canvas.parentElement.style.opacity='';chart?.stopHarmonyPreview?.();epoch++;starting=false;const paused=interruption;interruption=null;if($('arcadeInterrupted').open)$('arcadeInterrupted').close();if(paused)paused.suspension?.then(()=>paused.audio.resume()).catch(()=>{});clearActionPrompt();clearInterval(timer);cancelAnimationFrame(frame);fx.reset();$('arcadeCombo').hidden=true;$('arcadeCombo').textContent='';$('arcadeGold').hidden=true;releaseAll();stopSound(nodes.map(n=>n.node));nodes=[];queue=[];linkPlan=[];if(audio)endVolume?.(audio);}
  function stop(){diagEnd(false);cleanup();game=null;}
  function finish(){if(mode!=='playing')return;result=game.finish(chart.duration+.22);diagEnd(true);cleanup();let saved=false;
   try{const old=readRecords(profile.id).find(x=>x.code===chart.code);if(!old||result.points>old.points||result.points===old.points&&result.best>old.best){writeRecord({code:chart.code,...(chart.compactCapacity>12?{whiteCapacity:chart.compactCapacity}:{}),title:chart.title.slice(0,140),points:result.points,best:result.best,when:Date.now()});saved=true}}catch{notify('No se pudo guardar la marca en este dispositivo.');}
@@ -1220,7 +1238,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  }
  async function startGame(){chart?.stopHarmonyPreview?.();if(promptState||starting||mode!=='lobby'&&mode!=='result')return;refreshDeviceChart();if(!checkWidth()){if(!rotatedPhone())show('lobby');return}const request=++epoch;starting=true;$('arcadeStart').disabled=$('arcadeRetry').disabled=true;
   try{audio=getAudio();if(!audio)throw Error('Audio no disponible.');await audio.resume();await prepare(audio,chart);if(request!==epoch||!d.open||document.hidden)return;if(!checkWidth()){if(rotatedPhone())interruptRotation();return}
-   game=judge(chart);recordAtStart=ranks()[0]?.points??null;updateRecordHud(0);fx.reset();lastDraw=slowUntil=-Infinity;$('arcadeCombo').hidden=true;$('arcadeGold').hidden=true;result=null;lastHit='';queue=expressiveBacking(chart,plan(chart.backing,chart.clock.secAt,chart.endBeat),$('arcadeExpressiveBacking').checked&&!chart.ensemble).concat(continuationEvents(chart,plan),plan(chart.autoMelody||[],chart.clock.secAt,chart.endBeat),plan(chart.harmony?.()||[],chart.clock.secAt,chart.endBeat)).sort((a,b)=>a.on-b.on);prepareVolume?.(audio,chart,queue);q=ci=0;start=audio.currentTime+.35+chart.lead.duration;clicks=Array.from({length:chart.lead.count},(_,i)=>({at:start-chart.lead.duration+i*chart.lead.unit,strong:i%chart.lead.meterCount===0}));
+   game=judge(chart);linkPlan=linkedPlaybackPlan(chart,plan);recordAtStart=ranks()[0]?.points??null;updateRecordHud(0);fx.reset();lastDraw=slowUntil=-Infinity;$('arcadeCombo').hidden=true;$('arcadeGold').hidden=true;result=null;lastHit='';queue=expressiveBacking(chart,plan(chart.backing,chart.clock.secAt,chart.endBeat),$('arcadeExpressiveBacking').checked&&!chart.ensemble).concat(continuationEvents(chart,plan),plan(chart.autoMelody||[],chart.clock.secAt,chart.endBeat),plan(chart.harmony?.()||[],chart.clock.secAt,chart.endBeat)).sort((a,b)=>a.on-b.on);prepareVolume?.(audio,chart,queue);q=ci=0;start=audio.currentTime+.35+chart.lead.duration;clicks=Array.from({length:chart.lead.count},(_,i)=>({at:start-chart.lead.duration+i*chart.lead.unit,strong:i%chart.lead.meterCount===0}));
    // Queue the entire count-in before any layout or canvas work can delay JS.
    for(const c of clicks)rememberNode(sound(c.strong?1:0,c.at,.025,'click',null,null),c.at+.1);ci=clicks.length;
    starting=false;show('playing');schedule();timer=setInterval(schedule,25);buildKeys();touchLatencies.length=0;diagBegin();loop();try{onPlay?.(catalogPieceId)}catch{};
@@ -1245,7 +1263,12 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  function down(id,m,e,point=e,timing=null,startStamp=null){if(mode!=='playing'||pausedAt!==null||presses.has(id)){diagLog('downIgnored',{id,m,mode,paused:pausedAt!==null,duplicate:presses.has(id)});return;}if(rotatedPhone()){interruptRotation();return}
  const {at,rawAt,stamp}=timing||contactTime(e,id);
  presses.set(id,{m,x:point?.clientX,y:point?.clientY,startStamp:startStamp??stamp,lastStamp:stamp});const matched=game.on(m,at,id);diagLog('down',{id,m,eventAt:roundMs(at),eventTimestamp:roundMs(stamp),rawEventAt:roundMs(rawAt),timingRepaired:at!==rawAt,active:[...presses.keys()],matched:matched?.i??null,recovered:!!matched?.recovered,quality:matched?.quality??null});presses.get(id).gold=!!matched?.gold&&!matched.recovered;presses.get(id).handoffAt=matched?.handoffAt;
- if(matched?.ornament){
+ if(matched?.linkedSources){
+  const contact=presses.get(id),atNow=Math.max(at,current());contact.linkedMatch=matched;contact.linkedNodes=[];
+  for(const event of linkedEvents(chart,matched,plan,atNow,linkPlan)){const t=audio.currentTime+Math.max(0,event.on-atNow),d=event.end-event.on,node=sound(event.note.midi,t,d,'key',null,event,chart);if(node){const row={node,at:t,until:t+d,linked:true};contact.linkedNodes.push(row);nodes.push(row);}}
+  // Only successful attacks activate the source. Before the minimum hold
+  // is achieved, a release cancels pending attacks, not sounding releases.
+ }else if(matched?.ornament){
   const contact=presses.get(id),atNow=Math.max(at,current());contact.ornamentNodes=[];
   for(const event of ornamentEvents(chart,matched,plan,atNow)){
    const t=audio.currentTime+Math.max(0,event.on-atNow),d=event.end-event.on;
@@ -1310,7 +1333,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   // Freeze the audible clock and all game loops while the dialog is open.
   // Hide the chart with an opaque backdrop; cancellation neither fast-
   // forwards the music nor inserts artificial attacks or a partial record.
-  if(wasPlaying){const t=current();diagLog('confirmation',{action});game.tick(t);feedback(t);pausedAt=t;clearInterval(timer);cancelAnimationFrame(frame);}
+  if(wasPlaying){const t=current();diagLog('confirmation',{action});game.tick(t);feedback(t);pausedAt=t;clearInterval(timer);cancelAnimationFrame(frame);if(chart.notes.some(n=>n.linkedSources)){for(const id of [...presses.keys()])up(id);stopSound(pendingLinkedNodes(nodes.filter(n=>n.linked),audio.currentTime));}}
   else if(starting){epoch++;starting=false;checkWidth();}
   const state={action,opener,wasPlaying,context,epoch};promptState=state;
   $('arcadeConfirmTitle').textContent=action==='restart'?'¿Reiniciar partida?':'¿Salir de Arcade?';
@@ -1353,7 +1376,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   // and do not resume automatically when the app returns.
   const at=pausedAt??current(),context=audio,state={epoch,audio:context,at:context.currentTime,failed:false};
   diagLog('interruption',{reason:document.hidden?'hidden':'pagehide'});interruption=state;pausedAt=at;clearInterval(timer);cancelAnimationFrame(frame);
-  for(const id of [...presses.keys()])up(id);feedback(at);
+  for(const id of [...presses.keys()])up(id);stopSound(pendingLinkedNodes(nodes.filter(n=>n.linked),context.currentTime));feedback(at);
   if(promptState){
    const confirmation=promptState;promptState=null;if($('arcadeConfirm').open)$('arcadeConfirm').close();
    state.suspension=confirmation.suspension||Promise.resolve();
@@ -1395,7 +1418,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   chart?.stopHarmonyPreview?.();chart=c;waitPulses=waitPulseTimes(c);waitFinale=waitingFinale(c,waitPulses);
   const compact=c.variant==='compact',capacity=c.compactCapacity??12;
   $('arcadeTitle').textContent=compact?'Arcade compacto':'Arcade';
-  $('arcadeIntroTitle').textContent=c.title;$('arcadeTimbre').textContent='Teclado táctil · Timbre: '+(c.principalOnlySound?'Piano':String(timbreLabel||'Piano'));
+  $('arcadeIntroTitle').textContent=c.title;$('arcadeTimbre').textContent='Teclado táctil · Timbre: '+(c.notes.some(n=>n.linkedSources)?'Instrumentos originales':c.principalOnlySound?'Piano':String(timbreLabel||'Piano'));
   $('arcadeDetails').textContent=(c.linkedArcade?'Versión Arcade vinculada · ':'')+Math.round(c.bpm)+' ppm de inicio · '+c.notes.length+' notas · '+name(c.register.lo)+'–'+name(c.register.hi)+(c.ornamentCount?' · '+c.ornamentCount+' floreos asistidos':'');
   $('arcadeCompactChoice').hidden=!compact;
   if(compact){$('arcadeCompactChoice').querySelector('strong').textContent='Teclado compacto · '+capacity+' teclas blancas';$('arcadeCompactHint').textContent='Registro adaptado automáticamente para '+(phoneDevice?'este móvil':'esta pantalla')+'. '+c.notes.length+' notas para tocar · '+c.foldedCount+' recolocadas por octava (↑/↓).'+(c.manualCompact?' Adaptación personalizada.':'')+' Suenan en su altura original. Récord independiente.';}
@@ -1425,5 +1448,5 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  }
  return {open,active:()=>d.open};
 }
-return {repairTouchAttack,RULES,MAX_POINTS,MIN_WHITE,arcadePhone,devicePhone,deviceTablet,deviceCapacity,deviceChart,capacityForViewport,TABLET_WHITE,compactRange,compactChart,compactAutomatic,phraseMetricBoundaries,compactWindows,compactWindowFor,validCompactMap,sameCompactMap,foldPitch,phraseOctaves,soundingPitch,fastFloreos,ornamentChart,ornamentEvents,performanceRating,expressiveBacking,melody,monophonicTargets,continuationEvents,countIn,register,challenge,judge,arcadeMeasures,arcadeDifficulty,repeatGeometry,jumpRelease,waitPulseTimes,waitingPulse,waitingFinale,finaleLight,arcadeTrail,drawArcadeTrails,FX_BURN_TIME,arcadeEffects,FX_LIMIT,FX_RINGS,FX_CELEBRATIONS,celebrate,mount};
+return {repairTouchAttack,RULES,MAX_POINTS,MIN_WHITE,arcadePhone,devicePhone,deviceTablet,deviceCapacity,deviceChart,capacityForViewport,TABLET_WHITE,compactRange,compactChart,compactAutomatic,phraseMetricBoundaries,compactWindows,compactWindowFor,validCompactMap,sameCompactMap,foldPitch,phraseOctaves,soundingPitch,fastFloreos,ornamentChart,ornamentEvents,linkedEvents,linkedPlaybackPlan,pendingLinkedNodes,performanceRating,expressiveBacking,melody,monophonicTargets,continuationEvents,countIn,register,challenge,judge,arcadeMeasures,arcadeDifficulty,repeatGeometry,jumpRelease,waitPulseTimes,waitingPulse,waitingFinale,finaleLight,arcadeTrail,drawArcadeTrails,FX_BURN_TIME,arcadeEffects,FX_LIMIT,FX_RINGS,FX_CELEBRATIONS,celebrate,mount};
 });

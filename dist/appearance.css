@@ -123,12 +123,13 @@ html[data-appearance=dark] .ensemble-source-dialog :is(select,option,.button.sec
 html[data-appearance=dark] .ensemble-source-dialog .button.primary{background:var(--ruta-coral);color:#18243a;border-color:transparent}
 /* The repertoire toolbar belongs to the page, not to a raised card.
    Preserve an opaque matching surface only where sticky scrolling needs it. */
-html[data-appearance=dark] body[data-page="library"] #library>.menu-library-bar{background:var(--bg);box-shadow:none;border-color:transparent}
-html[data-appearance=dark] body[data-page="library"] #library>.menu-library-bar :is(.menu-library-head,.library-heading-row,.catalog-import-actions,.library-title,.catalog-list-count,#pieceCount,#catalogBack,.library-header-actions){background:transparent;box-shadow:none}
-html[data-appearance=dark] body[data-page="library"] #library>.menu-library-bar #catalogBack{border-color:transparent;color:var(--ink)}
-html[data-appearance=dark] body[data-page="library"] #library>.menu-library-bar :is(.library-search,#libraryViewSwitch,#libraryListOptions){background:var(--paper);color:var(--ink);border-color:var(--line)}
-html[data-appearance=dark] body[data-page="library"] #library>.menu-library-bar #search{background:transparent;color:var(--ink)}
-html[data-appearance=dark] body[data-page="library"] #library>.menu-library-bar #addScoreOpen{background:var(--ruta-coral);color:#18243a}
+html[data-appearance=dark] body:is([data-page="library"],[data-page="catalog"]) #library>.menu-library-bar{background:var(--bg);box-shadow:none;border-color:transparent}
+html[data-appearance=dark] body:is([data-page="library"],[data-page="catalog"]) #library>.menu-library-bar :is(.menu-library-head,.library-heading-row,.catalog-import-actions,.library-title,.catalog-list-count,#pieceCount,#catalogBack,.library-header-actions){background:transparent;box-shadow:none}
+html[data-appearance=dark] body:is([data-page="library"],[data-page="catalog"]) #library>.menu-library-bar #catalogBack{border-color:transparent;color:var(--ink)}
+html[data-appearance=dark] body:is([data-page="library"],[data-page="catalog"]) #library>.menu-library-bar :is(.library-search,#libraryViewSwitch,#libraryListOptions){background:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] body:is([data-page="library"],[data-page="catalog"]) #library>.menu-library-bar #search{background:transparent;color:var(--ink)}
+html[data-appearance=dark] body:is([data-page="library"],[data-page="catalog"]) #library>.menu-library-bar #addScoreOpen{background:var(--ruta-coral);color:#18243a}
+html[data-appearance=dark] #library .menu-library-head #catalogInstrument.instrument-selectable{color:var(--ink)}
 
 /* Night controls: the browser's native picker follows the in-app appearance,
    including pickers inserted after startup. Musical artwork remains light. */

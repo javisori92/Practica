@@ -280,7 +280,14 @@
      const pass=visitPass;
      if(nums.size>1||[...nums].some(k=>k!==1))for(const l of ls){
       const number=Number(l.getAttribute('number')||l.getAttribute('name')||'1');
-      if(Number.isInteger(number)&&number>0){if(number!==pass)l.remove();else l.setAttribute('number','1');}
+      if(Number.isInteger(number)&&number>0){
+       // A separate volta has its own text: engravers commonly restart its
+       // sole lyric at verse 1 even if the ending belongs to pass 2. Keep
+       // that explicit line; a genuinely missing alternate verse in a
+       // repeated shared measure must remain silent.
+       const explicitEnding=endings[v.index]?.length&&ls.length===1;
+       if(number!==pass&&!explicitEnding)l.remove();else l.setAttribute('number','1');
+      }
      }
     }
     part.append(m);
@@ -294,7 +301,46 @@
  }
  function writtenBeat(route,beat){const v=visitAt(route,beat);return v?v.from+Math.max(0,Math.min(v.to-v.from,beat-v.at)):beat;}
  function playbackBeat(route,written,near=0){const v=visitAt(route,near);if(v&&written>=v.from-1e-7&&written<v.to-1e-7)return v.at+written-v.from;const hit=route?.visits?.find(x=>written>=x.from-1e-7&&written<x.to-1e-7);return hit?hit.at+written-hit.from:written;}
- window.PulsoScoreNav=Object.freeze({analyze,rhythmMatches,visitsFromNative,unfold,visitAt,writtenBeat,playbackBeat,prepareOracleXml});
+ // Audition a written editor draft on the authoritative native route without
+ // expanding its visible notation. Consecutive written visits preserve tied
+ // notes; only a genuine navigation discontinuity cuts a sustained event.
+ function projectAudition(route,rows,clock){
+  const visits=route.visits,runs=[],timing=[];let sec=0;
+  for(const v of visits){const duration=clock.secAt(v.to)-clock.secAt(v.from);if(!Number.isFinite(duration)||duration<0)throw Error('Tempo de reproducción no válido.');timing.push({...v,sec,duration});sec+=duration;
+   const last=runs.at(-1);if(last&&Math.abs(last.to-v.from)<1e-6&&Math.abs(last.end-v.at)<1e-6){last.to=v.to;last.end=v.end;}else runs.push({...v});}
+  const out=[],sorted=rows.slice().sort((a,b)=>a.beat-b.beat),prefix=[];let maxEnd=-Infinity;
+  for(const n of sorted){maxEnd=Math.max(maxEnd,n.end??n.beat+n.duration);prefix.push(maxEnd);}
+  for(const run of runs){let lo=0,hi=prefix.length;while(lo<hi){const i=(lo+hi)>>1;if(prefix[i]<=run.from+1e-6)lo=i+1;else hi=i;}
+   for(let j=lo;j<sorted.length&&sorted[j].beat<run.to-1e-6;j++){const n=sorted[j],a=Math.max(run.from,n.beat),z=Math.min(run.to,n.end??n.beat+n.duration);if(z<=a+1e-6)continue;const at=run.at+a-run.from,end=run.at+z-run.from,delta=run.at-run.from,note={...n,beat:at,duration:end-at,end};
+   if(n.playback){note.playback={...n.playback};if(Number.isFinite(n.playback.sustainUntil))note.playback.sustainUntil=Math.min(run.to,n.playback.sustainUntil)+delta;}
+   out.push(note);if(out.length>180000)throw Error('El recorrido de reproducción del editor es demasiado extenso.');}}
+  const lookup=(t,key)=>{let l=0,r=timing.length;while(l<r){const i=(l+r)>>1;if(timing[i][key]<=t+1e-7)l=i+1;else r=i;}return timing[Math.max(0,l-1)];};
+  const secAt=beat=>{const b=Math.max(0,Math.min(route.end,beat)),v=lookup(b,'at');return v.sec+clock.secAt(v.from+b-v.at)-clock.secAt(v.from);};
+  const beatAt=seconds=>{const t=Math.max(0,Math.min(sec,seconds)),v=lookup(t,'sec'),w=clock.beatAt(clock.secAt(v.from)+t-v.sec);return Math.max(v.at,Math.min(v.end,v.at+w-v.from));};
+  return {route,end:route.end,rows:out.sort((a,b)=>a.beat-b.beat||a.midi-b.midi),secAt,beatAt,written:b=>writtenBeat(route,b),seek:(b,near)=>{if(!route.visits.some(v=>b>=v.from-1e-7&&b<v.to-1e-7))throw Error('El compás seleccionado no se interpreta en este recorrido.');return playbackBeat(route,b,near);}};
+ }
+ // Use MuseScore's existing measure-position oracle for repeats and jumps.
+ // A failed/unchanged itinerary is not presented as a correct interpretation.
+ let auditionOracleCache=null;
+ async function editorAudition(xml,edges,rows,clock){
+  const doc=new DOMParser().parseFromString(xml,'application/xml');
+  if(doc.querySelector('parsererror'))throw Error('No se pudo comprobar el borrador.');
+  const parts=kids(doc.documentElement,'part');let needed=false;
+  for(let i=0;i<parts.length;i++){
+   const part=parts[i];if(!part.querySelector('repeat,ending,segno,coda,sound[dacapo],sound[dalsegno],sound[tocoda],words'))continue;
+   const copy=doc.cloneNode(true),ps=kids(copy.documentElement,'part');for(let j=ps.length-1;j>=0;j--)if(j!==i)ps[j].remove();
+   const marks=analyze(copy);if(!marks.playbackNeedsExpansion)continue;needed=true;if(marks.errors.length)throw Error('Repeticiones no verificadas: '+marks.errors[0].text);
+  }
+  if(!needed)return null;
+  if(!window.PulsoEngrave?.navigationVisits)throw Error('No está disponible el motor de repeticiones del editor.');
+  const notation={measureStarts:edges.slice(0,-1),end:edges.at(-1)},key=edges.join(',');
+  if(auditionOracleCache?.xml!==xml||auditionOracleCache.key!==key){const request=window.PulsoEngrave.navigationVisits({bytes:new TextEncoder().encode(xml),format:'musicxml'},{notation});auditionOracleCache={xml,key,request};request.catch(()=>{if(auditionOracleCache?.request===request)auditionOracleCache=null;});}
+  const route=await auditionOracleCache.request;
+  if(!route?.changed||!route.visits?.length)throw Error('MuseScore no devolvió un recorrido verificable para las repeticiones escritas.');
+  let at=0;for(const v of route.visits){const from=edges[v.index],to=edges[v.index+1];if(!Number.isFinite(from)||!Number.isFinite(to)||Math.abs(v.from-from)>1e-5||Math.abs(v.to-to)>1e-5||Math.abs(v.at-at)>1e-5||Math.abs(v.end-at-to+from)>1e-5)throw Error('El recorrido no coincide con los compases escritos.');at+=to-from;}if(Math.abs(at-route.end)>1e-5)throw Error('Duración del recorrido no válida.');
+  return projectAudition(route,rows,clock);
+ }
+ window.PulsoScoreNav=Object.freeze({analyze,rhythmMatches,visitsFromNative,unfold,visitAt,writtenBeat,playbackBeat,prepareOracleXml,projectAudition,editorAudition});
 
 })();
 
