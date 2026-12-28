@@ -96,3 +96,26 @@ html[data-appearance=dark] #pianoFreeDialog .pf-head .pf-tool.primary{
 #pianoFreeDialog .pf-grip-handle{height:4px;width:44px}
 #pianoFreeDialog .pf-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
 #pianoFreeDialog #pfKeyboard{max-height:none;box-sizing:content-box}
+
+/* The recording review uses one falling-notes surface for preview, seek
+   and direct pitch editing. Selected-hand controls stay in its top line. */
+#pianoFreeDialog #pfCanvas{
+ touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;
+}
+#pianoFreeDialog #pfCanvas:active{cursor:grabbing}
+#pianoFreeDialog #pfCanvas:focus-visible{outline:2px solid #a9d8ff;outline-offset:-2px}
+#pianoFreeDialog .pf-status{align-items:center;min-height:44px;padding-block:4px;gap:6px}
+#pianoFreeDialog #pfStatus{flex:1 1 0;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#pianoFreeDialog #pfClock{align-self:center;flex:none}
+#pianoFreeDialog #pfNoteTools[hidden]{display:none!important}
+#pianoFreeDialog #pfNoteTools{display:flex;align-items:center;gap:3px;flex:none}
+#pianoFreeDialog #pfSelectedNote{font-size:.77rem;font-weight:720;white-space:nowrap;max-width:65px;overflow:hidden;text-overflow:ellipsis}
+#pianoFreeDialog #pfNoteTools .pf-tool{color:var(--pf-hand-color,#e3eaf3);background:#263950;border:1px solid #546479;border-radius:8px;min-width:38px;min-height:36px;padding:3px;display:inline-flex}
+#pianoFreeDialog #pfNoteTools .pf-tool svg{width:20px;height:20px}
+#pianoFreeDialog #pfNoteTools .pf-tool span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#pianoFreeDialog #pfNoteTools .pf-tool[aria-pressed=true]{color:#172641;background:var(--pf-hand-color,#e3eaf3);border-color:#e3eaf3}
+#pianoFreeDialog #pfNoteTools .pf-tool:focus-visible{outline-color:#fff}
+@media(max-height:500px) and (orientation:landscape){
+ #pianoFreeDialog .pf-status{min-height:36px;padding-block:2px}
+ #pianoFreeDialog #pfNoteTools .pf-tool{min-height:32px;min-width:34px}
+}

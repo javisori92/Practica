@@ -30,7 +30,7 @@ with sync_playwright() as pw:
  assert abs((heard[1]['t']-heard[0]['t'])-(free['notes'][1]['start']-free['notes'][0]['start']))<.005,(heard,free)
  for n,h in zip(free['notes'],heard):assert abs(h['d']-(n['end']-n['start']))<.005,(h,n)
  print('PASS free recording: original attacks and durations scheduled within 5ms',flush=True)
- setting();p.locator('#pfTiming').select_option('tempo');p.locator('#pfBpm').fill('240');p.locator('#pfBpm').press('Tab');p.locator('#pfBeats').select_option('3');setting()
+ setting();p.locator('#pfMetronome').check();p.locator('#pfBpm').fill('240');p.locator('#pfBpm').press('Tab');p.locator('#pfBeats').select_option('3');setting()
  p.evaluate('clicks=[]');tempo=record('tempo');assert tempo['timing']=={'mode':'tempo','bpm':240,'beats':3},tempo
  met=p.evaluate('clicks');assert len(met)>=4 and met[0]['strong'] and not met[1]['strong'] and not met[2]['strong'] and met[3]['strong'],met
  assert all(abs(met[i]['t']-met[i-1]['t']-.25)<.005 for i in range(1,len(met))),met

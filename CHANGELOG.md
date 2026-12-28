@@ -1,3 +1,9 @@
+## 1.1.152
+
+- Grabadora de piano: al terminar una toma aparece automáticamente la vista de barras lista para escuchar desde el principio. Play/Pausa integrado y reanudación desde la posición exacta; arrastre vertical para recorrer la toma y Detener para volver al inicio.
+- Edición directa: seleccionar una barra, cambiar su altura arrastrándola horizontalmente y asignar mano izquierda o derecha mediante iconos. Se conservan los ataques, las duraciones y los datos de interpretación.
+- Metrónomo y cuantización automática independientes, desactivada por defecto. Cuadrícula de redondas, blancas, negras, corcheas, semicorcheas, fusas y tresillos. Se acercan los ataques a la cuadrícula sin acortar las notas; los tiempos originales se conservan y pueden restaurarse sin perder las ediciones de altura o mano.
+
 ## 1.1.151
 
 - Selección directa de compases desde el número de la regla: se resalta toda la columna, de arriba abajo. Barra contextual con iconos de copiar, pegar, repetir, vaciar, eliminar y deseleccionar. Rango permite seleccionar varios; las operaciones por pista o mano se mantienen como opción avanzada.
