@@ -33,11 +33,24 @@ function validate(s,known){
  const pieces={};for(const [id,m] of Object.entries(s.pieces)){if(!validId(id)||!record(m)||m.folder!==null&&!by.has(m.folder)||m.instruments!==null&&(!Array.isArray(m.instruments)||!m.instruments.length||m.instruments.some(x=>!validId(x)||known&&!known.has(x)))||!Number.isSafeInteger(m.order)||m.order<0||m.order>10000000)throw Error('Organización de pieza no válida.');if(m.category!==undefined&&!CATEGORY_IDS.has(m.category))throw Error('Categoría de partitura no válida.');pieces[id]={folder:m.folder,instruments:m.instruments===null?null:[...new Set(m.instruments)],...(m.category!==undefined?{category:m.category}:{}),style:clean(m.style),film:clean(m.film),...(m.game!==undefined?{game:clean(m.game)}:{}),type:clean(m.type),description:clean(m.description,5000),order:m.order}}
  return {version:1,folders,pieces}
 }
+// A book chosen in a score form is only a pending location until the
+// score's organization is committed. Reuse an existing sibling book with
+// the same normalized name; do not silently repurpose an existing folder.
+function resolveNewBook(s,draft){
+ const name=clean(draft?.name,140),parent=draft?.parent||null;
+ if(!name)throw Error('Escribe el nombre del nuevo libro.');
+ if(parent&&!s.folders.some(f=>f.id===parent))throw Error('La carpeta del nuevo libro ya no existe.');
+ const existing=s.folders.find(f=>f.parent===parent&&norm(f.name)===norm(name));
+ if(existing&&existing.kind!=='book')throw Error('Ya hay una carpeta con ese nombre. Elige otro nombre para el libro.');
+ return {name,parent,existing:existing?.id||null};
+}
 function createStore(storage,known){
  let lastRaw, cached;const read=()=>{const raw=storage.getItem(KEY);if(raw!==lastRaw||!cached){cached=raw===null?empty():validate(JSON.parse(raw),known);lastRaw=raw}return copy(cached)};
  const write=s=>{const v=validate(s,known),raw=JSON.stringify(v);if(raw.length>20*1024*1024)throw Error('La organización supera el límite.');storage.setItem(KEY,raw);return copy(v)};
  const nextId=()=> 'folder-'+(root.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2));
- return {read,restore:write,add(name,parent=null,kind='folder',author='',description=''){const s=read(),id=nextId();s.folders.push({id,parent,name,kind,author,description});write(s);return id},change(id,name,parent=null,kind='folder',author='',description=''){const s=read(),f=s.folders.find(x=>x.id===id);if(!f)throw Error('Carpeta no encontrada');Object.assign(f,{name,parent,kind,author,description});return write(s)},remove(id){const s=read(),f=s.folders.find(x=>x.id===id);if(!f)throw Error('Carpeta no encontrada');s.folders=s.folders.filter(x=>x.id!==id);for(const x of s.folders)if(x.parent===id)x.parent=f.parent;for(const m of Object.values(s.pieces))if(m.folder===id)m.folder=f.parent;return write(s)},setPiece(id,m,oldId){const s=read(),prev=entry(s,oldId||id),next={...prev,...m};if(!next.order||next.folder!==prev.folder&&!m.order)next.order=Math.max(0,...Object.entries(s.pieces).filter(([k,v])=>k!==id&&k!==oldId&&v.folder===next.folder).map(([,v])=>v.order))+1;for(const [k,v] of Object.entries(s.pieces))if(k!==id&&k!==oldId&&v.folder===next.folder&&v.order>=next.order&&next.order!==prev.order)v.order++;if(oldId&&oldId!==id)delete s.pieces[oldId];s.pieces[id]=next;return write(s)},clearPiece(id){const s=read();delete s.pieces[id];return write(s)}}
+ return {read,restore:write,add(name,parent=null,kind='folder',author='',description=''){const s=read(),id=nextId();s.folders.push({id,parent,name,kind,author,description});write(s);return id},change(id,name,parent=null,kind='folder',author='',description=''){const s=read(),f=s.folders.find(x=>x.id===id);if(!f)throw Error('Carpeta no encontrada');Object.assign(f,{name,parent,kind,author,description});return write(s)},remove(id){const s=read(),f=s.folders.find(x=>x.id===id);if(!f)throw Error('Carpeta no encontrada');s.folders=s.folders.filter(x=>x.id!==id);for(const x of s.folders)if(x.parent===id)x.parent=f.parent;for(const m of Object.values(s.pieces))if(m.folder===id)m.folder=f.parent;return write(s)},setPiece(id,m,oldId){const s=read(),prev=entry(s,oldId||id),{pendingBook,...meta}=m;
+ if(pendingBook){const book=resolveNewBook(s,pendingBook);if(book.existing)meta.folder=book.existing;else{const id=nextId();s.folders.push({id,parent:book.parent,name:book.name,kind:'book',author:'',description:''});meta.folder=id;}}
+ const next={...prev,...meta};if(!next.order||next.folder!==prev.folder&&!m.order)next.order=Math.max(0,...Object.entries(s.pieces).filter(([k,v])=>k!==id&&k!==oldId&&v.folder===next.folder).map(([,v])=>v.order))+1;for(const [k,v] of Object.entries(s.pieces))if(k!==id&&k!==oldId&&v.folder===next.folder&&v.order>=next.order&&next.order!==prev.order)v.order++;if(oldId&&oldId!==id)delete s.pieces[oldId];s.pieces[id]=next;return write(s)},clearPiece(id){const s=read();delete s.pieces[id];return write(s)}}
 }
 const eligible=(s,id,instrument)=>{const a=entry(s,typeof id==='string'?id:id.id).instruments;return a===null||a.includes(instrument)}, path=(s,id)=>{let r=[];while(id){const f=s.folders.find(x=>x.id===id);if(!f)break;r.unshift(f);id=f.parent}return r}, descendants=(s,id)=>new Set(s.folders.filter(f=>path(s,f.id).some(x=>x.id===id)).map(f=>f.id)), visibleFolders=(s,id)=>s.folders.filter(f=>f.parent===id), filterFolder=(s,p,id)=>entry(s,p.id).folder===id,sortPieces=(s,p,mode=sortMode)=>[...p].sort((a,b)=>{if(mode==='default')return (entry(s,a.id).order||1e9)-(entry(s,b.id).order||1e9);const key=x=>mode==='composer'?(x.composer||x.author||''):mode==='title'?x.title:mode==='type'?categoryLabel(entry(s,x.id)):mode==='film'?effectiveCategory(entry(s,x.id))==='soundtrack'?entry(s,x.id).film:'':mode==='game'?effectiveCategory(entry(s,x.id))==='videogames'?entry(s,x.id).game:'':entry(s,x.id)[mode];const av=String(key(a)||''),bv=String(key(b)||'');return Number(!av)-Number(!bv)||av.localeCompare(bv,'es',{numeric:true,sensitivity:'base'})||String(a.title).localeCompare(String(b.title),'es',{numeric:true})});
 function matchesCollection(s,p,collection,current,search=false){
@@ -55,6 +68,33 @@ function init(opts){
 }
 const el=(tag,text,cls)=>{let e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}, button=(text,fn)=>{const b=el('button',text,'button secondary');b.type='button';b.onclick=fn;return b}, option=(v,t)=>{const e=el('option',t);e.value=v??'';return e};
 function options(select,s,exclude){select.replaceChildren(option('','Sin carpeta'));for(const f of s.folders.filter(f=>!exclude?.has(f.id)))select.append(option(f.id,path(s,f.id).map(x=>x.name).join(' / ')))}
+// A reusable native location picker for both creating and saving scores.
+const NEW_BOOK='__new_book__';
+function locationFields(host,initial={}){
+ const s=state(),group=el('div',null,'score-location-picker'),select=el('select'),label=el('label','Carpeta / libro','score-meta-field');select.setAttribute('aria-label','Carpeta o libro');label.append(select);group.append(label);
+ options(select,s);select.append(option(NEW_BOOK,'＋ Nuevo libro…'));
+ if(initial.folder&&!s.folders.some(f=>f.id===initial.folder))select.append(option(initial.folder,'Destino eliminado · elige otro'));
+ select.value=initial.pendingBook?NEW_BOOK:(initial.folder||'');
+ if(!select.value)select.value='';
+ const details=el('div',null,'score-new-book-fields'),name=el('input');name.maxLength=140;name.autocomplete='off';name.placeholder='Nombre del libro';name.value=initial.pendingBook?.name||'';
+ const nameLabel=el('label','Nombre del nuevo libro','score-meta-field');nameLabel.append(name);
+ const parent=el('select'),parentLabel=el('label','Dentro de (opcional)','score-meta-field');parent.setAttribute('aria-label','Carpeta del nuevo libro');options(parent,s);parent.options[0].textContent='Sin carpeta (nivel principal)';
+ const location=s.folders.find(f=>f.id===initial.folder),wantedParent=(initial.pendingBook?.parent??(location?.kind==='folder'?location.id:location?.parent))||'';
+ if(wantedParent&&!s.folders.some(f=>f.id===wantedParent))parent.append(option(wantedParent,'Carpeta eliminada · elige otra'));
+ parent.value=wantedParent;
+ parentLabel.append(parent);const hint=el('p','El libro se creará al guardar la partitura.','small muted score-new-book-hint');
+ details.append(nameLabel,parentLabel,hint);group.append(details);host.append(group);
+ const sync=()=>{details.hidden=select.value!==NEW_BOOK;};select.addEventListener('change',()=>{sync();if(!details.hidden&&root.matchMedia?.('(pointer:fine)').matches)name.focus({preventScroll:true});});sync();
+ return {select,read(){
+  if(select.value===NEW_BOOK){
+   const book=resolveNewBook(state(),{name:name.value,parent:parent.value||null});
+   if(book.existing)return {folder:book.existing};
+   return {folder:null,pendingBook:{name:book.name,parent:book.parent}};
+  }
+  const folder=select.value||null;if(folder&&!state().folders.some(f=>f.id===folder))throw Error('La carpeta o el libro ya no existen. Elige otro destino.');
+  return {folder};
+ }};
+}
 function editFolder(f,kind='folder'){
  const s=state(),d=el('dialog'),form=el('form');form.method='dialog';const title=el('h2',f?'Editar carpeta':kind==='book'?'Nuevo libro':'Nueva carpeta');const field=(label,control)=>{const l=el('label',label);l.append(control);form.append(l)};form.append(title);const name=el('input');name.required=true;name.maxLength=140;name.value=f?.name||'';field('Nombre',name);const parent=el('select');options(parent,s,f?descendants(s,f.id):null);parent.value=f?.parent||current||'';field('Dentro de',parent);const author=el('input');author.value=f?.author||'';field('Autor (opcional)',author);const desc=el('textarea');desc.value=f?.description||'';desc.maxLength=5000;field('Descripción',desc);const error=el('p',null,'small error');form.append(error);const save=button('Guardar',()=>{});save.type='submit';save.onclick=null;form.append(save,button('Cancelar',()=>d.close()));form.onsubmit=e=>{e.preventDefault();try{if(!name.value.trim())throw Error('Escribe un nombre');if(f)db.change(f.id,name.value,parent.value||null,f.kind,author.value,desc.value);else{current=db.add(name.value,parent.value||null,kind,author.value,desc.value);d.close();navigate(path(state(),current).some(x=>x.kind==='book')?'books':'folders',current);return}d.close();rerender()}catch(err){error.textContent=err.message}};d.append(form);d.className='library-folder-dialog';document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal()
 }
@@ -104,7 +144,7 @@ function draw(pieces,search,collection){
   }
  }
 }
-function metadataFields(p,editing,organizationId){
+function metadataFields(p,editing,organizationId,draftLocation=null){
  const s=state(),m=idMeta(organizationId||p.id||''),box=document.getElementById('libraryMetaFields');box.replaceChildren();
  function section(title){const sec=el('section',null,'score-meta-section');sec.append(el('h3',title,'score-meta-section-title'));box.append(sec);return sec;}
  function field(host,text,control){const label=el('label',text,'score-meta-field');label.append(control);host.append(label);return {label,control};}
@@ -132,18 +172,18 @@ function metadataFields(p,editing,organizationId){
   if(c!=='legacy'&&legacy.control.value.trim()&&!legacyCategory(legacy.control.value))note.textContent+=' También se conserva la clasificación anterior.';
  }
  category.onchange=syncCategory;syncCategory();
- const organize=section('Carpeta, libro y lección'),folder=field(organize,'Carpeta / libro',el('select')).control;options(folder,s);folder.value=m.folder||(editing||organizationId?'':current)||'';
+ const organize=section('Carpeta, libro y lección'),location=locationFields(organize,draftLocation??{folder:m.folder||(editing||organizationId?'':current)||null}),folder=location.select;
  const order=field(organize,'Número de lección (0: automático)',el('input'));order.control.type='number';order.control.min=0;order.control.max=10000000;order.control.value=m.order||0;
- const syncFolder=()=>{order.label.hidden=!folder.value;};folder.onchange=syncFolder;syncFolder();
+ const syncFolder=()=>{order.label.hidden=!folder.value;};folder.addEventListener('change',syncFolder);syncFolder();
  const description=field(organize,'Descripción / objetivos de la lección',el('textarea')).control;description.maxLength=5000;description.value=m.description||'';description.placeholder='Qué se trabaja, indicaciones o anotaciones';
  const practice=section('Instrumentos'),available=field(practice,'Disponibilidad',el('select')).control;available.append(option('all','Todos los instrumentos compatibles'),option('only','Solo instrumentos elegidos'));available.value=m.instruments?'only':'all';
  const inst=el('fieldset',null,'score-meta-instruments');inst.append(el('legend','Instrumentos elegidos'));
  for(const [id,info] of known){const l=el('label',info[1]||id),c=el('input');c.type='checkbox';c.value=id;c.checked=m.instruments?.includes(id)||false;l.prepend(c);inst.append(l);}
  practice.append(inst);inst.hidden=available.value==='all';available.onchange=()=>inst.hidden=available.value==='all';
- return ()=>{const instruments=available.value==='all'?null:[...inst.querySelectorAll('input:checked')].map(e=>e.value);if(instruments&&!instruments.length)throw Error('Elige al menos un instrumento.');if(!CATEGORY_IDS.has(category.value))throw Error('Elige una categoría válida.');return {category:category.value,folder:folder.value||null,order:Number(order.control.value)||0,instruments,style:style.control.value,film:film.control.value,...(game.control.value.trim()||m.game!==undefined?{game:game.control.value}:{}),type:legacy.control.value,description:description.value};};
+ return ()=>{const instruments=available.value==='all'?null:[...inst.querySelectorAll('input:checked')].map(e=>e.value);if(instruments&&!instruments.length)throw Error('Elige al menos un instrumento.');if(!CATEGORY_IDS.has(category.value))throw Error('Elige una categoría válida.');return {category:category.value,...location.read(),order:Number(order.control.value)||0,instruments,style:style.control.value,film:film.control.value,...(game.control.value.trim()||m.game!==undefined?{game:game.control.value}:{}),type:legacy.control.value,description:description.value};};
 }
 function sheet(p){const m=idMeta(p.id),d=document.getElementById('sheetDescription');d.textContent=m.description;d.hidden=!m.description;const row=document.getElementById('librarySheetActions');row.replaceChildren();if(actions.exportPiece)row.append(button('Exportar lección',()=>actions.exportPiece(p.id)));if(actions.exportOriginal)row.append(button('Exportar original',()=>actions.exportOriginal(p.id)))}
 function mergeBackup(raw){const incoming=validate(raw,new Set(known.keys())),s=state(),idmap=new Map(),used=new Set(s.folders.map(f=>f.id));for(const f of incoming.folders){if(used.has(f.id))idmap.set(f.id,f.id);else{idmap.set(f.id,f.id);used.add(f.id)}}for(const f of incoming.folders){if(s.folders.some(x=>x.id===f.id))continue;const parent=f.parent?idmap.get(f.parent):null;let name=f.name,n=2;while(s.folders.some(x=>x.parent===parent&&norm(x.name)===norm(name)))name=f.name.slice(0,125)+' ('+n+++')';s.folders.push({...f,parent,name})}for(const [id,m] of Object.entries(incoming.pieces))if(!own(s.pieces,id))s.pieces[id]={...m,folder:m.folder?idmap.get(m.folder):null};return db.restore(s)}
-const api={effectiveCategory,categoryLabel,filmSubtitle,originSubtitle,mergeBackup,importBookFile:file=>actions.importBookFile?.(file),KEY,empty,validate,createStore,entry,eligible,path,descendants,filterFolder,visibleFolders,sortPieces,sortChoice:()=>sortMode,setViewPrefs:p=>{sortMode=['default','title','composer','style','film','game','type','recent'].includes(p?.sort)?p.sort:'default';scope=p?.scope===true},matchesCollection,norm,init,store:()=>db,state,idMeta,setFolder,current:()=>current,allowed,setBookActions,draw,metadataFields,sheet,scope:()=>scope};
+const api={locationFields,resolveNewBook,effectiveCategory,categoryLabel,filmSubtitle,originSubtitle,mergeBackup,importBookFile:file=>actions.importBookFile?.(file),KEY,empty,validate,createStore,entry,eligible,path,descendants,filterFolder,visibleFolders,sortPieces,sortChoice:()=>sortMode,setViewPrefs:p=>{sortMode=['default','title','composer','style','film','game','type','recent'].includes(p?.sort)?p.sort:'default';scope=p?.scope===true},matchesCollection,norm,init,store:()=>db,state,idMeta,setFolder,current:()=>current,allowed,setBookActions,draw,metadataFields,sheet,scope:()=>scope};
 if(typeof module!=='undefined')module.exports=api;else root.PracticaLibraryFolders=api;
 })(globalThis);

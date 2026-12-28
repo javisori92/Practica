@@ -51,7 +51,7 @@
       // The unmodified Magenta note-sequence converter creates note-on
       // events from the onset tensor; supplying the same tensor as frame
       // probability yields the same attacks but intentionally short releases.
-      // Solo notas never grades note duration or velocity.
+      // Single-note Solo notas never grades note duration or velocity.
       const cnn=this.onsetsCnn.predict(batch.expandDims(-1),batchSize);
       const raw=this.onsetsRnn.predict(cnn,this.chunkLength);cnn.dispose();
       const onset=raw.squeeze();
@@ -137,7 +137,7 @@
     }
     return {feed,close};
   }
-  function createMic({audioContext,onNoteOn=noop,onNoteOff=noop,onReading=noop,onError=noop,onStatus=noop,modelLoader=loadModel,strategy='guided',sensitivity=50,adaptive=false}={}){
+  function createMic({audioContext,onNoteOn=noop,onNoteOff=noop,onReading=noop,onError=noop,onStatus=noop,modelLoader=loadModel,strategy='guided',requiresHold=()=>false,sensitivity=50,adaptive=false}={}){
     if(!audioContext)throw new TypeError('Se necesita un contexto de audio.');
     const a=audioContext,rate=a.sampleRate;
     const value=typeof sensitivity==='number'&&Number.isFinite(sensitivity)?Math.max(0,Math.min(150,Math.round(sensitivity))):50;
@@ -147,7 +147,7 @@
     let serial=0,pending=null,stream=null,source=null,processor=null,mute=null,model=null,releaseAudioSession=null;
     let base=null,lastChunkAt=null,latency=0,infer=null,flushTask=null,busy=false,capturing=false,fail=false;
     const listeners=[];let tracker=reconciler(onNoteOn,onNoteOff);
-    let preRoll=new Float32Array(0),clip=null,clipAt=0,clipLastAttack=0,clipLastLevel=0,armed=true,silent=0,recorded=[],recordedLength=0,nativeCount=0;
+    let preRoll=new Float32Array(0),clip=null,clipAt=0,clipLastAttack=0,clipLastLevel=0,clipRequiresHold=false,armed=true,silent=0,recorded=[],recordedLength=0,nativeCount=0;
     const MAX_RECORD_SECONDS=600;
     const yieldUI=()=>new Promise(resolve=>setTimeout(resolve,0));
     function cleanupCapture(){
@@ -161,7 +161,7 @@
     }
     function clear(){
       base=null;lastChunkAt=null;
-      preRoll=new Float32Array(0);clip=null;clipAt=clipLastAttack=clipLastLevel=0;armed=true;silent=0;recorded=[];recordedLength=0;nativeCount=0;
+      preRoll=new Float32Array(0);clip=null;clipAt=clipLastAttack=clipLastLevel=0;clipRequiresHold=false;armed=true;silent=0;recorded=[];recordedLength=0;nativeCount=0;
     }
     function stop(){
       ++serial;pending=null;flushTask=null;cleanupCapture();
@@ -172,7 +172,7 @@
     }
     function append(a,b){const x=new Float32Array(a.length+b.length);x.set(a);x.set(b,a.length);return x;}
     function rms(a){let x=0;for(let i=0;i<a.length;i++)x+=a[i]*a[i];return Math.sqrt(x/a.length);}
-    async function transcribeClip(raw,src,start,target,token,final){
+    async function transcribeClip(raw,src,start,target,token,final,requireHold=false){
       const samples=src===RATE?raw:resample(raw,src);
       const buffer=a.createBuffer(1,Math.max(2048,samples.length),RATE);
       const channel=buffer.getChannelData(0);
@@ -194,18 +194,21 @@
       const before=root.performance.now();
       await yieldUI();
       if(token!==serial)return;
-      const run=modelQueue.then(()=>token===serial?transcribeAttackOnly(model,buffer,strategy==='guided'):null);
+      // The onset-only shortcut produces artificial release times. For
+      // guided chords use the existing full frames model to estimate overlap.
+      const attackOnly=strategy==='guided'&&!requireHold;
+      const run=modelQueue.then(()=>token===serial?transcribeAttackOnly(model,buffer,attackOnly):null);
       modelQueue=run.catch(noop);
       const ns=await run;
       const elapsed=(root.performance.now()-before)/1000;
       if(token!==serial||!ns)return;
-      tracker.feed(ns,start,target,start+samples.length/RATE,final,strategy==='guided');
+      tracker.feed(ns,start,target,start+samples.length/RATE,final,attackOnly);
       latency=elapsed;
     }
-    function launchGuided(token,raw,start){
+    function launchGuided(token,raw,start,requireHold=clipRequiresHold){
       busy=true;armed=false;silent=0;clip=null;preRoll=new Float32Array(0);
       onStatus('processing',{strategy:'guided'});
-      infer=transcribeClip(raw,rate,start,start+raw.length/rate,token,true)
+      infer=transcribeClip(raw,rate,start,start+raw.length/rate,token,true,requireHold)
        .catch(e=>{if(token===serial)abort(e);})
        .finally(()=>{busy=false;infer=null;lastChunkAt=null;if(token===serial&&capturing)onStatus('release',{strategy:'guided',latency});});
     }
@@ -242,12 +245,12 @@
         clipLastLevel=level;
         clip=append(clip,chunk);
         const fast=supportsAttackOnly(model);
-        const windowReady=fast&&clip.length>=.45*rate&&clip.length-clipLastAttack>=.125*rate;
-        if(windowReady||clip.length>=.76*rate)launchGuided(token,clip,clipAt);
+        const windowReady=clipRequiresHold?clip.length>=.65*rate&&clip.length-clipLastAttack>=.18*rate:fast&&clip.length>=.45*rate&&clip.length-clipLastAttack>=.125*rate;
+        if(windowReady||clip.length>=(clipRequiresHold?1.0:.76)*rate)launchGuided(token,clip,clipAt);
         return;
       }
       if(level>=attackGate){
-        clipLastAttack=preRoll.length;clipLastLevel=level;
+        clipLastAttack=preRoll.length;clipLastLevel=level;clipRequiresHold=!!requiresHold();
         clip=append(preRoll,chunk);clipAt=Math.max(0,t-clip.length/rate);
       }else{
         preRoll=append(preRoll,chunk);
@@ -301,7 +304,7 @@
           if(clip?.length>=.15*rate){
             const available=Number.isFinite(cutoff)?Math.max(0,Math.floor((cutoff-clipAt)*rate)):clip.length;
             const raw=clip.slice(0,Math.min(clip.length,available));
-            if(raw.length>=.15*rate)await transcribeClip(raw,rate,clipAt,clipAt+raw.length/rate,token,true);
+            if(raw.length>=.15*rate)await transcribeClip(raw,rate,clipAt,clipAt+raw.length/rate,token,true,clipRequiresHold);
           }
           if(token===serial){tracker.close(a.currentTime);clear();onStatus('finished',{strategy,progress:1});}
           return;

@@ -9,7 +9,7 @@
   const order = (a, b) => a.time - b.time || a.midi - b.midi || a.index - b.index;
   const sortedNotes = (notes, shift) => (Array.isArray(notes) ? notes : [])
     .map((n, index) => n && ({
-      index, midi: n.midi, group: n.group, expr:n.expr, voiceKey:n.voiceKey,durationEvidence:n.durationEvidence, cents:n.cents,voiceAttemptMiss:n.voiceAttemptMiss===true,touchLong:n.touchLong===true,
+      index, midi: n.midi, group: n.group, expr:n.expr, voiceKey:n.voiceKey,durationEvidence:n.durationEvidence, cents:n.cents,voiceAttemptMiss:n.voiceAttemptMiss===true,touchLong:n.touchLong===true,notesChordAccepted:n.notesChordAccepted===true,notesChordReleased:n.notesChordReleased===true,
       time: number(n.time, NaN) - shift,
       duration: typeof n.duration === 'number' && Number.isFinite(n.duration) && n.duration >= 0 ? n.duration : null
     }))
@@ -398,18 +398,25 @@
       pitch:pct(p), rhythm:r === null ? null : pct(r), pulse:null,
       matched, missed, extra, details,articulation:articulationScore(details)};
   }
-  function gradeFirstTry(eNotes, aNotes, details, polyphonic=false) {
+  // Note-only chords are accepted on concurrent physical/model-held pitches
+  // of the current written onset, not a list of attacks accumulated over time.
+  function heldChord(notes,held,group){
+    const expected=new Set(notes.map(n=>n.midi)),pitches=new Set(),events=[];
+    for(const ev of held.values())if(ev.group===group&&expected.has(ev.midi)){pitches.add(ev.midi);events.push(ev);}
+    return {pitches,events,complete:expected.size>0&&pitches.size===expected.size};
+  }
+  function gradeFirstTry(eNotes, aNotes, details, polyphonic=false, simultaneous=false) {
     const expected=groupNotes(eNotes,0), played=Array.from({length:expected.length},()=>[]);
     for (const a of aNotes) if(Number.isInteger(a.group)&&played[a.group])played[a.group].push(a);
     const byIndex=new Map(details.map(d=>[d.index,d]));
     let correct=0, wrong=0, omitted=0, extra=0;
     for(const [i,g] of expected.entries()){
-      const accepted=new Set(), failed=new Set(), written=new Map(g.notes.map(e=>[e.midi,e]));
+      const accepted=new Set(), failed=new Set(), written=new Map(g.notes.map(e=>[e.midi,e]));const chord=simultaneous&&written.size>1;
       const attacks=played[i].sort((a,b)=>a.time-b.time||a.index-b.index);
       for(const a of attacks){
         if(accepted.size===written.size&&!polyphonic)break;
         if(a.voiceAttemptMiss){const target=g.notes.find(n=>!accepted.has(n.midi));if(target)failed.add(target.midi);if(!written.has(a.midi))extra++;continue;}
-        if(written.has(a.midi)){accepted.add(a.midi);continue;}
+        if(written.has(a.midi)){if(chord&&a.notesChordReleased)failed.add(a.midi);if(!chord||a.notesChordAccepted)accepted.add(a.midi);continue;}
         extra++;
         // In a chord, assign a foreign pitch to the closest still-pending tone.
         // Repeated slips on the same target do not add another scored error.
@@ -624,7 +631,7 @@
     const eNotes = sortedNotes(expected, 0), aNotes = sortedNotes(actual, shift);
     const details = eNotes.map(e => ({index:e.index, status:'miss'})).sort((a,b)=>a.index-b.index);
     const expectedCount = eNotes.length, playedCount = aNotes.length;
-    if (level==='notes'&&opts.firstAttempt===true) return gradeFirstTry(eNotes,aNotes,details,opts.polyphonic===true);
+    if (level==='notes'&&opts.firstAttempt===true) return gradeFirstTry(eNotes,aNotes,details,opts.polyphonic===true,opts.simultaneousNotes===true);
     if (level !== 'pulse') return gradeFree(eNotes, aNotes, details, beat, level, mic, opts.mode==='touch',opts.fixedRhythm===true,opts.timingDifficulty,opts.strictDuration===true,opts.evaluateIntonation===true,opts.recoverLate===true);
     if (!expectedCount || !playedCount) {
       return {total:0, pitch:0, rhythm:0, pulse:0, matched:0, missed:expectedCount, extra:playedCount, details};
@@ -723,5 +730,5 @@
     if(score!==null)r.total=Math.round(r.total*(.90+.10*score/100));
     return r;
   }
-  root.PulsoScore = Object.freeze({grade:gradeWithIntonation,createLive});
+  root.PulsoScore = Object.freeze({grade:gradeWithIntonation,createLive,heldChord});
 })(typeof window === 'object' ? window : globalThis);

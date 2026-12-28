@@ -1,3 +1,12 @@
+## 1.1.178
+
+- Editor de partitura: selección de notas, compases y barras en el visor nativo, con ligadura de expresión, staccato, tenuto, acento, dinámicas, reguladores, barras normal/doble/final/repetición y salto de sistema con Intro. Se guardan en MusicXML, respetan estructura y se escuchan en la audición del editor. Repeticiones y saltos se sincronizan en todas las partes.
+- Nueva partitura: Autor debajo de Título, guardado en MusicXML y repertorio, opción Nuevo libro… desde la creación o los datos de la pieza, sin crear libros al cancelar.
+- Repertorio en lista: Nivel y Duración en columnas independientes con sus filtros existentes.
+- Arcade de ordenador: teclado del ordenador por defecto (teclas físicas españolas), registro de doce teclas blancas, proporciones realistas y laterales atenuados; entradas táctil, PC y MIDI diferenciadas, con récords separados. MIDI solo en navegadores compatibles.
+- Vista previa de práctica: teclado de aproximadamente un tercio, nombres centrados, dos tercios para barras; no se modifica la práctica activa.
+- Solo notas: acordes exigen mantener todas las alturas simultáneamente, con tolerancia natural entre ataques y sin penalización de ritmo. En reconocimiento polifónico, la detección de acordes usa los intervalos reales estimados por el modelo, en lugar de sumar ataques.
+
 ## 1.1.177
 
 - Editor de partitura: arrastre de la duración entre compases, dividido en figuras y ligaduras de unión de MusicXML, con una sola barra y ataque sonoro. Las ligaduras ambiguas, acordes y elementos protegidos se mantienen intactos.

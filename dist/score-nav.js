@@ -310,8 +310,8 @@
    const last=runs.at(-1);if(last&&Math.abs(last.to-v.from)<1e-6&&Math.abs(last.end-v.at)<1e-6){last.to=v.to;last.end=v.end;}else runs.push({...v});}
   const out=[],sorted=rows.slice().sort((a,b)=>a.beat-b.beat),prefix=[];let maxEnd=-Infinity;
   for(const n of sorted){maxEnd=Math.max(maxEnd,n.end??n.beat+n.duration);prefix.push(maxEnd);}
-  for(const run of runs){let lo=0,hi=prefix.length;while(lo<hi){const i=(lo+hi)>>1;if(prefix[i]<=run.from+1e-6)lo=i+1;else hi=i;}
-   for(let j=lo;j<sorted.length&&sorted[j].beat<run.to-1e-6;j++){const n=sorted[j],a=Math.max(run.from,n.beat),z=Math.min(run.to,n.end??n.beat+n.duration);if(z<=a+1e-6)continue;const at=run.at+a-run.from,end=run.at+z-run.from,delta=run.at-run.from,note={...n,beat:at,duration:end-at,end};
+  for(const [runIndex,run] of runs.entries()){let lo=0,hi=prefix.length;while(lo<hi){const i=(lo+hi)>>1;if(prefix[i]<=run.from+1e-6)lo=i+1;else hi=i;}
+   for(let j=lo;j<sorted.length&&sorted[j].beat<run.to-1e-6;j++){const n=sorted[j],a=Math.max(run.from,n.beat),z=Math.min(run.to,n.end??n.beat+n.duration);if(z<=a+1e-6)continue;const at=run.at+a-run.from,end=run.at+z-run.from,delta=run.at-run.from,note={...n,beat:at,duration:end-at,end};if(Number.isFinite(n.writtenEnd)){note.writtenEnd=Math.max(at,Math.min(run.to,n.writtenEnd)+delta);note.expressionRun=runIndex;}
    if(n.playback){note.playback={...n.playback};if(Number.isFinite(n.playback.sustainUntil))note.playback.sustainUntil=Math.min(run.to,n.playback.sustainUntil)+delta;}
    out.push(note);if(out.length>180000)throw Error('El recorrido de reproducción del editor es demasiado extenso.');}}
   const lookup=(t,key)=>{let l=0,r=timing.length;while(l<r){const i=(l+r)>>1;if(timing[i][key]<=t+1e-7)l=i+1;else r=i;}return timing[Math.max(0,l-1)];};

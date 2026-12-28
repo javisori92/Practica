@@ -103,8 +103,10 @@ html[data-appearance=dark] #sheetViewer .sheet-danger-actions #sheetDeleteScore{
  #scoreFilesDialog.score-new-open{width:min(720px,calc(100vw - 24px))}
  #scoreFilesNewForm:not([hidden]){display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);column-gap:18px;align-items:start}
  #scoreFilesNewForm .score-formation{grid-column:1;grid-row:1}
- #scoreFilesNewForm>label{grid-column:1;grid-row:2}
- #scoreFilesNewForm .score-new-fields{grid-column:2;grid-row:1/span 2}
+ #scoreFilesNewForm>.score-files-title{grid-column:1;grid-row:2}
+ #scoreFilesNewForm>.score-files-author{grid-column:1;grid-row:3}
+ #scoreFilesNewForm #scoreFilesLocation{grid-column:1;grid-row:4;min-width:0}
+ #scoreFilesNewForm .score-new-fields{grid-column:2;grid-row:1/span 4}
  #scoreFilesNewForm>p,#scoreFilesNewForm>.score-files-actions{grid-column:1/-1}
 }
 @media(min-width:700px) and (max-height:480px){
@@ -117,3 +119,11 @@ html[data-appearance=dark] #sheetViewer .sheet-danger-actions #sheetDeleteScore{
  #scoreFilesNewForm>p{grid-column:1;align-self:center;line-height:1.35;margin:3px 0}
  #scoreFilesNewForm>.score-files-actions{grid-column:2;align-self:center}
 }
+
+/* New books are scoped to a pending score until its save succeeds. */
+.score-location-picker{min-width:0}
+.score-new-book-fields{display:grid;min-width:0;gap:7px;margin:6px 0 10px;padding:10px;border:1px solid var(--line,#dfe7df);border-radius:12px;background:var(--soft,var(--paper,#fff))}
+.score-new-book-fields[hidden]{display:none!important}
+.score-new-book-fields .score-meta-field{margin:0!important}
+.score-new-book-fields select,.score-new-book-fields input{min-width:0;max-width:100%;width:100%;min-height:44px;font-size:16px}
+.score-new-book-hint{margin:0;font-size:.73rem;line-height:1.35}

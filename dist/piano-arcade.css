@@ -226,18 +226,18 @@
 #arcadeDialog #arcadeExportParc{min-height:48px;color:#a8e7df;font-weight:650;padding:8px 15px;justify-self:center}
 #arcadeDialog #arcadeExportParc:focus-visible{outline:2px solid #97e9dc;outline-offset:3px;border-radius:8px}
 
-/* A tablet is a full-screen instrument, not a floating dialog. Active
-   keys have a piano-like physical scale instead of stretching across the
-   whole landscape viewport; the shaded keys merely continue the pattern. */
+/* A tablet is a full-screen instrument, not a floating dialog. Desktop
+   and tablet keys retain a piano-like scale instead of expanding a narrow
+   melody to the whole viewport; the shaded flanks are not input targets. */
 #arcadeDialog .arcade-keyboard-zone{position:relative;min-width:0;overflow:hidden}
 #arcadeDialog .arcade-inactive-keys{display:none;pointer-events:none}
 #arcadeDialog[data-layout="tablet"]{width:100%;height:100dvh;max-width:100%;max-height:100dvh;border-radius:0;margin:0}
-#arcadeDialog[data-layout="tablet"] #arcadeKeyboard{margin-inline:auto;max-width:100%;z-index:1}
-#arcadeDialog[data-layout="tablet"] .arcade-keyboard-zone{background:#101a28}
-#arcadeDialog[data-layout="tablet"] .arcade-inactive-keys{display:block;position:absolute;inset:0;overflow:hidden;border-top:3px solid #25384a}
-#arcadeDialog[data-layout="tablet"] .arcade-inactive-key{position:absolute;top:0;pointer-events:none;box-sizing:border-box;border-radius:0 0 5px 5px}
-#arcadeDialog[data-layout="tablet"] .arcade-inactive-key.white{height:100%;border:1px solid #152130;border-top:0;background:linear-gradient(#2c3b4b,#445266 20%,#3a485a 92%,#283647)}
-#arcadeDialog[data-layout="tablet"] .arcade-inactive-key.black{height:62%;z-index:1;border:1px solid #080f18;background:linear-gradient(90deg,#0b141f,#253345 25%,#101b28 85%,#090f19);box-shadow:0 2px 2px #07111a66}
+#arcadeDialog:is([data-layout="tablet"],[data-layout="desktop"]) #arcadeKeyboard{margin-inline:auto;max-width:100%;z-index:1}
+#arcadeDialog:is([data-layout="tablet"],[data-layout="desktop"]) .arcade-keyboard-zone{background:#101a28}
+#arcadeDialog:is([data-layout="tablet"],[data-layout="desktop"]) .arcade-inactive-keys{display:block;position:absolute;inset:0;overflow:hidden;border-top:3px solid #25384a}
+#arcadeDialog:is([data-layout="tablet"],[data-layout="desktop"]) .arcade-inactive-key{position:absolute;top:0;pointer-events:none;box-sizing:border-box;border-radius:0 0 5px 5px}
+#arcadeDialog:is([data-layout="tablet"],[data-layout="desktop"]) .arcade-inactive-key.white{height:100%;border:1px solid #152130;border-top:0;background:linear-gradient(#2c3b4b,#445266 20%,#3a485a 92%,#283647)}
+#arcadeDialog:is([data-layout="tablet"],[data-layout="desktop"]) .arcade-inactive-key.black{height:62%;z-index:1;border:1px solid #080f18;background:linear-gradient(90deg,#0b141f,#253345 25%,#101b28 85%,#090f19);box-shadow:0 2px 2px #07111a66}
 #arcadeDialog[data-layout="tablet"][data-mode="playing"] .arcade-head{padding-block:max(8px,env(safe-area-inset-top)) 8px}
 
 
@@ -273,3 +273,14 @@
  }
  #arcadeDialog #arcadeResult .arcade-result-actions .button{min-width:0;white-space:normal}
 }
+
+/* Entrada explícita; las etiquetas muestran las teclas físicas del teclado
+   español, no los nombres que la distribución del sistema pudiera emitir. */
+#arcadeDialog .arcade-input-options{display:grid;grid-template-columns:1fr;gap:6px;width:min(100%,360px);padding:10px 12px;border:1px solid #557391;border-radius:12px;background:#172b44;box-sizing:border-box;text-align:left}
+#arcadeDialog .arcade-input-options label{font-size:.77rem;font-weight:720;color:#c5d9ec}
+#arcadeDialog .arcade-input-options select{width:100%;min-height:44px;padding:8px 10px;border:1px solid #6584a5;border-radius:8px;background:#263f5c;color:#fff;font-size:16px}
+#arcadeDialog .arcade-input-options .small{font-size:.76rem;color:#c6d9eb;text-align:left}
+#arcadeDialog[data-input="pc"] .arcade-key,#arcadeDialog[data-input="midi"] .arcade-key{cursor:default}
+#arcadeDialog .arcade-physical-label{position:absolute;left:2px;right:2px;bottom:9px;font:800 clamp(.7rem,1.3vw,.98rem)/1.2 system-ui,sans-serif;color:#31415a;text-align:center;pointer-events:none}
+#arcadeDialog .arcade-key.black .arcade-physical-label{color:#e2eefc;bottom:8px}
+#arcadeDialog .arcade-key.is-held .arcade-physical-label{color:#123d3a}

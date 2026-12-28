@@ -488,3 +488,23 @@ body.focus-mode[data-ios-touch-device="true"][data-instrument="piano"][data-inpu
    Use the same depth for the black keys and name/fingering/staff anchors. */
 body.focus-mode[data-instrument="piano"][data-piano-tablet-size="true"] #keyboard{--black-key-depth:55%}
 body.focus-mode[data-instrument="piano"][data-piano-tablet-size="true"] #keyboard .pkey.black{height:var(--black-key-depth)}
+
+/* Only the idle pre-practice Bars preview: preserve its total natural height,
+   with at most one third allocated to the piano. Never enlarge short keys,
+   affect their horizontal width, or change full-screen playing geometry. */
+body[data-page="practice"][data-flow="lesson"][data-instrument="piano"][data-piano-view="roll"][data-piano-keyboard="true"]:not(.focus-mode):not(.live-session):not(.listening) .play-deck{
+ --piano-preview-base-bars:clamp(195px,31vh,340px);
+ --piano-preview-total:calc(var(--piano-preview-base-bars) + var(--piano-preview-natural-keys,118px));
+ --piano-preview-keys:min(var(--piano-preview-natural-keys,118px),calc(var(--piano-preview-total) / 3));
+}
+body[data-page="practice"][data-flow="lesson"][data-instrument="piano"][data-piano-view="roll"][data-piano-keyboard="true"]:not(.focus-mode):not(.live-session):not(.listening) #canvasBox{
+ height:calc(var(--piano-preview-total) - var(--piano-preview-keys));
+}
+body[data-page="practice"][data-flow="lesson"][data-instrument="piano"][data-piano-view="roll"][data-piano-keyboard="true"]:not(.focus-mode):not(.live-session):not(.listening) #keyboard:not([hidden]){
+ height:var(--piano-preview-keys)!important;
+}
+@media(max-width:800px){
+ body[data-page="practice"][data-flow="lesson"][data-instrument="piano"][data-piano-view="roll"][data-piano-keyboard="true"]:not(.focus-mode):not(.live-session):not(.listening) .play-deck{
+  --piano-preview-base-bars:clamp(144px,26dvh,240px);
+ }
+}

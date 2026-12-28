@@ -521,3 +521,29 @@ html[data-appearance=dark] .pse-dialog{--ref-middle-c-row:#51462f;--ref-middle-c
  .pse-dialog.pse-reference-editor .pse-lower-head[data-octave-selection=true] .pse-roll-primary{overflow:visible;justify-content:space-around!important}
  .pse-dialog.pse-reference-editor .pse-lower-head[data-octave-selection=true] .pse-roll-edit-actions{flex:1 1 0!important;justify-content:space-around!important}
 }
+
+/* Score view offers only notation tools, with contextual groups and a direct
+   way back to bars on small screens. No piano-roll controls overlap the score. */
+.pse-dialog[data-editor-view=staff] .pse-workspace-dock,.pse-dialog[data-editor-view=staff] .pse-lower-head{display:none!important}
+.pse-notation-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;flex:none;border-bottom:1px solid var(--ref-line,#d4dde9);color:var(--ref-ink,#26364d);background:var(--ref-paper,#fff)}
+.pse-notation-tools[hidden],.pse-notation-context[hidden]{display:none!important}
+.pse-notation-primary,.pse-notation-context{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.pse-notation-tools button[hidden],.pse-notation-tools select[hidden]{display:none!important}
+.pse-notation-tools .pse-notation-back{display:inline-flex}
+.pse-notation-primary button[aria-label*=notación]{min-width:36px;font-size:1rem}
+.pse-notation-tools button,.pse-notation-tools select{min-height:36px;border:1px solid var(--ref-line,#c8d3e2);border-radius:8px;color:inherit;background:var(--ref-paper,#fff);padding:4px 8px;font-size:.81rem;white-space:nowrap}
+.pse-notation-tools button[aria-pressed=true]{background:var(--ref-roll-active,#dce9ff);border-color:#3978e3}
+.pse-notation-tools button:disabled,.pse-notation-tools select:disabled{opacity:.45}
+.pse-notation-hint{flex:0 1 auto;color:var(--ref-muted,#63728a);font-size:.77rem}
+.pse-native-staff .editor-native-barline-hit,.pse-native-staff .editor-native-measure-hit{cursor:pointer}
+.pse-native-staff .editor-native-barline-hit:focus-visible,.pse-native-staff .editor-native-measure-hit:focus-visible{stroke:#0874ca;stroke-width:3;outline:none}
+@media(any-pointer:coarse){.pse-notation-tools button,.pse-notation-tools select{min-height:44px}}
+@media(max-width:680px){
+ .pse-piano-dialog.pse-workspace .pse-notation-tools .pse-notation-back{display:inline-flex}
+ .pse-notation-tools{gap:4px;padding:4px 6px;max-height:none}
+ .pse-notation-primary,.pse-notation-context{width:100%;flex-wrap:nowrap;overflow-x:auto;gap:4px}
+ .pse-notation-primary button,.pse-notation-context button,.pse-notation-context select{flex:0 0 auto;min-height:44px;font-size:.76rem;padding-inline:7px}
+ .pse-notation-primary button[aria-label*=notación]{min-width:44px}
+ .pse-notation-boundaries{flex-wrap:wrap}.pse-notation-boundaries button{flex:1 1 42%;min-width:0}
+ .pse-notation-hint{flex:1 0 100%;font-size:.72rem;line-height:1.2}
+}
