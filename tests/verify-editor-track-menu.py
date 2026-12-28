@@ -59,6 +59,26 @@ with sync_playwright() as pw:
   d=p.locator('.pse-piano-dialog[open]');d.wait_for()
   if w==1440:
    note=d.locator('[data-measure="0"][data-note="0"]')
+   p.evaluate("window.heard=[];window.PulsoTimbres={play:(a,m)=>{heard.push(m);return null}}")
+   note.first.locator('[data-roll-bar]').click()
+   p.wait_for_function('heard.length===1')
+   d.locator('.pse-roll-advanced summary').first.click()
+   d.get_by_text('Similares…',exact=True).click()
+   d.get_by_text('Misma altura',exact=True).click()
+   p.keyboard.press('f')
+   d.locator('.pse-roll-advanced summary').first.click()
+   d.get_by_text('Intensidad y ritmo…',exact=True).click()
+   sliders=d.locator('.pse-local-panel input[type=range]')
+   sliders.first.fill('45');sliders.last.fill('103')
+   d.get_by_text('Aplicar gradación',exact=True).click()
+   p.evaluate('saved=null');d.locator('.pse-header .pse-primary').click();p.wait_for_function('saved!==null')
+   levels=p.evaluate('''()=>[...new DOMParser().parseFromString(saved,'application/xml').querySelectorAll('note[dynamics]')].map(e=>Math.round(.9*e.getAttribute('dynamics')))''')
+   assert levels[0]==45 and levels[-1]==103 and levels==sorted(levels),levels
+   assert not errors,errors
+   print('Preview, pitch selection, zoom and MusicXML dynamics',levels)
+   p.goto('about:blank');p.set_content(html)
+   p.evaluate("(x)=>{window.fixture=x;$('sheetViewer').showModal()}",score);p.locator('#scanEditSaved').click()
+   d.wait_for()
    def resize(edge,factor):
     r=note.first.locator('[data-roll-bar]').bounding_box()
     h=note.first.locator('[data-resize='+edge+']')

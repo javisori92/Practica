@@ -501,8 +501,8 @@ function fileStem(s){return String(s||'Practica').trim().replace(/[\\/:*?"<>|\x0
 function setup(){
  const bridge=root.PracticaVideoBridge;if(!bridge||document.getElementById('videoExportDialog'))return;
  const $=id=>document.getElementById(id),button=(id,text)=>{const b=document.createElement('button');b.type='button';b.id=id;b.className='button secondary';b.textContent=text;return b};
- const lib=button('sheetExportVideo','Exportar vídeo'),player=button('playerExportVideo','Exportar vídeo y MIDI');
- $('sheetListen')?.after(lib);$('playerOptionsDone')?.before(player);
+ const lib=$('sheetExportVideo')||button('sheetExportVideo','Exportar vídeo'),player=$('playerExportVideo')||button('playerExportVideo','Exportar vídeo y MIDI');
+ if(!lib.isConnected)$('sheetListen')?.after(lib);if(!player.isConnected)$('playerOptionsDone')?.before(player);
  const dialog=document.createElement('dialog');dialog.id='videoExportDialog';dialog.setAttribute('aria-labelledby','videoExportTitle');
  dialog.innerHTML=`<header class="video-export-header"><div><div class="overline">REPRODUCTOR · EXPORTACIÓN LOCAL</div><h2 id="videoExportTitle">Exportar vídeo y MIDI</h2></div><button id="videoExportClose" class="icon" type="button" aria-label="Cerrar exportación">×</button></header>
  <p id="videoExportPiece" class="video-export-piece"></p>

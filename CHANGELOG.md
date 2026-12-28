@@ -1,3 +1,7 @@
+## 1.1.174
+
+- Repertorio por lotes, acceso a la última edición, indicador de cambios, recuperación del zoom y carga de vídeo bajo demanda.
+
 ## 1.1.173
 
 - Ejercicios independientes por compases, edición junto a la melodía y exportación con extensión propia.
