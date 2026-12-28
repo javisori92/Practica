@@ -1,3 +1,7 @@
+## 1.1.175
+
+- Partitura continua: los pentagramas uniformes comparten un único trazado a lo ancho de la pantalla entre la cabecera fija y las notas, sin líneas superpuestas ni escalones. Los sistemas con líneas interrumpidas conservan su propio trazado. Se integra sobre 1.1.174 sin alterar los cambios del editor, la reproducción ni el reloj.
+
 ## 1.1.174
 
 - Repertorio por lotes, acceso a la última edición, indicador de cambios, recuperación del zoom y carga de vídeo bajo demanda.
