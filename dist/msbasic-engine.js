@@ -1,0 +1,49 @@
+/* Official unmodified SF3, local verified cache, FluidSynth audio worklet.
+   The same bank is also supplied to MuseScore's native score renderer. */
+(function(root){
+'use strict';
+const URL_BANK='https://raw.githubusercontent.com/musescore/MuseScore/v4.6.5/share/sound/MS%20Basic.sf3',BYTES=51278610,HASH='5ea2375e8bd7d8e71def1036978c1621e85b66934169b6a2744b27b9b3c2d99c',CACHE='practica-msbasic-full-v1',states=new WeakMap();
+let bankPromise=null,bankMeta=null;let id=0;
+let lastError='';const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
+function listPresets(buffer){
+ const d=new DataView(buffer);let out=[];const tag=i=>String.fromCharCode(...new Uint8Array(buffer,i,4));
+ if(tag(0)!=='RIFF'||tag(8)!=='sfbk')throw Error('MS Basic no es un banco SF3 válido.');
+ for(let off=12;off+8<=buffer.byteLength;){const n=d.getUint32(off+4,true);if(tag(off)==='LIST'&&tag(off+8)==='pdta'){for(let p=off+12;p+8<=off+8+n;){const size=d.getUint32(p+4,true);if(tag(p)==='phdr'){for(let i=p+8;i+38<=p+8+size-38;i+=38)out.push(d.getUint16(i+22,true)+':'+d.getUint16(i+20,true));}p+=8+size+(size&1);}}off+=8+n+(n&1);}
+ if(!out.includes('0:0')||!out.includes('128:0'))throw Error('Faltan programas de MS Basic.');
+ return [...new Set(out)];
+}
+async function validated(r){if(!r?.ok)throw Error('No se pudo descargar MS Basic.');const buffer=await r.arrayBuffer();if(buffer.byteLength!==BYTES)throw Error('Descarga MS Basic incompleta.');if(!root.crypto?.subtle)throw Error('No se puede verificar la integridad del banco.');const digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',buffer))].map(x=>x.toString(16).padStart(2,'0')).join('');if(digest!==HASH)throw Error('La descarga de MS Basic no coincide con la original.');bankMeta=listPresets(buffer);return buffer;}
+async function bank(){
+ if(!bankPromise)bankPromise=(async()=>{let cache;try{cache=await caches.open(CACHE);const r=await cache.match(URL_BANK);if(r)try{return await validated(r)}catch{await cache.delete(URL_BANK)}}catch{}const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),90000);try{const resp=await fetch(URL_BANK,{mode:'cors',credentials:'omit',cache:'force-cache',signal:controller.signal});const copy=resp.clone(),buffer=await validated(resp);try{await cache?.put(URL_BANK,copy)}catch{}return buffer;}finally{clearTimeout(timer);}})().then(buffer=>{const current=bankPromise;setTimeout(()=>{if(bankPromise===current)bankPromise=null;},30000);return buffer;}).catch(e=>{bankPromise=null;throw e;});
+ return bankPromise;
+}
+function ready(context){return !!states.get(context)?.ready;}
+async function prepare(context,output=root.PracticaOutput?.output?.(context)||context?.destination){
+ if(!context||context.state==='closed'||!context.audioWorklet)return false;
+ let state=states.get(context);if(state?.promise){if(output)route(state,output);return state.promise;}
+ state={ready:false,node:null,master:null,output,error:''};states.set(context,state);
+ state.promise=(async()=>{
+  try{
+   const bytes=await bank();await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/fluidsynth-2.4.6.js',document.baseURI));await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/processor.js',document.baseURI));
+   const node=new AudioWorkletNode(context,'practica-fluid',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});state.node=node;context.addEventListener?.('statechange',()=>{if(context.state==='closed'){state.ready=false;try{node.port.postMessage({type:'close'});node.disconnect();state.master?.disconnect();}catch{}states.delete(context);}});
+   // Connect now so Safari can process the worklet. Later play() connects to
+   // the app's active fixed-gain/limiter output, not the hardware directly.
+   const master=context.createGain();master.gain.value=0.00000001;node.connect(master);master.connect(state.output||context.destination);state.master=master;
+   const answer=new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('MS Basic ha tardado demasiado en iniciar.')),60000);node.port.onmessage=e=>{const x=e.data;if(x.type==='ready'){clearTimeout(timeout);state.presets=new Set(x.presets);resolve(true);}if(x.type==='error'){clearTimeout(timeout);state.ready=false;state.error=x.message;reject(Error(x.message));}};node.onprocessorerror=()=>{clearTimeout(timeout);state.ready=false;state.error='Se interrumpió el sintetizador.';reject(Error(state.error));};});
+   const copy=bytes.slice(0);node.port.postMessage({type:'init',bytes:copy,presets:bankMeta},[copy]);await answer;master.gain.value=1;state.ready=true;return true;
+  }catch(e){state.error=e.message||String(e);lastError=state.error;console.warn('MS Basic:',state.error);state.ready=false;try{state.node?.disconnect();state.master?.disconnect()}catch{}states.delete(context);return false;}
+ })();return state.promise;
+}
+function route(s,output){if(!output||s.output===output)return true;if(!s.master){s.output=output;return true;}try{if(s.output)s.master.disconnect(s.output);else s.master.disconnect();s.master.connect(output);s.output=output;return true;}catch{return false;}}
+function hasPreset(context,program,bank=0){return !!states.get(context)?.presets?.has(bank+':'+program);}
+function play(context,{program=0,bank=0,note,time,duration,velocity=79,hold=false,output=context?.destination,gain=1,mixEnvelope=null,mixOffset=0,cents=0}){
+ const s=states.get(context);if(!s?.ready||!s.presets.has(bank+':'+program)||!Number.isFinite(note)||!output)return null;
+ if(!route(s,output))return null;
+ const serial=++id,t=Math.max(context.currentTime,Number(time)||context.currentTime),data={type:'play',id:serial,program,bank,note:clamp(Math.round(note),0,127),time:t,duration:Math.max(.003,Number(duration)||.1),velocity:clamp(Math.round(velocity),1,127),hold:!!hold,gain:clamp(Number(gain)||0,.0001,2),cents:clamp(Number(cents)||0,-100,100)};
+ if(Array.isArray(mixEnvelope)&&mixEnvelope.length&&root.PracticaAccompaniment?.mixValue){const mv=root.PracticaAccompaniment.mixValue,offset=Math.max(0,Number(mixOffset)||0),end=offset+data.duration;data.gain*=clamp(mv(mixEnvelope,offset),0,2);data.gainCurve=[];const baseGain=clamp(Number(gain)||0,.0001,2);for(let at=.025;at<=data.duration+1e-8&&data.gainCurve.length<400;at+=.025){data.gainCurve.push({at,gain:baseGain*clamp(mv(mixEnvelope,Math.min(end,offset+at)),0,2)});}}
+ s.node.port.postMessage(data);let stopped=false,released=false,finished=false,timer=0;const o={stop:null,onended:null};const finish=()=>{if(finished)return;finished=true;clearTimeout(timer);try{o.onended?.()}catch{}};const stop=(when)=>{if(stopped||released&&Number.isFinite(when)&&when>context.currentTime)return;stopped=true;s.node.port.postMessage({type:'stop',id:serial,time:Math.max(context.currentTime,Number(when)||0)});clearTimeout(timer);timer=setTimeout(finish,Math.max(0,((Number(when)||context.currentTime)-context.currentTime)*1000)+20);};o.stop=stop;if(!hold)timer=setTimeout(finish,Math.max(0,(t-context.currentTime+data.duration+1.5)*1000));
+ const release=(_value,when)=>{if(stopped||released)return;released=true;s.node.port.postMessage({type:'release',id:serial,time:Math.max(context.currentTime,Number(when)||0)});clearTimeout(timer);timer=setTimeout(finish,1600);};
+ return {o,v:{gain:{cancelScheduledValues(){},setTargetAtTime:release}}};
+}
+root.PracticaMSBasic=Object.freeze({bank,prepare,ready,hasPreset,supports:(bank,program)=>bankMeta?bankMeta.includes(bank+':'+program):undefined,play,error:()=>lastError,presets:()=>bankMeta?[...bankMeta]:[]});
+})(globalThis);

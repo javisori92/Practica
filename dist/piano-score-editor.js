@@ -414,6 +414,11 @@ function makeTimeline(score){let cursor=0;const measures=score.measures.map(m=>{
 // a measure, pickup measures and tied notes over bar lines.
 function draftPlayback(score,referenceNotes=[]){
  const timeline=makeTimeline(score),tempo=new Map([[0,120]]),notes=[],tied=new Map();
+ const partInfo=all(one(score.doc.documentElement,'part-list'),'score-part').find(n=>n.getAttribute('id')===score.part.getAttribute('id'));
+ const defs=all(partInfo,'midi-instrument'),def=defs[0];
+ const getTimbre=d=>{const program=num(d,'midi-program',1)-1,bank=num(d,'midi-bank',1)-1;return root.PracticaEnsemble?.noteTimbre({playback:{program,bank}}, {})||(program===0?'piano':'gm-'+program);};
+ const timbre=getTimbre(def);
+ 
  let transpose=0;
  for(const {m,start,length} of timeline.measures){
   if(Number.isFinite(m.tempo)&&m.tempo>0)tempo.set(start,m.tempo);
@@ -423,7 +428,7 @@ function draftPlayback(score,referenceNotes=[]){
    if(note.rest)continue;
    const beat=start+note.at/m.div,end=beat+note.duration/m.div,midi=note.midi+transpose,key=note.staff+':'+note.voice+':'+midi,previous=tied.get(key);
    if(note.ties.includes('stop')&&previous&&Math.abs(previous.end-beat)<EPS){previous.end=end;if(!note.ties.includes('start'))tied.delete(key);continue;}
-   const event={beat,end,midi,staff:note.staff};notes.push(event);if(note.ties.includes('start'))tied.set(key,event);else tied.delete(key);
+   const instrumentId=one(note.node,'instrument')?.getAttribute('id'),event={beat,end,midi,staff:note.staff,timbre:getTimbre(defs.find(d=>d.getAttribute('id')===instrumentId)||def)};notes.push(event);if(note.ties.includes('start'))tied.set(key,event);else tied.delete(key);
   }
  }
  notes.push(...referenceNotes);
@@ -440,11 +445,6 @@ function draftPlayback(score,referenceNotes=[]){
  }
  const skipped=Math.max(0,rawSec(gapEnd)-rawSec(gapStart)),skipAt=rawSec(gapStart);
  const secAt=beat=>skipped&&beat>=gapStart?rawSec(Math.max(beat,gapEnd))-skipped:rawSec(beat),beatAt=sec=>rawBeat(skipped&&sec>=skipAt?sec+skipped:sec);
- // MusicXML General MIDI programs are one-based; the MS Basic player uses
- // the established instrument IDs. Unknown or unspecified programs use piano.
- const partInfo=all(one(score.doc.documentElement,'part-list'),'score-part').find(n=>n.getAttribute('id')===score.part.getAttribute('id'));
- const program=num(one(partInfo,'midi-instrument'),'midi-program',1);
- const timbre=score.kind==='piano'?'piano':({17:'organ',18:'organ',19:'organ',20:'organ',25:'guitar',26:'guitar',33:'bass',34:'bass',35:'bass',41:'violin',43:'cello',48:'timpani',57:'trumpet',58:'trombone',59:'tuba',61:'french-horn',66:'alto-sax',67:'tenor-sax',69:'oboe',71:'bassoon',72:'clarinet',73:'piccolo',74:'flute',75:'recorder',80:'ocarina',13:'marimba',14:'xylophone'}[program]||'piano');
  return {timeline,secAt,beatAt,timbre,startBeat,gapStart,gapEnd,notes:notes.sort((a,b)=>a.beat-b.beat||a.midi-b.midi)};
 }
 function gridQuantum(div,px=Infinity,denom=4){
@@ -859,7 +859,7 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
   while(transportIndex<transportQueue.length&&transportOrigin+transportModel.secAt(transportQueue[transportIndex].beat)<look){
    const note=transportQueue[transportIndex++],at=Math.max(now,transportOrigin+transportModel.secAt(note.beat)),end=transportOrigin+transportModel.secAt(note.end),duration=end-at;if(duration<=.006)continue;
    let a;try{a=root.PulsoTimbres?.play(draftAudio,note.midi,at,duration,'guide',false,null,draftMaster,note.timbre||transportModel.timbre)}catch{}
-   if(!a){try{const o=draftAudio.createOscillator(),v=draftAudio.createGain(),amp=.045;o.type='triangle';o.frequency.value=440*2**((note.midi-69)/12);v.gain.setValueAtTime(.0001,at);v.gain.linearRampToValueAtTime(amp,at+Math.min(.016,duration*.3));v.gain.setValueAtTime(amp,Math.max(at+Math.min(.016,duration*.3),end-.025));v.gain.linearRampToValueAtTime(.0001,end+.015);o.connect(v);v.connect(draftMaster);o.start(at);o.stop(end+.02);a={o,v};}catch{}}
+   if(!a){silenceTransport();setStatus('No se pudo reproducir el sonido MS Basic de '+(note.timbre||transportModel.timbre)+'.',true);return;}
    if(a)transportNodes.push({...a,until:end+.25});
   }
  }
@@ -883,14 +883,13 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
    await draftAudio.resume();if(request!==transportEpoch||closed)return;
    setStatus('Preparando MS Basic…');
    const timbres=[...new Set(transportModel.notes.map(n=>n.timbre||transportModel.timbre))];
-   if(root.PulsoTimbres?.wait)await Promise.allSettled(timbres.map(t=>root.PulsoTimbres.wait(draftAudio,t,8000)));else if(root.PulsoTimbres?.prepare)await Promise.race([Promise.allSettled(timbres.map(t=>root.PulsoTimbres.prepare(draftAudio,t))),new Promise(r=>setTimeout(r,8000))]);
+   if(!root.PulsoTimbres?.prepareScore)throw Error('MS Basic no disponible.');await root.PulsoTimbres.prepareScore(draftAudio,timbres,{ensemble:true,output:draftMaster});
    if(request!==transportEpoch||closed)return;
    transportQueue=transportModel.notes.filter(n=>n.end>transportBeat+EPS).map(n=>n.beat<transportBeat?{...n,beat:transportBeat}:n);
    if(!transportQueue.length){silenceTransport();setStatus('No quedan notas desde este punto. Vuelve al principio.');return;}
    transportIndex=0;transportOrigin=draftAudio.currentTime+.04-transportModel.secAt(transportBeat);transportPending=false;transportPlaying=true;refreshTransport();
-   const fallback=!root.PulsoTimbres?.play||!root.PulsoTimbres?.activeBank||timbres.some(t=>root.PulsoTimbres.activeBank(draftAudio,t)!=='msbasic');
-   setStatus(fallback?'Reproduciendo borrador · sonido de respaldo temporal.':'Reproduciendo borrador · MS Basic.');
-   scheduleTransport();transportTimer=setInterval(scheduleTransport,35);advanceTransport();
+   setStatus('Reproduciendo borrador · MS Basic.');
+   scheduleTransport();if(transportPlaying){transportTimer=setInterval(scheduleTransport,35);advanceTransport();}
   }catch(e){if(request!==transportEpoch||closed)return;silenceTransport();setStatus(e.message||'No se pudo reproducir el borrador.',true);}
  }
  function hideTransport(){if(document.hidden&&(transportPlaying||transportPending))pauseTransport();}
@@ -1128,7 +1127,7 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
    phase='preparing';update();status.textContent=mono?'Solicitando acceso al micrófono…':'Preparando el metrónomo…';
    try{
     const C=root.AudioContext||root.webkitAudioContext;if(!C)throw Error('Este navegador no admite audio para el metrónomo.');
-    audio=new C();await audio.resume();if(recordDialog!==r)return;if(source==='touch')root.PulsoTimbres?.prepare(audio,'piano').catch(()=>{});
+    audio=new C();await audio.resume();if(recordDialog!==r)return;if(source==='touch'){if(!root.PulsoTimbres?.prepareScore)throw Error('MS Basic no disponible.');await root.PulsoTimbres.prepareScore(audio,['piano'],{ensemble:true});}
     if(source==='midi'){
      midi=root.PianoMIDI.createInput({audioContext:audio,deviceId,onNoteOn:(...a)=>capture?.on(...a),onNoteOff:(...a)=>capture?.off(...a),onDisconnect:()=>{if(recordDialog!==r)return;capture?.cancel();capture=null;teardown();connected=false;phase='idle';status.textContent='Teclado desconectado. Se ha descartado la toma incompleta.';update();}});
      const selected=await midi.start();if(recordDialog!==r||!selected)return;
@@ -1185,7 +1184,7 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
    if(!taking()||!key||contacts.has(id))return;
    const m=+key.dataset.midi,tag='touch:'+id,t=touchTime(event);if(!Number.isFinite(t)||t<startTime-.025)return;
    contacts.set(id,{key,m,tag,start:t,stamp:event?.timeStamp});capture.on(m,t,tag);paintContacts();
-   if(t>=startTime){try{const sampled=root.PulsoTimbres?.play(audio,m,t,.3,'key',true,null,root.PracticaOutput?.output(audio)||audio.destination,'piano');if(sampled?.o){pendingNodes.set(tag,{stop:()=>{const end=audio?.currentTime||t;sampled.v.gain.cancelScheduledValues(end);sampled.v.gain.setTargetAtTime(.0001,end,.023);sampled.o.stop(end+.1)}});return}const osc=audio.createOscillator(),gain=audio.createGain();osc.frequency.value=440*2**((m-69)/12);gain.gain.value=.045;osc.connect(gain);gain.connect(root.PracticaOutput?.output(audio)||audio.destination);osc.start();pendingNodes.set(tag,osc)}catch{}}
+   if(t>=startTime){try{const sampled=root.PulsoTimbres?.play(audio,m,t,.3,'key',true,null,root.PracticaOutput?.output(audio)||audio.destination,'piano');if(sampled?.o){pendingNodes.set(tag,{stop:()=>{const end=audio?.currentTime||t;sampled.v.gain.cancelScheduledValues(end);sampled.v.gain.setTargetAtTime(.0001,end,.023);sampled.o.stop(end+.1)}});return}setStatus('Sonido de piano no disponible. Comprueba el banco de sonidos.');}catch{}}
   }
   function up(id,event){const p=contacts.get(id);if(!p)return;contacts.delete(id);capture?.off(p.m,touchTime(event,p),p.tag);const osc=pendingNodes.get(p.tag);if(osc){try{osc.stop()}catch{}pendingNodes.delete(p.tag)}paintContacts();}
   keysBox.addEventListener('pointerdown',e=>{if(!taking()||fromNativeTouch(e)||(e.pointerType!=='touch'&&e.button!==0))return;const key=keyAt(e);if(!key)return;e.preventDefault();try{keysBox.setPointerCapture(e.pointerId)}catch{}down('p'+e.pointerId,key,e)});

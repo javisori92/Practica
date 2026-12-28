@@ -71,6 +71,17 @@ with sync_playwright() as pw:
     page=ctx.new_page();page.goto(url.replace('/Practica/','/outside'))
     page.wait_for_function("async()=>{let r=await navigator.serviceWorker.getRegistration('/Practica/');return r && r.active && r.active.state==='activated' && !r.waiting && !(await caches.keys()).includes('practica-static-v1.1.153')}")
     page.goto(url)
+    # Chromium may hand the first navigation to the retiring coherent worker
+    # while the replacement completes activation. Wait for the new version
+    # without accepting any mixed HTML/JS/CSS, and close that old client.
+    for _ in range(6):
+        observed=release(page)
+        if observed==['1.1.154']*3:break
+        assert observed==['1.1.153']*3,observed
+        page.close()
+        page=ctx.new_page();page.goto(url.replace('/Practica/','/outside'))
+        page.wait_for_timeout(350)
+        page.goto(url)
     print('reopened', page.url, release(page), page.evaluate('caches.keys()'), flush=True)
     assert release(page)==['1.1.154']*3,release(page)
     assert page.evaluate("localStorage.getItem('test-draft')")=='keep'

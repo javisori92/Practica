@@ -154,7 +154,7 @@ function toEditableScore(record){
  }
  return {xml:api.serialize(model),title,bpm,grid};
 }
-function mount({profile,getAudio,sound,click,release,stopSound,canOpen,palette,onEditScore}){
+function mount({profile,getAudio,prepare,sound,click,release,stopSound,canOpen,palette,onEditScore}){
  const trigger=document.getElementById('pianoFreeOpen');if(!trigger||!profile)return;
  const $=id=>document.getElementById(id),d=document.createElement('dialog');d.id='pianoFreeDialog';d.setAttribute('aria-labelledby','pfHeading');
  const icon=(path,fill=false)=>`<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" focusable="false" fill="${fill?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
@@ -395,7 +395,7 @@ function mount({profile,getAudio,sound,click,release,stopSound,canOpen,palette,o
   if(mode!=='idle')return;if(kind==='record'&&dirty&&!confirm('¿Descartar cambios sin guardar?'))return;
   if(kind!=='record'&&!selectedNotes().length)return;
   stopKeys();recent=[];mode='pending';sync();audio=getAudio();if(!audio){mode='idle';sync();say('Audio no disponible.');return}
-  const request=pending={};try{await audio.resume()}catch(e){if(pending===request){mode='idle';sync();say('No se pudo activar el audio.')}return}if(pending!==request||!d.open)return;pending=null;
+  const request=pending={};try{await audio.resume();await prepare?.(audio)}catch(e){if(pending===request){mode='idle';sync();say(e?.message||'No se pudo activar el audio.')}return}if(pending!==request||!d.open)return;pending=null;
   rate=kind==='record'?1:Number(el('pfRate').value)||1;activeTiming=kind==='record'?readTiming():timingSettings(current.timing);
   if(kind==='record')el('pfRate').value='1';
   metroEnabled=activeTiming.mode==='tempo'&&(kind==='record'?activeTiming.metronome!==false:el('pfPlayClick').checked);
@@ -428,7 +428,7 @@ function mount({profile,getAudio,sound,click,release,stopSound,canOpen,palette,o
   catch(e){if(!d.open)trigger.click();say(e?.message||'No se pudo abrir la grabación en el editor.');}
  };
  function close(){if(mode!=='idle')stop();showPanel('');d.close()}
- trigger.hidden=false;trigger.onclick=()=>{if(canOpen&&!canOpen())return;visualPalette=palette?.()||{left:'#54a9ff',right:'#50d49a'};audio=getAudio();audio?.resume?.().catch(()=>{});refresh();showPanel('');d.showModal();setRange(lo,hi);if(dirty)say('Borrador conservado en esta sesión. Guarda o exporta para conservarlo al cerrar la aplicación.');loop()};
+ trigger.hidden=false;trigger.onclick=()=>{if(canOpen&&!canOpen())return;visualPalette=palette?.()||{left:'#54a9ff',right:'#50d49a'};audio=getAudio();audio?.resume?.().then(()=>prepare?.(audio)).catch(e=>say(e?.message||'No se pudo cargar el piano.'));refresh();showPanel('');d.showModal();setRange(lo,hi);if(dirty)say('Borrador conservado en esta sesión. Guarda o exporta para conservarlo al cerrar la aplicación.');loop()};
  el('pfClose').onclick=close;d.oncancel=e=>{e.preventDefault();if(panel)showPanel('',true);else close()};d.onclose=()=>{if(mode!=='idle')stop();++epoch;midi?.stop();midi=null;stopKeys();cancelAnimationFrame(frame);recent=[]};document.addEventListener('visibilitychange',()=>{if(document.hidden&&d.open){if(mode==='play')pausePlayback();else if(mode!=='idle')stop();stopKeys()}});root.addEventListener?.('pagehide',()=>{if(d.open){stop();midi?.stop();stopKeys()}});
 }
 const api={FORMAT,VERSION,validate,parse,toEditableScore,hands,capture,soundedEnd,score,repository,mount,timingSettings,QUANTIZE_GRIDS,quantizeTake,restoreTiming,schedulePlan,recorderContactTime,recorderGeometry};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PracticaPianoFree=api;

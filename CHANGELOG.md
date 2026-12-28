@@ -1,3 +1,9 @@
+## 1.1.157
+
+- MS Basic completo: SoundFont oficial SF3 de MuseScore, verificado por SHA-256 y guardado localmente después de la primera descarga. Sintetizador FluidSynth en AudioWorklet para los programas MIDI y bancos reales, incluida la batería; no se sustituyen instrumentos por osciladores o piano cuando falta un timbre. Se recupera la asignación de sonidos de las importaciones anteriores sin alterar notas ni registros.
+- Reproductor: interpretación original de MuseScore con su motor integrado y MS Basic para partituras originales a tempo y sin modificaciones de mezcla o armonización. Respeta las repeticiones, matices y efectos del motor. Ganancia fija de protección contra saturación; controles de transporte y opción de síntesis interactiva cuando se modifica la interpretación.
+- Se conservan las alternativas elegidas explícitamente para piano. El banco principal se prepara antes de iniciar la reproducción, con aviso de descarga y sin cambiar sonidos a escondidas. La grabadora de viento/voz reproduce sus notas con el instrumento del banco y conserva la referencia de afinación. Se comprueba el recorrido desplegado de las referencias de las grabaciones de recital, preservando la compatibilidad con las grabaciones anteriores.
+
 ## 1.1.156
 
 - Editor de partituras: las repeticiones, casillas y saltos se muestran en una franja compartida bajo la regla superior. Permite gestionarlos con validación de destinos y dependencias, sin modificar las notas, y deshacer los cambios.
