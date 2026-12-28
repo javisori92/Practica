@@ -42,7 +42,9 @@ with sync_playwright() as pw:
   p=b.new_page(viewport={'width':w,'height':h},has_touch=w<1300,is_mobile=w<1300);p.set_content(html)
   p.evaluate('(xml)=>PracticaEditorWorkspace.open({xml,onSave:async x=>{window.saved=x.xml}})',xml)
   def dialog():
-   p.locator('.pse-track-measures').click()
+   
+   if p.locator('.pse-track-measures').get_attribute('aria-pressed')!='true':p.locator('.pse-track-measures').click()
+   p.locator('.pse-track-range-actions').click()
    return p.get_by_role('dialog',name='Editar compases de varias pistas')
   d=dialog();d.wait_for()
   d.get_by_label('Desde',exact=True).select_option('1');d.get_by_label('Hasta',exact=True).select_option('2');d.get_by_role('checkbox',name='Clarinete').uncheck()

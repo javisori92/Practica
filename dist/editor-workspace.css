@@ -165,3 +165,12 @@
 .pse-preview-compact{display:none!important}
 @media(max-width:680px){.pse-piano-dialog.pse-workspace .pse-workspace-views{display:none!important}.pse-preview-compact{display:inline-flex!important}.pse-piano-dialog.pse-workspace .pse-roll-nav-group{flex-wrap:nowrap}.pse-piano-dialog.pse-workspace .pse-body>.pse-message{height:16px;min-height:16px;max-height:16px;line-height:16px}}
 .pse-duration-setting{display:flex;align-items:center;gap:8px;min-height:44px;font:650 .83rem system-ui;cursor:pointer}.pse-duration-setting input{width:19px;height:19px;accent-color:var(--accent,#36734a)}
+/* Reference tracks are visible in their track colors, without becoming editable. */
+.pse-piano-dialog.pse-workspace .pse-track-side:has(.pse-track-visibility){gap:2px;justify-content:flex-start}
+.pse-button.pse-track-visibility{flex:none;min-width:28px;width:28px;min-height:30px;padding:0;border:1px solid var(--line,#dbe4dc);border-radius:5px;font:700 15px system-ui;color:var(--ink,#172641);background:var(--paper,#fff)}
+.pse-track-visibility[aria-pressed=true]{background:var(--track-color);border-color:var(--track-color);color:#fff}
+.pse-track-visibility:disabled{opacity:.68}
+.pse-track-side:has(.pse-track-visibility) .pse-track-pick{flex:1}
+.pse-track-visibility:focus-visible,.pse-tracks-all:focus-visible{outline:2px solid var(--accent,#36734a);outline-offset:1px}
+.pse-overview-head:has(.pse-tracks-all) strong{min-width:32px}
+@media(max-width:680px){.pse-workspace .pse-track-timeline:has(.pse-track-visibility){--pse-track-gutter-px:112px}.pse-button.pse-track-visibility{min-width:25px;width:25px}}

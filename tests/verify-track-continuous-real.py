@@ -37,7 +37,7 @@ with sync_playwright() as pw:
   # Add a new instrument immediately in the same editor.
   d.locator('.pse-track-add').click();dd=p.locator('.ew-instrument-picker');dd.wait_for();dd.get_by_role('combobox').select_option('trumpet');dd.get_by_role('button',name='Añadir pista').click();p.wait_for_function("document.querySelector('.pse-track-pick[aria-pressed=true]')?.textContent==='Trompeta en Si♭'");assert d.locator('.pse-track-pick').count()==4
   # Direct measure controls distinguish a complete ensemble change from the ordinary part edits.
-  d.locator('.pse-track-measures').click();panel=p.locator('.ew-measure-ops');panel.wait_for();panel.get_by_label('Desde',exact=True).select_option('39');panel.get_by_label('Hasta',exact=True).select_option('39');panel.get_by_role('button',name='Repetir',exact=True).click();panel.wait_for(state='detached');p.wait_for_function("document.querySelectorAll('.pse-track-measure').length===49")
+  d.locator('.pse-track-measures').click();d.locator('.pse-track-range-actions').click();panel=p.locator('.ew-measure-ops');panel.wait_for();panel.get_by_label('Desde',exact=True).select_option('39');panel.get_by_label('Hasta',exact=True).select_option('39');panel.get_by_role('button',name='Repetir',exact=True).click();panel.wait_for(state='detached');p.wait_for_function("document.querySelectorAll('.pse-track-measure').length===49")
   # Undo the global measure change while the new track is still selected.
   d.get_by_role('button',name='Deshacer',exact=True).click();p.wait_for_function("document.querySelectorAll('.pse-track-measure').length===48")
   # Write on blank trumpet at bar 1, then switch away; final save includes both original and new part.

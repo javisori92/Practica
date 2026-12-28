@@ -1,3 +1,9 @@
+## 1.1.147
+
+- Selección de compases desde el visor superior: pulsa Compases y marca el primero y el último. Se resalta la columna completa de todos los instrumentos. Acciones abre las operaciones de copiar, repetir, vaciar, eliminar y pegar.
+- Panel de compases integrado en el editor, sin superponer diálogos nativos. Controles centrados y scroll interno en móvil, tablet y escritorio.
+- Editor multipista: selección de varias pistas en el piano roll, colores independientes, pista activa editable y las restantes como referencia; selección de todas o solo la activa, reproducción conjunta con los timbres MS Basic de las pistas visibles.
+
 ## 1.1.146
 
 - Editor normal: visor continuo de pistas encima del piano roll, selección directa de instrumentos y manos, altura ajustable, acceso inmediato a añadir pistas y operaciones de compases. El inspector queda como información contextual.

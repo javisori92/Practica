@@ -279,3 +279,22 @@
 .pse-measure-ops .pse-measure-copied{font-size:.85rem;color:var(--muted,#665d78);overflow-wrap:anywhere}
 .pse-measure-ops .ew-measure-tracks{max-height:min(28dvh,240px);overflow:auto;border:1px solid var(--line,#dbe4dc);border-radius:9px;padding-inline:8px}
 .pse-measure-ops .ew-measure-tracks .pse-confirm{margin:0;gap:8px;color:var(--ink,#211935)}
+
+/* The editor owns an internal measure sheet; no second native dialog/backdrop.
+   Explicit centering within its top-layer viewport works on small iOS screens. */
+.pse-measure-overlay{position:absolute;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:#130d2480;box-sizing:border-box;overflow:hidden;touch-action:pan-y}
+.pse-measure-overlay>.pse-measure-ops[open]{position:relative;inset:auto;margin:0;width:min(540px,100%);height:auto;max-height:100%;max-width:100%;min-height:0;display:flex;flex-direction:column;border:1px solid var(--line,#dbe4dc);border-radius:16px;background:var(--bg,#f4f7f4);box-shadow:0 12px 40px #0005;overflow:hidden}
+.pse-measure-overlay .pse-header{background:var(--paper,#fff);color:var(--ink,#211935);padding:8px 12px;flex:none}.pse-measure-overlay .pse-header h2{font-size:1.15rem;letter-spacing:normal}.pse-measure-overlay .pse-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.pse-measure-overlay .pse-field>select{background:var(--paper,#fff);color:var(--ink,#211935)}
+@media(max-height:500px){.pse-measure-overlay .pse-body{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.pse-measure-overlay .pse-body>.pse-message{grid-column:1/-1}.pse-measure-overlay .pse-header{padding-block:3px}}
+/* Complete measure ranges belong to all instrument rows, independent of the
+   active note-editing track. */
+.pse-track-region.pse-column-selected,.pse-track-measure.pse-column-selected{background:color-mix(in srgb,var(--accent,#6745cf) 26%,var(--paper,#fff));box-shadow:inset 1px 0 var(--accent,#6745cf),inset -1px 0 var(--accent,#6745cf)}
+.pse-track-measure.pse-column-selected{color:var(--accent-dark,#5134aa);font-weight:800}
+.pse-overview-head[data-measure-selection=true]>.pse-track-add,.pse-overview-head[data-measure-selection=true]>.pse-track-arcade,.pse-overview-head[data-measure-selection=true]>.pse-track-all{display:none!important}
+.pse-track-range-actions.pse-button{background:var(--accent,#6745cf);color:#fff;border-color:transparent}.pse-track-measures[aria-pressed=true]{color:white;background:var(--accent,#6745cf)}
+.pse-dialog.pse-workspace .pse-measure-overlay .pse-header{display:flex;justify-content:space-between;align-items:center;gap:8px;grid-template-columns:none}
+.pse-dialog.pse-workspace .pse-measure-overlay .pse-body{display:grid;grid-template-rows:none;position:static;overflow:auto;align-content:start;align-items:start;gap:10px;padding:10px}
+.pse-dialog.pse-workspace .pse-measure-overlay .pse-body>.pse-message{grid-row:auto;grid-column:1/-1;height:auto;min-height:0;max-height:none;white-space:normal;overflow:visible}
+@media(max-height:500px) and (orientation:landscape){.pse-dialog.pse-workspace .pse-measure-overlay .pse-body{grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}.pse-dialog.pse-workspace .pse-measure-overlay .pse-measure-ops{width:min(720px,100%)}.pse-measure-overlay>.pse-measure-ops .pse-measure-section{padding:8px;gap:6px}.pse-measure-overlay .ew-measure-tracks{max-height:96px}.pse-measure-overlay .pse-note-actions>.pse-button{min-height:36px}}
+.pse-overview-head[data-measure-selection=true]>.pse-tracks-all,.pse-track-timeline[data-measure-selection=true] .pse-track-visibility{display:none!important}
+.pse-track-timeline[data-measure-selection=true] .pse-column-selected{background:color-mix(in srgb,var(--accent,#6745cf) 26%,var(--paper,#fff));box-shadow:inset 1px 0 var(--accent,#6745cf),inset -1px 0 var(--accent,#6745cf)}
