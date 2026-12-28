@@ -1,9 +1,10 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync('dist/index.html','utf8');
 const block=source.slice(source.indexOf('let timbreGuideRequest=0,playerBeat=0,'),source.indexOf('function updateBeat(i)'));
-const elements=new Map(), get=id=>{if(!elements.has(id))elements.set(id,{value:0,attributes:{},hidden:false,classList:{toggle(){return false},add(){},remove(){}},style:{setProperty(){}},addEventListener(){},before(){},setAttribute(k,v){this.attributes[k]=v},getAttribute(k){return this.attributes[k]},showModal(){this.open=true},close(){this.open=false}});return elements.get(id)};
+const elements=new Map(), get=id=>{if(!elements.has(id))elements.set(id,{value:0,dataset:{},replaceChildren(){},attributes:{},hidden:false,classList:{toggle(){return false},add(){},remove(){}},style:{setProperty(){}},addEventListener(){},before(){},setAttribute(k,v){this.attributes[k]=v},getAttribute(k){return this.attributes[k]},showModal(){this.open=true},close(){this.open=false}});return elements.get(id)};
 get('bpm').value=120;
 const env={
+ allPlayer:()=>false,audio:null,view:'roll',PulsoTimbres:{engineMode:'compatible',engineFor:()=> 'compatible'},audibleNow:()=>7.25,
  $:get,notes:[{beat:0,duration:20}],segment:'all',practiceMeasureMap:()=>({edges:[0,1,5,8,11,14,17],end:20}),safeSet:()=>true,flowMode:'player',instrumentId:'piano',hearing:null,timeBeat:0,
  document:{createComment:()=>({after(){}}),body:{classList:{toggle(){}}},querySelector:()=>({prepend(){}}),activeElement:null},
  originalClock:()=>({bpm:120,secAt:b=>b/2,beatAt:t=>t*2}),currentBpm:()=>Number(get('bpm').value),adjustBpm:d=>Math.max(35,Math.min(220,Number(get('bpm').value)+d)),
@@ -11,7 +12,7 @@ const env={
  piece:{tracks:[]},part:0,harmonyAvailable:()=>false,syncHarmonyControls(){},stopHarmonyPreview(){},syncPianoReading(){},requestAnimationFrame(){},silence(){},resetRollEffects(){},updateTransport(){},getAudio(){throw Error('No audio should be activated in silent state test')}
 };
 const context=vm.createContext(env);
-vm.runInContext(block,context);
+vm.runInContext(block+source.slice(source.indexOf('function playbackPosition('),source.indexOf('function animate(')),context);
 const go=cmd=>vm.runInContext(cmd,context);
 go('playerLoop={enabled:false,a:0,b:playerEnd()};syncPlayer()');
 assert.equal(get('playerPosition').textContent,'0:00 / 0:10');
@@ -48,8 +49,8 @@ const hearing={tempoMap:c,nextClick:c.firstPulse,from:0,to:8,start:0,secAt:c.sec
 assert.deepEqual(clicks,[ [0,0],[1,.5],[0,1],[0,1.5],[0,2],[1,2.5],[0,3.5],[0,4.5] ]);
 console.log('Player transport silent state: skip, seek, time, loop validation, tempo, reset, non-piano keyboard gating.');
 
-// Freeze at the last displayed position, not beat zero, for both score and roll.
-env.draw=()=>{env.renderedBeat=env.timeBeat};env.hearing={nodes:[]};env.timeBeat=7.25;get('playerPlay').onclick();
+// Pause at audible time even when the last rendered frame was late.
+env.draw=()=>{env.renderedBeat=env.timeBeat};env.hearing={nodes:[],start:0,outputStart:0,from:0,to:20,beatAt:t=>t};env.timeBeat=7.19;get('playerPlay').onclick();
 assert.equal(go('playerBeat'),7.25);assert.equal(env.timeBeat,7.25);assert.equal(env.renderedBeat,7.25);assert.equal(env.hearing,null);
 assert.match(source,/const anchor=hearing\|\|guidePausedBeat!==null\|\|flowMode==='player'\?timeBeat:cascadeVisualAnchor/);
 get('playerStop').onclick();assert.equal(env.renderedBeat,0);
