@@ -544,7 +544,7 @@ async function open(options,V){
   return [...(canHear(ARC)?linkedRows():[]),...originalRows.filter(r=>mix||visible.has(r.id)).flatMap(r=>r.notes.flatMap(n=>V.cutNote(n,byEvent.get((n.cuts[0]?.trackId||r.id)+'|'+n.cuts[0]?.eventId)||[]).map(n=>({...n,timbre:timbre(n)}))))];
  }
  function silence(){epoch++;clearInterval(audioTimer);cancelAnimationFrame(raf);audioTimer=null;raf=0;for(const a of scheduled){try{a.o.stop();}catch{}try{a.o.disconnect();a.v?.disconnect();}catch{}}scheduled=[];playing=false;playPending=false;refreshButtons();}
- function performanceNow(){return clamp((routeAudition||clock).beatAt(ctx.currentTime-origin),0,routeAudition?.end??end);}
+ function performanceNow(){return clamp((routeAudition||clock).beatAt((globalThis.PracticaTiming?.outputTime(ctx,null,performance.now(),performance.timeOrigin)??ctx.currentTime)-origin),0,routeAudition?.end??end);}
  function nowBeat(){if(!playing||!ctx)return cursor;const b=performanceNow();return routeAudition?routeAudition.written(b):b;}
  function followAudition(b,follow=false){auditionFollowing=true;try{setCursor(b,follow);}finally{auditionFollowing=false;}}
  function pause(){const was=playing||playPending;if(playing){const at=performanceNow();followAudition(nowBeat(),false);auditionResume=routeAudition?{at,written:cursor}:null;}silence();if(was)status('Pausado');}

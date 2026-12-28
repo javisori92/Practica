@@ -1,3 +1,7 @@
+## 1.1.167
+
+- Piano roll por ventanas, historial compartido, transferencia por lotes y cursores sincronizados.
+
 ## 1.1.166
 
 - Selección incremental en el piano roll sin reconstruir la partitura.
