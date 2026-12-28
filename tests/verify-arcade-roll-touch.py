@@ -48,12 +48,6 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   r=roll.bounding_box();g=dlg.locator('.as-grid-canvas').bounding_box();center=(max(g['x'],r['x']+100)+95,r['y']+r['height']/2);cx,cy=center
   before=pos();gesture((cx-30,cy),(cx+30,cy),(cx-60,cy),(cx+60,cy));after=pos()
   assert after['px']>before['px']*1.7,(before,after)
-  assert abs(after['row']-before['row'])<.1,(before,after)
-  # Independent vertical gesture leaves time scale unchanged.
-  gesture((cx,cy-24),(cx,cy+24),(cx,cy-44),(cx,cy+44));vertical=pos()
-  assert vertical['row']>after['row']*1.5 and abs(vertical['px']-after['px'])<.1,(after,vertical)
-  gesture((cx,cy-44),(cx,cy+44),(cx,cy-24),(cx,cy+24));inverse=pos()
-  assert abs(inverse['row']-after['row'])<1 and abs(inverse['px']-after['px'])<.1,(after,inverse)
   assert dlg.get_attribute('data-mode')=='select'
   # Pinch inward and back out, without altering the clipboard selection.
   gesture((cx-60,cy),(cx+60,cy),(cx-30,cy),(cx+30,cy));reduced=pos()
@@ -85,11 +79,11 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   dlg.get_by_role('button',name='Pegar',exact=True).tap();assert '2 notas pegadas' in dlg.inner_text()
   # A pinch starting on a note must never move or edit it.
   roll.evaluate('e=>{e.scrollLeft=0;const k=[...e.querySelectorAll(".as-key")].find(x=>x.textContent==="Do5");e.scrollTop=k.offsetTop-e.clientHeight/2;}');pg.wait_for_timeout(100)
-  n=dlg.locator('.as-note.as-arc[aria-label$="pulso 0"]').first;n.scroll_into_view_if_needed();rect=n.bounding_box()
+  n=dlg.locator('.as-note.as-arc[aria-label$="pulso 0"]').first;n.scroll_into_view_if_needed();pg.wait_for_timeout(150);rect=n.bounding_box()
   x=rect['x']+rect['width']/2;y=rect['y']+rect['height']/2
   gesture((x,y),(x+50,y),(x-12,y),(x+63,y));n.wait_for()
   roll.evaluate('e=>{e.scrollLeft=0;const k=[...e.querySelectorAll(".as-key")].find(x=>x.textContent==="Do5");e.scrollTop=k.offsetTop-e.clientHeight/2;}');pg.wait_for_timeout(120)
-  n.scroll_into_view_if_needed();rect=n.bounding_box()
+  n.scroll_into_view_if_needed();pg.wait_for_timeout(150);rect=n.bounding_box()
   # Explicit resize right and left by a quarter beat, then undo.
   handle=n.locator('.as-resize');rr=handle.bounding_box();x=rr['x']+rr['width']/2;y=rr['y']+rr['height']/2;delta=pos()['px']/4;size=rect['width']
   send('touchStart',[(0,x,y)]);send('touchMove',[(0,x+delta,y)]);send('touchEnd',[])

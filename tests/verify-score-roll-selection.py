@@ -18,7 +18,7 @@ with sync_playwright() as pw:
   g=p.locator('.pse-piano-grid');g.wait_for();cdp=p.context.new_cdp_session(p)
   # Position desired notes and blank cell within visible roll; preserve scroll through render.
   def arrange(midi=64,beat=0):
-   g.evaluate('''(g,args)=>{const [midi,beat]=args,v=g.querySelector('.pse-roll-timeline'),r=v.querySelector('[data-pitch="60"] [data-roll-bar]'),row=+v.getAttribute('height')/89,px=+v.querySelector('[data-pitch="60"] [data-roll-bar]').getAttribute('width')+1.2;g.scrollTop=(108-midi+.5)*row+64-Math.min(g.clientHeight-35,115);g.scrollLeft=beat*px;}''',[midi,beat]);p.wait_for_timeout(50)
+   g.evaluate('''(g,args)=>{const [midi,beat]=args,v=g.querySelector('.pse-roll-timeline'),r=v.querySelector('[data-pitch="60"] [data-roll-bar]'),row=+v.getAttribute('height')/89,px=+v.querySelector('[data-pitch="60"] [data-roll-bar]').getAttribute('width')+1.2;g.scrollTop=(108-midi+.5)*row+g.querySelector('.pse-roll-ruler').clientHeight-Math.min(g.clientHeight-35,115);g.scrollLeft=beat*px;}''',[midi,beat]);p.wait_for_timeout(50)
   def point(midi,beat,center=True):
    return g.evaluate('''(g,args)=>{const [midi,beat]=args,v=g.querySelector('.pse-roll-timeline'),r=v.getBoundingClientRect(),row=+v.getAttribute('height')/89,px=(+v.querySelector('[data-pitch="60"] [data-roll-bar]').getAttribute('width')+1.2);return {x:r.left+beat*px,y:r.top+(108-midi+.5)*row}}''',[midi,beat])
   def tap(pt):
@@ -37,10 +37,9 @@ with sync_playwright() as pw:
   side=p.locator('.pse-roll-inspector')
   if not side.evaluate('e=>e.open'):p.locator('.pse-inspector-toggle').click()
   assert side.locator('select[aria-label="Evento"],select[aria-label="Tecla (altura real)"],select[aria-label="Duración"],select[aria-label="Escritura de la nota"]').count()==0
-  side.get_by_role('button',name='Asignar mano izquierda').click()
-  assert side.get_by_role('button',name='Asignar mano izquierda').get_attribute('aria-pressed')=='true'
-  if w<1000:p.locator('.pse-inspector-toggle').click()
-  arrange(62);g.evaluate("""g=>{const v=g.querySelector('.pse-roll-timeline'),row=+v.getAttribute('height')/89;g.scrollTop=(108-62+.5)*row+64-(g.clientHeight-21);}""");p.wait_for_timeout(40);target=point(62,.3);tap(target);tap(target)
+  p.locator('.pse-inspector-toggle').click();p.locator('.pse-lower-head').get_by_role('button',name='Asignar mano izquierda').click()
+  assert p.locator('.pse-lower-head').get_by_role('button',name='Asignar mano izquierda').get_attribute('aria-pressed')=='true'
+  arrange(62);g.evaluate("""g=>{const v=g.querySelector('.pse-roll-timeline'),row=+v.getAttribute('height')/89;g.scrollTop=(108-62+.5)*row+g.querySelector('.pse-roll-ruler').clientHeight-(g.clientHeight-21);}""");p.wait_for_timeout(40);target=point(62,.3);tap(target);tap(target)
   # Existing sustained left note and different length: no menu, creates independent voice.
   assert p.locator('.pse-add-context').count()==0
   assert g.locator('[data-pitch="62"][data-hand="2"]').count()==1
@@ -48,7 +47,7 @@ with sync_playwright() as pw:
   arrange(65);target=point(65,.3);tap(target);tap(target)
   assert g.locator('[data-pitch="65"][data-hand="2"]').count()==1
   # Long-press context menu opens above a note near the lower edge when possible.
-  arrange(62);g.evaluate("""g=>{const v=g.querySelector('.pse-roll-timeline'),row=+v.getAttribute('height')/89;g.scrollTop=(108-62+.5)*row+64-(g.clientHeight-21);}""");p.wait_for_timeout(40)
+  arrange(62);g.evaluate("""g=>{const v=g.querySelector('.pse-roll-timeline'),row=+v.getAttribute('height')/89;g.scrollTop=(108-62+.5)*row+g.querySelector('.pse-roll-ruler').clientHeight-(g.clientHeight-21);}""");p.wait_for_timeout(40)
   target=point(62,.3)
   cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{**target,'id':1}]});p.wait_for_timeout(620);cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
   menu=p.locator('.pse-roll-context');menu.wait_for();mh=menu.bounding_box();assert mh['y']>=0 and mh['y']+mh['height']<=h+1,mh

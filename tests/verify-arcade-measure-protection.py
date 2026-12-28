@@ -35,10 +35,11 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
  dlg.get_by_role('button',name='Seleccionar todas las pistas').click()
  dlg.get_by_role('button',name='Seleccionar compases').click()
  dlg.get_by_role('button',name='Compás 2',exact=True).click()
- dlg.get_by_role('button',name='Repetir compases seleccionados',exact=True).click();wait_status('navegación')
+ assert dlg.get_by_role('button',name='Repetir compases seleccionados',exact=True).count()==0
+ dlg.get_by_role('button',name='Flute',exact=True).click();dlg.get_by_role('button',name='Seleccionar compases').click();dlg.get_by_role('button',name='Compás 2',exact=True).click();assert dlg.get_by_role('button',name='Borrar',exact=True).is_disabled()
  assert dlg.get_by_role('button',name='Deshacer').is_disabled()
  dlg.get_by_role('button',name='Guardar versión Arcade',exact=True).click();pg.wait_for_function('saved!==null',timeout=8000)
  res=pg.evaluate("""async()=>{const p=await PulsoImport.read(new File([saved.xml],'final.musicxml')),doc=new DOMParser().parseFromString(saved.xml,'application/xml');return {end:p.notation.end,measures:p.notation.measureStarts.length,repeats:doc.querySelectorAll('repeat').length}}""")
  assert res=={'end':40,'measures':10,'repeats':2},res
- assert not errors,errors;print('PASS unsupported navigation is refused without mutation or undo history; original repeats survive save.',flush=True)
+ assert not errors,errors;print('PASS source parts remain read-only without mutation or undo history; original repeats survive save.',flush=True)
  b.close();server.shutdown()

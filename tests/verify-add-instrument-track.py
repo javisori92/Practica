@@ -48,30 +48,28 @@ with sync_playwright() as pw:
  for w,h in [(390,844),(844,390),(820,1180),(1180,820),(1440,900)]:
   p=b.new_page(viewport={'width':w,'height':h},is_mobile=w<1300,has_touch=w<1300);err=[];p.on('pageerror',lambda e:err.append(str(e)));p.set_content(html)
   p.evaluate('(x)=>PulsoPianoEditor.open({xml:x,onSave:async(v)=>{window.saved=v.xml}})',score())
-  p.locator('.pse-roll-advanced>summary').click();p.locator('button[aria-label="Añadir pista"]').click()
+  p.locator('.pse-overview-head').get_by_role('button',name='Añadir pista').click()
   dlg=p.locator('.ew-instrument-picker');dlg.wait_for();dlg.get_by_role('combobox').select_option('trumpet')
   box=dlg.bounding_box();assert box['x']>=-1 and box['x']+box['width']<=w+1 and box['y']>=-1 and box['y']+box['height']<=h+1,(w,h,box)
-  dlg.get_by_role('button',name='Añadir pista').click();p.locator('.ew-dialog[open]').wait_for()
-  assert p.locator('.pse-piano-dialog').count()==0
+  dlg.get_by_role('button',name='Añadir pista').click();p.wait_for_function("document.querySelector('.pse-track-pick[aria-pressed=true]')?.textContent==='Trompeta en Si♭'")
+  assert p.locator('.pse-piano-dialog[open]').count()==1
   assert p.get_by_role('button',name='Trompeta en Si♭',exact=True).get_attribute('aria-pressed')=='true'
   # Add another track and undo only that track, leaving first draft intact.
-  p.get_by_role('button',name='Añadir pista').click()
+  p.locator('.pse-track-add').click()
   dlg=p.locator('.ew-instrument-picker');dlg.get_by_role('combobox').select_option('piano');dlg.get_by_role('button',name='Añadir pista').click()
-  p.wait_for_function("document.querySelectorAll('.ew-board .ew-track-name.ew-button').length === 3")
-  p.locator('.ew-dock').get_by_role('button',name='Deshacer').click()
-  p.wait_for_function("document.querySelectorAll('.ew-board .ew-track-name.ew-button').length === 2")
+  p.wait_for_function("document.querySelectorAll('.pse-track-pick').length === 5")
+  p.locator('.pse-piano-dialog[open]').get_by_role('button',name='Deshacer').click()
+  p.wait_for_function("document.querySelectorAll('.pse-track-pick').length === 3")
   p.get_by_role('button',name='Trompeta en Si♭',exact=True).click()
-  p.get_by_role('button',name='Editar pista').click();p.locator('.pse-piano-dialog[open]').wait_for()
+  p.locator('.pse-piano-dialog[open]').wait_for()
   assert p.locator('.pse-piano-dialog[aria-label="Editor melódico"]').count()==1
   # Write an original note in the new part via the actual pencil/grid UI,
   # apply the child draft, then save the complete document.
   g=p.locator('.pse-piano-grid')
   p.locator('.pse-roll-add-toggle').click()
-  pos=g.evaluate("""g=>{const v=g.querySelector('.pse-roll-timeline'),row=+v.getAttribute('height')/89,px=+v.getAttribute('width')/8;g.scrollLeft=0;g.scrollTop=(108-60+.5)*row+64-105;const r=v.getBoundingClientRect();return {x:r.x+Math.max(3,px*.13),y:r.y+(108-60+.5)*row}}""")
+  pos=g.evaluate("""g=>{const v=g.querySelector('.pse-roll-timeline'),row=+v.getAttribute('height')/89,px=+v.getAttribute('width')/8;g.scrollLeft=0;g.scrollTop=(108-60+.5)*row+g.querySelector('.pse-roll-ruler').clientHeight-Math.min(g.clientHeight-20,105);const r=v.getBoundingClientRect();return {x:r.x+Math.max(3,px*.13),y:r.y+(108-60+.5)*row}}""")
   p.mouse.click(pos['x'],pos['y']);p.wait_for_function("document.querySelector('.pse-piano-grid [data-pitch=\"60\"]')")
-  p.locator('.pse-piano-dialog .pse-header .pse-primary').click()
-  p.locator('.ew-dialog[open]').wait_for()
-  p.locator('.ew-head .ew-primary').click();p.wait_for_function('window.saved')
+  p.locator('.pse-piano-dialog .pse-header .pse-primary').click();p.wait_for_function('window.saved')
   saved=p.evaluate("""()=>{const a=PracticaEditorWorkspace,parts=a.partsOf(saved),m=PulsoPianoEditor.parse(a.project(saved,parts[1].id),{mono:true});return {parts:parts.map(x=>[x.name,x.notes]),midi:m.measures[0].notes.find(n=>!n.rest)?.midi,transpose:PulsoPianoEditor.monoTranspose(m)}}""")
   assert saved=={'parts':[['Piano',0],['Trompeta en Si♭',1]],'midi':60,'transpose':-2},saved
   assert not err,err

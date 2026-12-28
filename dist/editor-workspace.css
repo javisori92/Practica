@@ -87,3 +87,81 @@
 
 /* Optional draft pickup: muted until notes are written. */
 .ew-pickup-cell{background:color-mix(in srgb,var(--paper,#fff) 82%,#81918b 18%);color:var(--muted,#53665a)}
+
+/* Shared timeline layout: continuous tracks above the editable full-length roll. */
+.pse-piano-dialog.pse-workspace .pse-body{padding:0;gap:0;grid-template-rows:auto auto minmax(0,1fr)}
+.pse-piano-dialog.pse-workspace .pse-roll-main{background:var(--paper,#fff)}
+.pse-overview-head,.pse-lower-head{display:flex;align-items:center;gap:5px;padding:3px 10px;flex:none;min-width:0;background:var(--paper,#fff);border-bottom:1px solid var(--line,#dbe4dc);overflow-x:auto;scrollbar-width:none}
+.pse-overview-head strong,.pse-lower-head strong{font:650 .83rem/1.1 system-ui;flex:1;min-width:60px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pse-overview-head .pse-button,.pse-lower-head .pse-button{min-height:34px;padding:4px 8px;white-space:nowrap;flex:none;font-size:.75rem}
+.pse-track-timeline{--pse-track-gutter-px:112px;flex:0 1 auto;min-height:76px;max-height:37%;overflow:auto;overscroll-behavior:contain;background:var(--bg,#f4f7f4);border-bottom:1px solid var(--line,#dbe4dc);scrollbar-width:thin}
+.pse-track-board{position:relative;min-width:100%}.pse-track-row{height:44px;display:flex;position:relative;border-bottom:1px solid var(--line,#dbe4dc)}
+.pse-track-ruler{height:29px;position:sticky;top:0;z-index:5;background:var(--bg,#f4f7f4)}
+.pse-track-side{position:sticky;left:0;flex:0 0 var(--pse-track-gutter-px);width:var(--pse-track-gutter-px);background:var(--paper,#fff);color:var(--muted,#667080);border-right:1px solid var(--line,#dbe4dc);display:flex;align-items:center;justify-content:center;z-index:4;font:650 .68rem system-ui;min-width:0;padding:2px}
+.pse-button.pse-track-pick{font:650 .74rem/1.1 system-ui;min-height:36px;width:100%;min-width:0;padding:4px;white-space:normal;overflow:hidden;text-align:left;border:0;border-left:4px solid var(--track-color);border-radius:5px;background:var(--paper,#fff);color:var(--ink,#172641)}
+.pse-track-pick[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--track-color)}
+.pse-track-lane{height:100%;position:relative;flex:none;overflow:hidden;background:var(--bg,#f4f7f4)}
+.pse-track-measure,.pse-track-region{position:absolute;height:100%;top:0;border:0;border-right:1px solid var(--line,#dbe4dc);background:transparent;color:var(--muted,#667080);font:600 .72rem/1 system-ui;cursor:pointer;text-align:left;padding:3px 5px}
+.pse-track-region[aria-pressed=true],.pse-track-active{background:color-mix(in srgb,var(--accent,#36734a) 18%,transparent)}
+.pse-track-pickup{background:color-mix(in srgb,var(--muted,#81918b) 14%,transparent)}
+.pse-track-mini-note{position:absolute;height:3px;border-radius:1px;pointer-events:none;opacity:.95}
+.pse-track-cursor{position:absolute;inset-block:0;width:2px;background:#ed645a;z-index:3;pointer-events:none}
+.pse-quick-nav{display:flex;align-items:center;gap:8px;flex:none;height:23px;padding:0 10px;background:var(--paper,#fff);border-bottom:1px solid var(--line,#dbe4dc)}
+.pse-quick-nav input{flex:1;min-width:0;margin:0;height:22px;accent-color:var(--accent,#36734a);touch-action:none}
+.pse-quick-nav output{font:650 .71rem system-ui;font-variant-numeric:tabular-nums;width:54px;flex:none;text-align:right;color:var(--muted,#667080)}
+.pse-track-split{display:flex;align-items:center;justify-content:center;height:16px;flex:none;touch-action:none;cursor:ns-resize;background:var(--paper,#fff);border-bottom:1px solid var(--line,#dbe4dc)}
+.pse-track-grip{width:42px;height:4px;border-radius:4px;background:var(--muted,#667080);opacity:.58;pointer-events:none}
+.pse-track-split:focus-visible .pse-track-grip,.pse-track-split:hover .pse-track-grip{background:var(--accent,#36734a);opacity:1}
+.pse-workspace .pse-roll-main>.pse-copy{display:none}
+.pse-workspace .pse-piano-grid{min-height:65px!important;border-radius:0!important;border:0!important}
+.pse-workspace .pse-roll-inspector{max-height:min(65dvh,100%)}
+@media(min-width:1000px){.pse-track-timeline{--pse-track-gutter-px:164px}.pse-track-row{height:46px}.pse-track-ruler{height:30px}}
+@media(max-width:680px){.pse-track-timeline{--pse-track-gutter-px:90px;max-height:34%}.pse-track-row{height:42px}.pse-track-ruler{height:27px}.pse-overview-head,.pse-lower-head{padding-inline:6px;gap:3px}.pse-overview-head .pse-button{min-height:33px;padding-inline:5px;font-size:.72rem}}
+@media(max-height:500px){.pse-track-timeline{max-height:29%;min-height:56px}.pse-track-row{height:32px}.pse-track-ruler{height:21px}.pse-track-pick.pse-button{min-height:30px}.pse-track-split{height:12px}.pse-overview-head,.pse-lower-head{padding-block:1px}.pse-overview-head .pse-button,.pse-lower-head .pse-button{min-height:28px}.pse-quick-nav{height:20px}.pse-quick-nav input{height:20px}.pse-workspace .pse-roll-main>.pse-copy{display:none}.pse-piano-dialog.pse-workspace .pse-piano-grid{height:auto;min-height:55px!important}}
+.pse-piano-dialog.pse-workspace .pse-body>.pse-message{display:block;min-height:20px;height:20px;max-height:20px;line-height:20px;padding:0 10px;margin:0;overflow:auto;white-space:nowrap;font-size:.73rem;background:var(--paper,#fff)}
+@media(max-height:500px){.pse-piano-dialog.pse-workspace .pse-body>.pse-message{height:15px;min-height:15px;max-height:15px;line-height:15px}}
+.pse-quick-nav{height:26px;gap:8px}.pse-quick-nav output{width:86px;text-align:right}.pse-quick-nav input{appearance:none;-webkit-appearance:none;background:transparent;height:24px;cursor:ew-resize}.pse-quick-nav input::-webkit-slider-runnable-track{height:5px;border-radius:4px;background:var(--line,#dbe4dc)}.pse-quick-nav input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:12px;border-radius:6px;margin-top:-3.5px;background:var(--accent,#36734a)}.pse-quick-nav input::-moz-range-track{height:5px;border-radius:4px;background:var(--line,#dbe4dc)}.pse-quick-nav input::-moz-range-thumb{width:24px;height:12px;border:0;border-radius:6px;background:var(--accent,#36734a)}.pse-quick-nav input:focus-visible{outline:2px solid var(--accent,#36734a);outline-offset:1px}
+@media(max-height:500px){.pse-quick-nav{height:22px}.pse-quick-nav input{height:20px}}
+@media(max-height:500px) and (orientation:landscape){
+ .pse-piano-dialog.pse-workspace .pse-header,.pse-piano-dialog.pse-workspace .pse-workspace-top{padding-block:2px;min-height:0}
+ .pse-piano-dialog.pse-workspace .pse-header .pse-button,.pse-piano-dialog.pse-workspace .pse-navigation .pse-button,.pse-piano-dialog.pse-workspace .pse-workspace-views .pse-button{min-height:33px;height:33px;padding-block:2px}
+ .pse-piano-dialog.pse-workspace .pse-navigation select{min-height:33px}
+ .pse-piano-dialog.pse-workspace .pse-navigation .pse-transport-control{height:33px;min-height:33px}
+ .pse-dialog.pse-workspace .pse-workspace-footer{display:flex;align-items:center;gap:4px;padding-block:2px;min-height:38px;flex-wrap:nowrap}
+ .pse-dialog.pse-workspace .pse-workspace-footer>.pse-copy{display:none}
+ .pse-dialog.pse-workspace .pse-selection-tools{flex:1;min-width:0;padding:0;gap:3px}
+ .pse-dialog.pse-workspace .pse-workspace-dock{flex:none;padding:0;gap:3px}
+ .pse-dialog.pse-workspace .pse-workspace-dock .pse-button,.pse-dialog.pse-workspace .pse-workspace-dock summary,.pse-dialog.pse-workspace .pse-selection-tools .pse-button{min-height:35px;height:35px;padding-block:2px}
+ .pse-dialog.pse-workspace .pse-workspace-dock .pse-icon-action{min-height:35px;height:35px;flex-direction:row}
+ .pse-dialog.pse-workspace .pse-roll-add-tools:not([hidden]){display:flex;flex:0 1 36%;min-width:0;gap:3px;padding:2px;margin:0;max-height:36px;border:0;overflow:auto;align-items:center}
+ .pse-dialog.pse-workspace .pse-roll-add-tools select{min-height:30px;height:30px;padding:2px;font-size:.73rem}
+ .pse-dialog.pse-workspace .pse-roll-add-tools .pse-field{min-width:70px;max-width:100%;flex:1}
+ .pse-dialog.pse-workspace .pse-lower-head .pse-roll-hands .pse-button{min-height:28px;height:28px;padding-block:2px}
+ .pse-dialog.pse-workspace .pse-body>.pse-message{height:15px;min-height:15px;max-height:15px}
+ .pse-dialog.pse-workspace .pse-track-timeline{min-height:45px;max-height:29%}
+}
+.pse-track-pick.pse-track-guide{font-style:italic;box-shadow:none;background:color-mix(in srgb,#b88738 13%,var(--paper,#fff))}
+.pse-piano-dialog.pse-workspace .pse-lower-head{overflow:visible}
+.pse-piano-dialog.pse-workspace .pse-lower-head .pse-roll-add-tools:not([hidden]){display:flex;flex:0 0 auto;min-width:0;gap:0;padding:0;margin:0;border:0;background:transparent;overflow:visible}
+.pse-piano-dialog.pse-workspace .pse-lower-head .pse-roll-add-tools .pse-field{flex:none;padding:0;width:90px;min-width:0}
+.pse-piano-dialog.pse-workspace .pse-lower-head .pse-roll-add-tools .pse-field>span{display:none}
+.pse-piano-dialog.pse-workspace .pse-lower-head .pse-roll-add-tools select{min-height:34px;width:100%;font-size:.77rem;padding:3px}
+.pse-piano-dialog.pse-workspace .pse-lower-head .pse-roll-hands .pse-button{min-height:36px}
+.pse-piano-dialog.pse-workspace .pse-lower-head .pse-hand-full{display:inline}
+.pse-piano-dialog.pse-workspace .pse-lower-head .pse-hand-short{display:none}
+.pse-piano-dialog.pse-workspace .pse-lower-head .pse-roll-hands{padding:1px;gap:1px}
+.pse-piano-dialog.pse-workspace .pse-piano-grid{min-height:0!important}
+@media(max-width:370px){
+ .pse-piano-dialog.pse-workspace .pse-lower-head strong{min-width:36px;font-size:.73rem}
+ .pse-piano-dialog.pse-workspace .pse-lower-head .pse-roll-hands .pse-button{padding:3px 5px;font-size:.7rem;min-width:62px}
+ .pse-piano-dialog.pse-workspace .pse-lower-head .pse-roll-add-tools .pse-field{width:72px}
+ .pse-piano-dialog.pse-workspace .pse-track-timeline{max-height:30%;min-height:68px}
+}
+@media(max-height:500px){.pse-piano-dialog.pse-workspace .pse-lower-head .pse-roll-hands .pse-button,.pse-piano-dialog.pse-workspace .pse-lower-head .pse-roll-add-tools select{min-height:28px;height:28px}}
+.pse-piano-dialog.pse-workspace .pse-lower-head .pse-roll-hands .pse-button{width:auto;min-width:68px;padding-inline:8px;white-space:nowrap;line-height:1.1}
+@media(max-width:370px){.pse-piano-dialog.pse-workspace .pse-lower-head .pse-roll-hands .pse-button{min-width:63px;padding-inline:5px}}
+/* On a small phone keep the transport and note roll visible simultaneously;
+   notation preview is still offered under Más with its own view control. */
+.pse-preview-compact{display:none!important}
+@media(max-width:680px){.pse-piano-dialog.pse-workspace .pse-workspace-views{display:none!important}.pse-preview-compact{display:inline-flex!important}.pse-piano-dialog.pse-workspace .pse-roll-nav-group{flex-wrap:nowrap}.pse-piano-dialog.pse-workspace .pse-body>.pse-message{height:16px;min-height:16px;max-height:16px;line-height:16px}}
+.pse-duration-setting{display:flex;align-items:center;gap:8px;min-height:44px;font:650 .83rem system-ui;cursor:pointer}.pse-duration-setting input{width:19px;height:19px;accent-color:var(--accent,#36734a)}

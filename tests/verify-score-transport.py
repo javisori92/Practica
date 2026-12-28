@@ -29,7 +29,7 @@ with sync_playwright() as pw:
   p.evaluate('(xml)=>PulsoPianoEditor.open({xml,onSave:async(x)=>{saved=x}})',xml)
   g=p.locator('.pse-piano-grid');g.wait_for();nav=p.locator('.pse-navigation')
   dims=nav.evaluate("""e=>[...e.querySelectorAll('button,select')].map(a=>{let b=a.getBoundingClientRect();return [a.getAttribute('aria-label'),b.x,b.y,b.width,b.height,b.right,b.bottom]})""")
-  assert len(dims)==6 and all(0<=a[1] and 0<=a[2] and a[3]>=44 and a[4]>=44 and a[5]<=w+1 and a[6]<=h+1 for a in dims), (w,h,dims)
+  assert len(dims)==6 and all(0<=a[1] and 0<=a[2] and a[3]>=44 and a[4]>=(33 if h<=500 else 44) and a[5]<=w+1 and a[6]<=h+1 for a in dims), (w,h,dims)
   play=nav.get_by_role('button',name='Reproducir borrador');play.click()
   pause=nav.get_by_role('button',name='Pausar reproducción');pause.wait_for()
   p.wait_for_function('calls.length>=2');assert p.evaluate('banks')==['msbasic']

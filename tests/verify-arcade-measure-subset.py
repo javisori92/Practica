@@ -38,18 +38,14 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
    pg.wait_for_function("(s)=>document.querySelector('.as-status').textContent.includes(s)",arg=value)
   tap(dlg.get_by_role('button',name='Flute',exact=True));tap(dlg.get_by_role('button',name='Seleccionar compases'))
   bar(2);tap(dlg.get_by_role('button',name='Copiar',exact=True));wait_status('1 compás copiado')
-  bar(3);tap(dlg.get_by_role('button',name='Pegar',exact=True));tap(pg.get_by_role('button',name='Pegar y reemplazar',exact=True));wait_status('Compases reemplazados')
-  bar(4);tap(dlg.get_by_role('button',name='Pegar',exact=True));tap(pg.get_by_role('button',name='Pegar y reemplazar',exact=True));wait_status('misma duración')
-  # Attempting incompatible replacement changes nothing. Insert the source bar
-  # instead; other parts receive exactly a 3/4 rest and shift by three beats.
-  tap(dlg.get_by_role('button',name='Pegar',exact=True));tap(pg.get_by_role('button',name='Pegar e insertar',exact=True));wait_status('Compases insertados')
-  bar(3);tap(dlg.get_by_role('button',name='Borrar',exact=True));tap(pg.get_by_role('button',name='Vaciar compases',exact=True));wait_status('Compases vaciados')
+  assert dlg.get_by_role('button',name='Pegar',exact=True).is_disabled()
+  tap(dlg.get_by_role('button',name='Melodía Arcade',exact=True));bar(3);tap(dlg.get_by_role('button',name='Pegar',exact=True));wait_status('Melodía pegada')
+  bar(4);tap(dlg.get_by_role('button',name='Pegar',exact=True));wait_status('misma duración')
   tap(dlg.get_by_role('button',name='Guardar versión Arcade',exact=True));pg.wait_for_function('saved!==null',timeout=8000)
-  res=pg.evaluate("""async()=>{const p=await PulsoImport.read(new File([saved.xml],'final.musicxml')),cfg=PracticaVoiceTrack.readMetadata(saved.xml,p);return {end:p.notation.end,edges:p.notation.measureStarts,tracks:PracticaVoiceTrack.choices(p).map(r=>[r.t.xmlPart,r.t.notes.map(n=>[n.midi,n.beat,n.duration])]),cuts:cfg.cuts.map(c=>[c.midi,c.lo])}}""")
-  assert res['end']==41 and res['edges']==[0,4,7,10,13,17,21,25,29,33,37],res
-  got=dict(res['tracks']);assert got['P1'][:4]==[[72,0,4],[74,4,3],[74,10,3],[77,13,4]],got
-  assert got['P2'][:4]==[[60,0,4],[62,4,3],[64,7,3],[65,13,4]],got
-  guide=next(v for k,v in got.items() if k not in ('P1','P2'));assert guide[:4]==[[72,0,4],[74,4,3],[76,7,3],[77,13,4]],guide
-  assert [76,7] not in res['cuts'] and [77,13] in res['cuts'],res
-  assert not errors,errors;print(f'PASS {w}×{h}: one-instrument replace/insert/clear, mixed meter preserved, unselected tracks unchanged except inserted silence, cut binding checked.',flush=True);pg.close()
+  res=pg.evaluate("""async()=>{const p=await PulsoImport.read(new File([saved.xml],'final.musicxml')),cfg=PracticaVoiceTrack.readMetadata(saved.xml,p);return {end:p.notation.end,edges:p.notation.measureStarts,tracks:PracticaVoiceTrack.choices(p).map(r=>[r.t.xmlPart,r.t.notes.map(n=>[n.midi,n.beat,n.duration])])}}""")
+  assert res['end']==38 and res['edges']==[0,4,7,10,14,18,22,26,30,34],res
+  got=dict(res['tracks']);assert got['P1'][:4]==[[72,0,4],[74,4,3],[76,7,3],[77,10,4]],got
+  assert got['P2'][:4]==[[60,0,4],[62,4,3],[64,7,3],[65,10,4]],got
+  guide=next(v for k,v in got.items() if k not in ('P1','P2'));assert guide[:4]==[[72,0,4],[74,4,3],[74,7,3],[77,10,4]],guide
+  assert not errors,errors;print(f'PASS {w}×{h}: mixed meter paste adjusts only playable melody and refuses incompatible measure duration.',flush=True);pg.close()
  b.close();server.shutdown()

@@ -1,3 +1,15 @@
+## 1.1.146
+
+- Editor normal: visor continuo de pistas encima del piano roll, selección directa de instrumentos y manos, altura ajustable, acceso inmediato a añadir pistas y operaciones de compases. El inspector queda como información contextual.
+- Barra fina de desplazamiento rápido en ambos editores, sincronizada con la línea de tiempo y el piano roll; muestra el compás visible y funciona independientemente del zoom.
+- Arcade conserva su interfaz y permite tomar notas y compases de las pistas originales como referencia, pero solo modifica la melodía jugable. La edición estructural de compases e instrumentos corresponde al editor normal.
+
+- Controles de mano derecha e izquierda siempre visibles encima de las barras, acorde de plica común al coincidir ataque y duración; voces distintas cuando no coinciden. En la vista previa de Partitura se omite la anacrusa opcional vacía.
+
+- Ajuste opcional para utilizar la duración de la última nota introducida en las siguientes inserciones.
+
+- El modo Añadir se identifica con un lápiz: un toque en una celda vacía escribe la nota; sin lápiz se conserva el doble toque.
+
 ## 1.1.145
 
 - Editor normal: selección por toque y rectángulo, navegación y zoom con dos dedos, mano activa para nuevas notas, inspector informativo, silencios implícitos y asignación automática de acordes o voces independientes según ataque y duración.
