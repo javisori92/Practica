@@ -1,7 +1,7 @@
 /* Playback-only digital volume. No microphone, physical output or export control. */
 (function(root){
 'use strict';
-const LEGACY_KEY='practica.device.audio.v1',KEY='practica.device.audio.v2',DEFAULT=75,MAX=100,TARGET=Math.pow(10,-5/20),CEILING=.999,KNEE=.80;
+const LEGACY_KEY='practica.device.audio.v1',KEY='practica.device.audio.v2',DEFAULT=75,MAX=100,TARGET=Math.pow(10,-5/20),CEILING=.94,KNEE=.74;
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
 const normalize=v=>{
  const n=typeof v?.volume==='number'&&Number.isFinite(v.volume)?Math.round(v.volume):DEFAULT;
@@ -35,16 +35,18 @@ function estimatePerformance(events=[],{reserve=0,allowBoost=false}={}){
    edges.push([a,p,p*p],[b,-p,-p*p]);last=Math.max(last,b);
   }count++;
  }
- edges.sort((a,b)=>a[0]-b[0]);let sum=0,squares=0,peak=0;
+ edges.sort((a,b)=>a[0]-b[0]);let sum=0,squares=0,peak=0,energy=0,active=0;
  for(let i=0;i<edges.length;){const t=edges[i][0];let j=i;while(j<edges.length&&Math.abs(edges[j][0]-t)<1e-8){sum+=edges[j][1];squares+=edges[j][2];j++;}
-  sum=Math.max(0,sum);squares=Math.max(0,squares);peak=Math.max(peak,Math.min(sum,Math.sqrt(squares)*1.45+sum*.10));i=j;
+  sum=Math.max(0,sum);squares=Math.max(0,squares);const envelope=Math.min(sum,Math.sqrt(squares)*1.45+sum*.10);
+  peak=Math.max(peak,envelope);
+  const dt=(edges[j]?.[0]??t)-t;if(envelope>1e-5){energy+=dt*envelope*envelope;active+=dt;}i=j;
  }
- // Reserve for unknown live keys and optional metronome. At 100% the
- // player's loudest predicted passage targets -5 dBFS. Only a work
- // with demonstrated medium/loud written or measured dynamics can
- // receive a small fixed +2 dB lift; a quiet-only work never can.
- const expected=peak+clamp(Number(reserve)||0,0,4);
- return Object.freeze({factor:expected>0?clamp(TARGET/(baseGain({volume:100})*expected),.001,allowBoost?Math.pow(10,2/20):1):1,peak:expected,notes:count,duration:last});
+ // Static envelope estimate, not LUFS. Allow short peaks up to the
+ // soft knee while keeping sustained passages at the original target.
+ const margin=clamp(Number(reserve)||0,0,4),expected=peak+margin;
+ const typical=(active?Math.sqrt(energy/active):0)+margin;
+ const factor=expected?clamp(Math.min(KNEE/expected,TARGET/Math.max(typical,1e-6))/baseGain({volume:100}),.001,allowBoost?Math.pow(10,3/20):1):1;
+ return Object.freeze({factor,peak:expected,typical,notes:count,duration:last});
 }
 const db=peak=>peak>0?20*Math.log10(peak):null;
 function create({storage,navigator:nav,schedule=root.setInterval?.bind(root),unschedule=root.clearInterval?.bind(root)}={}){
@@ -129,7 +131,7 @@ function create({storage,navigator:nav,schedule=root.setInterval?.bind(root),uns
   let peak=0,rms=0,raw=0,reduction=0,staticGainDb=0,available=false;
   for(const [ctx,bus] of buses){if(ctx.state!=='running'||!bus.post.length)continue;
    available=true;peak=Math.max(peak,bus.peak);rms=Math.max(rms,bus.rms);raw=Math.max(raw,bus.raw*baseGain(active));reduction=Math.max(reduction,active.automatic?-20*Math.log10(bus.factor):0);if(active.automatic)staticGainDb=20*Math.log10(bus.factor)}
-  return {available,peak,db:db(peak),rms,rmsDb:db(rms),preDb:db(raw),reducing:active.automatic&&reduction>.15,reduction,staticGainDb,targetDb:-5,ceilingDb:0};
+  return {available,peak,db:db(peak),rms,rmsDb:db(rms),preDb:db(raw),reducing:active.automatic&&reduction>.15,reduction,staticGainDb,targetDb:-5,ceilingDb:db(CEILING)};
  }
  function output(ctx){
   if(!ctx)return null;

@@ -1,3 +1,7 @@
+## 1.1.172
+
+- Intensidad por nota, gradaciones, cuantización, referencias y salida compartida con compensación de picos.
+
 ## 1.1.171
 
 - Selección por altura, voz, duración y mano, encuadre con F y escucha de notas o compases con bucle.

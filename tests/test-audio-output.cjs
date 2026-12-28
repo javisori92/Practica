@@ -9,7 +9,7 @@ assert.equal(api.migrate({volume:200}).volume,100);assert.equal(api.migrate({vol
 const quiet=api.estimatePerformance([{on:0,end:1,peak:.08}]);
 assert.equal(quiet.factor,1,'piano-only exercise is never boosted');
 assert.ok(api.estimatePerformance([{on:0,end:1,peak:.08}],{allowBoost:true}).factor>1);
-assert.ok(api.estimatePerformance([{on:0,end:1,peak:.08}],{allowBoost:true}).factor<=Math.pow(10,.1)+1e-8);
+assert.ok(api.estimatePerformance([{on:0,end:1,peak:.08}],{allowBoost:true}).factor<=Math.pow(10,.15)+1e-8);
 const loud=api.estimatePerformance([{on:0,end:1,peak:.35},{on:0,end:1,peak:.35},{on:0,end:1,peak:.35}]);
 assert(loud.factor<.5&&loud.factor>.2);assert.ok(Math.abs(loud.factor*loud.peak*2-api.TARGET)<1e-8);
 const separated=api.estimatePerformance([{on:0,end:1,peak:.35},{on:1,end:2,peak:.35}]);
@@ -41,7 +41,7 @@ assert.match(html,/const output=globalThis\.PracticaOutput\?\.output\(audio\)\|\
 assert.match(html,/PulsoTimbres\.play\(audio,m,t,d,kind,id!=null,expression,output,preferred\)/);
 assert.match(html,/v\.connect\(output\);o\.start\(t\)/);
 assert.match(html,/PulsoTimbres\.play\(context,pitch,time,duration,'guide',false,event,destination,timbre\)/,'video output not changed');
-assert.match(fs.readFileSync('dist/wind-free.js','utf8'),/g\.connect\(root\.PracticaOutput\?\.output\(audio\)\|\|audio\.destination\)/);
+assert.match(fs.readFileSync('dist/wind-free.js','utf8'),/output=root\.PracticaOutput\?\.output\(audio\)\|\|audio\.destination[^{]+\{sampleVelocity:85,tuningCents:cents\},output,timbre/);
 assert.match(html,/id="masterVolume"[^>]+max="100"/);assert.match(html,/id="studioVolume"[^>]+max="100"/);assert.match(html,/id="ignoreSilent"/);
 const plan=mixer.preparePerformance(context,[{on:0,end:2,peak:.7},{on:1,end:2,peak:.7}],{key:'score'});
 assert(plan.factor<1);const factor=plan.factor;
@@ -60,3 +60,8 @@ const overlap=api.estimatePerformance([{on:0,end:5,peak:.6},{on:2,end:3,peak:.6}
 assert(long.factor>overlap.factor,'decaying pedal tails not treated like full-volume attacks forever');
 assert.match(html,/prepareFixedAudio\(a,volumeKey,estimates/);
 console.log('Audio output: 75% default, 0–100%, static preflight, fixed gain, smooth peak ceiling, saved volume, temporary draft, capture session transitions, unsupported API, export isolation passed.');
+
+const envelope=t=>api.estimatePerformance([{on:0,end:10,peak:.2},{on:t,end:t+.1,peak:.8}]);
+assert.equal(envelope(12).factor,envelope(35).factor);
+assert(envelope(12).factor*envelope(12).peak*2<=.741);
+assert(envelope(12).factor>api.TARGET/(2*envelope(12).peak));
