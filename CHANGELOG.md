@@ -1,3 +1,9 @@
+## 1.1.163
+
+- Vista superior de pistas en los editores normal y Arcade: compases con anchura legible de forma predeterminada; cuando se reduce el zoom, las etiquetas se espacian automáticamente para evitar solapamientos. Se conservan todos los destinos de compás.
+- Zoom horizontal independiente mediante pellizco, desplazamiento con un dedo y gestos de zoom con rueda; controles accesibles para ampliar, reducir y restablecer desde las opciones. El punto bajo los dedos permanece anclado, sin mover el cursor de edición.
+- Botón de reproducción completamente circular en móviles, tabletas y escritorio, incluida la orientación horizontal. Se conservan la sincronización de audio y vídeo y los cambios de 1.1.162.
+
 ## 1.1.162
 
 - Sincronización de las barras y la partitura con el reloj de salida del audio. Se mantienen las mejoras de dibujo y de búsqueda de notas de la versión anterior.

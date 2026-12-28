@@ -407,3 +407,12 @@ html[data-appearance=dark] .pse-local-panel{background:#19263c;color:#eef3ff;col
 .pse-dialog.pse-piano-dialog .pse-local-panel :is(.pse-footer-row,.pse-export-row),.pse-local-panel>div{display:flex;flex-direction:column;gap:6px;align-items:stretch}
 .pse-dialog.pse-piano-dialog .pse-local-panel .pse-exports:not([open]) .pse-export-row{display:none}
 .pse-dialog.pse-piano-dialog .pse-local-panel button{min-height:40px;width:100%;text-align:left}
+
+/* Consistent upper track ruler and circular transport in the regular editor. */
+.pse-dialog.pse-reference-editor .pse-track-lane{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pse-dialog.pse-reference-editor .pse-track-ruler .pse-track-measure{overflow:visible;padding:0;white-space:nowrap;box-sizing:border-box;font-variant-numeric:tabular-nums}
+.pse-dialog.pse-reference-editor .pse-measure-number{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;width:max-content;max-width:none;pointer-events:none;line-height:1;font-size:12px}
+.pse-dialog.pse-reference-editor .pse-navigation .pse-transport-play{--pse-play-size:40px;inline-size:var(--pse-play-size);block-size:var(--pse-play-size);min-inline-size:var(--pse-play-size);max-inline-size:var(--pse-play-size);min-block-size:var(--pse-play-size);max-block-size:var(--pse-play-size);flex:0 0 var(--pse-play-size);padding:0;aspect-ratio:1;border-radius:50%;box-sizing:border-box}
+@media(max-width:350px){.pse-dialog.pse-reference-editor .pse-navigation .pse-transport-play{--pse-play-size:32px}}
+@media(max-height:520px){.pse-dialog.pse-reference-editor .pse-navigation .pse-transport-play{--pse-play-size:35px}}
+.pse-dialog.pse-reference-editor .pse-measure-number{background:var(--ref-bg);padding-inline:2px}

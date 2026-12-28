@@ -31,13 +31,14 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   pg.get_by_role('button',name='Personalizar melodía').tap();dlg=pg.locator('.as-dialog');dlg.wait_for();pg.on('dialog',lambda d:d.accept())
   rect=dlg.bounding_box();assert rect['width']==w and abs(rect['height']-h)<=1,rect
   # The tracks are an overview and the piano roll remains independently zoomable.
-  assert dlg.locator('.as-ruler-lane .as-measure').count()==10
+  assert dlg.locator('.as-ruler-lane .as-measure').first.bounding_box()['width']>=43
+  tracks=dlg.locator('.as-timeline');tracks.evaluate('e=>e.scrollLeft=8*4*+e.dataset.zoom');pg.wait_for_timeout(120)
   assert dlg.locator('.as-track-clip').first.bounding_box()['height']>5
   dlg.get_by_role('button',name='Compás 9',exact=True).tap()
   assert dlg.locator('.as-position').inner_text()=='09.1'
   pg.wait_for_timeout(150)
   assert dlg.locator('.as-roll').evaluate('e=>e.scrollLeft')>0,(w,h,dlg.locator('.as-roll').evaluate('e=>[e.clientWidth,e.scrollWidth,e.scrollLeft]'))
-  dlg.get_by_role('button',name='Compás 1',exact=True).tap()
+  tracks.evaluate('e=>e.scrollLeft=0');pg.wait_for_timeout(120);dlg.get_by_role('button',name='Compás 1',exact=True).tap()
   if w!=390:pg.close();continue
 
   dlg.get_by_role('button',name='Flute',exact=True).tap();dlg.get_by_role('button',name='Seleccionar varias notas').tap()

@@ -25,7 +25,18 @@ with sync_playwright() as pw:
   d=p.locator('.pse-piano-dialog[open]');d.wait_for();assert p.locator('dialog[open]').count()==1
   g=d.locator('.pse-piano-grid');tracks=d.locator('.pse-track-timeline');nav=d.locator('.pse-quick-nav input');assert d.locator('.pse-track-pick').count()==3
   boxes=[e.bounding_box() for e in [tracks,nav,g]];assert all(box and box['height']>=10 for box in boxes),(w,h,boxes);assert boxes[1]['y']<boxes[0]['y']<boxes[2]['y'],boxes; rect=d.bounding_box();assert rect['width']==w and abs(rect['height']-h)<=1,rect; p.screenshot(path=str(base/f'layout-normal-{w}x{h}.png'))
-  assert tracks.locator('.pse-track-measure').count()==8; assert tracks.locator('.pse-track-measure').last.bounding_box()['x']+tracks.locator('.pse-track-measure').last.bounding_box()['width']<=w+1,(w,tracks.locator('.pse-track-measure').last.bounding_box());p.screenshot(path=str(base/f'layout-eight-{w}x{h}.png')); print('PASS 8 bars visible',w,h,flush=True);p.close();continue
+  assert tracks.locator('.pse-track-measure').count()==8
+  assert tracks.locator('.pse-track-measure').first.bounding_box()['width']>=43
+  # The default favours legibility; all eight remain accessible by zooming out.
+  for _ in range(4):
+   if tracks.evaluate('e=>e.scrollWidth<=e.clientWidth+2'):break
+   d.locator('.pse-roll-advanced summary').first.click();group=d.locator('.pse-tool-group').filter(has_text='Zoom de pistas');
+   if not group.evaluate('e=>e.open'):group.locator('summary').click()
+   d.get_by_role('button',name='Reducir pistas',exact=True).click()
+  assert tracks.evaluate('e=>e.scrollWidth<=e.clientWidth+2'),w
+  tracks.evaluate('e=>e.scrollLeft=0')
+  assert tracks.locator('.pse-track-measure').last.bounding_box()['x']+tracks.locator('.pse-track-measure').last.bounding_box()['width']<=w+2
+  p.screenshot(path=str(base/f'layout-eight-{w}x{h}.png')); print('PASS 8 bars accessible after zoom, readable default',w,h,flush=True);p.close();continue
   nav.evaluate("(e)=>{e.value=39;e.dispatchEvent(new Event('input',{bubbles:true}))}");p.wait_for_timeout(50)
   assert nav.get_attribute('aria-valuetext')=='Compás 40 de 48',(w,h,nav.get_attribute('aria-valuetext'))
   assert g.evaluate('g=>g.scrollLeft')>0
