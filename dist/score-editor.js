@@ -404,10 +404,10 @@ function drawRoll(m,selected,onEdit){
  });
  return r;
 }
-function open({xml,pages=[],warnings=[],onSave,onSaveFile,onClose,onExportNative,onExportHtml,initialMeasure=0,forceReview=false,initialTitle}={}){
+function open({xml,pages=[],warnings=[],onSave,onSaveFile,onClose,onExportNative,onExportHtml,initialMeasure=0,forceReview=false,initialTitle,keepOpenAfterSave=true,initialDirty=false,draftHandle=null}={}){
  const s=parse(xml), w=readWarnings(warnings,s);
  if(active?.open)throw Error('Ya hay una partitura abierta en el editor.');
- let mi=Math.max(0,Math.min(s.measures.length-1,Number(initialMeasure)||0)), ni=0,dirty=false,closable=false,busy=false,confirmed=false;
+ let mi=Math.max(0,Math.min(s.measures.length-1,Number(initialMeasure)||0)), ni=0,dirty=!!initialDirty,closable=false,busy=false,confirmed=false;
  const reviewed=new Set(), inferred=[...s.measures.keys()].filter(i=>w.by.has(i));
  const history=[], filePages=Array.from(pages).slice(0,2).map((page,i)=>{
   const file=page instanceof Blob?page:page?.file instanceof Blob?page.file:page?.blob instanceof Blob?page.blob:null;
@@ -426,7 +426,7 @@ function open({xml,pages=[],warnings=[],onSave,onSaveFile,onClose,onExportNative
  const title=node('input','pse-title',null,{type:'text','aria-label':'Título de la partitura',maxlength:90});
  const root=s.doc.documentElement, work=elem(root,'work'), titleOrig=str(root,'movement-title')||str(work,'work-title')||'';
  title.value=String(initialTitle||titleOrig||'').slice(0,90);
- title.oninput=()=>{dirty=true};
+ title.oninput=()=>{dirty=true;checkpointDraft()};
  const label=node('label','pse-field'), t=node('span','','Título');label.append(t,title);
  const summary=node('p','pse-copy',''), alert=node('ul','pse-global'), content=node('div','pse-content'), edit=node('section','pse-edit'), photos=node('aside','pse-photos');
  const move=node('div','pse-navigation'), reviewBar=node('div','pse-review'), roll=node('div','pse-staff'), toolbar=node('div','pse-fields'), tools=node('div','pse-note-actions');
@@ -449,10 +449,10 @@ function open({xml,pages=[],warnings=[],onSave,onSaveFile,onClose,onExportNative
  if(isPhoto)footer.append(confirmationText);
  const footerRow=node('div','pse-footer-row');
  const save=button('Guardar en Partituras',async()=>{
-   try{guard();syncTitle();busy=true;renderState();setMessage('Guardando…');
+   try{guard();syncTitle();busy=true;dlg.dataset.saving="true";renderState();setMessage('Guardando…');
     if(onSave)await onSave({xml:serialize(s),title:displayTitle(),measures:s.measures.length,pages:filePages.length});
-    closable=true;dlg.close('saved');
-   }catch(e){setMessage(String(e?.message||e),true)}finally{busy=false;if(dlg.open)renderState()}
+    dirty=false;if(keepOpenAfterSave&&!isPhoto){await draftHandle?.saved();setMessage('Guardado correctamente.');window.PracticaEditorRecovery?.savedNotice(dlg);}else{await draftHandle?.clear();closable=true;dlg.close('saved');}
+   }catch(e){setMessage(String(e?.message||e),true)}finally{busy=false;delete dlg.dataset.saving;if(dlg.open)renderState()}
  },'pse-primary');
  confirmation.onchange=()=>{confirmed=confirmation.checked;renderState()};
  const saveFile=onSaveFile?button('Guardar archivo…',async()=>{try{guard();syncTitle();busy=true;renderState();const result=await onSaveFile({xml:serialize(s),title:displayTitle()});setMessage(result?.message||'Archivo guardado.');if(result?.status==='saved'||result?.status==='downloaded')dirty=false;}catch(e){setMessage(e.message,true)}finally{busy=false;renderState()}}):null;
@@ -466,13 +466,14 @@ function open({xml,pages=[],warnings=[],onSave,onSaveFile,onClose,onExportNative
  footer.classList.add('pse-workspace-footer');footer.append(footerRow);
  save.title='Guardar en Partituras';save.setAttribute('aria-label','Guardar en Partituras');save.textContent='Guardar';header.replaceChildren(close,titleBlock,save);
  dlg.append(header,controls,body,footer);document.body.appendChild(dlg);active=dlg;
- dlg.addEventListener('cancel',e=>{e.preventDefault();requestClose()});
- dlg.addEventListener('close',()=>{for(const f of filePages)if(f.revoke)URL.revokeObjectURL(f.url);dlg.remove();if(active===dlg)active=null;try{prior?.focus()}catch{}onClose?.(dlg.returnValue)});
+ for(const type of ['pointerdown','click','keydown','beforeinput','input','change'])dlg.addEventListener(type,e=>{if(dlg.dataset.saving==='true'){e.preventDefault();e.stopImmediatePropagation();}},true);dlg.addEventListener('cancel',e=>{e.preventDefault();requestClose()});
+ dlg.addEventListener('close',()=>{draftHandle?.detach();for(const f of filePages)if(f.revoke)URL.revokeObjectURL(f.url);dlg.remove();if(active===dlg)active=null;try{prior?.focus()}catch{}onClose?.(dlg.returnValue)});
  function requestClose(){
   if(busy)return;
   if(!closable&&dirty&&!window.confirm('¿Cerrar sin guardar los cambios de esta partitura?'))return;
-  dlg.close('cancel');
+  draftHandle?.clear();dlg.close('cancel');
  }
+ function checkpointDraft(){if(!dirty||isPhoto||!draftHandle)return;try{draftHandle.checkpoint({xml:serialize(s),title:displayTitle(),measure:mi},v=>setMessage(v,true));}catch(e){setMessage('No se pudo guardar el borrador automático. Exporta una copia.',true);}}
  function displayTitle(){return title.value.trim()||'Partitura sin título'}
  function syncTitle(){
   const movement=elem(root,'movement-title');
@@ -542,7 +543,7 @@ function open({xml,pages=[],warnings=[],onSave,onSaveFile,onClose,onExportNative
   if(saveFile)saveFile.disabled=unavailable; xbtn.disabled=unavailable;hbtn.disabled=unavailable;if(nbtn)nbtn.disabled=unavailable;
  }
  function render(){
-  const m=getM();
+  checkpointDraft();const m=getM();
   ni=Math.max(0,Math.min(m.notes.length-1,ni));const n=m.notes[ni];
   const old=roll.querySelector('[data-note]:focus')?.getAttribute('data-note');
   const prev=icon(button('Anterior',()=>goto(mi-1)),'back','Compás anterior',{iconOnly:true});prev.disabled=mi===0;

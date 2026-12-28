@@ -1,3 +1,8 @@
+## 1.1.149
+
+- Borradores locales automáticos por usuario en el editor de partituras y Arcade. El menú Editor ofrece retomar una edición pendiente, eliminarla o dejarla para más tarde. Los cambios se guardan aparte de la biblioteca y pueden recuperarse tras recargar o cerrar inesperadamente el editor.
+- Guardar confirma la edición sin cerrar el editor, muestra aviso visible y permite seguir trabajando. Las sucesivas pulsaciones actualizan únicamente la edición guardada durante la sesión, sin duplicados ni sobrescribir la fuente original; las acciones de aplicar a otra vista mantienen su flujo.
+
 ## 1.1.148
 
 - Confeti lateral de Arcade durante la espera final al completar una práctica, antes de los resultados; respeta la reducción de movimiento y no aparece al terminar manualmente.

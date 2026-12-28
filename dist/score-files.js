@@ -147,16 +147,29 @@
   const say=msg=>{by('scoreFilesStatus').textContent=msg||'';};
   let busy=false;
   function screen(newDraft){by('scoreFilesHome').hidden=!!newDraft;by('scoreFilesNewForm').hidden=!newDraft;say('');if(newDraft){const context=root.PracticaFingeringBridge?.generalContext?.()||{},instrument=context.instrument||bridge.selectedInstrument?.()||'piano';by('scoreFilesLayoutRow').hidden=instrument!=='piano';by('scoreFilesLayout').value='solo';by('scoreFilesName').focus();}}
-  launch.onclick=()=>{screen(false);dialog.showModal()};
+  const recoveryPanel=d.createElement('section');recoveryPanel.className='score-recovery-panel';recoveryPanel.hidden=true;recoveryPanel.setAttribute('aria-label','Edición pendiente');by('scoreFilesHome').prepend(recoveryPanel);
+  const recoveryButtons=d.createElement('div');recoveryButtons.className='score-recovery-actions';
+  const recoveryHeading=d.createElement('h3'),recoveryText=d.createElement('p');recoveryText.className='small muted';
+  function recoveryButton(label,cls,fn){const b=d.createElement('button');b.type='button';b.className='button '+cls;b.textContent=label;b.onclick=fn;return b;}
+  let recovering=false,check=0;
+  async function checkRecovery(){const ticket=++check;recoveryPanel.hidden=true;if(!root.PracticaEditorRecovery)return;
+   try{const rows=await root.PracticaEditorRecovery.list();if(ticket!==check||!dialog.open||!rows.length)return;const record=rows[0];recoveryHeading.textContent='Hay una edición pendiente';recoveryText.textContent='«'+record.title+'» · '+(record.kind==='arcade'?'Arcade':'Partitura')+' · '+new Date(record.updated).toLocaleString('es-ES')+'. ¿Quieres retomar la edición o eliminar el borrador?';
+    const resume=recoveryButton('Retomar edición','primary',async()=>{if(recovering)return;recovering=true;try{if(record.kind==='arcade'){dialog.close();await bridge.resumeArcadeDraft(record);}else await openEditor(record.xml,record.title,record.context?.draftSource?{draftSource:record.context.draftSource,reconstructed:record.context.reconstructed}:null,record);}catch(e){if(!dialog.open)dialog.showModal();say(e?.message||'No se pudo recuperar el borrador.');}finally{recovering=false;}});
+    const discard=recoveryButton('Eliminar borrador','secondary',async()=>{if(recovering||!root.confirm('¿Eliminar esta edición pendiente? La partitura original no cambiará.'))return;recovering=true;try{await root.PracticaEditorRecovery.drop(record);say('Borrador eliminado.');await checkRecovery();}catch(e){say(e.message);}finally{recovering=false;}});
+    recoveryButtons.replaceChildren(resume,discard,recoveryButton('Más tarde','plain',()=>{recoveryPanel.hidden=true}));recoveryPanel.replaceChildren(recoveryHeading,recoveryText,recoveryButtons);recoveryPanel.hidden=false;
+   }catch(e){if(ticket===check&&dialog.open)say('No se pudo consultar el almacenamiento de borradores.');}
+  }
+  launch.onclick=()=>{screen(false);dialog.showModal();checkRecovery()};
   by('scoreFilesNew').onclick=()=>screen(true);by('scoreFilesBack').onclick=()=>screen(false);
   by('scoreFilesLibrary').onclick=()=>{if(busy)return;dialog.close();d.querySelector('#homePage [data-page="library"]')?.click()};
   function close(){if(!busy&&dialog.open)dialog.close();}
   by('scoreFilesClose').onclick=close;dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
-  async function openEditor(xml,initialTitle,draft=null){
+  async function openEditor(xml,initialTitle,draft=null,recoveryRecord=null){
+   const context=recoveryRecord?.context||{draftSource:draft?.draftSource||null,reconstructed:!!draft?.reconstructed};const editorSession=context.editorSession||(context.editorSession={});
    if(!root.PulsoEditor?.open)throw Error('El editor no está disponible. Recarga Práctica.');
    // Validate supported structure before closing the file menu.
    if(!root.PracticaEditorWorkspace?.hasParts(xml)&&!root.PulsoPianoEditor?.monoCandidate(xml))root.PulsoEditor.parse(xml);
-   await (root.PracticaEditorWorkspace||root.PulsoEditor).open({xml,initialTitle,preferBars:true,saveLabel:'Guardar en repertorio',onSave:async value=>draft?bridge.saveImportedDraft(value.xml,value.title,draft.draftSource):bridge.saveEdited(value.xml,value.title),onClose:reason=>{if(reason!=='saved'&&!dialog.open)dialog.showModal()},onSaveFile:({xml,title})=>saveAs(xml,{title}),onExportNative:({xml})=>bridge.exportDraft(xml,'mscz'),onExportHtml:async({xml,title})=>{const blob=await bridge.exportDraft(xml,'html');const a=d.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=stem(title)+'.html';d.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),12000)}});
+   await (root.PracticaEditorWorkspace||root.PulsoEditor).open({xml,initialTitle,preferBars:true,initialDirty:!!recoveryRecord,initialMeasure:recoveryRecord?.measure||0,initialTrackId:recoveryRecord?.track,initialStaff:recoveryRecord?.staff||1,recoveryRecord,recoveryContext:context,saveLabel:'Guardar en repertorio',keepOpenAfterSave:true,onSave:async value=>draft?bridge.saveImportedDraft(value.xml,value.title,draft.draftSource,editorSession):bridge.saveEdited(value.xml,value.title,editorSession),onClose:reason=>{if(reason!=='saved'&&!dialog.open){screen(false);dialog.showModal();checkRecovery()}},onSaveFile:({xml,title})=>saveAs(xml,{title}),onExportNative:({xml})=>bridge.exportDraft(xml,'mscz'),onExportHtml:async({xml,title})=>{const blob=await bridge.exportDraft(xml,'html');const a=d.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=stem(title)+'.html';d.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),12000)}});
    dialog.close();
    if(draft?.reconstructed){
     const editor=d.querySelector('.pse-dialog[open] .pse-body');
