@@ -197,3 +197,59 @@ html[data-appearance=dark] #result .metric:first-child strong{color:#ffb19b}
 html[data-appearance=dark] #result :is(.metric small,.result-brief small){color:var(--muted)}
 html[data-appearance=dark] #result .result-metric-track{background:#121d30}
 html[data-appearance=dark] #result .result-metric-fill{background:var(--ruta-green)}
+
+/* Night chrome: record badges, score containers and native controls.
+   A score with a record uses the same surface as all other scores; its
+   status remains visually distinct without a bright panel in night mode. */
+html[data-appearance=dark]{
+ --ruta-navy:#172641;--ruta-deep:#111c30;--ruta-coral:#ff805f;--ruta-coral-light:#ffb19b
+}
+html[data-appearance=dark] .top{background:var(--ruta-navy);color:#f4f6fb;border-color:#314261}
+html[data-appearance=dark] .top :is(.brand,.users-trigger,.button,.icon){color:#f4f6fb;background:transparent;border-color:#53617c}
+html[data-appearance=dark] .top .brand .mark{color:var(--ruta-coral);background:transparent;box-shadow:none;border:0}
+html[data-appearance=dark] .top .brand small{color:var(--ruta-coral-light)}
+html[data-appearance=dark] .top :is(.users-trigger,.button,.icon):hover{background:#324463;color:#fff}
+html[data-appearance=dark] #library #addScoreOpen{background:var(--ruta-coral);color:#18243a;border-color:#e9785e}
+html[data-appearance=dark] #library #addScoreOpen:hover{background:#ff997d}
+html[data-appearance=dark] #library #pieces>li:not(.catalog-empty){background:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-appearance=dark] #library #pieces>li:not(.catalog-empty):has(.piece:is(.selected,:hover)){border-color:#9ab0d2}
+html[data-appearance=dark] #library #libraryListWrap:not([hidden]),html[data-appearance=dark] #library #libraryList{
+ background:var(--paper);color:var(--ink);border-color:var(--line)
+}
+html[data-appearance=dark] #library #libraryList tbody tr:nth-child(even){background:var(--night-raised)}
+html[data-appearance=dark] #library #libraryList tbody tr:hover{background:var(--night-selected)}
+html[data-appearance=dark] #library :is(#pieces,#libraryList) .piece-favorite{
+ background:transparent;color:var(--muted);border-color:var(--line)
+}
+html[data-appearance=dark] #library :is(#pieces,#libraryList) .piece-favorite[aria-pressed=true]{background:transparent;color:#ffb19b}
+html[data-appearance=dark] #library #pieces .personal-best{
+ background:#284b3e;color:#bcead3;border:1px solid #4f806b
+}
+html[data-appearance=dark] #library #pieces .personal-best small{color:#d7f0e2;opacity:1}
+html[data-appearance=dark] #library :is(#libraryList,#pieces) .list-best{color:#ffb19b}
+html[data-appearance=dark] #library #libraryList .list-level-tag.level-0{background:#29483e;color:#bcead3}
+html[data-appearance=dark] #library #libraryList .list-level-tag.level-1{background:#294865;color:#bbdfff}
+html[data-appearance=dark] #library #libraryList .list-level-tag.level-2{background:#533d2a;color:#ffdfb4}
+html[data-appearance=dark] #library #libraryList .list-level-tag.level-3{background:#5b343a;color:#ffd2d4}
+html[data-appearance=dark] #library #libraryList .list-level-tag.level-4{background:#48365f;color:#e9d7ff}
+/* Sliders already use the native accent and color scheme; a white generic
+   input background must not show through the native track. */
+html[data-appearance=dark] input[type=range]{background-color:transparent;border-color:transparent}
+html[data-appearance=dark] :is(#micSettingsDialog,.pse-dialog,.as-dialog) input[type=range]{background:transparent;border-color:transparent}
+/* The editor's drawing palette is separate. Only its chrome is adjusted. */
+html[data-appearance=dark] .pse-dialog.pse-reference-editor{--accent-soft:var(--night-selected)}
+html[data-appearance=dark] .pse-dialog.pse-reference-editor :is(.pse-primary,.pse-transport-play){color:#15233b!important}
+html[data-appearance=dark] .pse-dialog.pse-reference-editor details[open]>summary.pse-icon-action{
+ background:var(--night-selected);border-color:var(--line);color:var(--ink)
+}
+html[data-appearance=dark] .pse-dialog .pse-grid-value{background:var(--night-raised);color:var(--ink)}
+html[data-appearance=dark] .pse-dialog :is(.pse-add-context strong,.pse-exports summary){color:var(--ink)}
+html[data-appearance=dark] #rankSummary .rank-piece-stats>summary{color:var(--night-link)}
+html[data-appearance=dark] #rankSummary .rank-piece-stats{border-color:var(--line)}
+html[data-appearance=dark] .as-dialog .as-button.as-primary{color:#fff!important}
+html[data-appearance=dark] .as-dialog .as-note.as-arc{color:#172641}
+html[data-appearance=dark] .as-dialog{--as-accent:#91b6ff}
+html[data-appearance=dark] .as-dialog .as-note.as-compact-shifted{background:#256bad;color:#fff}
+html[data-appearance=dark] .as-dialog .as-button:not(.as-primary,.as-play-toggle):is(:hover,[aria-pressed=true]){
+ color:#91b6ff!important
+}

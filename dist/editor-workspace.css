@@ -550,3 +550,14 @@ html[data-appearance=dark] .pse-dialog{--ref-middle-c-row:#51462f;--ref-middle-c
 
 /* Rebuilding track lanes must never anchor the scroller to another row. */
 .pse-track-timeline{overflow-anchor:none}
+
+/* These are toggle modes, not momentary tools. A pointer may stay over a
+   button after mouse/touch release; never paint inactive state as selected. */
+.pse-dialog.pse-reference-editor :is(.pse-multi-toggle,.pse-roll-add-toggle)[aria-pressed=false]{
+ background:transparent!important;color:var(--ref-ink)!important;
+}
+@media(hover:hover) and (pointer:fine){
+ .pse-dialog.pse-reference-editor :is(.pse-multi-toggle,.pse-roll-add-toggle)[aria-pressed=false]:hover{
+  background:var(--ref-bg)!important;color:var(--ref-ink)!important;
+ }
+}

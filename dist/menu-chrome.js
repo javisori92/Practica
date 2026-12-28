@@ -31,7 +31,7 @@ function boot(){
    const heading=flow.querySelector('.library-heading-row'),back=by('catalogBack'),step=by('catalogStep'),search=catalog.querySelector('.library-search'),instrument=by('catalogInstrument'),mic=by('catalogMic');
    // One header, regardless of browsing as cards or rows. The live search,
    // collection filters and all original event handlers are never duplicated.
-   head.append(back,heading,search,instrument);if(step)head.append(step);flow.prepend(head);flow.append(title);flow.classList.add('menu-library-bar');
+   const searchRow=D.createElement('div');searchRow.className='menu-library-search-row';searchRow.append(search);const addActions=heading.querySelector('.catalog-import-actions');if(addActions)searchRow.append(addActions);head.append(back,heading,searchRow,instrument);if(step)head.append(step);flow.prepend(head);flow.append(title);flow.classList.add('menu-library-bar');
    if(mic)catalog.prepend(mic);back.setAttribute('aria-label','Menú principal');
    const tools=D.createElement('div');tools.className='library-header-actions';tools.append(by('libraryViewSwitch'));
    const options=D.createElement('button');options.type='button';options.id='libraryListOptions';options.className='button secondary';

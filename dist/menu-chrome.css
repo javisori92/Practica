@@ -15,7 +15,10 @@ body[data-page=library] #library .menu-library-head{grid-template-columns:auto m
 #library .menu-library-head .library-heading-row h1{font-size:clamp(20px,4vw,36px);line-height:1.04;overflow-wrap:normal}
 #library .menu-library-head #catalogBack{grid-area:back;min-height:44px;white-space:nowrap;margin:0;min-width:44px}
 #library .menu-library-head #catalogStep,#rankingPage .menu-rank-head>.overline{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#library .menu-library-head .library-search{grid-area:search;margin:0;min-width:0;width:100%}
+#library .menu-library-head .menu-library-search-row{grid-area:search;display:flex;align-items:center;gap:8px;min-width:0;width:100%}
+#library .menu-library-head .library-search{margin:0;min-width:0;width:100%;flex:1 1 0}
+body:not([data-page=library]) #library .menu-library-search-row .catalog-import-actions{display:none!important}
+#library .menu-library-search-row .catalog-import-actions{flex:0 0 auto;margin:0}
 #library .menu-library-head #catalogInstrument{grid-area:instrument;justify-self:end;min-width:0;max-width:180px;margin:0;text-align:right;white-space:normal;overflow-wrap:break-word}
 #library .menu-library-bar .library-title{display:flex;justify-content:space-between;align-items:center;gap:5px;margin:0;padding:4px 0 0;border-top:1px solid var(--ruta-line);min-width:0;flex-wrap:wrap}
 #library .menu-library-bar .catalog-list-count{display:inline-flex;align-items:center;gap:4px;flex:none;white-space:nowrap;min-width:0}

@@ -422,3 +422,22 @@ html[data-appearance=dark] .as-dialog{--as-middle-c-row:#51462f;--as-middle-c-ke
  .as-dialog .as-roll-controls[data-octave-selection=true]>.as-octave-quick .as-button{height:36px;min-height:36px;min-width:40px}
  .as-dialog .as-roll-controls[data-octave-selection=true] .as-tools{flex:1 1 100%;overflow:visible;justify-content:space-between}
 }
+
+/* Tablet-only compact status strip. Keep the 12px readout, while reserving
+   the actual safe-area inset (if present) underneath the line. */
+@media(min-width:700px) and (min-height:600px) and (any-pointer:coarse){
+ .as-dialog .as-footer{min-height:0;padding:0 14px env(safe-area-inset-bottom,0px)}
+ .as-dialog .as-footer .as-compact-controls{min-height:24px}
+ .as-dialog .as-footer .as-compact-info{font-size:12px;line-height:1.2}
+}
+
+/* Hover can persist after a touch on Safari. An inactive edit tool must
+   look inactive even while hovered; aria-pressed is the single visual source. */
+.as-dialog .as-button.as-edit-mode[aria-pressed=false],html[data-appearance=dark] .as-dialog .as-button.as-edit-mode[aria-pressed=false]{
+ background:transparent!important;color:var(--as-fg)!important;
+}
+@media(hover:hover) and (pointer:fine){
+ .as-dialog .as-button.as-edit-mode[aria-pressed=false]:hover,html[data-appearance=dark] .as-dialog .as-button.as-edit-mode[aria-pressed=false]:hover{
+  background:var(--as-segment)!important;color:var(--as-fg)!important;
+ }
+}

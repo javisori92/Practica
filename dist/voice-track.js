@@ -286,18 +286,66 @@ function silence(m,duration,D,full=false,forward=false){
  const f=full?{type:'whole',dots:0}:figure(duration,D);append(n,'type',f.type);for(let i=0;i<f.dots;i++)append(n,'dot');
  if(f.actual&&f.normal){const x=append(n,'time-modification');append(x,'actual-notes',f.actual);append(x,'normal-notes',f.normal);}
 }
+// Only Práctica's synthetic single-staff melody uses these simple headers.
+// A real written change, mid-measure event, or authored display hint is
+// deliberately never removed by the legacy repair.
+function simpleSignature(item){
+ if(item.attributes.length)return null;
+ const fields={key:['fifths'],time:['beats','beat-type'],clef:['sign','line']}[item.localName];
+ const actual=kids(item);if(!fields||actual.length!==fields.length||fields.some((k,i)=>actual[i].localName!==k||actual[i].attributes.length||kids(actual[i]).length))return null;
+ const values=actual.map(n=>n.textContent.trim());
+ if(item.localName==='key'&&!/^[+-]?\d+$/.test(values[0])||item.localName==='time'&&values.some(x=>!/^\d+$/.test(x))||item.localName==='clef'&&(!/^[GFC]$/.test(values[0])||!/^\d+$/.test(values[1])))return null;
+ return values.join(':');
+}
+function pruneSyntheticSignatures(part){
+ const prior=new Map();let changed=false;
+ for(const measure of kids(part,'measure')){
+  let atStart=true;
+  for(const event of kids(measure)){
+   if(['note','forward','backup'].includes(event.localName))atStart=false;
+   if(event.localName!=='attributes')continue;
+   for(const item of kids(event)){
+    const kind=item.localName;if(!['key','time','clef'].includes(kind))continue;
+    const signature=simpleSignature(item);
+    if(atStart&&signature!==null&&prior.get(kind)===signature){item.remove();changed=true;}
+    else{if(signature===null)prior.delete(kind);else prior.set(kind,signature);}
+   }
+   if(!kids(event).length){event.remove();changed=true;}
+  }
+ }
+ return changed;
+}
+function normalizedEngraving(bytes){
+ const source=new TextDecoder().decode(bytes);if(!/PraticaArcadeMelody\d*/.test(source))return bytes;
+ try{
+  const doc=new root.DOMParser().parseFromString(source,'application/xml'),r=doc.documentElement;if(r.localName!=='score-partwise'||doc.querySelector('parsererror'))return bytes;
+  const fields=[...r.querySelectorAll('miscellaneous-field')].filter(n=>n.getAttribute('name')===META);if(fields.length!==1)return bytes;
+  const cfg=JSON.parse(fields[0].textContent),track=JSON.parse(cfg.trackId||'null');if(cfg.kind==='source'||!Array.isArray(track)||track[0]!=='xml')return bytes;
+  const ids=new Set(kids(child(r,'part-list'),'score-part').filter(n=>n.getAttribute('id')===track[1]&&/^PraticaArcadeMelody\d*$/.test(n.getAttribute('id')||'')&&txt(n,'part-name')==='Melodía Arcade').map(n=>n.getAttribute('id')));
+  let changed=false;for(const part of kids(r,'part'))if(ids.has(part.getAttribute('id')))changed=pruneSyntheticSignatures(part)||changed;
+  return changed?new TextEncoder().encode(xml(doc)):bytes;
+ }catch{return bytes;}
+}
 function generatedPart(doc,piece,notes,id){
  const edges=boundaries(piece),D=resolution(doc),r=doc.documentElement,template=kids(kids(r,'part')[0],'measure'),part=elem(doc,'part');part.setAttribute('id',id);
  const meters=piece.meters||[],active=(rows,beat)=>rows.filter(c=>c.beat<=beat+EPS).at(-1)?.value;
- let cursorNote=0;
+ let cursorNote=0,activeKey=Number.isInteger(notes[0]?.keyFifths)?Math.max(-7,Math.min(7,notes[0].keyFifths)):0,activeMeter=null;
  for(let i=0;i<edges.length-1;i++){
   const start=edges[i],end=edges[i+1],m=append(part,'measure'),meter=active(meters,start)||piece.meter||[4,4],span=ticks(end-start,D);
   m.setAttribute('number',template[i]?.getAttribute('number')||String(i+1));
   if(template[i]?.getAttribute('implicit')==='yes'||Math.abs(end-start-meter[0]*4/meter[1])>EPS)m.setAttribute('implicit','yes');
-  const a=append(m,'attributes');append(a,'divisions',D);const key=append(a,'key');
   while(cursorNote<notes.length&&notes[cursorNote].beat+notes[cursorNote].duration<=start+EPS)cursorNote++;
-  const keyValue=Number.isInteger(notes[cursorNote]?.keyFifths)?Math.max(-7,Math.min(7,notes[cursorNote].keyFifths)):0;
-  append(key,'fifths',keyValue);const time=append(a,'time');append(time,'beats',meter[0]);append(time,'beat-type',meter[1]);const clef=append(a,'clef');append(clef,'sign','G');append(clef,'line',2);
+  // Keep the last effective key through empty measures and at the tail,
+  // rather than anticipating a future note or snapping the key to C major.
+  const current=notes[cursorNote],keyValue=current&&current.beat<end-EPS&&Number.isInteger(current.keyFifths)?Math.max(-7,Math.min(7,current.keyFifths)):activeKey;
+  const meterValue=meter.join('/'),keyChange=i===0||keyValue!==activeKey,meterChange=i===0||meterValue!==activeMeter;
+  if(i===0||keyChange||meterChange){
+   const a=append(m,'attributes');if(i===0)append(a,'divisions',D);
+   if(keyChange)append(append(a,'key'),'fifths',keyValue);
+   if(meterChange){const time=append(a,'time');append(time,'beats',meter[0]);append(time,'beat-type',meter[1]);}
+   if(i===0){const clef=append(a,'clef');append(clef,'sign','G');append(clef,'line',2);}
+  }
+  activeKey=keyValue;activeMeter=meterValue;
   let cursor=0;
   for(let j=cursorNote;j<notes.length&&notes[j].beat<end-EPS;j++){
    const n=notes[j],nEnd=n.beat+n.duration,onset=Math.max(start,n.beat),stop=Math.min(end,nEnd);
@@ -350,5 +398,5 @@ function candidate(xmlText){
   return true;
  }catch{return false;}
 }
-return {guideConfig,attackCuts,linkedPlayback,requiresVoice,voiceIndex,issue,originals,monophonic,copyRange,candidate,open,parseDoc,createDraft,project,replaceVoice,generatedPart,boundaries,choices,suggestion,trackId,sourceConfig,currentConfig,principalIndex,referenceIndex,configShape,checkedConfig,readMetadata,putMetadata,copyAssigned,retainCuts,cutTracks,projectedCuts};
+return {guideConfig,attackCuts,linkedPlayback,requiresVoice,voiceIndex,issue,originals,monophonic,copyRange,candidate,open,parseDoc,createDraft,project,replaceVoice,generatedPart,normalizedEngraving,boundaries,choices,suggestion,trackId,sourceConfig,currentConfig,principalIndex,referenceIndex,configShape,checkedConfig,readMetadata,putMetadata,copyAssigned,retainCuts,cutTracks,projectedCuts};
 });

@@ -786,7 +786,7 @@ function setWrittenPedal(score,start,end,prior=null){
    // Place before all duration-bearing material, so offset is relative to zero.
    // Preserve the staff and visual attributes of original simple directions.
    if(tick){const o=make(direction,'offset',tick);o.setAttribute('sound','yes');direction.insertBefore(o,one(direction,'staff')||null);}
-   if(!one(direction,'staff'))add(direction,'staff',2);
+   if(!one(direction,'staff'))add(direction,'staff',score.kind==='mono-roll'?1:2);
    const atZero=kids(m.node).find(z=>['note','backup','forward'].includes(z.localName)||z.localName==='barline'&&z.getAttribute('location')!=='left');
    // When two spans meet, XML must emit the release before the next press
    // even if the existing direction was stored later in the voice.
@@ -829,6 +829,18 @@ root.PracticaEditorPreview=function(){
  }
  return {sound,stop,get enabled(){return enabled;},toggle(){stop();enabled=!enabled;try{localStorage.setItem('practica.notePreview',enabled?'on':'off');}catch{}},close(){stop();context?.close().catch(()=>{});context=null;}};
 };
+// The editor can display a piano roll for any instrument: two staves
+// alone do not identify a piano, and a single-staff piano still has a pedal.
+function isPedalPiano(score){
+ const info=all(one(score.doc.documentElement,'part-list'),'score-part').find(n=>n.getAttribute('id')===score.part.getAttribute('id'));
+ if(!info)return false;
+ const sounds=all(info,'score-instrument').map(n=>str(n,'instrument-sound').trim().toLowerCase()).filter(Boolean);
+ if(sounds.length)return sounds.every(sound=>/^keyboard\.piano(?:\.|$)/.test(sound));
+ const programs=all(info,'midi-instrument').map(n=>str(n,'midi-program').trim()).filter(Boolean);
+ if(programs.length)return programs.every(p=>Number.isInteger(+p)&&+p>=1&&+p<=6);
+ const names=all(info,'score-instrument').map(n=>str(n,'instrument-name')).filter(Boolean);
+ return (names.length?names:[str(info,'part-name')]).every(name=>/\b(piano|pianoforte|fortepiano)\b/i.test(name)&&!/\b(organ|órgano|harpsichord|clavichord)\b/i.test(name));
+}
 function draftPlayback(score,referenceNotes=[]){
  const timeline=makeTimeline(score),tempo=new Map([[0,120]]),notes=[],tied=new Map();
  const partInfo=all(one(score.doc.documentElement,'part-list'),'score-part').find(n=>n.getAttribute('id')===score.part.getAttribute('id'));
@@ -848,7 +860,7 @@ function draftPlayback(score,referenceNotes=[]){
    const instrumentId=one(note.node,'instrument')?.getAttribute('id'),event={velocity:note.node.hasAttribute('dynamics')?clamp(Math.round(Number(note.node.getAttribute('dynamics'))*.9)||1,1,127):88,sourceKey:m.index+":"+note.index,xmlPart:score.part.getAttribute('id'),voice:note.voice,voiceKey:score.part.getAttribute('id')+':'+note.staff+':'+note.voice,writtenMidi:note.midi,sourceBeat:beat,writtenDuration:end-beat,writtenEnd:end,beat,end,midi,staff:note.staff,timbre:getTimbre(defs.find(d=>d.getAttribute('id')===instrumentId)||def)};notes.push(event);if(note.ties.includes('start'))tied.set(key,event);else tied.delete(key);
   }
  }
- if(score.kind!=='mono-roll')extendWrittenPedal(notes,writtenPedalSpans(score));
+ if(score.kind!=='mono-roll'||isPedalPiano(score))extendWrittenPedal(notes,writtenPedalSpans(score));
  notes.push(...referenceNotes);
  const points=[...tempo].sort((a,b)=>a[0]-b[0]).map(([beat,bpm])=>({beat,bpm,sec:0}));
  for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i];b.sec=a.sec+(b.beat-a.beat)*60/a.bpm;}
@@ -1510,13 +1522,24 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
  function hideTransport(){if(document.hidden&&(transportPlaying||transportPending))pauseTransport();}
  document.addEventListener('visibilitychange',hideTransport);
 
- let viewMode='bars',staffSignature=null,staffLayout=null,staffStrip=null,staffRequest=0,staffPending=null,staffMeasureOffset=0,staffBeatOffset=0,multi=false,retainedSelection=false,selection=new Set(),clipboard=[];
+ let viewMode='bars',staffSignature=null,staffLayout=null,staffStrip=null,staffRequest=0,staffPending=null,staffMeasureOffset=0,staffBeatOffset=0,multi=false,retainedSelection=false,selection=new Set(),clipboard=[],selectionLoss=null;
+ // The last accidental deselection is UI-only, not an edit of the score.
+ function selectionState(){return {keys:[...selection],multi,retainedSelection,mi,selected,staff:addStaff,hands:[...editableHands],point:editAnchor?{...editAnchor}:null};}
+ function lostSelectionBefore(){return multi&&selection.size>0?selectionState():null;}
+ function noteSelectionLoss(before){if(before)selectionLoss={before,after:selectionState(),undone:false};}
+ function sameSelectionState(a){return !!a&&a.multi===multi&&a.retainedSelection===retainedSelection&&a.selected===selected&&(selected<0||a.mi===mi)&&a.staff===addStaff&&a.hands.length===editableHands.size&&a.hands.every(h=>editableHands.has(h))&&a.keys.length===selection.size&&a.keys.every(k=>selection.has(k));}
+ function canUndoSelection(redo=false){return !!selectionLoss&&selectionLoss.undone===redo&&sameSelectionState(redo?selectionLoss.before:selectionLoss.after);}
+ function restoreLostSelection(redo=false){
+  if(!canUndoSelection(redo))return false;
+  const a=redo?selectionLoss.after:selectionLoss.before;selection=new Set(a.keys);editableHands=new Set(a.hands);addStaff=a.staff;handSelect.querySelector('select').value=String(addStaff);multi=a.multi;retainedSelection=a.retainedSelection;mi=a.mi;selected=a.selected;editAnchor=a.point?{...a.point}:null;
+  selectionLoss.undone=!redo;selectionButton.setAttribute('aria-pressed',String(multi&&!retainedSelection));grid.classList.toggle('pse-roll-select-active',multi&&!retainedSelection);lastTap=null;setStatus(redo?'Selección deshecha.':'Selección recuperada.');render(true);return true;
+ }
  const staffHost=n('div','','pse-native-staff',{role:'region','aria-label':'Partitura editable'});staffHost.hidden=true;
  let staffBoundary=null,repeatStart=null,staffBusy=false;
  const staffTools=n('div','','pse-notation-tools',{role:'group','aria-label':'Herramientas de notación'});staffTools.hidden=true;
  const staffBack=button('Volver',()=>changeView('bars'),'pse-notation-back');staffBack.setAttribute('aria-label','Volver a barras del piano');staffBack.title='Volver a barras del piano';
  const staffMulti=button('Varias notas',()=>{
-  staffBoundary=null;clearMeasureSelection();const was=multi&&!retainedSelection;
+  staffBoundary=null;clearMeasureSelection();const was=multi&&!retainedSelection;selectionLoss=null;addMode=false;
   if(was){retainedSelection=!!selection.size;multi=retainedSelection;}
   else{if(selected>=0)selection.add(mi+':'+selected);multi=true;retainedSelection=false;selected=-1;}
   selectionButton.setAttribute('aria-pressed',String(multi&&!retainedSelection));render(true);
@@ -1563,7 +1586,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
   if(viewMode!=='staff')return;
   staffBack.hidden=modeSwitch.getBoundingClientRect().width>0;
   const events=selectedEvents(),range=rangeMode&&measureRange,boundary=staffBoundary!==null;
-  staffMulti.setAttribute('aria-pressed',String(multi&&!retainedSelection));staffCompases.setAttribute('aria-pressed',String(!!rangeMode));staffUndo.disabled=staffBusy||!history.length&&!workspace?.canUndo();staffRedo.disabled=staffBusy||!future.length&&!workspace?.canRedo();
+  staffMulti.setAttribute('aria-pressed',String(multi&&!retainedSelection));staffCompases.setAttribute('aria-pressed',String(!!rangeMode));staffUndo.disabled=staffBusy||!canUndoSelection()&&!history.length&&!workspace?.canUndo();staffRedo.disabled=staffBusy||!canUndoSelection(true)&&!future.length&&!workspace?.canRedo();
   noteTools.hidden=!events.length||boundary||!!range;rangeTools.hidden=!range||boundary;boundaryTools.hidden=!boundary;
   const groupEvents=events.map(x=>x.e),first=groupEvents[0];slurBtn.disabled=staffBusy||groupEvents.length<2||!groupEvents.every(e=>e.staff===first.staff&&e.voice===first.voice);
   slurBtn.hidden=events.length<2;matiz.hidden=events.length!==1;matiz.disabled=staffBusy||events.length!==1;for(const btn of [staccatoBtn,tenutoBtn,accentBtn,crescBtn,dimBtn,rangeRepeat,doubleBtn])btn.disabled=staffBusy;
@@ -1575,7 +1598,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
   const timeline=editorTimeline(),notes=selectedEvents().map(({m,e})=>({beat:timeline.measures[m.index].start+e.at/m.div-staffBeatOffset,midi:e.midi,staff:e.staff}));
   return {notes,state:{range:rangeMode&&measureRange?measureRange.map(x=>x-staffMeasureOffset):null,boundary:staffBoundary===null?null:staffBoundary-staffMeasureOffset,breaks:score.measures.filter(m=>one(m.node,'print')?.getAttribute('new-system')==='yes').map(m=>m.index-staffMeasureOffset)}};
  }
- staffHost.addEventListener('click',e=>{if(e.target!==staffHost||staffBusy||busy)return;staffBoundary=null;selected=-1;selection.clear();multi=retainedSelection=false;selectionButton.setAttribute('aria-pressed','false');clearMeasureSelection();render(true);});
+ staffHost.addEventListener('click',e=>{if(e.target!==staffHost||staffBusy||busy)return;const before=lostSelectionBefore();staffBoundary=null;selected=-1;selection.clear();multi=retainedSelection=false;selectionButton.setAttribute('aria-pressed','false');clearMeasureSelection();noteSelectionLoss(before);render(true);});
  function repaintStaffSelection(){
   if(viewMode!=='staff'||!staffStrip)return;
   const {notes,state}=currentStaffSelection(),i=Math.max(mi,staffMeasureOffset),span=editorTimeline().measures[i];staffStrip.update(i-staffMeasureOffset,notes,notes[0]?.beat??span.start-staffBeatOffset,staffHost,false,state);
@@ -1596,7 +1619,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
    const visibleMeasure=Math.max(mi,staffMeasureOffset),span=editorTimeline().measures[visibleMeasure],event=visibleMeasure===mi?score.measure(mi).notes[selected]:null,wanted=event&&!event.rest?{beat:span.start+event.at/score.measure(mi).div-staffBeatOffset,midi:event.midi,staff:event.staff}:null;
    if(!staffStrip){staffStrip=root.PulsoEngrave.draftContinuous(fresh,(hit,inputEvent)=>{
     if(staffBusy||busy)return;
-    if(hit.kind==='clear'){staffBoundary=null;selected=-1;selection.clear();multi=retainedSelection=false;selectionButton.setAttribute('aria-pressed','false');clearMeasureSelection();render(true);return;}
+    if(hit.kind==='clear'){const before=lostSelectionBefore();staffBoundary=null;selected=-1;selection.clear();multi=retainedSelection=false;selectionButton.setAttribute('aria-pressed','false');clearMeasureSelection();noteSelectionLoss(before);render(true);return;}
     const target=hit.measure+staffMeasureOffset,span=editorTimeline().measures[target],m=score.measure(target);
     if(hit.kind==='barline'){
      clearMeasureSelection();selection.clear();selected=-1;multi=retainedSelection=false;selectionButton.setAttribute('aria-pressed','false');staffBoundary=hit.boundary+staffMeasureOffset;mi=Math.min(score.measures.length-1,Math.max(staffMeasureOffset,staffBoundary-1));render(true);if(hit.systemBreak)staffSystemBreak();return;
@@ -1613,13 +1636,13 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
     const note=match[0],extend=!!(inputEvent?.shiftKey||inputEvent?.ctrlKey||inputEvent?.metaKey);
     if(extend&&!multi){if(selected>=0)selection.add(mi+':'+selected);multi=true;retainedSelection=false;}
     if(multi&&!retainedSelection){editableHands.add(note.staff);mi=target;selected=-1;selectionButton.setAttribute('aria-pressed','true');toggleNote(mi,note.index);}
-    else{multi=retainedSelection=false;selection.clear();editableHands=new Set([note.staff]);addStaff=note.staff;mi=target;selected=note.index;selectionButton.setAttribute('aria-pressed','false');selectPoint({measure:mi,tick:note.at});render(true);}
+    else{const before=lostSelectionBefore();multi=retainedSelection=false;selection.clear();editableHands=new Set([note.staff]);addStaff=note.staff;mi=target;selected=note.index;selectionButton.setAttribute('aria-pressed','false');selectPoint({measure:mi,tick:note.at});noteSelectionLoss(before);render(true);}
    });staffHost.replaceChildren(staffStrip.svg);}
    const {notes,state}=currentStaffSelection();
    if(transportBeat===null)staffStrip.update(visibleMeasure-staffMeasureOffset,notes,wanted?.beat??notes[0]?.beat??span.start-staffBeatOffset,staffHost,true,state);else drawTransportCursor(true);
   }catch(e){if(ticket===staffRequest){staffSignature=null;staffHost.replaceChildren(n('p','La vista de partitura no está disponible para este borrador. Puedes continuar editando en Barras.','pse-copy'),button('Volver a Barras',()=>changeView('bars')));}}
  }
- function toggleNote(m,i){if(!canEditNote(score.measure(m).notes[i]))return;const key=m+':'+i;if(selection.has(key))selection.delete(key);else selection.add(key);render(true)}
+ function toggleNote(m,i){selectionLoss=null;if(!canEditNote(score.measure(m).notes[i]))return;const key=m+':'+i;if(selection.has(key))selection.delete(key);else selection.add(key);render(true)}
  function selectedEvents(){return (multi?[...selection]:[mi+':'+selected]).map(k=>k.split(':').map(Number)).map(([m,i])=>({m:score.measure(m),e:score.measure(m).notes[i]})).filter(x=>canEditNote(x.e));}
  function copiedEvents(events,{repeat=false}={}){const tl=editorTimeline();if(!events.length)throw Error('Selecciona al menos una nota.');if(events.some(({e})=>e.lock||e.ties.length||e.node.querySelector(repeat?'notations,lyric,articulations,technical,time-modification':'notations,lyric,articulations,technical,time-modification')))throw Error('Para preservar articulaciones o figuras vinculadas, copia ese fragmento en MuseScore.');const start=Math.min(...events.map(({m,e})=>tl.measures[m.index].start+e.at/m.div));const end=Math.max(...events.map(({m,e})=>tl.measures[m.index].start+(e.at+e.duration)/m.div));return {start,end,rows:events.map(({m,e})=>({offset:tl.measures[m.index].start+e.at/m.div-start,duration:e.duration/m.div,midi:e.midi,rest:e.rest,staff:e.staff,voice:e.voice,spelling:e.pitch})).sort((a,b)=>a.offset-b.offset||b.duration-a.duration)};}
  function copyNotes(){try{clipboard=copiedEvents(selectedEvents()).rows;setStatus(clipboard.length+' eventos copiados. Selecciona dónde pegar.');render();}catch(e){setStatus(e.message,true)}}
@@ -1651,14 +1674,14 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
   grid.focus({preventScroll:true});
  }
  function selectWholeTrack(){
-  if(viewMode!=='bars')changeView('bars');if(rangeMode)clearMeasureSelection();pauseTransport({clear:true,announce:false});
+  selectionLoss=null;  if(viewMode!=='bars')changeView('bars');if(rangeMode)clearMeasureSelection();pauseTransport({clear:true,announce:false});
   multi=true;retainedSelection=false;addMode=false;lastTap=null;selected=-1;
   selection=new Set(score.measures.flatMap(m=>m.notes.filter(e=>!e.rest&&canEditNote(e)).map(e=>m.index+':'+e.index)));
   selectionButton.setAttribute('aria-pressed','true');grid.classList.add('pse-roll-select-active');setAddMode();advanced.open=false;render(true);
   setStatus(selection.size+' notas seleccionadas de '+(mono?'la pista':editableHands.size===2?'ambas manos':addStaff===1?'la mano derecha':'la mano izquierda')+'.');grid.focus({preventScroll:true});
  }
  function selectEditHand(staff,multiple=false){
-  if(mono)return;
+  selectionLoss=null;  if(mono)return;
   if(rangeMode)clearMeasureSelection();pauseTransport({clear:true,announce:false});
   if(multiple){if(editableHands.has(staff)&&editableHands.size>1)editableHands.delete(staff);else editableHands.add(staff);}
   else editableHands=new Set([staff]);
@@ -1676,7 +1699,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
  const handNav=n('div','','pse-roll-hands',{role:'group','aria-label':'Asignación de mano'});
  const handButtons=new Map();for(const [staff,caption] of (mono?[]:[[1,'Derecha'],[2,'Izquierda']])){const b=button(caption,()=>changeHand(staff),staff===1?'pse-right-hand':'pse-left-hand');b.setAttribute('aria-label','Asignar mano '+caption.toLowerCase());b.title='Asignar mano '+caption.toLowerCase();const full=n('span',caption,'pse-hand-full'),short=n('span',staff===1?'D':'I','pse-hand-short');b.replaceChildren(full,short);handButtons.set(staff,b);handNav.append(b);}
  const zoomTools=n('div','','pse-roll-zoom'),zoomLabel=n('label','','pse-roll-zoom-label'),zoomRange=n('input','','',{type:'range',min:50,max:500,step:5,value:100,'aria-label':'Zoom de barras'}),zoomValue=n('output','100%','',{'aria-live':'off'}),gridValue=n('output','Rejilla','pse-grid-value',{'aria-live':'off'}),zoomAxis=field('Eje de zoom',[['both','Ambos'],['time','Tiempo'],['pitch','Altura']],'both',()=>zoomCaption());zoomAxis.classList.add('pse-zoom-axis');zoomAxis.title='Desplaza con dos dedos o rueda; para zoom, pellizca o usa Ctrl/Cmd + rueda (Mayús + rueda: altura).';zoomLabel.append(n('span','Zoom'),zoomRange);zoomTools.append(zoomAxis,zoomLabel,zoomValue,gridValue,editorIcon(button('Ajustar',fitRoll,'pse-fit-roll'),'fit','Ajustar vista',{caption:'Ajustar'}),editorIcon(button('Restablecer',()=>resizeRoll({x:1,y:1},grid.clientWidth/2,grid.clientHeight/2),'pse-fit-roll'),'reset','Restablecer zoom',{caption:'Restablecer'}));zoomRange.oninput=()=>{const axis=zoomAxis.querySelector('select').value,value=Number(zoomRange.value)/100,ratio=value/zoom;resizeRoll({x:axis==='pitch'?zoom:value,y:axis==='time'?pitchZoom:axis==='pitch'?value:pitchZoom*ratio},grid.clientWidth/2,grid.clientHeight/2);};
- const toolbar=n('div','','pse-roll-toolbar'),addTools=n('div','','pse-roll-add-tools'),addDirect=button('＋ Añadir',()=>{if(viewMode==='staff')changeView('bars');multi=false;retainedSelection=false;selection.clear();selected=-1;lastTap=null;grid.classList.remove('pse-roll-select-active');selectionButton.setAttribute('aria-pressed','false');addMode=!addMode;setAddMode();render();},'pse-roll-add-toggle'),changePointBtn=button('Cambios',()=>{lastTap=null;if(editAnchor){mi=editAnchor.measure;selected=0;}render();advanced.open=true;structure.open=true;structure.scrollIntoView({block:'nearest'});},'pse-roll-more'),pointCaption=n('output','Compás '+score.measure(mi).number+' · tiempo 1','pse-grid-value',{'aria-live':'polite'}),addMeasureBtn=button('＋ Compás',()=>{mutate(()=>({measure:appendMeasure(score),index:0}));seekRoll(mi);},'pse-roll-more');
+ const toolbar=n('div','','pse-roll-toolbar'),addTools=n('div','','pse-roll-add-tools'),addDirect=button('＋ Añadir',()=>{selectionLoss=null;if(viewMode==='staff')changeView('bars');multi=false;retainedSelection=false;selection.clear();selected=-1;lastTap=null;grid.classList.remove('pse-roll-select-active');selectionButton.setAttribute('aria-pressed','false');addMode=!addMode;setAddMode();render();},'pse-roll-add-toggle'),changePointBtn=button('Cambios',()=>{lastTap=null;if(editAnchor){mi=editAnchor.measure;selected=0;}render();advanced.open=true;structure.open=true;structure.scrollIntoView({block:'nearest'});},'pse-roll-more'),pointCaption=n('output','Compás '+score.measure(mi).number+' · tiempo 1','pse-grid-value',{'aria-live':'polite'}),addMeasureBtn=button('＋ Compás',()=>{mutate(()=>({measure:appendMeasure(score),index:0}));seekRoll(mi);},'pse-roll-more');
  const handSelect=field('Mano al añadir',[[1,'Derecha'],[2,'Izquierda']],addStaff,v=>{addStaff=+v;editableHands=new Set([addStaff]);setAddMode();render()}),voiceSelect=field('Voz al añadir',Array.from({length:8},(_,i)=>[String(i+1),'Voz '+(i+1)]),addVoice,v=>addVoice=v),figureSelect=field('Figura a añadir',DURS.map(d=>[d[2],d[3]]),reuseDuration&&lastDuration!==null?lastDuration:addFigure,v=>{addFigure=+v;lastDuration=+v;for(const x of score.doc.querySelectorAll('['+LAST_INSERT+']'))x.removeAttribute(LAST_INSERT);});addTools.append(figureSelect,n('p','Doble toque en una celda para añadir la figura elegida. En modo Añadir basta un toque. Mismo ataque y duración: acorde. Otro ritmo: voz independiente.','pse-copy'));const undoBtn=button('↶',undo,'pse-edit-undo'),redoBtn=button('↷',redo,'pse-edit-redo'),deleteBtn=button('Borrar',deleteSelected,'pse-edit-delete');undoBtn.setAttribute('aria-label','Deshacer');redoBtn.setAttribute('aria-label','Rehacer');deleteBtn.setAttribute('aria-label','Borrar nota seleccionada');const editButtons=n('div','','pse-roll-edit-actions',{role:'group','aria-label':'Historial y borrado'});editorIcon(undoBtn,'undo','Deshacer',{iconOnly:true});editorIcon(redoBtn,'redo','Rehacer',{iconOnly:true});editorIcon(deleteBtn,'trash','Borrar nota seleccionada',{iconOnly:true});editButtons.append(undoBtn,redoBtn,deleteBtn);
  if(fixedMeasureCount){addMeasureBtn.disabled=true;addMeasureBtn.hidden=true;}
  if(workspace){addMeasureBtn.disabled=false;addMeasureBtn.hidden=false;addMeasureBtn.onclick=()=>workspace.addMeasure();}
@@ -1787,7 +1810,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
  }
 
  changePointBtn.addEventListener('click',()=>{advanced.open=true;});
- const selectionButton=editorIcon(button('Seleccionar',()=>{const wasActive=multi&&!retainedSelection;
+ const selectionButton=editorIcon(button('Seleccionar',()=>{const wasActive=multi&&!retainedSelection;selectionLoss=null;
   if(wasActive){retainedSelection=selection.size>0;multi=retainedSelection;}
   else{if(!multi&&selected>=0)selection.add(mi+':'+selected);multi=true;retainedSelection=false;selected=-1;}
   addMode=false;lastTap=null;grid.classList.toggle('pse-roll-select-active',multi&&!retainedSelection);setAddMode();selectionButton.setAttribute('aria-pressed',String(multi&&!retainedSelection));render();},'pse-multi-toggle'),'view','Seleccionar varias notas',{caption:'Seleccionar'});
@@ -2056,7 +2079,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
  function clearPedalSelection(){selectedPedal=null;const lane=grid.querySelector('.pse-pedal-lane');if(lane){for(const group of lane.querySelectorAll('.pse-pedal-selected')){group.classList.remove('pse-pedal-selected');group.setAttribute('aria-pressed','false');}const b=lane.querySelector('.pse-pedal-delete'),title=lane.querySelector('.pse-pedal-label span');if(b)b.hidden=true;if(title)title.hidden=false;}}
  function focusPedal(){requestAnimationFrame(()=>grid.querySelector('.pse-pedal-surface')?.focus({preventScroll:true}));}
  function paintPedalLane(wrap,t,step,width,row){
-  if(mono||reviewMode)return;
+  if(reviewMode||!isPedalPiano(score))return;
   const h=Math.round(clamp(row,24,30)),lane=n('div','','pse-pedal-lane',{'aria-label':'Pista de pedal de resonancia'});
   lane.style.height=h+'px';
   const label=n('div','','pse-pedal-label');label.style.width=KEY_WIDTH+'px';
@@ -2244,7 +2267,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
   return {x:r.left+Math.min(ax,bx)-v.left,y:r.top+Math.min(ay,by)-v.top,w:Math.abs(bx-ax),h:Math.abs(by-ay)};
  }
  function drawMarquee(g,p){const b=marqueeBounds(g,p);if(!b)return;let r=rollView.querySelector('[data-marquee]');if(!r){r=s('rect',{'data-marquee':'true',class:'pse-roll-marquee','pointer-events':'none'});rollView.append(r);}for(const [k,v] of Object.entries({x:b.x,y:b.y,width:b.w,height:b.h}))r.setAttribute(k,v);}
- function finishMarquee(g,p){const b=marqueeBounds(g,p);if(!b)return;for(const group of rollView.querySelectorAll('[data-note][data-measure]')){const r=group.querySelector('[data-roll-bar]');if(!r||!canEditNote(score.measure(+group.dataset.measure).notes[+group.dataset.note]))continue;const x=+r.getAttribute('x'),y=+r.getAttribute('y'),w=+r.getAttribute('width'),h=+r.getAttribute('height');if(x+w>=b.x&&x<=b.x+b.w&&y+h>=b.y&&y<=b.y+b.h)selection.add(group.dataset.measure+':'+group.dataset.note);}selected=-1;render(true);}
+ function finishMarquee(g,p){selectionLoss=null;const b=marqueeBounds(g,p);if(!b)return;for(const group of rollView.querySelectorAll('[data-note][data-measure]')){const r=group.querySelector('[data-roll-bar]');if(!r||!canEditNote(score.measure(+group.dataset.measure).notes[+group.dataset.note]))continue;const x=+r.getAttribute('x'),y=+r.getAttribute('y'),w=+r.getAttribute('width'),h=+r.getAttribute('height');if(x+w>=b.x&&x<=b.x+b.w&&y+h>=b.y&&y<=b.y+b.h)selection.add(group.dataset.measure+':'+group.dataset.note);}selected=-1;render(true);}
  function paintPitchLabel(group,note,delta,fifths){
   const label=group?.querySelector('[data-roll-label]');if(!label||!note||note.rest)return;
   // Match the exact spelling used by editRoll/editBatch at the destination.
@@ -2280,7 +2303,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
  if(multi&&p.x>=KEY_WIDTH&&p.y>=RULER&&hit.closest?.('.pse-roll-timeline')){
  const m=group?Number(group.dataset.measure):null,idx=group?Number(group.dataset.note):null;
  if(retainedSelection&&!group){gesture={...base,pan:true,empty:true,clearRetained:true,left:grid.scrollLeft,top:grid.scrollTop};return;}
- if(retainedSelection&&group&&!selection.has(m+':'+idx)){multi=false;retainedSelection=false;selection.clear();selected=-1;}
+ if(retainedSelection&&group&&!selection.has(m+':'+idx)){base.lostSelection=lostSelectionBefore();multi=false;retainedSelection=false;selection.clear();selected=-1;}
  if(multi&&group&&selection.has(m+':'+idx)){
   const batch=[...rollView.querySelectorAll('[data-note][data-measure]')].filter(a=>selection.has(a.dataset.measure+':'+a.dataset.note)).map(group=>{const r=group.querySelector('[data-roll-bar]');return {group,x:+r.getAttribute('x'),w:+r.getAttribute('width')};});
   const mode=hit.getAttribute('data-resize')||'move';gesture={...base,batch,group,m,idx,mode,note:score.measure(m).notes[idx]};return;
@@ -2320,15 +2343,15 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
   }catch(err){setStatus(err.message,true);}
   return;
  }
- if(g.clearRetained){if(tap){selection.clear();selected=-1;multi=false;retainedSelection=false;const cell=cellAtPoint(p);if(cell){mi=cell.measure;selectPoint(cell);}render();}return;}
- if(g.draw&&!tap&&g.moved){lastTap=null;const draft=draftDraw(g,p);if(draft)placeFromGrid(p,null,draft);else setStatus('No cabe una figura en este punto. Amplía la rejilla o selecciona otra posición.',true);return;}if(multi){if(g.batch&&!tap){editBatch(g,dx,dy);return;}if(g.marquee&&!tap){finishMarquee(g,p);return;}if(g.marquee&&tap&&!g.group){const hadSelection=selection.size>0;selection.clear();selected=-1;if(hadSelection){lastTap=null;render(true);return;}const cell=cellAtPoint(p);if(cell){mi=cell.measure;selectPoint(cell);}render();return;}if(tap&&g.group){mi=g.m;selected=-1;if(retainedSelection)render(true);else toggleNote(g.m,g.idx);return;}if(tap&&g.jump!==undefined){const m=score.measure(g.jump);mi=g.jump;selection=new Set(m.notes.filter(a=>!a.rest&&canEditNote(a)).map(a=>mi+':'+a.index));render();return;}if(g.group||g.jump!==undefined){render();return;}}if(g.jump!==undefined&&tap){editAnchor={measure:g.jump,tick:g.jumpTick||0};selectPoint(editAnchor);goto(g.jump,false);return;}
+ if(g.clearRetained){if(tap){const before=lostSelectionBefore();selection.clear();selected=-1;multi=false;retainedSelection=false;const cell=cellAtPoint(p);if(cell){mi=cell.measure;selectPoint(cell);}noteSelectionLoss(before);render();}return;}
+ if(g.draw&&!tap&&g.moved){lastTap=null;const draft=draftDraw(g,p);if(draft)placeFromGrid(p,null,draft);else setStatus('No cabe una figura en este punto. Amplía la rejilla o selecciona otra posición.',true);return;}if(multi){if(g.batch&&!tap){editBatch(g,dx,dy);return;}if(g.marquee&&!tap){finishMarquee(g,p);return;}if(g.marquee&&tap&&!g.group){const before=lostSelectionBefore(),hadSelection=selection.size>0;selection.clear();selected=-1;if(hadSelection){lastTap=null;noteSelectionLoss(before);render(true);return;}const cell=cellAtPoint(p);if(cell){mi=cell.measure;selectPoint(cell);}render();return;}if(tap&&g.group){mi=g.m;selected=-1;if(retainedSelection)render(true);else toggleNote(g.m,g.idx);return;}if(tap&&g.jump!==undefined){const m=score.measure(g.jump);mi=g.jump;selection=new Set(m.notes.filter(a=>!a.rest&&canEditNote(a)).map(a=>mi+':'+a.index));render();return;}if(g.group||g.jump!==undefined){render();return;}}if(g.jump!==undefined&&tap){editAnchor={measure:g.jump,tick:g.jumpTick||0};selectPoint(editAnchor);goto(g.jump,false);return;}
  if(tap&&!tupletPicking&&(g.empty||g.group)){
   const cell=cellAtPoint(p),next={...p,kind:g.kind,time:performance.now(),cell:cell&&cell.measure+':'+cell.tick+':'+cell.midi};
   const twice=cell&&rollTapPair(lastTap,next)&&lastTap.cell===next.cell;
   if(cell)selectPoint(cell);
   if(cell&&(twice||addMode)&&!(g.kind==='mouse'&&g.group&&addMode)){lastTap=null;placeFromGrid(p,g.group?g.note:null);return;}
   lastTap=next;if(g.empty){const prior=score.measure(mi).notes[selected];if(prior&&!addMode&&editableHands.has(prior.staff))addStaff=prior.staff; if(cell)mi=cell.measure;selected=-1;handSelect.querySelector('select').value=String(addStaff);render();return;}
-  if(g.group){mi=g.m;selected=g.idx;render(true);return;}
+  if(g.group){mi=g.m;selected=g.idx;noteSelectionLoss(g.lostSelection);render(true);return;}
  }
  lastTap=null;if(!g.group)return;if(tupletPicking){if(tap)pickTuplet(g.m,g.idx);return;}const pitch=Math.abs(dy)>5&&!g.note.rest&&!g.note.ties.length&&g.mode==='move'?-Math.round(dy/rowHeight()):0;const delta=Math.abs(dx)>3&&(!g.note.lock||['move','right'].includes(g.mode)&&editorChains().chains.has(g.note))?dx/pxBeat():0;editRoll(g.m,g.idx,pitch,delta,g.mode);}
  // Native Safari pinch and wheel zoom share the same cursor anchor.
@@ -2890,7 +2913,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
    for(const node of updated.part.querySelectorAll('['+REGROUP_MARK+']'))node.removeAttribute(REGROUP_MARK);
   }
  }
- if(accidentals||key){let end=mi;if(key){while(end+1<updated.measures.length&&!updated.measures[end+1].explicitKey)end++;}fixAccidentals(updated,mi,end);if(otherMeasure!=null&&otherMeasure!==mi)fixAccidentals(updated,otherMeasure);updated=reparse(serialize(updated));}const now=serialize(updated);if(now===previous){render();return;}pushHistory(history,{xml:previous,mi:oldMi,selected:oldIndex});future=[];score=updated;if(result&&typeof result==='object'&&Number.isInteger(result.measure)&&Number.isInteger(result.index)){mi=result.measure;selected=result.index;}dirty=true;tupletSelection.clear();if(!keepSelection)selection.clear();setStatus('Cambios listos para guardar.');render()}catch(e){score=reparse(previous);mi=oldMi;selected=oldIndex;setStatus(e.message,true);render();}}
+ if(accidentals||key){let end=mi;if(key){while(end+1<updated.measures.length&&!updated.measures[end+1].explicitKey)end++;}fixAccidentals(updated,mi,end);if(otherMeasure!=null&&otherMeasure!==mi)fixAccidentals(updated,otherMeasure);updated=reparse(serialize(updated));}const now=serialize(updated);if(now===previous){render();return;}selectionLoss=null;pushHistory(history,{xml:previous,mi:oldMi,selected:oldIndex});future=[];score=updated;if(result&&typeof result==='object'&&Number.isInteger(result.measure)&&Number.isInteger(result.index)){mi=result.measure;selected=result.index;}dirty=true;tupletSelection.clear();if(!keepSelection)selection.clear();setStatus('Cambios listos para guardar.');render()}catch(e){score=reparse(previous);mi=oldMi;selected=oldIndex;setStatus(e.message,true);render();}}
  function restoreEdit(p,caption){selectedPedal=null;pauseTransport({clear:true,announce:false});selection.clear();tupletSelection.clear();score=reparse(p.xml);mi=p.mi;selected=p.selected;dirty=true;setStatus(caption);render();}
  // Keep the full undo action, not one snapshot per note, and bound retained
  // XML memory for large imports (at least the most recent action always kept).
@@ -2907,8 +2930,8 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
   }
  }
  function snapshot(){return {xml:serialize(score),mi,selected};}
- function undo(){const p=history.pop();if(!p){workspace?.undo();return;}pushHistory(future,snapshot());restoreEdit(p,'Último cambio deshecho.');}
- function redo(){const p=future.pop();if(!p){workspace?.redo();return;}pushHistory(history,snapshot());restoreEdit(p,'Último cambio rehecho.');}
+ function undo(){if(restoreLostSelection())return;selectionLoss=null;const p=history.pop();if(!p){workspace?.undo();return;}pushHistory(future,snapshot());restoreEdit(p,'Último cambio deshecho.');}
+ function redo(){if(restoreLostSelection(true))return;selectionLoss=null;const p=future.pop();if(!p){workspace?.redo();return;}pushHistory(history,snapshot());restoreEdit(p,'Último cambio rehecho.');}
  function deleteSelected(){const events=selectedEvents(),chains=editorChains().chains,allNotes=new Set(events.flatMap(({e})=>chains.get(e)?.events||[e]));if(!events.length)return;mutate(()=>{const affected=deleteNoteBatch(score,[...allNotes].map(e=>({m:score.measure(e.measure),e})));score=reparse(serialize(score));for(const i of affected)fixAccidentals(score,i);selected=-1;},{});}
  function editorKeys(e){
   if(e.defaultPrevented||busy||closed||e.isComposing||e.target.closest?.('input,textarea,select,[contenteditable=true],.pse-local-panel')||dlg.querySelector('dialog[open],.pse-measure-overlay'))return;
@@ -2965,7 +2988,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
  function goto(i,seek=true){pauseTransport({clear:true,announce:false});mi=Math.max(0,Math.min(score.measures.length-1,i));selected=-1;if(!editAnchor||editAnchor.measure!==mi)selectPoint({measure:mi,tick:0});render();if(seek)seekRoll(mi)}
  function seekReview(r){if(!r)return;mi=r.measureIndex;selected=r.notes[0]?.index||0;render();seekRoll(mi);const e=score.measure(mi).notes[selected];if(e&&!e.rest)grid.scrollTop=Math.max(0,pitchY(e.midi)+rowHeight()/2-grid.clientHeight/2);}
  function renderReview(m,event){reviewBar.hidden=!reviewMode;reviewBar.replaceChildren();if(!reviewMode)return;const rows=reviewRows(),local=rows.find(r=>r.measureIndex===mi);save.disabled=busy||typeof onSave!=='function'||rows.length>0;const count=rows.reduce((n,r)=>n+r.notes.length,0);reviewBar.append(n('strong',rows.length?'Revisión: '+count+' notas · '+rows.length+' compases pendientes':'Revisión de reconocimiento terminada'));if(!rows.length)return;const actions=n('div','','pse-note-actions');actions.append(button('Siguiente aviso',()=>{const r=rows.find(r=>r.measureIndex>mi)||rows[0];seekReview(r)}));if(isReviewNote(event))actions.append(button('Confirmar nota',()=>mutate((mm,a)=>omr.confirmNote(a.node))));if(local)actions.append(button('Confirmar compás',()=>mutate(mm=>omr.confirmMeasure(mm.node))));reviewBar.append(actions);if(local){for(const reason of local.reasons)reviewBar.append(n('p',reason,'pse-copy'));if(local.missing)reviewBar.append(n('p',local.missing+' evento(s) de la otra lectura no coinciden. No se han añadido automáticamente.','pse-copy'));const src=reviewPages[omr.pageIndex(score.doc,local)];if(typeof src==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src)){const details=n('details','','pse-omr-original');details.append(n('summary','Ver página original'),n('img','','',{src,alt:'Página original'}));reviewBar.append(details);}}}
- function render(selectionOnly=false){if(closed)return;if(selected>=0||selection.size||measureRange)clearPedalSelection();activeLabel.textContent=mono?(workspace?.name||localInstrumentName()):editableHands.size===2?'Ambas manos':(addStaff===1?'Derecha':'Izquierda');headerText.querySelector('.pse-eyebrow').textContent='Partitura · '+(workspace?.name||localInstrumentName());activeLabel.style.setProperty('--track-color',mono?activeTrackColor():addStaff===1?'#3478ed':'#925ed7');updateDuration();checkpointDraft();createGuideBtn.disabled=busy||!score.measures.some(m=>m.notes.some(e=>!e.rest&&e.staff===1));createGuideBtn.title=createGuideBtn.disabled?'Añade una nota en mano derecha primero':'Genera la melodía superior de la mano derecha';transfers.hidden=!selectedEvents().some(x=>!x.e.rest);const hasNotes=selectedEvents().some(x=>!x.e.rest);
+ function render(selectionOnly=false){if(closed)return;const selecting=multi&&!retainedSelection;if(selecting)addMode=false;selectionButton.setAttribute('aria-pressed',String(selecting));grid.classList.toggle('pse-roll-select-active',selecting);setAddMode();if(selected>=0||selection.size||measureRange)clearPedalSelection();activeLabel.textContent=mono?(workspace?.name||localInstrumentName()):editableHands.size===2?'Ambas manos':(addStaff===1?'Derecha':'Izquierda');headerText.querySelector('.pse-eyebrow').textContent='Partitura · '+(workspace?.name||localInstrumentName());activeLabel.style.setProperty('--track-color',mono?activeTrackColor():addStaff===1?'#3478ed':'#925ed7');updateDuration();checkpointDraft();createGuideBtn.disabled=busy||!score.measures.some(m=>m.notes.some(e=>!e.rest&&e.staff===1));createGuideBtn.title=createGuideBtn.disabled?'Añade una nota en mano derecha primero':'Genera la melodía superior de la mano derecha';transfers.hidden=!selectedEvents().some(x=>!x.e.rest);const hasNotes=selectedEvents().some(x=>!x.e.rest);
   selectionTools.hidden=!multi&&!hasNotes;noteActions.hidden=!hasNotes;
   selectMeasure.hidden=selectHand.hidden=!multi;
   quickMeasures.hidden=true;
@@ -2981,7 +3004,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
   contextRepeat.title=multi?'Repetir selección':'Repetir nota o acorde';
   advancedSummary.title=hasNotes?'Acciones de selección y herramientas':'Herramientas del editor';
   selectionCount.textContent=multi?selection.size+' seleccionadas':hasNotes?'Nota seleccionada':clipboard.length+' copiadas';copyButton.disabled=multi?!selection.size:selected<0;pasteButton.disabled=!clipboard.length;downOct.disabled=upOct.disabled=multi?!selection.size:selected<0;const m=score.measure(mi);selected=selected<0||!m.notes.length?-1:Math.min(selected,m.notes.length-1);const event=multi?undefined:m.notes[selected];renderTuplet(m,event);renderReview(m,event);
-  for(const [staff,b] of handButtons)b.setAttribute('aria-pressed',String((addMode||!event?addStaff:event.staff)===staff));undoBtn.disabled=!history.length&&!workspace?.canUndo();redoBtn.disabled=!future.length&&!workspace?.canRedo();deleteBtn.disabled=multi?!selection.size:!event;zoomCaption();
+  for(const [staff,b] of handButtons)b.setAttribute('aria-pressed',String((addMode||!event?addStaff:event.staff)===staff));undoBtn.disabled=!canUndoSelection()&&!history.length&&!workspace?.canUndo();redoBtn.disabled=!canUndoSelection(true)&&!future.length&&!workspace?.canRedo();deleteBtn.disabled=multi?!selection.size:!event;zoomCaption();
   if(selectionOnly!==true||!navigation.firstChild){const prev=editorIcon(button('Anterior',()=>transportJump(-1)),'back','Compás anterior',{iconOnly:true}),next=editorIcon(button('Siguiente',()=>transportJump(1)),'next','Compás siguiente',{iconOnly:true});const chooser=field('Compás',score.measures.map(z=>[z.index,'Compás '+z.number]),transportMeasure(),v=>transportSeek(+v));navigation.replaceChildren(firstBeatBtn,prev,transportPlayBtn,transportStopBtn,next,chooser);chooser.classList.add('pse-transport-chooser');}refreshTransport();
   const point=editAnchor?.measure===mi?Math.min(editAnchor.tick,(m.partial?m.total:m.expected)-1):event?.at||0;selectPoint({measure:mi,tick:point});const ton=keys(),keyval=m.fifths+':'+m.mode;if(m.mode==='unspecified')ton.unshift([keyval,'Armadura original · '+(m.fifths===0?'sin alteraciones':Math.abs(m.fifths)+(m.fifths<0?' bemoles':' sostenidos'))]);settings.replaceChildren(field('Tonalidad del compás',ton,keyval,v=>{const [f,k]=v.split(':');if(k!=='unspecified')mutate(mm=>applyKey(mm,+f,k),{key:true})}),field(mono?'Clave':'Clave · mano derecha',mono?[['G2','𝄞 Sol'],['F4','𝄢 Fa'],['C3','Do en 3ª'],['C4','Do en 4ª']]:[['G2','𝄞 Sol'],['F4','𝄢 Fa']],clefAt(m,1,point),v=>mutate(mm=>applyClef(mm,1,v,point))),...(mono?[]:[field('Clave · mano izquierda',[['G2','𝄞 Sol'],['F4','𝄢 Fa']],clefAt(m,2,point),v=>mutate(mm=>applyClef(mm,2,v,point)))]));
   const meters=['2/4','3/4','4/4','5/4','6/4','2/2','3/2','3/8','5/8','6/8','7/8','9/8','12/8'];const meter=m.numer+'/'+m.denom;if(!meters.includes(meter))meters.unshift(meter);settings.prepend(n('p','Cambios en el compás '+m.number+' · tiempo '+beatLabel(point,m.div)+'. La clave se aplica en el punto seleccionado. El compás cambia desde el inicio del compás seleccionado.','pse-copy'));settings.append(field('Compás desde aquí',meters.map(x=>[x,x]),meter,v=>{const [nn,dd]=v.split('/').map(Number);mutate(()=>applyMeter(score,mi,nn,dd))},commonMeterTempo));
@@ -3004,7 +3027,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
  function replaceMeasurePart(partXml,focus){
   const next=normalizeEditingDivisions(reparse(partXml),1680),old=score,prior={mi,selected,dirty,history,future,editAnchor};
   try{
-   pauseTransport({clear:true,announce:false});score=next;mi=Math.max(0,Math.min(focus,next.measures.length-1));selected=-1;editAnchor={measure:mi,tick:0};dirty=false;history=[];future=[];selection.clear();tupletSelection.clear();if(rangeMode)clearMeasureSelection();advanced.open=false;render();if(viewMode==='bars')seekRoll(mi);
+   pauseTransport({clear:true,announce:false});score=next;mi=Math.max(0,Math.min(focus,next.measures.length-1));selected=-1;editAnchor={measure:mi,tick:0};dirty=false;history=[];future=[];selectionLoss=null;selection.clear();tupletSelection.clear();if(rangeMode)clearMeasureSelection();advanced.open=false;render();if(viewMode==='bars')seekRoll(mi);
   }catch(e){score=old;({mi,selected,dirty,history,future,editAnchor}=prior);try{render()}catch{};throw e;}
  }
  render();dlg.tabIndex=-1;dlg.showModal();dlg.focus({preventScroll:true});fitRoll();

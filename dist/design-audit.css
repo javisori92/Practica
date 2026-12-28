@@ -31,7 +31,7 @@ body:not(.focus-mode) :is(.flow-back,.lesson-advanced>summary,#libraryViewSwitch
 @media(max-width:600px),(orientation:landscape) and (max-width:950px) and (max-height:500px){
  body[data-page="practice"][data-flow="lesson"]:not(.focus-mode):not(.live-session):not(.listening) .work{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
  html:has(body[data-page="practice"][data-flow="lesson"]:not(.focus-mode):not(.live-session):not(.listening)){scroll-padding-bottom:calc(68px + env(safe-area-inset-bottom))}
- #library .library-heading-row .library-heading-action:not([hidden]){width:var(--ui-hit);height:var(--ui-hit);padding:0}
+ #library :is(.library-heading-row,.menu-library-search-row) .library-heading-action:not([hidden]){width:var(--ui-hit);height:var(--ui-hit);padding:0}
 }
 #studioView{color:#f3f6fc!important;background:#263a54!important;border-color:#63768f!important}
 #studioMore svg,#playerOptions svg{width:22px;height:22px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}

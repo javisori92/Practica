@@ -1,3 +1,11 @@
+## 1.1.180
+
+- Modo noche: panel de puntuación personal, niveles y favoritos del repertorio, controles de ajustes y ambos editores con fondos y contrastes adaptados. El papel musical y el modo día se conservan.
+- Partituras: buscador a la izquierda y Añadir a la derecha en la misma fila, también en móvil.
+- Melodía Arcade de partituras multiinstrumentales: se escribe la clave, armadura y compás inicial una sola vez; se conservan los cambios reales. Se eliminan las redundancias de la pista generada en la representación de versiones anteriores sin alterar el original guardado.
+- Editor: carril de pedal visible únicamente en pistas de piano, incluida la parte de un solo pentagrama. Se conserva el comportamiento sonoro previo. Pie de información del editor Arcade más fino en tablets táctiles, respetando texto y zona segura.
+- Deshacer y rehacer recuperan una selección múltiple perdida al pulsar fuera de ella, sin modificar las notas ni crear una edición musical. Los botones Seleccionar y Nota reflejan su estado real al activarlos o desactivarlos.
+
 ## 1.1.179
 
 - Editor (normal y Arcade): el desplazamiento del trackpad se recupera inmediatamente aunque Safari no emita el final de un gesto de zoom. Los gestos mantienen el anclaje y los dos ejes en ambos visores; se comprueba en Chromium y WebKit.
