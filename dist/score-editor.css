@@ -298,3 +298,11 @@
 @media(max-height:500px) and (orientation:landscape){.pse-dialog.pse-workspace .pse-measure-overlay .pse-body{grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}.pse-dialog.pse-workspace .pse-measure-overlay .pse-measure-ops{width:min(720px,100%)}.pse-measure-overlay>.pse-measure-ops .pse-measure-section{padding:8px;gap:6px}.pse-measure-overlay .ew-measure-tracks{max-height:96px}.pse-measure-overlay .pse-note-actions>.pse-button{min-height:36px}}
 .pse-overview-head[data-measure-selection=true]>.pse-tracks-all,.pse-track-timeline[data-measure-selection=true] .pse-track-visibility{display:none!important}
 .pse-track-timeline[data-measure-selection=true] .pse-column-selected{background:color-mix(in srgb,var(--accent,#6745cf) 26%,var(--paper,#fff));box-shadow:inset 1px 0 var(--accent,#6745cf),inset -1px 0 var(--accent,#6745cf)}
+/* The decision and progress area replaces, rather than covers, the sheet body.
+   It remains visible in a short landscape viewport without another dialog. */
+.pse-measure-overlay .pse-measure-ops[data-measure-phase]>.pse-body{display:none!important}
+.pse-measure-overlay .pse-measure-decision{display:grid;gap:12px;padding:18px;background:var(--paper,#fff);color:var(--ink,#211935);min-height:0;overflow:auto;overscroll-behavior:contain}
+.pse-measure-overlay .pse-measure-decision[hidden],.pse-measure-overlay .pse-measure-decision .pse-note-actions[hidden]{display:none!important}
+.pse-measure-overlay .pse-measure-decision p{margin:0;font-size:.95rem;line-height:1.45}
+.pse-measure-overlay .pse-measure-decision .pse-danger{background:#a12739;color:#fff;border-color:#a12739}
+@media(max-height:500px){.pse-measure-overlay .pse-measure-decision{padding:10px 14px;gap:8px}}

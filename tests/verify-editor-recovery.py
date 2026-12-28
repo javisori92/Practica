@@ -61,6 +61,14 @@ with sync_playwright() as pw:
   assert d.locator('.pse-track-pick[aria-pressed=true]').inner_text()=='Clarinete'
   d.locator('[data-note="0"][data-measure="0"]').press('ArrowDown')
   p.wait_for_timeout(80);assert shape(p,wait_drafts(p,1)[0]['xml'])==[['P1',pitch+1],['P2',62]]
+  # A structural edit must atomically checkpoint the *whole* document,
+  # including the previous edits on both tracks and the shifted measure list.
+  d.locator('.pse-track-measures').click();d.locator('.pse-track-timeline').get_by_role('button',name='Ir al compás 2',exact=True).click();d.locator('.pse-track-range-actions').click()
+  panel=d.locator('.ew-measure-ops[open]');panel.wait_for();panel.get_by_role('button',name='Eliminar compases',exact=True).click();panel.locator('.pse-measure-decision').get_by_role('button',name='Eliminar compases',exact=True).click();panel.wait_for(state='detached')
+  p.wait_for_timeout(120);rec=wait_drafts(p,1)[0];assert p.evaluate('x=>PracticaEditorWorkspace.partsOf(x).map(a=>a.count)',rec['xml'])==[2,2];assert shape(p,rec['xml'])==[['P1',pitch+1],['P2',62]]
+  d.get_by_role('button',name='Deshacer',exact=True).click();p.wait_for_function("document.querySelectorAll('.pse-track-measure').length===3");p.wait_for_timeout(120);assert p.evaluate('x=>PracticaEditorWorkspace.partsOf(x).map(a=>a.count)',wait_drafts(p,1)[0]['xml'])==[3,3]
+  d.get_by_role('button',name='Rehacer',exact=True).click();p.wait_for_function("document.querySelectorAll('.pse-track-measure').length===2");p.wait_for_timeout(120);assert p.evaluate('x=>PracticaEditorWorkspace.partsOf(x).map(a=>a.count)',wait_drafts(p,1)[0]['xml'])==[2,2]
+  p.reload();p.locator('#scoreFilesOpen').click();p.get_by_role('heading',name='Hay una edición pendiente').wait_for();p.get_by_role('button',name='Retomar edición').click();d=p.locator('.pse-piano-dialog[open]');d.wait_for();assert d.locator('.pse-track-measure').count()==2
   d.locator('.pse-header .pse-primary').click();p.wait_for_function('saved!==null');wait_drafts(p,0)
   p.wait_for_function("document.querySelector('.pse-piano-dialog[open]')?.dataset.saving!=='true'")
   assert d.count()==1 and d.locator('.editor-saved-notice').is_visible()

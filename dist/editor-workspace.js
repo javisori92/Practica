@@ -158,38 +158,50 @@ function selectedMeasureParts(xml,ids){
  if(!unique.length||unique.some(id=>!rows.some(r=>r.id===id)))throw Error('Selecciona al menos una pista de la obra.');
  return {rows,unique};
 }
-function synchronizedMeasureParts(xml){
- const rows=partsOf(xml),shapes=rows.map(r=>partMeter(project(xml,r.id))),base=shapes[0];
- if(shapes.some(shape=>shape.length!==base.length||shape.some((v,i)=>v[0]!==base[i][0]||v[1]!==base[i][1]||v[2]!==base[i][2]||Math.abs(v[3]-base[i][3])>1e-5)))throw Error('Las pistas no tienen los mismos compases y duración. Conserva la música hasta unificar la estructura de la obra.');
+function* synchronizedMeasurePartSteps(xml,label='Verificando compases'){
+ const rows=partsOf(xml);let base=null;
+ if(!rows.length)throw Error('No hay pistas editables en la partitura.');
+ for(const [i,row] of rows.entries()){
+  yield label+' · pista '+(i+1)+' de '+rows.length+' · '+row.name;
+  const shape=partMeter(project(xml,row.id));
+  if(base===null){base=shape;continue;}
+  if(shape.length!==base.length||shape.some((v,i)=>v[0]!==base[i][0]||v[1]!==base[i][1]||v[2]!==base[i][2]||Math.abs(v[3]-base[i][3])>1e-5))throw Error('Las pistas no tienen los mismos compases y duración. Conserva la música hasta unificar la estructura de la obra.');
+ }
  return {rows,count:base.length};
 }
+function synchronizedMeasureParts(xml){const steps=synchronizedMeasurePartSteps(xml);let step;do{step=steps.next();}while(!step.done);return step.value;}
 function copyEnsembleMeasures(xml,start,end,ids){
  const {rows,unique}=selectedMeasureParts(xml,ids),api=root.PulsoPianoEditor;
  synchronizedMeasureParts(xml);
  return {parts:new Map(unique.map(id=>[id,api.copyMeasureRange(measurePartModel(xml,id),start,end,'all')])),ids:unique,labels:unique.map(id=>rows.find(r=>r.id===id).name),start,end};
 }
-function editEnsembleMeasures(xml,{kind,start,end=start,ids=[],clipboard=null}){
- const {rows,count}=synchronizedMeasureParts(xml),api=root.PulsoPianoEditor;
+function* editEnsembleMeasureSteps(xml,{kind,start,end=start,ids=[],clipboard=null}){
+ yield 'Verificando que las pistas tienen los mismos compases…';
+ const {rows,count}=yield* synchronizedMeasurePartSteps(xml),api=root.PulsoPianoEditor;
  const chosen=kind==='insert'||kind==='replace'?clipboard?.ids:selectedMeasureParts(xml,ids).unique;
  if(!chosen?.length||chosen.some(id=>!rows.some(r=>r.id===id)))throw Error('Copia un grupo de compases de las pistas actuales.');
  const all=chosen.length===rows.length;
  const shift=kind==='insert'||kind==='delete'&&all;
  const targetRows=shift?rows:rows.filter(r=>chosen.includes(r.id));
  const template=clipboard?.parts.values().next().value;
- const changes=targetRows.map(row=>{
+ const changes=[];for(const [i,row] of targetRows.entries()){
+  yield 'Actualizando pista '+(i+1)+' de '+targetRows.length+' · '+row.name;
   const model=measurePartModel(xml,row.id),staffs=model.kind==='mono-roll'?[1]:[1,2],frag=clipboard?.parts.get(row.id);
   // Insertions shift every track. A track not present in the copied region
   // receives silence for the same measure lengths so all parts stay aligned.
   const source=frag||(kind==='insert'&&template?{scope:'all',staffs,measures:template.measures.map(m=>({...m,groups:[]}))}:null);
   const edited=api.editMeasureRange(model,{kind:kind==='delete'&&!all?'clear':kind,start,end,scope:'all',clipboard:source});
-  return {id:row.id,part:edited.part};
- });
+  changes.push({id:row.id,part:edited.part});
+ }
+ yield 'Comprobando la partitura completa…';
  const doc=parse(xml);
  for(const {id,part} of changes)root.PracticaVoiceTrack.replaceVoice({doc,id},part);
  const result=serialize(doc);
- synchronizedMeasureParts(result);
+ yield* synchronizedMeasurePartSteps(result,'Comprobando resultado');
  return result;
 }
+function editEnsembleMeasures(xml,options){const steps=editEnsembleMeasureSteps(xml,options);let step;do{step=steps.next();}while(!step.done);return step.value;}
+async function editEnsembleMeasuresResponsive(xml,options,progress){const steps=editEnsembleMeasureSteps(xml,options);let step;while(!(step=steps.next()).done){progress(step.value);await new Promise(r=>setTimeout(r,16));}return step.value;}
 
 function setTitle(xml,title){const d=parse(xml),r=d.documentElement,t=child(r,'movement-title')||child(child(r,'work'),'work-title');if(t)t.textContent=title;else{const n=d.createElementNS(r.namespaceURI,'movement-title');n.textContent=title;r.insertBefore(n,[...r.children].find(x=>['identification','defaults','credit','part-list','part'].includes(x.localName))||null);}return serialize(d);}
 function el(tag,cls='',text=''){const e=doc().createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;}
@@ -201,7 +213,7 @@ async function open(options={}){
  if(doc().querySelector('.ew-dialog[open]'))throw Error('Ya tienes un documento abierto.');
  let xml=options.xml,parsed=await readDraft(xml),selection=options.initialTrackId||partsOf(xml)[0].id,measure=Math.max(0,Number(options.initialMeasure)||0),page=Math.floor(measure/8),dirty=!!options.initialDirty,busy=false,childOpen=false,view='tracks',closing=false,undo=Array.isArray(options.initialUndo)?options.initialUndo.slice(-24):[],redo=[],previewCtx=null,previewTimer=null,current=null,overviewCache=null,transitioning=false,viewState=null;
  const rollTracks=new Set();
- const draftHandle=options.draftHandle;
+ const draftHandle=options.draftHandle;let checkpointSuspended=false;
  const dlg=el('dialog','ew-dialog'),head=el('header','ew-head'),title=el('div','ew-heading'),h=el('h2','',options.initialTitle||parsed.title||'Partitura'),eyebrow=el('small','','EDITOR · DOCUMENTO'),close=button('Cerrar',cancel,'ew-link'),save=button('Guardar copia',persist,'ew-primary');
  dlg.setAttribute('aria-label','Editor musical');title.append(eyebrow,h);head.append(close,title,save);
  const tabs=el('nav','ew-tabs'),tabTracks=button('Pistas',()=>{view='tracks';draw()}),tabArcade=button('Arcade',()=>{view='arcade';draw()});tabs.setAttribute('aria-label','Espacio de trabajo');tabs.append(tabTracks,tabArcade);const addTrackBtn=button('＋ Añadir pista',addInstrument,'ew-add-track');addTrackBtn.setAttribute('aria-label','Añadir pista');tabs.append(addTrackBtn);
@@ -221,7 +233,7 @@ async function open(options={}){
   const head=el('header','pse-header'),heading=el('h2','','Compases'),main=el('main','pse-body'),err=el('p','pse-message');err.setAttribute('role','status');
   const rows=partsOf(xml).filter(p=>p.id!==guidePartId()),count=Math.min(...rows.map(p=>p.count)),bars=Array.from({length:count},(_,i)=>[i,root.PracticaScoreFiles?.hasOptionalPickup?.(xml)&&i===0?'Anacrusa · compás 0':'Compás '+(root.PracticaScoreFiles?.hasOptionalPickup?.(xml)?i:i+1)]);
   let from=Math.min(Array.isArray(selectedRange)?selectedRange[0]:measure,count-1),to=Math.min(Array.isArray(selectedRange)?selectedRange[1]:from,count-1),destination=from,working=false,chosen=new Set(rows.map(r=>r.id));
-  let unmount=null;const leave=()=>{if(working)return;unmount?.();};
+  let unmount=null,operation=null;const leave=()=>{if(working||operation&&!operation.cancel())return;unmount?.();};
   head.append(heading,button('Cerrar',leave,'pse-button'));
   panel.addEventListener('cancel',e=>{e.preventDefault();leave()});
   const field=(caption,choices,value,fn)=>{const label=el('label','pse-field',caption),s=el('select');s.setAttribute('aria-label',caption);for(const [v,t] of choices){const option=el('option','',t);option.value=String(v);s.append(option);}s.value=String(value);s.onchange=()=>fn(+s.value);label.append(s);return label;};
@@ -235,24 +247,45 @@ async function open(options={}){
   all.append(button('Todas',()=>toggleAll(true),'pse-button'),button('Ninguna',()=>toggleAll(false),'pse-button'));
   const details=el('p','pse-copy'),copied=el('strong','pse-measure-copied'),targetField=field('Pegar desde',[...bars,[count,'Al final de la partitura']],destination,v=>{destination=v;update();}),sourceButtons=el('div','pse-note-actions'),targetButtons=el('div','pse-note-actions');
   const copy=button('Copiar',()=>{try{measureClipboard=copyEnsembleMeasures(xml,from,to,[...chosen]);err.classList.remove('pse-error');err.textContent='Fragmento de la obra copiado.';update();}catch(e){fail(e);}},'pse-button pse-primary');
-  const remove=button('Eliminar compases',()=>apply('delete'),'pse-button'),repeat=button('Repetir',()=>apply('repeat'),'pse-button'),replace=button('Pegar y reemplazar',()=>apply('replace'),'pse-button'),insert=button('Pegar e insertar',()=>apply('insert'),'pse-button');
+  const remove=button('Eliminar compases',()=>askRemoval('delete',remove),'pse-button'),clear=button('Vaciar notas',()=>askRemoval('clear',clear),'pse-button'),repeat=button('Repetir',()=>apply('repeat'),'pse-button'),replace=button('Pegar y reemplazar',()=>apply('replace'),'pse-button'),insert=button('Pegar e insertar',()=>apply('insert'),'pse-button');
   function fail(e){err.classList.add('pse-error');err.textContent=e.message||String(e);}
   function update(){
    details.textContent=(to-from+1)+' '+(from===to?'compás':'compases')+' · '+chosen.size+' '+(chosen.size===1?'pista':'pistas');
    copied.textContent=measureClipboard?'Copiado: compás '+(measureClipboard.start+1)+(measureClipboard.end===measureClipboard.start?'':'–'+(measureClipboard.end+1))+' · '+measureClipboard.labels.join(', '):'Todavía no hay compases copiados.';
-   copy.disabled=remove.disabled=repeat.disabled=working||!chosen.size;
-   remove.textContent=chosen.size===rows.length?'Eliminar compases':'Borrar notas de las pistas';
+   copy.disabled=clear.disabled=repeat.disabled=working||!chosen.size;
+   const reservedPickup=from===0&&root.PracticaScoreFiles?.hasOptionalPickup?.(xml);
+   remove.disabled=working||chosen.size!==rows.length||to-from+1===count||!!reservedPickup;
+   if(chosen.size!==rows.length)details.textContent+=' · Selecciona todas las pistas para eliminar compases.';
+   else if(reservedPickup)details.textContent+=' · La anacrusa opcional puede vaciarse, pero no eliminarse.';
+   else if(to-from+1===count)details.textContent+=' · Debe quedar al menos un compás. Puedes vaciar las notas.';
    replace.disabled=working||!measureClipboard||destination+measureClipboard.end-measureClipboard.start+1>count;
    insert.disabled=working||!measureClipboard;
   }
-  async function apply(kind){
-   const start=kind==='repeat'?to+1:kind==='delete'?from:destination;
-   try{working=true;update();stopPreview();const fragment=kind==='repeat'?copyEnsembleMeasures(xml,from,to,[...chosen]):measureClipboard,next=editEnsembleMeasures(xml,{kind:kind==='repeat'?'insert':kind,start,end:to,ids:kind==='delete'&&chosen.size===rows.length?partsOf(xml).map(p=>p.id):[...chosen],clipboard:fragment});await refresh(next);measure=Math.min(start,partsOf(xml)[0].count-1);page=Math.floor(measure/8);working=false;leave();settings.open=false;if(current)await switchPart(selection,measure,{skipCommit:true});else draw();}catch(e){working=false;update();fail(e);}
+  function askRemoval(kind,origin){
+   const label=from===to?bars[from][1].toLowerCase():bars[from][1].toLowerCase()+'–'+bars[to][1].toLowerCase();
+   operation.confirm(kind==='delete'?'¿Eliminar '+label+'?':'¿Vaciar '+label+'?',kind==='delete'?'Se eliminarán los compases de todos los instrumentos (incluida la melodía Arcade, si existe). La música posterior se desplazará. Puedes deshacerlo.':'Se borrarán las notas de las '+chosen.size+' pistas seleccionadas. La posición de los demás compases e instrumentos no cambiará. Puedes deshacerlo.',kind==='delete'?'Eliminar compases':'Vaciar notas',()=>apply(kind),origin);
   }
-  sourceButtons.append(copy,repeat,remove);targetButtons.append(replace,insert);
+  function apply(kind){return operation.run(kind==='delete'?'Eliminando compases…':kind==='clear'?'Vaciando notas…':'Editando compases…',async progress=>{
+   const start=kind==='repeat'?to+1:['delete','clear'].includes(kind)?from:destination;
+   working=true;update();stopPreview();
+   try{
+    const fragment=kind==='repeat'?copyEnsembleMeasures(xml,from,to,[...chosen]):measureClipboard;
+    const next=await editEnsembleMeasuresResponsive(xml,{kind:kind==='repeat'?'insert':kind,start,end:to,ids:kind==='delete'?partsOf(xml).map(p=>p.id):[...chosen],clipboard:fragment},progress);
+    progress('Actualizando la partitura completa…');await new Promise(r=>setTimeout(r,16));
+    // Keep the old document and undo state until the complete operation and
+    // current projected part have been validated. Avoid closing / reopening
+    // a top-layer native modal after each measure edit (not reliable on iOS).
+    const old={xml,parsed,overviewCache,dirty,measure,page,undo:[...undo],redo:[...redo]};
+    const focus=Math.min(start,partsOf(next)[0].count-1),projection=current?project(next,selection):null;
+    try{checkpointSuspended=true;await refresh(next);measure=focus;page=Math.floor(measure/8);settings.open=false;if(current)current.replaceMeasurePart(projection,measure);else draw();checkpointSuspended=false;checkpointDocument(current?.snapshot(),false);}
+    catch(e){({xml,parsed,overviewCache,dirty,measure,page,undo,redo}=old);if(current)try{current.replaceMeasurePart(project(xml,selection),measure)}catch{};checkpointSuspended=false;throw e;}
+    unmount?.();current?.element?.querySelector('.pse-track-measures')?.focus({preventScroll:true});current?.message(kind==='delete'?'Compases eliminados. Puedes deshacer el cambio.':kind==='clear'?'Notas eliminadas. Los compases se conservan. Puedes deshacer el cambio.':'Compases actualizados. Puedes deshacer el cambio.');
+   }finally{working=false;update();}
+  });}
+  sourceButtons.append(copy,repeat,remove,clear);targetButtons.append(replace,insert);
   source.append(el('h3','','Seleccionar compases'),range,el('h3','','Pistas'),all,tracks,details,sourceButtons);
-  target.append(el('h3','','Pegar compases'),copied,targetField,targetButtons,el('p','pse-copy','Reemplazar modifica solo las pistas copiadas. Insertar desplaza todos los instrumentos y deja en silencio las pistas no copiadas. Eliminar todas las pistas elimina los compases; si solo eliges algunas, se vacían sus notas.'));
-  main.append(source,target,err);panel.append(head,main);update();unmount=root.PulsoPianoEditor.mountMeasurePanel(panel,current?.element||dlg,leave);
+  target.append(el('h3','','Pegar compases'),copied,targetField,targetButtons,el('p','pse-copy','Reemplazar modifica solo las pistas copiadas. Insertar desplaza todos los instrumentos y deja en silencio las pistas no copiadas. Eliminar compases requiere seleccionar todas las pistas; Vaciar notas conserva los compases.'));
+  main.append(source,target,err);panel.append(head,main);operation=root.PulsoPianoEditor.measureOperationPanel(panel,main,err);update();unmount=root.PulsoPianoEditor.mountMeasurePanel(panel,current?.element||dlg,leave);
  }
 
  body.append(timeline,info);dlg.append(head,tabs,status,body,bottom);doc().body.append(dlg);
@@ -289,7 +322,7 @@ async function open(options={}){
   und.disabled=!undo.length;red.disabled=!redo.length;save.disabled=busy||typeof options.onSave!=='function'||!parsed.tracks?.some(t=>t.notes?.length);save.setAttribute('aria-label',options.saveLabel||'Guardar copia');save.title=parsed.emptyDraft?'Añade alguna nota antes de guardar.':(options.saveLabel||'Guardar copia');save.textContent='Guardar';
  }
  function checkpointDocument(part=null,partDirty=false){
-  if(!draftHandle||(!dirty&&!partDirty))return;
+  if(checkpointSuspended||!draftHandle||(!dirty&&!partDirty))return;
   try{const combined=partDirty&&part?.xml?merge(xml,selection,part.xml):xml;draftHandle.checkpoint({xml:setTitle(combined,name.value.trim()||'Partitura'),title:name.value.trim(),measure:part?.measure??measure,staff:part?.staff||1,track:selection},v=>current?.message(v,true));}catch(e){current?.message('No se pudo guardar el borrador automático. Exporta una copia.',true);}
  }
  async function refresh(next){if(next===xml)return;const p=await readDraft(next);remember();xml=next;parsed=p;overviewCache=null;dirty=true;checkpointDocument();message('Cambios en el borrador. Guarda la obra completa cuando termines.');}
@@ -324,7 +357,14 @@ async function open(options={}){
  async function removeInstrumentDirect(){if(busy||transitioning)return;const rows=partsOf(xml);if(rows.length<=1){current?.message('Conserva al menos una pista.',true);return;}const label=rows.find(p=>p.id===selection)?.name;if(!root.confirm('¿Eliminar la pista «'+label+'»? Podrás deshacerlo.'))return;
   try{await commitCurrent();const d=parse(xml);const p=kids(d.documentElement,'part').find(z=>z.getAttribute('id')===selection),sp=kids(child(d.documentElement,'part-list'),'score-part').find(z=>z.getAttribute('id')===selection);if(!p||!sp)throw Error('La pista no está disponible.');let cfg=null;try{cfg=root.PracticaVoiceTrack.readMetadata(xml,parsed)}catch{}if(cfg&&parsed.tracks[root.PracticaVoiceTrack.principalIndex(parsed)]?.xmlPart===selection)throw Error('La pista está asignada a Arcade. Cambia primero su configuración.');p.remove();sp.remove();await refresh(serialize(d));await switchPart(partsOf(xml)[0].id,measure,{skipCommit:true});}catch(e){current?.message(e.message,true);}}
  async function addMeasureDirect(){try{await commitCurrent();synchronizedMeasureParts(xml);const api=root.PulsoPianoEditor,d=parse(xml),rows=partsOf(xml);for(const row of rows){const model=measurePartModel(xml,row.id);api.appendMeasure(model);const next=api.parse(api.serialize(model),{mono:model.kind==='mono-roll',measureOnly:true});root.PracticaVoiceTrack.replaceVoice({doc:d,id:row.id},next.part);}const next=serialize(d);synchronizedMeasureParts(next);await refresh(next);await switchPart(selection,partsOf(xml)[0].count-1,{skipCommit:true});}catch(e){current?.message(e.message,true);}}
- async function swapDirect(from,to){try{if(!from.length)return;const snap=current?.snapshot();if(snap?.dirty&&snap.xml){xml=merge(xml,selection,snap.xml);parsed=await readDraft(xml);}to.push(xml);xml=from.pop();parsed=await readDraft(xml);overviewCache=null;dirty=true;const rows=partsOf(xml);await switchPart(rows.some(p=>p.id===selection)?selection:rows[0].id,measure,{skipCommit:true});}catch(e){current?.message(e.message,true);}}
+ async function swapDirect(from,to){if(!from.length||busy||transitioning)return;busy=true;checkpointSuspended=true;const lockedEditor=current?.element;if(lockedEditor)lockedEditor.dataset.saving='true';
+  const old={xml,parsed,overviewCache,dirty,measure,page,from:[...from],to:[...to]};
+  try{const snap=current?.snapshot();if(snap?.dirty&&snap.xml){xml=merge(xml,selection,snap.xml);parsed=await readDraft(xml);}const next=from.at(-1),nextParsed=await readDraft(next),rows=partsOf(next),same=rows.some(p=>p.id===selection);
+   to.push(xml);from.pop();xml=next;parsed=nextParsed;overviewCache=null;dirty=true;measure=Math.min(measure,rows[0].count-1);page=Math.floor(measure/8);
+   if(current&&same){current.replaceMeasurePart(project(xml,selection),measure);current.message('Cambio restaurado.');}
+   else await switchPart(same?selection:rows[0].id,measure,{skipCommit:true});checkpointSuspended=false;checkpointDocument(current?.snapshot(),false);
+  }catch(e){({xml,parsed,overviewCache,dirty,measure,page}=old);from.splice(0,from.length,...old.from);to.splice(0,to.length,...old.to);current?.message(e.message,true);}finally{checkpointSuspended=false;if(lockedEditor)delete lockedEditor.dataset.saving;busy=false;}
+ }
  async function arcadeDirect(){try{await commitCurrent();let draft=root.PracticaScoreFiles?.finalizePickup?.(xml)||xml;try{root.PracticaVoiceTrack.readMetadata(xml,parsed)}catch{if(!root.confirm('La edición cambió notas asignadas a Arcade. ¿Volver a elegir la melodía sin conservar las asignaciones antiguas?'))return;const d=parse(xml);for(const n of d.querySelectorAll('miscellaneous-field[name="practica-arcade-principal-v1"]'))n.remove();draft=serialize(d);}current.handover();current=null;await root.PulsoScanBridge.openVoiceEditor(draft,{initialTitle:name.value,saveLabel:'Aplicar configuración Arcade',onSave:async v=>refresh(v.xml),onClose:()=>switchPart(selection,measure,{skipCommit:true})});}catch(e){if(current)current.message(e.message,true);else switchPart(selection,measure,{skipCommit:true});}}
  async function editPart(){if(busy)return;stopPreview();try{let cfg=null;try{cfg=root.PracticaVoiceTrack.readMetadata(xml,parsed)}catch{}const guide=cfg&&cfg.kind!=='source'&&root.PracticaVoiceTrack.choices(parsed).find(r=>r.id===cfg.trackId);if(guide?.t.xmlPart===selection)return arcade();const part=project(xml,selection),id=selection;
   if(!root.PulsoPianoEditor.candidate(part)&&!root.PulsoPianoEditor.monoCandidate(part))throw Error('Esta pista tiene una estructura que el editor no puede modificar con seguridad. Se conserva intacta.');

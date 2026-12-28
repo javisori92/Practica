@@ -1,3 +1,8 @@
+## 1.1.150
+
+- Gestión de compases: distingue Eliminar compases de todas las pistas (desplaza la música posterior) y Vaciar notas de las pistas elegidas (mantiene la duración). Confirmación dentro del panel existente, progreso visible y validación por pista.
+- El editor permanece abierto al aplicar cambios de estructura y al deshacer/rehacer, sin abrir otro diálogo nativo. Conserva las notas editadas y el borrador se actualiza únicamente después de aplicar con éxito la operación completa.
+
 ## 1.1.149
 
 - Borradores locales automáticos por usuario en el editor de partituras y Arcade. El menú Editor ofrece retomar una edición pendiente, eliminarla o dejarla para más tarde. Los cambios se guardan aparte de la biblioteca y pueden recuperarse tras recargar o cerrar inesperadamente el editor.

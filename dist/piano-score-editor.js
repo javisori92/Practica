@@ -736,10 +736,31 @@ function mountMeasurePanel(panel,host,onCancel){
  if(!host?.isConnected||!host.open)throw Error('El editor no está abierto.');
  const prior=document.activeElement,layer=document.createElement('div');layer.className='pse-measure-overlay';layer.setAttribute('role','presentation');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('open','');panel.tabIndex=-1;layer.append(panel);
  const locked=[...host.children].map(node=>[node,!!node.inert]);for(const [node] of locked)node.inert=true;
- let closed=false;const cancel=e=>{e.preventDefault();e.stopImmediatePropagation();onCancel();};const keys=e=>{if(e.key==='Escape'){cancel(e);return;}if(e.key==='Tab'){const focusable=[...panel.querySelectorAll('button:not(:disabled),select:not(:disabled),input:not(:disabled),[tabindex="0"]')].filter(n=>n.getClientRects().length);if(!focusable.length){e.preventDefault();panel.focus();return;}const first=focusable[0],last=focusable.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}};
+ // Keep editor shortcuts from reaching the hidden underlying grid.
+ layer.addEventListener('keydown',e=>e.stopPropagation());
+ let closed=false;const cancel=e=>{e.preventDefault();e.stopImmediatePropagation();onCancel();};const keys=e=>{if(e.key==='Escape'){cancel(e);return;}if(e.key==='Tab'){const focusable=[...panel.querySelectorAll('button:not(:disabled),select:not(:disabled),input:not(:disabled),[tabindex="0"]')].filter(n=>n.getClientRects().length&&!n.closest('[inert],[hidden]'));if(!focusable.length){e.preventDefault();panel.focus();return;}const first=focusable[0],last=focusable.at(-1);if(!panel.contains(document.activeElement)){e.preventDefault();first.focus();return;}if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}};
  const dismiss=()=>{if(closed)return;closed=true;host.removeEventListener('cancel',cancel,true);host.removeEventListener('keydown',keys,true);observer?.disconnect();layer.remove();for(const [node,value] of locked)node.inert=value;if(prior?.isConnected&&prior.getClientRects().length)try{prior.focus({preventScroll:true})}catch{};};
  const observer=typeof MutationObserver==='function'?new MutationObserver(()=>{if(!host.open||!host.isConnected)dismiss();}):null;
  try{host.append(layer);host.addEventListener('cancel',cancel,true);host.addEventListener('keydown',keys,true);observer?.observe(host,{attributes:true,attributeFilter:['open']});(panel.querySelector('button')||panel).focus({preventScroll:true});}catch(e){dismiss();throw e;}return dismiss;
+}
+// One inline decision and progress area, in the existing sheet. No native
+// confirm/dialog, no second top layer, and no editor shortcuts while working.
+function measureOperationPanel(panel,body,error){
+ const decision=document.createElement('section');decision.className='pse-measure-decision';decision.hidden=true;
+ const heading=document.createElement('h3'),description=document.createElement('p'),actions=document.createElement('div'),back=document.createElement('button'),accept=document.createElement('button');actions.className='pse-note-actions';
+ back.type=accept.type='button';back.className='pse-button';accept.className='pse-button pse-danger';back.textContent='Cancelar';actions.append(back,accept);decision.append(heading,description,actions);panel.append(decision);
+ let phase='',origin=null,task=null;
+ const show=(mode,title,text)=>{phase=mode;body.hidden=true;body.inert=true;decision.hidden=false;panel.dataset.measurePhase=mode;heading.textContent=title;description.textContent=text;description.setAttribute('role','status');actions.hidden=mode==='working';};
+ function reset(){phase='';task=null;body.hidden=false;body.inert=false;decision.hidden=true;delete panel.dataset.measurePhase;const h=panel.querySelector('.pse-header button');if(h)h.disabled=false;}
+ function cancel(){if(phase==='working')return false;if(phase==='confirm'){reset();origin?.focus({preventScroll:true});return false;}return true;}
+ function fail(e){reset();error.classList.add('pse-error');error.textContent=e?.message||String(e);error.tabIndex=-1;error.focus();error.scrollIntoView?.({block:'nearest'});}
+ async function run(title,fn){if(phase==='working')return;show('working',title,'Preparando los compases…');const h=panel.querySelector('.pse-header button');if(h)h.disabled=true;panel.focus({preventScroll:true});
+  // Let the browser paint the state before parsing a large MusicXML document.
+  try{await new Promise(r=>setTimeout(r,32));if(!panel.isConnected)return;await fn(text=>{if(!panel.isConnected)throw Error('La edición se cerró antes de aplicar los cambios.');description.textContent=text;});reset();}catch(e){if(panel.isConnected)fail(e);}
+ }
+ function confirm(title,text,label,fn,button){if(phase==='working')return;origin=button;task=fn;show('confirm',title,text);accept.textContent=label;back.focus({preventScroll:true});}
+ back.onclick=()=>cancel();accept.onclick=()=>{const fn=task;if(fn)fn();};
+ return {confirm,run,cancel};
 }
 function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initialMeasure=0,initialTitle,mono=false,tempoChoices=[],partDraft=false,partLabel="",commonMeterTempo=false,fixedMeasureCount=false,saveLabel='Guardar copia',reviewPlan=null,reviewPages=[],workspace=null,initialStaff=1,durationPreference=null,initialDirty=false,draftHandle=null,keepOpenAfterSave=true}={}){
  if(root.PulsoEditor?.isOpen?.()||document.querySelector('.pse-dialog[open]'))throw Error('Ya hay una partitura abierta en el editor.');
@@ -901,7 +922,7 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
   if(busy||closed||document.querySelector('.pse-measure-ops[open]'))return;
   const panel=n('div','','pse-dialog pse-measure-ops',{'aria-label':'Editar compases completos'});
   const header=n('header','','pse-header'),heading=n('h2','Compases'),content=n('main','','pse-body'),current=n('p','','pse-copy'),error=n('p','','pse-message',{role:'status','aria-live':'polite'});
-  let unmount=null;const close=()=>{unmount?.();};
+  let unmount=null,operation=null;const close=()=>{if(operation&&!operation.cancel())return;unmount?.();};
   header.append(heading,button('Cerrar',close,'pse-close'));panel.addEventListener('cancel',e=>{e.preventDefault();close();});
   const bars=score.measures.map(m=>[m.index,'Compás '+m.number]);
   let start=Array.isArray(selectedRange)?selectedRange[0]:mi,end=Array.isArray(selectedRange)?selectedRange[1]:mi,target=start,scope='all';
@@ -910,7 +931,7 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
   const targetField=field('Pegar desde',[...bars,[bars.length,'Al final de la partitura']],target,v=>{target=+v;update();});
   const sourceButtons=n('div','','pse-note-actions'),pasteButtons=n('div','','pse-note-actions');
   const copy=button('Copiar',()=>{try{measureClipboard=copyMeasureRange(score,start,end,scope);measureClipboard.label='Compás '+score.measure(start).number+(end===start?'':'–'+score.measure(end).number)+' · '+scopeLabel(scope);error.classList.remove('pse-error');error.textContent='Fragmento copiado.';update();}catch(e){showError(e);}},'pse-primary');
-  const remove=button('Eliminar compases',()=>apply('delete')),clear=button('Vaciar notas',()=>apply('clear')),repeat=button('Repetir',()=>apply('repeat'));
+  const remove=button('Eliminar compases',()=>askRemoval('delete',remove)),clear=button('Vaciar notas',()=>askRemoval('clear',clear)),repeat=button('Repetir',()=>apply('repeat'));
   const replace=button('Pegar y reemplazar',()=>apply('replace')),insert=button('Pegar e insertar',()=>apply('insert'));
   const scopeLabel=v=>v==='right'?'mano derecha':v==='left'?'mano izquierda':mono?'instrumento completo':'ambas manos';
   const clipLabel=n('strong','','pse-measure-copied');
@@ -918,29 +939,35 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
   function update(){
    current.textContent=(end-start+1)+' '+(end===start?'compás seleccionado':'compases seleccionados')+' · '+scopeLabel(scope);
    const whole=scope==='all'&&canShift;
-   remove.textContent=whole?'Eliminar compases':'Borrar notas de las pistas';clear.hidden=!whole;repeat.disabled=!canShift;
+   remove.hidden=!whole;clear.hidden=false;repeat.disabled=!canShift;const reservedPickup=start===0&&root.PracticaScoreFiles?.hasOptionalPickup?.(score.doc);remove.disabled=!whole||end-start+1===bars.length||!!reservedPickup;if(reservedPickup)current.textContent+=' · La anacrusa opcional puede vaciarse, pero no eliminarse.';else if(end-start+1===bars.length)current.textContent+=' · Debe quedar al menos un compás. Puedes vaciar las notas.';
    clipLabel.textContent=measureClipboard?'Copiado: '+measureClipboard.label:'Todavía no hay compases copiados.';
    replace.disabled=!measureClipboard||target+measureClipboard.measures.length>score.measures.length;
    insert.disabled=!measureClipboard||!canShift;
   }
   function showError(e){error.textContent=e.message||String(e);error.classList.add('pse-error');}
-  function apply(kind){
-   try{
+  function askRemoval(kind,origin){
+   const count=end-start+1,label=count===1?'el compás '+score.measure(start).number:'los compases '+score.measure(start).number+'–'+score.measure(end).number;
+   operation.confirm(kind==='delete'?'¿Eliminar '+label+'?':'¿Vaciar '+label+'?',kind==='delete'?'Se eliminarán los compases de la partitura y se desplazará la música posterior. Puedes deshacerlo.':'Se borrarán las notas de '+scopeLabel(scope)+', pero se conservará la duración de la partitura. Puedes deshacerlo.',kind==='delete'?'Eliminar compases':'Vaciar notas',()=>apply(kind),origin);
+  }
+  function apply(kind){return operation.run(kind==='delete'?'Eliminando compases…':kind==='clear'?'Vaciando notas…':'Editando compases…',async progress=>{
     const toPaste=kind==='replace'||kind==='insert',index=kind==='repeat'?end+1:toPaste?target:start;
     const fragment=kind==='repeat'?copyMeasureRange(score,start,end,scope):measureClipboard;
     const updated=editMeasureRange(score,{kind:kind==='repeat'?'insert':kind,start:index,end,scope,clipboard:fragment,commonMeterTempo,fixedMeasureCount});
-    close();advanced.open=false;if(rangeMode)toggleMeasureRange();
+    progress('Actualizando la partitura…');
     const focus=Math.min(index,updated.measures.length-1);
+    // Keep the native editor itself alive; dismiss only this internal sheet.
+    advanced.open=false;if(rangeMode)toggleMeasureRange();
     mutate(()=>{score=updated;editAnchor={measure:focus,tick:0};return {measure:focus,index:-1};});
     if(viewMode==='bars')seekRoll(focus);
-    setStatus(kind==='repeat'?'Compases repetidos inmediatamente después del fragmento.':kind==='insert'?'Compases insertados; la música posterior se ha desplazado.':kind==='replace'?'Compases reemplazados.':kind==='delete'&&scope==='all'&&canShift?'Compases eliminados.':'Notas eliminadas. Puedes deshacer el cambio.');
-   }catch(e){showError(e);}
-  }
+    unmount?.();rangeToggle.focus({preventScroll:true});
+    setStatus(kind==='repeat'?'Compases repetidos inmediatamente después del fragmento.':kind==='insert'?'Compases insertados; la música posterior se ha desplazado.':kind==='replace'?'Compases reemplazados.':kind==='delete'?'Compases eliminados. Puedes deshacer el cambio.':'Notas eliminadas. Puedes deshacer el cambio.');
+  });}
+
   sourceButtons.append(copy,repeat,remove,clear);pasteButtons.append(replace,insert);
   const sourceSection=n('section','','pse-measure-section'),targetSection=n('section','','pse-measure-section');
   sourceSection.append(n('h3','Seleccionar compases'),sourceFields,current,sourceButtons);
   targetSection.append(n('h3','Pegar compases'),clipLabel,targetField,pasteButtons,n('p',canShift?'Reemplazar conserva la métrica del destino e intercambia sus notas. Insertar añade compases antes del destino y desplaza toda la música posterior.':'En esta parte, el compás y el tempo son comunes al conjunto. Solo se puede reemplazar o vaciar su música.','pse-copy'));
-  content.append(sourceSection,targetSection,error);panel.append(header,content);update();unmount=mountMeasurePanel(panel,dlg,close);
+  content.append(sourceSection,targetSection,error);panel.append(header,content);operation=measureOperationPanel(panel,content,error);update();unmount=mountMeasurePanel(panel,dlg,close);
  }
 
  let standaloneAddTrack=null;
@@ -1389,7 +1416,13 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
   const wasOpen=addBox.open;addBox.replaceChildren(n('summary','Añadir nota o silencio'));addBox.open=wasOpen;const form=n('div','','pse-fields');let hand=event?.staff||addStaff,voice=mono?score.monoVoice:event?.voice||addVoice,at=event?.at||0,dur=event?.duration||m.div,pitchValue='',isRest=false;
   if(!mono)form.append(field('Pentagrama',[['1','Derecha'],['2','Izquierda']],hand,v=>hand=+v),field('Voz',[...new Set([...m.notes.map(z=>z.voice),'1','2','3','4','5','6','7','8'])].map(v=>[v,'Voz '+v]),voice,v=>voice=v));const q=gridQuantum(m.div,Math.max(pxBeat(),88),m.denom),times=[];for(let t=0;t<m.expected;t+=q)times.push([t,String(Number((t/m.div+1).toFixed(4)))]);if(!times.some(t=>t[0]===at))times.push([at,String(at/m.div+1)]);form.append(field('Ataque',times,at,v=>at=+v));const figures=DURS.filter(d=>Number.isSafeInteger(d[2]*m.div)).map(d=>[d[2]*m.div,d[3]]);if(!figures.some(d=>d[0]===dur))dur=m.div;form.append(field('Figura',figures,dur,v=>dur=+v),field('Tipo',[['note','Nota'],['rest','Silencio']],'note',v=>isRest=v==='rest'),field('Tecla a escribir',[['','Selecciona una tecla'],...Array.from({length:88},(_,i)=>[21+i,pitchName(spellMidi(21+i,m.fifths))])],'',v=>pitchValue=v));const addBtn=button('Añadir evento',()=>{if(!isRest&&!pitchValue){setStatus('Selecciona explícitamente una tecla.',true);return;}mutate(mm=>({measure:mi,index:addTrackedNote(mm,{midi:Number(pitchValue),rest:isRest,staff:hand,voice,onset:at,duration:dur})}),{accidentals:true})});addBox.append(n('p',mono?'La nota ocupa únicamente el tiempo libre de la melodía.':'La nota ocupa únicamente el tiempo libre de esa voz, o se incorpora al acorde de ese ataque. El editor no inventa notas.','pse-copy'),form,addBtn);
  }
- render();dlg.showModal();fitRoll();if(reviewMode)seekReview(reviewRows()[0]);return {element:dlg,close:requestClose,snapshot:()=>({xml:dirty?finalXml(true):null,dirty,measure:mi,scrollLeft:grid.scrollLeft,scrollTop:grid.scrollTop,zoom,pitchZoom,xBase,reuseDuration,lastDuration,addFigure}),handover:()=>dlg.close('arcade-transition'),restore:(state)=>{if(!state)return;zoom=state.zoom;xBase=state.xBase;if(state.sameTrack)pitchZoom=state.pitchZoom;if(typeof state.reuseDuration==='boolean'){reuseDuration=state.reuseDuration;lastDuration=state.lastDuration;addFigure=state.addFigure||1;updateDuration();}drawRoll();grid.scrollLeft=state.scrollLeft;if(state.sameTrack)grid.scrollTop=state.scrollTop;},message:setStatus,seek:i=>goto(i,true)};
+ function replaceMeasurePart(partXml,focus){
+  const next=normalizeEditingDivisions(reparse(partXml),1680),old=score,prior={mi,selected,dirty,history,future,editAnchor};
+  try{
+   pauseTransport({clear:true,announce:false});score=next;mi=Math.max(0,Math.min(focus,next.measures.length-1));selected=-1;editAnchor={measure:mi,tick:0};dirty=false;history=[];future=[];selection.clear();tupletSelection.clear();if(rangeMode)toggleMeasureRange();advanced.open=false;render();if(viewMode==='bars')seekRoll(mi);
+  }catch(e){score=old;({mi,selected,dirty,history,future,editAnchor}=prior);try{render()}catch{};throw e;}
+ }
+ render();dlg.showModal();fitRoll();if(reviewMode)seekReview(reviewRows()[0]);return {element:dlg,close:requestClose,replaceMeasurePart,snapshot:()=>({xml:dirty?finalXml(true):null,dirty,measure:mi,staff:addStaff,scrollLeft:grid.scrollLeft,scrollTop:grid.scrollTop,zoom,pitchZoom,xBase,reuseDuration,lastDuration,addFigure}),handover:()=>dlg.close('arcade-transition'),restore:(state)=>{if(!state)return;zoom=state.zoom;xBase=state.xBase;if(state.sameTrack)pitchZoom=state.pitchZoom;if(typeof state.reuseDuration==='boolean'){reuseDuration=state.reuseDuration;lastDuration=state.lastDuration;addFigure=state.addFigure||1;updateDuration();}drawRoll();grid.scrollLeft=state.scrollLeft;if(state.sameTrack)grid.scrollTop=state.scrollTop;},message:setStatus,seek:i=>goto(i,true)};
 }
 // Four-hand scores retain the complete original part-list and each grand
 // staff. Only a temporary projection is handed to the single-piano editor.
@@ -1464,6 +1497,6 @@ function openFourHands(options={}){
  actions.append(button('Guardar MusicXML completo',()=>saveAll(false)));if(options.onExportNative)actions.append(button('MuseScore (.mscz)',async()=>{if(busy)return;try{busy=true;const t=title.value.trim()||'Piano a cuatro manos',data=await options.onExportNative({xml:fourDocumentXML(model,t),title:t});if(data)download(data,t,'.mscz','application/octet-stream');}catch(e){status.textContent=e.message;}finally{busy=false;}}));actions.append(button('Cerrar',requestClose));
  panel.append(heading,intro,label,choices,status,actions);dlg.append(panel);document.body.append(dlg);dlg.addEventListener('cancel',e=>{e.preventDefault();requestClose()});render();dlg.showModal();return {element:dlg,close:requestClose};
 }
-const api={mountMeasurePanel,copyMeasureRange,editMeasureRange,editorIcon,candidate,monoCandidate,fourHandsCandidate,parseFourHands,fourPartProjection,mergeFourPart,fourDocumentXML,openFourHands,parse,serialize,open,draftPlayback,midiCapture,monoAcousticCapture,monoTranspose,midiSpans,recordingPulses,quantizedTake,rollGridCell,gridVoiceChoices,voiceCanAdd,clefAt,spellMidi,spellingOptions,midiOf,keys,altOf,accidentalPlan,fixAccidentals,applyClef,applyKey,applyTempo,tempoMarkLabel,preferredTempoMark,applyMeter,applyPitch,relocate,addNote,deleteNote,appendMeasure,makeTimeline,timelinePosition,timelineGuides,moveAcross,gridQuantum,rollEditPlan,handTransfer,normalizeEditingDivisions,tupletSpec,addTuplet,convertTuplet,tupletGridQuantum,rollIsTap,rollTapPair,rollPinchStart,rollPinchPlan,rollAnchor};
+const api={mountMeasurePanel,measureOperationPanel,copyMeasureRange,editMeasureRange,editorIcon,candidate,monoCandidate,fourHandsCandidate,parseFourHands,fourPartProjection,mergeFourPart,fourDocumentXML,openFourHands,parse,serialize,open,draftPlayback,midiCapture,monoAcousticCapture,monoTranspose,midiSpans,recordingPulses,quantizedTake,rollGridCell,gridVoiceChoices,voiceCanAdd,clefAt,spellMidi,spellingOptions,midiOf,keys,altOf,accidentalPlan,fixAccidentals,applyClef,applyKey,applyTempo,tempoMarkLabel,preferredTempoMark,applyMeter,applyPitch,relocate,addNote,deleteNote,appendMeasure,makeTimeline,timelinePosition,timelineGuides,moveAcross,gridQuantum,rollEditPlan,handTransfer,normalizeEditingDivisions,tupletSpec,addTuplet,convertTuplet,tupletGridQuantum,rollIsTap,rollTapPair,rollPinchStart,rollPinchPlan,rollAnchor};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PulsoPianoEditor=api;
 })(typeof window!=='undefined'?window:globalThis);

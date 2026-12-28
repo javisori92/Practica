@@ -68,6 +68,7 @@ with sync_playwright() as pw:
   d.get_by_role('button',name='Copiar',exact=True).click()
   d.get_by_label('Pegar desde').select_option('2')
   d.get_by_role('button',name='Pegar y reemplazar').click()
+  d.locator('.pse-message.pse-error').wait_for()
   assert 'misma duración' in d.locator('.pse-message').inner_text()
   d.get_by_label('Pegar desde').select_option('0')
   d.get_by_role('button',name='Pegar y reemplazar').click();d.wait_for(state='detached')
@@ -83,7 +84,8 @@ with sync_playwright() as pw:
   assert p.locator('.pse-piano-grid').get_attribute('data-total-measures')=='8'
   p.get_by_role('button',name='Deshacer',exact=True).first.click()
   d=dialog();assert 'mano derecha' in d.locator('.pse-measure-copied').inner_text();d.get_by_label('Desde',exact=True).select_option('1');d.get_by_label('Hasta',exact=True).select_option('2')
-  d.get_by_role('button',name='Eliminar compases',exact=True).click();d.wait_for(state='detached')
+  d.get_by_role('button',name='Eliminar compases',exact=True).click();d.locator('.pse-measure-decision').get_by_role('button',name='Cancelar',exact=True).click();assert d.is_visible()
+  d.get_by_role('button',name='Eliminar compases',exact=True).click();d.locator('.pse-measure-decision').get_by_role('button',name='Eliminar compases',exact=True).click();d.wait_for(state='detached')
   assert p.locator('.pse-piano-grid').get_attribute('data-total-measures')=='3'
   p.get_by_role('button',name='Deshacer',exact=True).first.click()
   assert p.locator('.pse-piano-grid').get_attribute('data-total-measures')=='5'
