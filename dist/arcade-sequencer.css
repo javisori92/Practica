@@ -49,8 +49,7 @@
 .as-key{border-bottom:1px solid #b7c1cc;border-right:1px solid #b7c1cc;background:#fbfcff;color:#223347;font-size:.68rem;font-weight:650;display:flex;align-items:center;justify-content:flex-end;padding-right:10px}
 .as-key.black{background:#313c4b;color:#f2f6fa;border-bottom-color:#536170}
 .as-grid-canvas{position:relative;flex:none;overflow:hidden;touch-action:pan-x pan-y;background-color:var(--as-bg);
- background-image:linear-gradient(to right,color-mix(in srgb,var(--as-muted) 24%,transparent) 1px,transparent 1px),linear-gradient(to right,color-mix(in srgb,var(--as-muted) 10%,transparent) 1px,transparent 1px),linear-gradient(to bottom,color-mix(in srgb,var(--as-muted) 18%,transparent) 1px,transparent 1px);
- background-size:var(--as-beat) 100%,var(--as-step) 100%,100% var(--as-row)}
+ background-image:none}
 .as-dialog[data-mode=select] .as-grid-canvas,.as-dialog[data-mode=add] .as-grid-canvas{touch-action:none}
 .as-note-layer{position:absolute;inset:0;pointer-events:none}
 .as-note{position:absolute;display:flex;align-items:center;justify-content:flex-start;overflow:hidden;min-width:0;min-height:0;border:1px solid color-mix(in srgb,var(--note-color) 85%,#000);border-radius:3px;background:var(--note-color);color:white;white-space:nowrap;font:700 .65rem/1 system-ui;padding:1px 3px;touch-action:none;pointer-events:auto;cursor:pointer}
@@ -173,3 +172,20 @@
  .as-transport .as-position{flex-basis:88px;width:88px;max-width:88px;font-size:.67rem}
  .as-transport .as-mix{flex-basis:84px;width:84px;max-width:84px}
 }
+
+/* Absolute guides share the note projection, including fractional zoom. */
+.as-timeline,.as-roll{scrollbar-gutter:stable;overflow-anchor:none}
+.as-roll-ruler{height:28px}
+.as-roll-measure-number{top:1px}
+.as-roll-beat-number{position:absolute;top:14px;color:var(--as-muted);font:500 9px/12px system-ui,-apple-system,sans-serif;white-space:nowrap;pointer-events:none}
+.as-roll-grid-lines{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.as-roll-grid-line{position:absolute;inset-block:0;width:1px;background:color-mix(in srgb,var(--as-muted) 13%,transparent)}
+.as-roll-beat-line{background:color-mix(in srgb,var(--as-muted) 32%,transparent)}
+.as-roll-pitch-line{position:absolute;inset-inline:0;height:1px;background:color-mix(in srgb,var(--as-muted) 18%,transparent)}
+@media(max-height:500px){.as-roll-ruler{height:25px}.as-roll-beat-number{top:12px}}
+
+.as-key{position:absolute;inset-inline:0}
+/* No permanent help strip: feedback floats above the footer without resizing the editor. */
+.as-status{position:absolute;z-index:10;bottom:calc(65px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);max-height:85px;min-height:0;padding:8px 12px;border:1px solid var(--as-line);border-radius:10px;background:var(--as-surface);box-shadow:0 3px 14px #0002;color:var(--as-fg);pointer-events:none;text-align:center;overflow:hidden}
+.as-status[hidden]{display:none!important}
+@media(max-height:500px){.as-status{bottom:calc(43px + env(safe-area-inset-bottom,0px))}}

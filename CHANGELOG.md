@@ -1,3 +1,8 @@
+## 1.1.143
+
+- Editor Arcade: rejilla de tiempos y alturas dibujada con coordenadas absolutas, sincronizada con notas, teclado, compases y cursor al ampliar, reducir o desplazar. Subdivisiones ancladas a cada compás, incluidos cambios de métrica y anacrusas. Los datos musicales no cambian al hacer zoom.
+- Se elimina la franja de ayuda permanente; los avisos relevantes se muestran temporalmente sin ocupar espacio del editor.
+
 ## 1.1.142
 
 - Grabadora: contactos táctiles independientes y tiempos corregidos únicamente ante eventos obsoletos; se bloquean selección de texto y menús del sistema sobre teclas. Acordes y sueltas escalonadas mantienen la duración real de cada nota.
