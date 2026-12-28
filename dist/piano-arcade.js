@@ -2,7 +2,7 @@
 (function(root,factory){const v=factory(root);if(typeof module==='object'&&module.exports)module.exports=v;else root.PracticaArcade=v})(typeof globalThis==='object'?globalThis:this,function(root){
 'use strict';
 const RULES='AR11',PREVIOUS_MONO_RULES='AR10',PREVIOUS_LOCK_RULES='AR9',PREVIOUS_GRACE_RULES='AR8',PREVIOUS_TOUCH_RULES='AR7',PREVIOUS_GOLD_RULES='AR6',PREVIOUS_RECOVERY_RULES='AR5',PREVIOUS_NO_PENALTY_RULES='AR4',PREVIOUS_RULES='AR1',PREVIOUS_PROGRESS_RULES='AR2',PREVIOUS_HOLD_RULES='AR3',MAX_POINTS=10000,PRECISION_POINTS=8500,ATTACK_POINTS=5100,DURATION_POINTS=3400,STREAK_POINTS=1500,LOOK=2.8,EPS=1e-5,MIN_WHITE=27;
-const black=m=>[1,3,6,8,10].includes(m%12),clamp=(v,l,h)=>Math.max(l,Math.min(h,v)),name=m=>['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'][m%12]+(Math.floor(m/12)-1);
+const black=m=>[1,3,6,8,10].includes(m%12),clamp=(v,l,h)=>Math.max(l,Math.min(h,v)),name=m=>['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'][m%12]+(root.PracticaPitchLabels?.octave(m)??Math.floor(m/12)-2);
 const valid=n=>n&&Number.isInteger(n.midi)&&n.midi>=0&&n.midi<=127&&Number.isFinite(n.beat)&&n.beat>=0&&Number.isFinite(n.duration)&&n.duration>0;
 const sorted=a=>(a||[]).filter(valid).slice().sort((x,y)=>x.beat-y.beat||y.midi-x.midi||y.duration-x.duration);
 function melody(right,left=[]){

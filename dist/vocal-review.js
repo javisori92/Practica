@@ -4,7 +4,7 @@
 'use strict';
 const maxPoints=18000,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),finite=Number.isFinite;
 const noteNames=['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'];
-const noteName=m=>{const n=Math.round(m);return noteNames[((n%12)+12)%12]+(Math.floor(n/12)-1)};
+const noteName=m=>{const n=Math.round(m);return noteNames[((n%12)+12)%12]+(root.PracticaPitchLabels?.octave(n)??Math.floor(n/12)-2)};
 const tolerance=d=>typeof d==='number'?clamp(d,10,50):({easy:50,medium:35,advanced:20})[d]||35;
 const relativePitch=(raw,target,exact)=>exact||!finite(target)?raw:raw+12*Math.round((target-raw)/12);
 const quality=(cents,d)=>!finite(cents)?'unknown':Math.abs(cents)<=tolerance(d)?'good':Math.abs(cents)<=100?'near':'far';

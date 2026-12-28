@@ -5,7 +5,7 @@
 const FORMAT='practica-wind-free',VERSION=1,MAX_SECONDS=600,MAX_NOTES=4000,MAX_RECORDINGS=100,MAX_TRACE=18000,MAX_FILE=8*1024*1024,KEY_PREFIX='practica.wind-free.v1.';
 const LABELS=['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'];
 const black=m=>[1,3,6,8,10].includes(m%12);
-const noteName=m=>LABELS[m%12]+(Math.floor(m/12)-1);
+const noteName=m=>LABELS[m%12]+(root.PracticaPitchLabels?.octave(m)??Math.floor(m/12)-2);
 const validTime=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=MAX_SECONDS;
 const validMidi=v=>Number.isInteger(v)&&v>=0&&v<=127;
 const cleanText=(v,max=120)=>typeof v==='string'&&v.trim().length>0&&v.length<=max&&!/[\x00-\x1f\x7f]/.test(v);

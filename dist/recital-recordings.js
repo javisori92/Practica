@@ -152,7 +152,7 @@ function mount({profileId,getAudio,sound,silence,prepare=async()=>{},notify=()=>
  function info(t){status.textContent=t}
  const scoreHost=$('rrScoreHost'),scoreState=$('rrScoreStatus'),scoreChoice=$('rrScoreChoice'),feedbackChoice=$('rrScoreFeedback'),actualNow=$('rrActualNow');
  const noteNames=['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'];
- const pitchName=m=>noteNames[m%12]+(Math.floor(m/12)-1);
+ const pitchName=m=>noteNames[m%12]+(root.PracticaPitchLabels?.octave(m)??Math.floor(m/12)-2);
  function updateActual(ms){const r=selected;if(!r)return;const data=r.input==='mic'?(r.detected||[]).filter(n=>n.endMs!==null&&!n.uncertain):r.notes;
   const active=data.filter(n=>n.startMs<=ms&&n.endMs>ms).map(n=>n.midi);
   actualNow.textContent=active.length?'Sonidos registrados: '+[...new Set(active)].map(pitchName).join(' · '):'';

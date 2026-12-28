@@ -54,7 +54,7 @@ def normal(page,mobile):
   ns=g.locator('[data-note][data-measure="0"] [data-roll-bar]').evaluate_all('es=>es.map(e=>[+e.getAttribute("x"),+e.getAttribute("width")])')
   assert any(abs(v[0]-3*a['step'])<1 and abs(v[1]-a['step'])<3 for v in ns),ns
   d.get_by_role('button',name='Deshacer',exact=True).click();assert count()==before
-  a=pos();x=a['x']+1.25*a['step'];d.locator('.pse-zoom-axis select').evaluate("e=>{e.value='time';e.dispatchEvent(new Event('change'))}");page.mouse.move(x,y);page.mouse.wheel(0,-100);page.wait_for_timeout(200);b=pos();assert b['step']>a['step'],(a,b)
+  a=pos();x=a['x']+1.25*a['step'];d.locator('.pse-zoom-axis select').evaluate("e=>{e.value='time';e.dispatchEvent(new Event('change'))}");page.mouse.move(x,y);page.keyboard.down('Control');page.mouse.wheel(0,-100);page.keyboard.up('Control');page.wait_for_timeout(200);b=pos();assert b['step']>a['step'],(a,b)
   page.keyboard.down('Shift');page.mouse.wheel(0,-100);page.keyboard.up('Shift');page.wait_for_timeout(150);c=pos();assert c['row']>b['row'] and abs(c['step']-b['step'])<1,(b,c)
   gesture(page,'.pse-piano-grid',x,y,.78);page.wait_for_timeout(120);dpos=pos();assert dpos['step']<c['step'],(c,dpos);print('normal wheel/gesture',a,b,c,dpos,flush=True)
 def arcade(page,mobile):
@@ -88,7 +88,7 @@ def arcade(page,mobile):
   assert any(abs(v[0]-3*a['step'])<1 and abs(v[1]-a['step'])<3 for v in ns),ns
   assert any(abs(v[0]-a['step'])<1 and abs(v[1]-2*a['step'])<3 for v in ns),ns
   d.get_by_role('button',name='Deshacer',exact=True).click();assert count()==before
-  a=pos();page.mouse.move(a['x']+a['step']*1.25,y);page.mouse.wheel(0,-100);page.wait_for_timeout(160);b=pos();assert b['step']>a['step'],(a,b)
+  a=pos();page.mouse.move(a['x']+a['step']*1.25,y);page.keyboard.down('Control');page.mouse.wheel(0,-100);page.keyboard.up('Control');page.wait_for_timeout(160);b=pos();assert b['step']>a['step'],(a,b)
   page.keyboard.down('Shift');page.mouse.wheel(0,-100);page.keyboard.up('Shift');page.wait_for_timeout(150);c=pos();assert c['row']>b['row'] and abs(c['step']-b['step'])<1,(b,c)
   gesture(page,'.as-roll',x,y,.78);page.wait_for_timeout(120);dd=pos();assert dd['step']<c['step'],(c,dd);print('arcade wheel/gesture',a,b,c,dd,flush=True)
 with sync_playwright() as pw:

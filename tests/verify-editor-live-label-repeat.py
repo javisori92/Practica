@@ -34,7 +34,7 @@ def normal(page):
  x=rect['x']+rect['width']/2;y=rect['y']+rect['height']/2
  page.mouse.move(x,y);page.mouse.down();page.mouse.move(x,y-(rect['height']+2),steps=8)
  preview=n.locator('[data-roll-label]').text_content()
- assert old!=preview and preview=='Do♯4',(old,preview)
+ assert old!=preview and preview=='Do♯3',(old,preview)
  # Cancel restores the original label and note before any XML edit.
  g.evaluate("e=>e.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true,pointerId:1,pointerType:'mouse'}))");page.mouse.up()
  assert g.locator('[data-measure="0"][data-pitch="60"] [data-roll-label]').first.text_content()==old
@@ -56,10 +56,10 @@ def arcade(page):
   page.evaluate("m=>document.documentElement.dataset.appearance=m",mode);page.wait_for_timeout(70)
   colors=roll.evaluate("e=>[getComputedStyle(e.querySelector('.as-grid-canvas')).backgroundColor,getComputedStyle(e.querySelector('.as-roll-pitch-stripe')).backgroundColor]")
   assert luminance(colors[0])>luminance(colors[1]),(mode,colors)
- n=d.locator('.as-note.as-arc').filter(has_text='Do4').first;n.scroll_into_view_if_needed();n.click()
+ n=d.locator('.as-note.as-arc').filter(has_text='Do3').first;n.scroll_into_view_if_needed();n.click()
  uid=n.get_attribute('data-uid');old=n.inner_text();r=n.bounding_box()
  page.mouse.move(r['x']+r['width']/2,r['y']+r['height']/2);page.mouse.down();page.mouse.move(r['x']+r['width']/2,r['y']+r['height']/2-(r['height']+3),steps=8)
- selected=d.locator('.as-note[data-uid="'+uid+'"]');assert old!=selected.inner_text() and selected.inner_text()=='Do♯4',(old,selected.inner_text())
+ selected=d.locator('.as-note[data-uid="'+uid+'"]');assert old!=selected.inner_text() and selected.inner_text()=='Do♯3',(old,selected.inner_text())
  assert selected.locator('.as-resize').count()==1
  page.mouse.move(r['x']+r['width']/2,r['y']+r['height']/2,steps=6);assert selected.inner_text()==old
  page.mouse.up()

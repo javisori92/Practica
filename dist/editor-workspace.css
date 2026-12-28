@@ -480,3 +480,44 @@ html[data-appearance=dark] .pse-dialog.pse-reference-editor{--ref-roll-white:#2c
  .pse-dialog.pse-reference-editor .pse-direct-measure-tools .pse-direct-measure-label{flex:0 1 auto;min-width:64px;text-align:center;padding:0 6px}
  .pse-dialog.pse-reference-editor .pse-direct-measure-tools .pse-button:not(:has(svg)){width:auto;min-width:44px;padding-inline:8px}
 }
+
+/* Written damper pedal: a thin sticky lane, aligned to the roll's beat ruler. */
+.pse-piano-dialog .pse-pedal-lane{position:sticky;bottom:0;z-index:6;display:flex;width:100%;border-top:1px solid var(--ref-roll-major,#bccbdc);background:var(--ref-roll-black,#eef2f8);touch-action:none;user-select:none;box-shadow:0 -1px 3px #16274618}
+.pse-piano-dialog .pse-pedal-label{flex:none;position:sticky;left:0;z-index:7;display:flex;align-items:center;justify-content:center;background:var(--ref-key-white,#fff);color:var(--ref-roll-text,#26457b);font-size:10px;font-weight:650;border-right:1px solid var(--ref-roll-major,#bccbdc)}
+.pse-piano-dialog .pse-pedal-delete.pse-button{font-size:19px;min-height:0;min-width:0;width:100%;height:100%;padding:0;border:0;border-radius:0;color:#d34b4b;background:transparent}
+.pse-piano-dialog .pse-pedal-delete[hidden]{display:none}
+.pse-piano-dialog .pse-pedal-surface{display:block;flex:none;max-width:none;cursor:crosshair;touch-action:none;background:var(--ref-roll-black,#eef2f8)}
+.pse-piano-dialog .pse-pedal-bar{fill:#269986;stroke:#156d5c;stroke-width:1;cursor:grab}
+.pse-piano-dialog .pse-pedal-edge{fill:transparent;cursor:ew-resize}
+.pse-piano-dialog .pse-pedal-selected .pse-pedal-bar{fill:#197865;stroke:#d4fcf0;stroke-width:1.5}
+.pse-piano-dialog .pse-pedal-selected .pse-pedal-edge{fill:#a0ded0;fill-opacity:.6}
+.pse-piano-dialog .pse-pedal-locked .pse-pedal-bar{fill:#648b82;stroke-dasharray:3 2;cursor:default}
+.pse-piano-dialog .pse-pedal-ghost{fill:#28ad91;fill-opacity:.55;stroke:#147c68;stroke-dasharray:4 2}
+.pse-piano-dialog .pse-pedal-ghost.pse-pedal-invalid{fill:#d24c4c;stroke:#ad3030}
+/* Unselected hands are visible musical references, never pointer targets. */
+.pse-roll-event.pse-other-hand{pointer-events:none}
+.pse-piano-dialog .pse-roll-event.pse-other-hand{opacity:.22}
+/* The central C is a stable reference, independent of octave numbering. */
+.pse-dialog{--ref-middle-c-row:#fff1d2;--ref-middle-c-key:#ffdf9e;--ref-middle-c-text:#593c10;--ref-middle-c-border:#b18942}
+html[data-appearance=dark] .pse-dialog{--ref-middle-c-row:#51462f;--ref-middle-c-key:#73552e;--ref-middle-c-text:#fff1c8;--ref-middle-c-border:#c49c50}
+
+/* Contextual octave actions stay together beside Repeat. On narrow screens
+   only the edit strip scrolls, leaving the tools menu visible and accessible. */
+.pse-dialog.pse-reference-editor .pse-octave-quick{display:flex;flex:none;align-items:center;gap:2px}
+.pse-dialog.pse-reference-editor .pse-octave-quick[hidden]{display:none}
+.pse-dialog.pse-reference-editor .pse-octave-quick .pse-button{flex:none!important;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;padding-inline:3px}
+.pse-dialog.pse-reference-editor .pse-lower-head[data-octave-selection=true] .pse-roll-primary{flex:1 1 auto;min-width:0;justify-content:flex-start!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.pse-dialog.pse-reference-editor .pse-lower-head[data-octave-selection=true] .pse-workspace-dock{flex:0 1 auto;min-width:0}
+.pse-dialog.pse-reference-editor .pse-lower-head[data-octave-selection=true] .pse-roll-edit-actions{flex:0 0 auto!important;justify-content:flex-start!important}
+.pse-dialog.pse-reference-editor .pse-lower-head[data-octave-selection=true] .pse-roll-primary>.pse-button,.pse-dialog.pse-reference-editor .pse-lower-head[data-octave-selection=true] .pse-roll-edit-actions .pse-button{flex:none!important}
+@media(max-width:620px){
+ .pse-dialog.pse-reference-editor .pse-lower-head[data-octave-selection=true] .pse-roll-primary{touch-action:pan-x}
+}
+@media(max-width:620px){
+ .pse-dialog.pse-reference-editor .pse-lower-head[data-octave-selection=true]{flex-wrap:wrap;height:auto;min-height:50px;gap:0}
+ .pse-dialog.pse-reference-editor .pse-lower-head[data-octave-selection=true]>.pse-octave-quick{flex:1 0 100%;justify-content:center;padding-block:0 3px;border-top:1px solid var(--ref-line);gap:4px}
+ .pse-dialog.pse-reference-editor .pse-lower-head[data-octave-selection=true]>.pse-octave-quick .pse-button{min-width:40px;height:36px;min-height:36px}
+ .pse-dialog.pse-reference-editor .pse-lower-head[data-octave-selection=true] .pse-workspace-dock{flex:1 1 100%!important}
+ .pse-dialog.pse-reference-editor .pse-lower-head[data-octave-selection=true] .pse-roll-primary{overflow:visible;justify-content:space-around!important}
+ .pse-dialog.pse-reference-editor .pse-lower-head[data-octave-selection=true] .pse-roll-edit-actions{flex:1 1 0!important;justify-content:space-around!important}
+}

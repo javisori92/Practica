@@ -348,7 +348,7 @@ async function open(options={}){
  }
  if(doc().querySelector('.ew-dialog[open]'))throw Error('Ya tienes un documento abierto.');
  let xml=options.xml,parsed=await readDraft(xml),selection=options.initialTrackId||partsOf(xml)[0].id,measure=Math.max(0,Number(options.initialMeasure)||0),page=Math.floor(measure/8),dirty=!!options.initialDirty,busy=false,childOpen=false,view='tracks',closing=false,undo=Array.isArray(options.initialUndo)?options.initialUndo.slice(-24):[],redo=[],previewCtx=null,previewTimer=null,current=null,overviewCache=null,transitioning=false,viewState=null;
- const rollTracks=new Set(),trackMix=new Map();
+ const rollTracks=new Set(partsOf(xml).map(p=>p.id)),trackMix=new Map();
  let cachedXml=null,cachedDoc=null,cachedParts=null,cachedGuide=undefined,cachedNav=undefined;
  function cachedDocument(){if(cachedXml!==xml){cachedXml=xml;cachedDoc=parse(xml);cachedParts=null;cachedGuide=undefined;cachedNav=undefined;}return cachedDoc;}
  function currentParts(){const d=cachedDocument();if(!cachedParts){const r=d.documentElement,infos=kids(child(r,'part-list'),'score-part');cachedParts=kids(r,'part').map((p,i)=>{const id=p.getAttribute('id'),info=infos.find(x=>x.getAttribute('id')===id);return {id,name:txt(info,'part-name')||'Pista '+(i+1),count:kids(p,'measure').length,notes:[...p.querySelectorAll('note')].filter(n=>!child(n,'rest')&&!child(n,'grace')).length};});}return cachedParts;}

@@ -1,3 +1,12 @@
+## 1.1.177
+
+- Editor de partitura: arrastre de la duración entre compases, dividido en figuras y ligaduras de unión de MusicXML, con una sola barra y ataque sonoro. Las ligaduras ambiguas, acordes y elementos protegidos se mantienen intactos.
+- Pista gráfica de pedal de resonancia en la parte inferior del piano roll, editable con barras y respetando el pedal escrito en la partitura.
+- Selección de la pista completa, Ctrl/⌘+A, flechas de semitono y Mayús+flechas de octava. Mayús+clic selecciona ambas manos del piano; las pistas no activas son referencias de lectura.
+- Numeración franco-belga por defecto (Do3 central), científica configurable en Ajustes; marcado visual del Do central sin modificar alturas musicales, MIDI ni MusicXML.
+- Accesos rápidos contextuales ±8ª para desplazar, y +↑8/+↓8 para duplicar en pistas polifónicas; Arcade mantiene solo desplazamiento visual sin modificar el sonido original.
+- Trackpad: gesto de desplazamiento horizontal y vertical según el panel; zoom mediante pellizco o Ctrl/⌘+rueda.
+
 ## 1.1.176
 
 - Creación de partituras: formación de varios instrumentos desde el inicio (incluido piano y voz), compás con dos ruedas de 1–12 y denominadores 1/2/4/8/16, armadura de −7 a +7 con tonalidades relativas informativas y Tap Tempo. Se conservan el piano solo, cuatro manos y los instrumentos transpositores.

@@ -218,7 +218,7 @@ function download(data,name,type){
 }
 function noteName(n){
  if(!n||n.rest)return 'Silencio';const pos=wrap(n.di,7);
- return (ES[pos]||'Nota')+({[-2]:' doble bemol',[-1]:' bemol',1:' sostenido',2:' doble sostenido'}[n.alter]||'')+' '+Math.floor(n.di/7);
+ return (ES[pos]||'Nota')+({[-2]:' doble bemol',[-1]:' bemol',1:' sostenido',2:' doble sostenido'}[n.alter]||'')+' '+(globalThis.PracticaPitchLabels?.written(Math.floor(n.di/7))??Math.floor(n.di/7)-1);
 }
 function staffModel(m){
  const base={G:32,F:24,C:28}[m.sign]||32;
@@ -364,7 +364,7 @@ function drawRoll(m,selected,onEdit){
  for(let di=high;di>=low;di--){
   const y=top+(high-di)*lane;
   mk('rect',{x:0,y,width,height:lane,fill:di%7===0?'#e7efe8':(di%2?'#f8faf8':'#fff')});
-  mk('text',{x:8,y:y+15,fill:'#3c6950','font-size':11},ES[wrap(di,7)]+' '+Math.floor(di/7));
+  mk('text',{x:8,y:y+15,fill:'#3c6950','font-size':11},ES[wrap(di,7)]+' '+(globalThis.PracticaPitchLabels?.written(Math.floor(di/7))??Math.floor(di/7)-1));
   mk('line',{x1:0,x2:width,y1:y+lane,y2:y+lane,stroke:'#e1e9e2'});
  }
  const restY=top+(high-low+1)*lane;

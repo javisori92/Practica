@@ -432,7 +432,7 @@ function draw(ctx,w,h,state){
    }
  }
  ctx.font='600 10px system-ui';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillStyle='#98b0c9';
- const target=ref&&!hasLyrics?name(ref)+(exact?' '+(Math.floor(ref.midi/12)-1):''):'';
+ const target=ref&&!hasLyrics?name(ref)+(exact?' '+(root.PracticaPitchLabels?.octave(ref.midi)??Math.floor(ref.midi/12)-2):''):'';
  ctx.fillText(target,8,2);
  return {reference:ref,line:left};
 }

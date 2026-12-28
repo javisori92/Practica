@@ -1,7 +1,7 @@
 /* A free piano recording is performance data, never inferred notation. */
 (function(root){
 'use strict';
-const FORMAT='practica-piano-libre', VERSION=1, MAX=600, COUNT=12000, LIMIT=8*1024*1024, PREFIX='practica.piano-free.v1.', black=m=>[1,3,6,8,10].includes(m%12), name=m=>['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'][m%12]+(Math.floor(m/12)-1);
+const FORMAT='practica-piano-libre', VERSION=1, MAX=600, COUNT=12000, LIMIT=8*1024*1024, PREFIX='practica.piano-free.v1.', black=m=>[1,3,6,8,10].includes(m%12), name=m=>['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'][m%12]+(root.PracticaPitchLabels?.octave(m)??Math.floor(m/12)-2);
 const time=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=MAX, int=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b, str=(x,n,required=false)=>typeof x==='string'&&x.length<=n&&(!required||!!x.trim())&&!/[\x00-\x1f\x7f]/.test(x), uid=()=>root.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
 const QUANTIZE_GRIDS=Object.freeze({whole:4,half:2,quarter:1,eighth:.5,sixteenth:.25,thirtysecond:.125,triplet:1/3});
 function timingSettings(v){

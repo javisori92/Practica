@@ -155,7 +155,7 @@ function refresh(s){
  if(stamp===last)return;last=stamp;
  if(!visible)return;
  const target=s.notes[0];$('guideEdit').disabled=!(s.allNotes||[]).length||s.editingLocked||['xylophone','marimba'].includes(s.instrument);
- $('guidePitch').textContent=target?label(target)+' '+(Math.floor(target.midi/12)-1):'Silencio';
+ $('guidePitch').textContent=target?label(target)+' '+(globalThis.PracticaPitchLabels?.octave(target.midi)??Math.floor(target.midi/12)-2):'Silencio';
  const diagram=$('guideDiagram');diagram.replaceChildren();$('guideHint').textContent='';
  if(!target)return;
  try{
@@ -234,7 +234,7 @@ function noteDescription(s,n){
  const abs=n.beat+s.offset,starts=s.measureStarts||[];
  let measure=null;for(let i=0;i<starts.length;i++){if(starts[i]<=abs+1e-5)measure=i+1;else break}
  if(measure===null&&s.measureLength>0)measure=Math.floor(Math.max(0,abs)/s.measureLength)+1;
- const pitch=label(n)+' '+(Math.floor(n.midi/12)-1);
+ const pitch=label(n)+' '+(globalThis.PracticaPitchLabels?.octave(n.midi)??Math.floor(n.midi/12)-2);
  return {pitch,measure,text:measure?pitch+' · Compás '+measure:pitch+' · Pulso '+(abs+1).toFixed(2)};
 }
 export function isolatedNoteSvg(instrument,midi){
@@ -245,7 +245,7 @@ export function isolatedNoteSvg(instrument,midi){
  for(let led=delta<0?-2:10;delta<0?led>=delta:led<=delta;led+=delta<0?-2:2){const ly=bottomY-led*space;inner+='<path d="M99 '+ly+'H127" stroke="#344357" stroke-width="1.3"/>'}
  inner+='<text x="24" y="'+(bass?top+33:bottomY-5)+'" font-family="Noto Music,Apple Symbols,serif" font-size="42" fill="#344357">'+(bass?'𝄢':'𝄞')+'</text>'+(accidental?'<text x="87" y="'+(y+6)+'" font-size="20" fill="#344357">'+accidental+'</text>':'')+'<ellipse cx="113" cy="'+y+'" rx="8" ry="5" transform="rotate(-20 113 '+y+')" fill="#286ab0"/>';
  const stemUp=delta<4;inner+='<path d="M'+(stemUp?120:106)+' '+y+'V'+(y+(stemUp?-25:25))+'" stroke="#286ab0" stroke-width="1.5"/>';
- return '<svg viewBox="0 '+lo+' 180 '+(hi-lo)+'" role="img" aria-label="'+label({midi})+' '+octave+', '+(bass?'clave de fa':'clave de sol')+'">'+inner+'</svg>';
+ return '<svg viewBox="0 '+lo+' 180 '+(hi-lo)+'" role="img" aria-label="'+label({midi})+' '+(globalThis.PracticaPitchLabels?.written(octave)??octave-1)+', '+(bass?'clave de fa':'clave de sol')+'">'+inner+'</svg>';
 }
 function editPreview(){
  if(!editSession)return;

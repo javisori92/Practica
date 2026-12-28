@@ -3,7 +3,7 @@
 (function(root,factory){const v=factory(root);if(typeof module==='object'&&module.exports)module.exports=v;else root.PracticaCompactEditor=v})(typeof globalThis==='object'?globalThis:this,function(root){
 'use strict';
 const names=['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'];
-const label=m=>names[m%12]+(Math.floor(m/12)-1);
+const label=m=>names[m%12]+(root.PracticaPitchLabels?.octave(m)??Math.floor(m/12)-2);
 const copy=m=>({...m,keys:m.keys.slice()});
 function createModel(engine,full,capacity=12){
  const automatic=engine.compactAutomatic(full,capacity);if(!automatic)throw Error('Esta partitura no permite una adaptación compacta.');
