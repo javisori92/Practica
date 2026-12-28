@@ -2,6 +2,33 @@
    shared piano roll. Edits affect only the separate playable melody. */
 (function(root,factory){const v=factory(root);if(typeof module==='object'&&module.exports)module.exports=v;else root.PracticaArcadeSequencer=v})(globalThis,function(root){
 'use strict';
+// Wheel motion is two-axis pan; native pinch is scoped to the stable scroll
+// host even when zoom redraws the event's original (now detached) SVG node.
+const wheelRemainders=new WeakMap();
+function editorWheelPan(host,e){
+ if(!e.cancelable)return; // let a non-cancelable native wheel event scroll
+ e.preventDefault();
+ const prev=wheelRemainders.get(host),unit=e.deltaMode===1?16:1;
+ const dx=(Number(e.deltaX)||0)*(e.deltaMode===2?host.clientWidth:unit),dy=(Number(e.deltaY)||0)*(e.deltaMode===2?host.clientHeight:unit);
+ const lx=host.scrollLeft,ly=host.scrollTop;
+ const x=Math.max(0,Math.min(host.scrollWidth-host.clientWidth,lx+dx+(prev?.x===lx?prev.rx:0))),y=Math.max(0,Math.min(host.scrollHeight-host.clientHeight,ly+dy+(prev?.y===ly?prev.ry:0)));
+ host.scrollLeft=x;host.scrollTop=y;wheelRemainders.set(host,{x:host.scrollLeft,y:host.scrollTop,rx:x-host.scrollLeft,ry:y-host.scrollTop});
+}
+function editorNativePinch(host,begin,change){
+ let state=null,origin=null,timer=0;
+ function cancel(){clearTimeout(timer);timer=0;if(origin){origin.removeEventListener('gesturechange',detachedChange);origin.removeEventListener('gestureend',detachedEnd);origin=null;}state=null;}
+ function arm(){clearTimeout(timer);timer=setTimeout(cancel,1500);}
+ function update(e){if(!state)return;e.preventDefault();arm();if(Number.isFinite(e.scale)&&e.scale>0)change(state,e);}
+ function end(e){if(!state)return;e.preventDefault();cancel();}
+ // Safari may dispatch subsequent events to the old target after the roll
+ // was redrawn. Listen there too; never process an event that still bubbles.
+ function detachedChange(e){if(!host.contains(e.target))update(e);}
+ function detachedEnd(e){if(!host.contains(e.target))end(e);}
+ host.addEventListener('gesturestart',e=>{e.preventDefault();cancel();state=begin(e);if(!state)return;origin=e.target!==host&&typeof e.target?.addEventListener==='function'?e.target:null;if(origin){origin.addEventListener('gesturechange',detachedChange,{passive:false});origin.addEventListener('gestureend',detachedEnd,{passive:false});}arm();},{passive:false});
+ host.addEventListener('gesturechange',update,{passive:false});host.addEventListener('gestureend',end,{passive:false});
+ return {get active(){return !!state},cancel};
+}
+
 const EPS=1e-5,ARC='@arcade',COLORS=['#3478ed','#925ed7','#d49437','#2a9c8b','#d46c89','#859e39','#b57d59'];
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v)),sort=rows=>rows.slice().sort((a,b)=>a.beat-b.beat||b.midi-a.midi||String(a.uid).localeCompare(String(b.uid)));
 const noteName=m=>['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'][m%12]+(root.PracticaPitchLabels?.octave(m)??Math.floor(m/12)-2);
@@ -359,28 +386,21 @@ async function open(options,V){
  roll.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||!touchPoints.has(e.pointerId))return;touchPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!pinchUsed)return;e.preventDefault();e.stopImmediatePropagation();const g=pinchGeometry();if(pinch&&g){const axis=pinch.axis,ratio=axis==='time'?g.dx/Math.max(12,pinch.dx):axis==='pitch'?g.dy/Math.max(12,pinch.dy):g.distance/pinch.distance;pinchNext={px:axis==='pitch'?pinch.px:pinch.px*ratio,height:axis==='time'?pinch.rowHeight:pinch.rowHeight*ratio,anchor:pinch.anchor,point:localPoint(g.x,g.y)};if(!pinchFrame)pinchFrame=requestAnimationFrame(flushPinch);}},true);
  function endTouch(e){if(!touchPoints.has(e.pointerId))return;touchPoints.delete(e.pointerId);if(!pinchUsed)return;e.preventDefault();e.stopImmediatePropagation();if(touchPoints.size<2){flushPinch();pinch=null;}if(!touchPoints.size)pinchUsed=false;}
  roll.addEventListener('contextmenu',e=>e.preventDefault());roll.addEventListener('pointerup',endTouch,true);roll.addEventListener('pointercancel',endTouch,true);
- // Native Safari trackpad pinch has absolute scale; touch pointers already
- // own their pinch, and one gesture must never zoom twice via a wheel event.
- let nativePinch=null;
  const rollCenter=()=>({x:Math.max(1,(roll.clientWidth-gutter())/2),y:Math.max(0,(roll.clientHeight-rollRuler.offsetHeight)/2)});
  const zoomPoint=e=>Number.isFinite(e.clientX)&&Number.isFinite(e.clientY)?localPoint(e.clientX,e.clientY):rollCenter();
  function zoomFrom(ratio,axis,p,origin=null){const a=origin||{px,rowHeight,anchor:{beat:(roll.scrollLeft+p.x)/px,row:(roll.scrollTop+p.y)/rowHeight}};setZoom(axis==='pitch'?a.px:a.px*ratio,axis==='time'?a.rowHeight:a.rowHeight*ratio,a.anchor,p);}
- roll.addEventListener('gesturestart',e=>{e.preventDefault();if(touchPoints.size||gesture||busy)return;const p=zoomPoint(e);nativePinch={px,rowHeight,point:p,axis:e.shiftKey?'pitch':zoomAxis.value,anchor:{beat:(roll.scrollLeft+p.x)/px,row:(roll.scrollTop+p.y)/rowHeight}};},{passive:false});
- roll.addEventListener('gesturechange',e=>{e.preventDefault();if(nativePinch&&!touchPoints.size&&Number.isFinite(e.scale)&&e.scale>0)zoomFrom(e.scale,nativePinch.axis,nativePinch.point,nativePinch);},{passive:false});
- roll.addEventListener('gestureend',e=>{e.preventDefault();nativePinch=null;},{passive:false});
+ const nativePinch=editorNativePinch(roll,e=>{if(touchPoints.size||gesture||busy)return null;const p=zoomPoint(e);return {px,rowHeight,point:p,axis:e.shiftKey?'pitch':zoomAxis.value,anchor:{beat:(roll.scrollLeft+p.x)/px,row:(roll.scrollTop+p.y)/rowHeight}};},(pinch,e)=>{if(!touchPoints.size&&!busy)zoomFrom(e.scale,pinch.axis,pinch.point,pinch);});
  roll.addEventListener('wheel',e=>{
-  // Fast trackpad swipes and mouse wheels can report the same deltas.
-  // Native unmodified wheel motion always pans in both axes; explicit
-  // Ctrl/Cmd (or Shift for pitch) remains the wheel zoom command.
   const explicit=e.ctrlKey||e.metaKey||e.shiftKey;
-  if(!explicit&&!nativePinch)return;e.preventDefault();if(nativePinch||gesture||touchPoints.size||busy)return;
+  if(!explicit){nativePinch.cancel();if(!gesture&&!touchPoints.size&&!busy)editorWheelPan(roll,e);return;}
+  e.preventDefault();if(nativePinch.active||gesture||touchPoints.size||busy)return;
   const delta=(e.deltaY||e.deltaX)*(e.deltaMode===1?16:e.deltaMode===2?100:1);if(!delta)return;
   zoomFrom(Math.exp(-clamp(delta,-200,200)*.008),e.shiftKey?'pitch':zoomAxis.value,zoomPoint(e));
  },{passive:false});
  function updatePitch(){const ns=visualNotes();let lo=60,hi=72;if(ns.length){lo=ns.reduce((v,n)=>Math.min(v,n.midi),127);hi=ns.reduce((v,n)=>Math.max(v,n.midi),0);}const layout=active===ARC?displayedLayout():null;if(layout){lo=Math.min(lo,layout.lo);hi=Math.max(hi,layout.hi);}bottomPitch=clamp(lo-6,0,116);topPitch=clamp(hi+6,bottomPitch+11,127);}
  function rowY(m){return (topPitch-m)*rowHeight}
  function noteSelection(){const rows=visibleNotes();if(chosen.size)return rows.filter(n=>chosen.has(n.uid));if(range)return rows.filter(n=>overlap(n,...range));return [];}
- function chooseMeasure(i,id=null){pause();if(id&&id!==active){active=id;if(!visible.has(id)){visible=new Set([id]);rangeAnchor=null;}scrollCenter=true;}chosen.clear();if(mode==='range'){if(rangeAnchor===null){rangeAnchor=i;range=[edges[i],edges[i+1]];}else{range=[edges[Math.min(rangeAnchor,i)],edges[Math.max(rangeAnchor,i)+1]];rangeAnchor=null;}}else{range=[edges[i],edges[i+1]];}setCursor(edges[i],true);refresh();}
+ function chooseMeasure(i,id=null){const left=timeline.scrollLeft;pause();if(id&&id!==active){active=id;if(!visible.has(id)){visible=new Set([id]);rangeAnchor=null;}scrollCenter=true;}chosen.clear();if(mode==='range'){if(rangeAnchor===null){rangeAnchor=i;range=[edges[i],edges[i+1]];}else{range=[edges[Math.min(rangeAnchor,i)],edges[Math.max(rangeAnchor,i)+1]];rangeAnchor=null;}}else{range=[edges[i],edges[i+1]];}setCursor(edges[i],true);timeline.scrollLeft=left;refresh();}
   const rangeDesktop=()=>matchMedia('(any-pointer:fine)').matches;
  let measureDrag=null,measureDragFrame=0,measureClickUntil=0;
  function arcRangeIndices(){if(!range)return null;return [barIndex(range[0]),Math.max(0,edges.findIndex(b=>Math.abs(b-range[1])<EPS)-1)];}
@@ -532,13 +552,13 @@ async function open(options,V){
   }),button(visible.has(r.id)?'Ocultar en el editor':'Mostrar en el editor',()=>{panel.close();selectTrack(r.id,true);}),button('Cerrar',()=>panel.close()));
   dlg.append(panel);panel.onclose=()=>panel.remove();panel.showModal();
  }
- function buildTimeline(){const before=timeline.scrollLeft/Math.max(.01,overviewPx);board.replaceChildren();overviewPx=overviewScale();overviewWidth=end*overviewPx;timeline.dataset.zoom=String(overviewPx);board.style.width=(overviewWidth+trackGutter())+'px';board.append(makeRuler(true));for(const r of trackRows()){const row=el('div','as-track-row'),label=el('div','as-side as-track-label'),t=mixOf(r.id),on=canHear(r.id);
+ function buildTimeline(){const before=timeline.scrollLeft/Math.max(.01,overviewPx),top=timeline.scrollTop;board.replaceChildren();overviewPx=overviewScale();overviewWidth=end*overviewPx;timeline.dataset.zoom=String(overviewPx);board.style.width=(overviewWidth+trackGutter())+'px';board.append(makeRuler(true));for(const r of trackRows()){const row=el('div','as-track-row'),label=el('div','as-side as-track-label'),t=mixOf(r.id),on=canHear(r.id);
  const vis=button('',()=>adjustMix(()=>{
   if(on){t.mute=true;t.solo=false;}else{t.mute=false;if(!canHear(r.id))for(const other of audition.values())other.solo=false;}
  }),'as-audible',(on?'Silenciar ':'Activar ')+r.name);
  vis.style.setProperty('--track-color',palette.get(r.id));vis.setAttribute('aria-pressed',String(on));
  const prefs=button('⋯',()=>trackOptions(r),'as-prefs','Ajustes de '+r.name);
- const staff=String(r.t?.xmlStaff||'');const shown=r.id===ARC?'Arcade':/piano/i.test(r.name)&&staff==='1'?'Derecha':/piano/i.test(r.name)&&staff==='2'?'Izquierda':r.name;const pick=button(shown,e=>selectTrack(r.id,e.shiftKey),'as-track-pick',r.name);pick.style.setProperty('--track-color',palette.get(r.id));pick.setAttribute('aria-pressed',String(active===r.id));label.append(vis,pick,prefs);const lane=el('div','as-lane');lane.dataset.row=r.id;lane.style.width=overviewWidth+'px';row.append(label,lane);board.append(row);}timeline.scrollLeft=Math.max(0,before*overviewPx);drawTimeline();}
+ const staff=String(r.t?.xmlStaff||'');const shown=r.id===ARC?'Arcade':/piano/i.test(r.name)&&staff==='1'?'Derecha':/piano/i.test(r.name)&&staff==='2'?'Izquierda':r.name;const pick=button(shown,e=>selectTrack(r.id,e.shiftKey),'as-track-pick',r.name);pick.style.setProperty('--track-color',palette.get(r.id));pick.setAttribute('aria-pressed',String(active===r.id));label.append(vis,pick,prefs);const lane=el('div','as-lane');lane.dataset.row=r.id;lane.style.width=overviewWidth+'px';row.append(label,lane);board.append(row);}timeline.scrollLeft=Math.max(0,before*overviewPx);timeline.scrollTop=top;drawTimeline();}
  function drawRoll(){if(view!=='roll')return;const [lo,hi]=visibleX(roll),top=roll.scrollTop-70,bottom=roll.scrollTop+roll.clientHeight+70,layout=active===ARC?displayedLayout():null;compactBand.hidden=!layout;if(layout){compactBand.style.top=rowY(layout.hi)+'px';compactBand.style.height=((layout.hi-layout.lo+1)*rowHeight)+'px';}rollNumbers.replaceChildren();measureLines.replaceChildren();gridLines.replaceChildren();
   // Use one absolute time-to-x transform for notes, bars, beat guides and ruler.
   const lineAt=(beat,kind)=>{const line=el('span',kind==='measure'?'as-roll-measure-line':'as-roll-grid-line as-roll-'+kind+'-line');line.style.left=(beat*px)+'px';line.dataset.beat=String(beat);(kind==='measure'?measureLines:gridLines).append(line);};
@@ -572,9 +592,8 @@ async function open(options,V){
  function overviewEnd(e){if(!overviewTouches.has(e.pointerId))return;overviewTouches.delete(e.pointerId);if(overviewPinch&&overviewTouches.size<2){flushOverview();overviewPinch=null;const remaining=[...overviewTouches.values()][0];overviewDrag=remaining?{...remaining,left:timeline.scrollLeft,top:timeline.scrollTop}:null;}if(overviewGesture){overviewClickUntil=performance.now()+300;e.preventDefault();e.stopImmediatePropagation();}if(!overviewTouches.size){overviewGesture=false;overviewDrag=null;}}
  for(const type of ['pointerup','pointercancel'])timeline.addEventListener(type,overviewEnd,true);timeline.addEventListener('lostpointercapture',e=>{if(e.target===timeline)overviewEnd(e);},true);
  timeline.addEventListener('click',e=>{if(performance.now()<overviewClickUntil){e.preventDefault();e.stopImmediatePropagation();}},true);
- for(const type of ['gesturestart','gesturechange','gestureend'])timeline.addEventListener(type,e=>{if(e.target.closest?.('.as-lane'))e.preventDefault();},{passive:false});
- // Keep native horizontal and vertical overview scrolling under the pointer.
- timeline.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey)||!e.target.closest?.('.as-lane'))return;e.preventDefault();const p=overviewPoint(e.clientX);resizeOverview(overviewPx*Math.exp(-e.deltaY*.008),(timeline.scrollLeft+p)/overviewPx,p);},{passive:false});
+ const overviewNativePinch=editorNativePinch(timeline,e=>{if(overviewTouches.size||busy)return null;const p=overviewPoint(Number.isFinite(e.clientX)?e.clientX:timeline.getBoundingClientRect().left+timeline.clientWidth/2);return {scale:overviewPx,point:p,beat:(timeline.scrollLeft+p)/overviewPx};},(pinch,e)=>{if(!overviewTouches.size&&!busy)resizeOverview(pinch.scale*e.scale,pinch.beat,pinch.point);});
+ timeline.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey)){overviewNativePinch.cancel();if(!overviewTouches.size&&!busy)editorWheelPan(timeline,e);return;}e.preventDefault();if(overviewNativePinch.active||overviewTouches.size||busy)return;const p=overviewPoint(e.clientX);resizeOverview(overviewPx*Math.exp(-e.deltaY*.008),(timeline.scrollLeft+p)/overviewPx,p);},{passive:false});
  timeline.addEventListener('scroll',()=>sync(timeline,roll),{passive:true});roll.addEventListener('scroll',()=>sync(roll,timeline),{passive:true});
  function selectNote(n,multiple=false){pause();range=null;rangeAnchor=null;if(mode==='select'||multiple){if(chosen.has(n.uid))chosen.delete(n.uid);else chosen.add(n.uid);}else if(!chosen.has(n.uid)||chosen.size<=1)chosen=new Set([n.uid]);setCursor(n.beat);refreshButtons();drawTimeline();drawRoll();}
  function noteDown(e,n,b){if(e.button!==0||busy||pinchUsed)return;if(e.pointerType==='mouse')roll.focus({preventScroll:true});lastBlankTap=null;e.preventDefault();e.stopPropagation();pause();noteMonitor?.sound(n.midi,n.timbre||'piano');const selected=chosen.has(n.uid),readOnly=n.row!==ARC||active!==ARC||projected()||!!draftLayout;const resize=e.target.classList.contains('as-resize')?'end':e.target.classList.contains('as-resize-start')?'start':null;

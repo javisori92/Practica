@@ -69,7 +69,7 @@ function verifyLocal(k,raw,available){
  if(k==='pulso.v2.score-motion'){check(['flow','systems','blocks'].includes(raw));return}
  const a=parseRaw(raw,k);jsonTree(a);
  if(k===PROFILE)profiles(a,available);
- else if(k===CATALOG){check(Array.isArray(a)&&a.length<=10000&&a.every(r=>obj(r)&&safeKey(r.id)&&typeof r.title==='string'&&Array.isArray(r.tracks))&&new Set(a.map(r=>r.id)).size===a.length,'Catálogo de partituras no válido.')}
+ else if(k===CATALOG){check(Array.isArray(a)&&a.length<=10000&&a.every(r=>obj(r)&&safeKey(r.id)&&typeof r.title==='string'&&Array.isArray(r.tracks)&&(!own(r,'notationStorageId')||typeof r.notationStorageId==='string'&&/^notation-[0-9a-f-]{36}$/i.test(r.notationStorageId)))&&new Set(a.map(r=>r.id)).size===a.length&&new Set(a.map(r=>r.notationStorageId||r.id)).size===a.length,'Catálogo de partituras no válido.')}
  else if(k===ORG){if(root.PracticaLibraryFolders?.validate)root.PracticaLibraryFolders.validate(a,available);else check(obj(a)&&Array.isArray(a.folders)&&obj(a.pieces))}
  else if(HISTORY.includes(k))check(Array.isArray(a)&&a.length<=MAX_ROWS&&a.every(obj));
  else if(category(k)==='recordings'){check(Array.isArray(a)&&a.length<=100&&a.every(r=>obj(r)&&safeKey(r.id)));const api=k.includes('piano-free')?root.PracticaPianoFree:root.PracticaWindFree;if(api?.validate)a.forEach(r=>api.validate(r))}
@@ -81,7 +81,7 @@ function validate(b,available){
  check(b.categories.includes('repertoire')||!Object.keys(b.originals).length);
  if(b.interpretations!==undefined){check(b.categories.includes('recordings')&&root.PracticaRecitalRecordings,'No se pueden leer las interpretaciones de la copia.');root.PracticaRecitalRecordings.decodeState(b.interpretations)}
  for(const [id,s] of Object.entries(b.originals)){check(safeKey(id));jsonTree(s);unpackSource(s)}
- if(b.categories.includes('repertoire')){const cat=parseRaw(b.storage[CATALOG],CATALOG)||[],missing=cat.filter(p=>!own(b.originals,p.id)).map(p=>p.id);check(Array.isArray(b.missingOriginals||[])&&same([...missing].sort(),[...(b.missingOriginals||[])].sort()),'La lista de originales ausentes no coincide con el catálogo.');for(const p of cat.filter(p=>missing.includes(p.id)))check(p.tracks.some(t=>Array.isArray(t?.notes)&&t.notes.length),'Faltan los datos musicales de «'+p.title+'».')}
+ if(b.categories.includes('repertoire')){const cat=parseRaw(b.storage[CATALOG],CATALOG)||[],missing=cat.filter(p=>!own(b.originals,p.notationStorageId||p.id)).map(p=>p.id);check(Array.isArray(b.missingOriginals||[])&&same([...missing].sort(),[...(b.missingOriginals||[])].sort()),'La lista de originales ausentes no coincide con el catálogo.');for(const p of cat.filter(p=>missing.includes(p.id)))check(p.tracks.some(t=>Array.isArray(t?.notes)&&t.notes.length),'Faltan los datos musicales de «'+p.title+'».')}
  return b;
 }
 async function capture(storage,idb,chosen,available,catalog=null){
@@ -89,7 +89,13 @@ async function capture(storage,idb,chosen,available,catalog=null){
  for(const [k,v] of Object.entries(raw))if(k!==PROFILE&&chosen.includes(category(k)))data[k]=v;
  if(['users','history','recordings','settings'].some(c=>chosen.includes(c))&&raw[PROFILE])data[PROFILE]=JSON.stringify(stripProfile(profiles(parseRaw(raw[PROFILE],PROFILE),available),chosen));
  const result={format:FORMAT,version:VERSION,createdAt:new Date().toISOString(),categories:chosen,storage:data,originals:chosen.includes('repertoire')?await readOriginals(idb):{}};
- if(chosen.includes('repertoire'))result.missingOriginals=(parseRaw(data[CATALOG],CATALOG)||[]).filter(p=>!own(result.originals,p.id)).map(p=>p.id);
+ if(chosen.includes('repertoire')){
+  const cat=parseRaw(data[CATALOG],CATALOG)||[],referenced=new Set(cat.map(p=>p.notationStorageId||p.id));
+  // Never include a staged notation revision that the catalogue has not published.
+  for(const key of Object.keys(result.originals))if(key.startsWith('notation-')&&!referenced.has(key))delete result.originals[key];
+  result.missingOriginals=cat.filter(p=>!own(result.originals,p.notationStorageId||p.id)).map(p=>p.id);
+  if(catalog)check(await catalog.read()===(raw[CATALOG]??null),'El repertorio cambió durante la copia. Vuelve a intentarlo.');
+ }
  if(chosen.includes('recordings')&&root.PracticaRecitalRecordings)result.interpretations=await root.PracticaRecitalRecordings.exportState(idb);
  return validate(result,available);
 }

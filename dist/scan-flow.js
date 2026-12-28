@@ -118,10 +118,10 @@
   }
   return new XMLSerializer().serializeToString(root);
  }
- async function editor({xml,warnings=[],files=[],allowReturn=false,scanInst='',initialTitle,preferBars=false,tempoChoices=[],edited=false,pieceId=null,returnTo=null}){
+ async function editor({xml,warnings=[],files=[],allowReturn=false,scanInst='',initialTitle,preferBars=false,tempoChoices=[],edited=false,pieceId=null,returnTo=null,editorSession:linkedSession=null}){
   if(edited?!window.PracticaEditorWorkspace?.open:!window.PulsoEditor?.open)throw Error('No se pudo cargar el editor actual. Recarga Práctica.');
   editorReturn=allowReturn;
-  let saved=false,nextPractice=null;const editorSession=edited?{}:null;
+  let saved=false,nextPractice=null;const editorSession=edited?(linkedSession||{}):null;
   const onSave=async (value)=>{
    let result;const content=typeof value==='string'?value:value?.xml;
    if(!content)throw Error('No se recibió la partitura revisada.');
@@ -167,7 +167,7 @@
    if(stillValid&&!stillValid())return false;
    if(fromSheet&&$('sheetViewer').open){$('sheetViewer').close();closedSheet=true;}
    await editor({...draft,preferBars:true,edited:true,returnTo});
-   if(draft.reconstructed){const host=document.querySelector('.pse-piano-dialog[open] .pse-message');if(host)host.textContent='MIDI reconstruido: revisa las figuras, voces y compases antes de guardar. El original se conserva.';}
+   if(draft.reconstructed){const host=document.querySelector('.pse-piano-dialog[open] .pse-message');if(host)host.textContent='MIDI reconstruido: revisa las figuras, voces y compases antes de guardar. El archivo externo no cambia.';}
    return true;
   }catch(error){bridge.tell(error?.message||'No se pudo abrir la partitura en el editor.');if(closedSheet&&draft?.pieceId&&!$('sheetViewer').open)bridge.reopenSheet?.(draft.pieceId);return false;}
   finally{openingSaved=false;}

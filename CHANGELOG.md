@@ -1,3 +1,11 @@
+## 1.1.179
+
+- Editor (normal y Arcade): el desplazamiento del trackpad se recupera inmediatamente aunque Safari no emita el final de un gesto de zoom. Los gestos mantienen el anclaje y los dos ejes en ambos visores; se comprueba en Chromium y WebKit.
+- Editor de partitura: arrastre de notas individuales, grupos y acordes entre compases, incluidas las áreas con silencios reemplazables. Si la figura cruza una barra de compás se divide mediante ligaduras de unión, conservando el ritmo y un solo ataque por nota. Desplazamiento horizontal automático en el borde del visor.
+- Plicas: las notas de una misma mano, ataque y duración se reagruparán en un acorde cuando sea seguro. Las voces con distintas duraciones o notación original protegida se conservan; las partituras anteriores permiten una reparación explícita y reversible.
+- Guardar una partitura existente conserva el mismo registro, su ubicación, las preferencias y los resultados. Solo Guardar como crea otra entrada. Se publica la nueva revisión de notación de manera atómica y se conservan las versiones Arcade vinculadas.
+- El visor multipista mantiene su posición vertical y la pista activa al seleccionar compases, también en las pantallas táctiles.
+
 ## 1.1.178
 
 - Editor de partitura: selección de notas, compases y barras en el visor nativo, con ligadura de expresión, staccato, tenuto, acento, dinámicas, reguladores, barras normal/doble/final/repetición y salto de sistema con Intro. Se guardan en MusicXML, respetan estructura y se escuchan en la audición del editor. Repeticiones y saltos se sincronizan en todas las partes.

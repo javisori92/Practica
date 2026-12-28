@@ -547,3 +547,6 @@ html[data-appearance=dark] .pse-dialog{--ref-middle-c-row:#51462f;--ref-middle-c
  .pse-notation-boundaries{flex-wrap:wrap}.pse-notation-boundaries button{flex:1 1 42%;min-width:0}
  .pse-notation-hint{flex:1 0 100%;font-size:.72rem;line-height:1.2}
 }
+
+/* Rebuilding track lanes must never anchor the scroller to another row. */
+.pse-track-timeline{overflow-anchor:none}

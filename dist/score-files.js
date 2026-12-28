@@ -14,7 +14,7 @@
  function blankPiano({title='Partitura sin título',author='',meter='4/4',key='0:major',bpm=90,measures=4,pickup=false}={}){
   const t=clean(title);if(!t)throw Error('Escribe un título.');
   const composer=String(author??'').normalize('NFC').replace(/[\x00-\x1f\x7f]/g,' ').replace(/\s+/gu,' ').trim().slice(0,100);
-  const identification=composer||pickup?'<identification>'+(composer?'<creator type="composer">'+escape(composer)+'</creator>':'')+(pickup?'<miscellaneous><miscellaneous-field name="practica-optional-pickup-v1">1</miscellaneous-field></miscellaneous>':'')+'</identification>':'';
+  const identification='<identification>'+(composer?'<creator type="composer">'+escape(composer)+'</creator>':'')+'<miscellaneous><miscellaneous-field name="practica-created-score-v1">1</miscellaneous-field>'+(pickup?'<miscellaneous-field name="practica-optional-pickup-v1">1</miscellaneous-field>':'')+'</miscellaneous></identification>';
   if(!METERS.includes(meter))throw Error('Elige un compás válido.');
   if(!keys().some(([v])=>v===key)&&!/^(-?[0-7]):unspecified$/.test(key))throw Error('Elige una armadura válida.');
   bpm=Number(bpm);measures=Number(measures);
