@@ -368,3 +368,42 @@ html[data-appearance=dark] .pse-dialog.pse-reference-editor .pse-roll-keyboard{b
 .pse-dialog.pse-reference-editor .pse-navmarks-actions{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 .pse-dialog.pse-reference-editor .pse-navmarks-actions .pse-danger{color:#c53744}
 @media(max-height:520px){.pse-dialog.pse-reference-editor .pse-navmarks-row{height:36px;min-height:36px;flex-basis:36px}.pse-dialog.pse-reference-editor .pse-navmarks-row .pse-track-lane{height:36px}.pse-dialog.pse-reference-editor .pse-navmarks-badge,.pse-dialog.pse-reference-editor .pse-navmarks-volta{height:17px;min-height:17px;font-size:10px}.pse-dialog.pse-reference-editor .pse-navmarks-volta{top:18px}}
+
+/* Controles independientes de edición y escucha */
+.pse-dialog.pse-reference-editor .pse-track-timeline{--pse-track-gutter-px:190px}
+.pse-dialog.pse-reference-editor .pse-track-row .pse-track-side{padding:0;gap:0}
+.pse-dialog.pse-reference-editor .pse-track-side .pse-track-pick{flex:1 1 0;min-width:0;padding:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;text-align:left}
+.pse-dialog.pse-reference-editor .pse-track-side .pse-track-pick:before{display:none}
+.pse-dialog.pse-reference-editor .pse-track-side :is(.pse-hear,.pse-row-more,.pse-row-add){
+ display:grid;place-items:center;min-width:0;min-height:0;width:36px;height:100%;margin:0;padding:0;flex:none;border:none;background:none;color:inherit;font-size:19px;cursor:pointer}
+.pse-dialog.pse-reference-editor .pse-track-side :is(.pse-row-more,.pse-row-add){margin-left:auto;justify-content:end;padding-right:6px}
+.pse-dialog.pse-reference-editor .pse-track-side .pse-hear:before{content:'';border-radius:50%;border:2px solid #8796ad;width:9px;height:9px}
+.pse-dialog.pse-reference-editor .pse-track-side .pse-hear[aria-pressed=true]:before{background:var(--track-color);border-color:var(--track-color)}
+.pse-track-side[data-playing=false]+.pse-track-lane .pse-track-clip{opacity:.42}
+.pse-dialog.pse-reference-editor .pse-track-ruler .pse-track-side{padding-left:10px}
+.pse-file-menu{cursor:pointer}
+.pse-file-menu h2:after{content:' ⌄';color:#8393aa}
+.pse-local-panel{margin:auto;box-sizing:border-box;width:min(360px,94vw);max-height:92dvh;background:#fff;color:#192945;padding:18px;border:0;border-radius:16px;box-shadow:0 12px 52px #0e234040;overflow:auto;overscroll-behavior:contain}
+.pse-local-panel::backdrop{background:#15244155}
+.pse-local-panel h3{margin:0 0 12px;font-size:17px}
+.pse-local-panel :is(label,input,button,summary){font:inherit}
+.pse-local-panel label{display:block;font-size:14px;margin:9px 0}
+.pse-local-panel input:not([type=checkbox]){width:100%;min-height:38px;box-sizing:border-box}
+.pse-local-panel input[type=checkbox]{margin-right:8px}
+.pse-local-panel .pse-button,.pse-local-panel .pse-footer-row,.pse-local-panel .pse-exports,.pse-local-panel .pse-export-row{display:block;width:100%;margin:4px 0}
+.pse-local-panel .pse-button,.pse-local-panel summary,.pse-tool-group>summary{cursor:pointer;min-height:40px;padding:8px;text-align:left;box-sizing:border-box}
+.pse-local-panel .pse-exports:not([open]) .pse-export-row{display:none}
+.pse-tool-group>summary{font-weight:600;line-height:24px}
+.pse-tool-group{border-bottom:1px solid #8495ae33}
+.pse-transfer:not([hidden]){display:flex;flex-wrap:wrap;gap:6px}
+html[data-appearance=dark] .pse-local-panel{background:#19263c;color:#eef3ff;color-scheme:dark}
+.pse-piano-dialog .pse-roll-event rect.pse-edge{cursor:ew-resize;pointer-events:all}
+.pse-piano-dialog .pse-roll-event rect.pse-hover-edge:hover{opacity:.44;fill:#fff}
+@media (max-width:900px){.pse-dialog.pse-reference-editor .pse-track-timeline{--pse-track-gutter-px:160px}}
+@media (max-width:620px){
+ .pse-dialog.pse-reference-editor .pse-track-timeline{--pse-track-gutter-px:128px}
+ .pse-dialog.pse-reference-editor .pse-track-side :is(.pse-hear,.pse-row-more,.pse-row-add){width:29px}
+}
+.pse-dialog.pse-piano-dialog .pse-local-panel :is(.pse-footer-row,.pse-export-row),.pse-local-panel>div{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.pse-dialog.pse-piano-dialog .pse-local-panel .pse-exports:not([open]) .pse-export-row{display:none}
+.pse-dialog.pse-piano-dialog .pse-local-panel button{min-height:40px;width:100%;text-align:left}

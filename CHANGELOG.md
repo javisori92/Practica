@@ -1,3 +1,9 @@
+## 1.1.160
+
+- Editor multipista con escucha independiente, ajustes por pista, alta directa y acciones de archivo en el título. Transferencia de notas entre pistas con opción de conservar la altura de concierto.
+- Arrastre de la selección, deselección al pulsar en vacío y ajuste de duración desde ambos bordes en el piano roll. Controles de escucha en Arcade.
+- MS Basic completo comprueba la señal y prepara los instrumentos de la obra. El motor compatible sigue siendo el predeterminado y sirve de respaldo.
+
 ## 1.1.159
 
 - Recuperado el motor compatible anterior (muestras instrumentales compactas de MS Basic y percusión compatible) como predeterminado para todo el dispositivo. No inicia ni descarga el SF3 completo al reproducir.

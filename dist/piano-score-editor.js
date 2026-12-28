@@ -911,7 +911,7 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
   transportNodes=transportNodes.filter(a=>a.until>now);
   while(transportIndex<transportQueue.length&&transportOrigin+transportModel.secAt(transportQueue[transportIndex].beat)<look){
    const note=transportQueue[transportIndex++],at=Math.max(now,transportOrigin+transportModel.secAt(note.beat)),end=transportOrigin+transportModel.secAt(note.end),duration=end-at;if(duration<=.006)continue;
-   let a;try{a=root.PulsoTimbres?.play(draftAudio,note.midi,at,duration,'guide',false,null,draftMaster,note.timbre||transportModel.timbre)}catch{}
+   let a;try{a=root.PulsoTimbres?.play(draftAudio,note.midi,at,duration,'guide',false,{mixOnly:true,gain:note.level,sampleVelocity:88},draftMaster,note.timbre||transportModel.timbre)}catch{}
    if(!a){silenceTransport();setStatus('No se pudo reproducir el sonido MS Basic de '+(note.timbre||transportModel.timbre)+'.',true);return;}
    if(a)transportNodes.push({...a,until:end+.25});
   }
@@ -923,7 +923,13 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
  }
  async function playTransport(){
   if(transportPlaying||transportPending||busy||closed||recordDialog)return;
-  try{transportModel=draftPlayback(score,workspace?.playback?.()||[]);}catch(e){setStatus(e.message,true);return;}
+  try{const rows=rowsNow(),solo=rows.some(r=>rowMix(r).solo&&!rowMix(r).mute);
+   const enabled=new Set(rows.filter(r=>{const state=rowMix(r);return !state.mute&&(!solo||state.solo)&&state.volume>0;}).map(r=>r.id));
+   transportModel=draftPlayback(score,workspace?.playback?.(enabled)||[]);
+   transportModel.notes=transportModel.notes.filter(note=>{
+    const state=mixRow(note.partId||partKey,note.staff);note.level=state.volume/100;
+    return !state.mute&&(!solo||state.solo)&&note.level>0;
+   });}catch(e){setStatus(e.message,true);return;}
   if(!transportModel.notes.length){setStatus('No hay notas que reproducir.');return;}
   if(transportBeat===null){const span=transportModel.timeline.measures[mi];transportBeat=span.start+(editAnchor?.measure===mi?editAnchor.tick/span.m.div:0);}
   if(transportBeat>=transportModel.timeline.total-EPS)transportBeat=transportModel.startBeat;
@@ -932,11 +938,12 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
   const request=++transportEpoch;transportPending=true;refreshTransport();
   try{
    const C=root.AudioContext||root.webkitAudioContext;if(!C)throw Error('Audio no disponible.');
-   if(!draftAudio){draftAudio=new C();root.PulsoTimbres?.setContextPianoBank?.(draftAudio,'msbasic');draftMaster=draftAudio.createGain();draftMaster.gain.value=.45;draftMaster.connect(draftAudio.destination);}
+   if(!draftAudio||draftAudio.state==='closed'){draftAudio=new C();root.PulsoTimbres?.setContextPianoBank?.(draftAudio,'msbasic');draftMaster=draftAudio.createGain();draftMaster.gain.value=.45;draftMaster.connect(draftAudio.destination);}
    await draftAudio.resume();if(request!==transportEpoch||closed)return;
    setStatus('Preparando MS Basic…');
    const timbres=[...new Set(transportModel.notes.map(n=>n.timbre||transportModel.timbre))];
    if(!root.PulsoTimbres?.prepareScore)throw Error('MS Basic no disponible.');await root.PulsoTimbres.prepareScore(draftAudio,timbres,{ensemble:true,output:draftMaster});
+   if(draftAudio.state!=='running')await draftAudio.resume();
    if(request!==transportEpoch||closed)return;
    transportQueue=transportModel.notes.filter(n=>n.end>transportBeat+EPS).map(n=>n.beat<transportBeat?{...n,beat:transportBeat}:n);
    if(!transportQueue.length){silenceTransport();setStatus('No quedan notas desde este punto. Vuelve al principio.');return;}
@@ -1106,7 +1113,7 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
  const selectMeasure=button('Compás',()=>{multi=true;selected=-1;selectionButton.setAttribute('aria-pressed','true');grid.classList.add('pse-roll-select-active');selection=new Set(score.measure(mi).notes.filter(e=>!e.rest).map(e=>mi+':'+e.index));render()});
  const copyButton=button('Copiar',copyNotes),pasteButton=button('Pegar',pasteNotes),repeatNoteBtn=button('Repetir nota, acorde o grupo',()=>{advanced.open=false;repeatNotes();},'pse-repeat-notes'),downOct=button('−8ª',()=>transposeSelection(-12)),upOct=button('+8ª',()=>transposeSelection(12));downOct.title='Bajar una octava';upOct.title='Subir una octava';
  selectionButton.querySelector('svg')?.replaceChildren(s('path',{d:'M4 3l15 7-7 2-3 7L4 3z',fill:'none',stroke:'currentColor','stroke-width':1.8}));
- const selectHand=button('Mano',()=>{multi=true;selected=-1;selectionButton.setAttribute('aria-pressed','true');grid.classList.add('pse-roll-select-active');selection=new Set(score.measure(mi).notes.filter(e=>!e.rest&&e.staff===addStaff).map(e=>mi+':'+e.index));render()});selectHand.title='Seleccionar las notas de la mano activa en el compás';selectHand.setAttribute('aria-label','Seleccionar mano activa en el compás');
+ const selectHand=button('Seleccionar mano actual',()=>{multi=true;selected=-1;selectionButton.setAttribute('aria-pressed','true');grid.classList.add('pse-roll-select-active');selection=new Set(score.measure(mi).notes.filter(e=>!e.rest&&e.staff===addStaff).map(e=>mi+':'+e.index));render()});selectHand.title='Seleccionar las notas de la mano activa en el compás';selectHand.setAttribute('aria-label','Seleccionar mano activa en el compás');
  const quickMeasures=button('Compases…',openMeasureOps);quickMeasures.setAttribute('aria-label','Editar varios compases');
  selectionTools.append(selectionCount,selectMeasure,...(mono?[]:[selectHand]),downOct,upOct,...(reviewMode?[]:[quickMeasures]));editorIcon(copyButton,'copy','Copiar notas',{iconOnly:true});editorIcon(pasteButton,'paste','Pegar notas',{iconOnly:true});editButtons.replaceChildren(copyButton,pasteButton,deleteBtn,undoBtn,redoBtn);advancedContent.append(toolSection('Selección de notas',selectionTools),toolSection('Repetir',repeatNoteBtn));
  const primary=n('div','','pse-roll-primary',{role:'group','aria-label':'Edición de notas'});primary.append(selectionButton,addDirect,editButtons);const navGroup=n('div','','pse-roll-nav-group',{role:'group','aria-label':'Navegación y grabación'});navigation.setAttribute('role','group');navigation.setAttribute('aria-label','Compás actual');navGroup.append(navigation);toolbar.append(navGroup,primary,advanced);setAddMode();
@@ -1332,7 +1339,7 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
   const onsets=t.measures.flatMap(({m,start})=>m.notes.map(event=>({m,event,beat:start+event.at/m.div,end:start+(event.at+event.duration)/m.div}))),byPitch=new Map();for(const a of onsets){const key=a.event.rest?'rest':a.event.midi;const l=byPitch.get(key)||[];l.push(a);byPitch.set(key,l);}for(const list of byPitch.values()){list.sort((a,b)=>a.beat-b.beat);let cluster=[],end=-Infinity;const lanes=()=>{const ids=[...new Set(cluster.map(a=>a.event.staff+':'+a.event.voice))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));for(const a of cluster){a.lanes=ids.length;a.lane=ids.indexOf(a.event.staff+':'+a.event.voice);}};for(const a of list){if(a.beat>=end-EPS){lanes();cluster=[];end=-Infinity;}cluster.push(a);end=Math.max(end,a.end);}lanes();}
   const monoTrackColor=mono&&workspace?activeTrackColor():null;
   function bar(a){const {event,m,beat}=a,staff=event.staff,sel=tupletPicking?tupletSelection.has(m.index+':'+event.index):multi?selection.has(m.index+':'+event.index):m.index===mi&&selected===event.index,suspect=isReviewNote(event),color=suspect?'#d54747':monoTrackColor?monoTrackColor:staff===1?'#3478ed':'#925ed7',dark=suspect?'#a62b2b':monoTrackColor?monoTrackColor:staff===1?'#285fe9':'#7449bb',x=beat*step,y0=event.rest?restY:pitchY(event.midi),lanes=event.rest?Math.max(2,a.lanes||1):a.lanes||1,lane=event.rest&&lanes===2?(staff===2?1:0):a.lane||0,h=Math.max(2,row/lanes-2),y=y0+lane*row/lanes+1,w=Math.max(3,event.duration/m.div*step-1.2),label=(suspect?'Nota por revisar · ':'')+(event.rest?'Silencio':pitchName(event.pitch))+(mono?'':' · mano '+(staff===1?'derecha':'izquierda')+' · voz '+event.voice)+' · compás '+m.number;const group=mk(view,'g',{'data-note':event.index,'data-measure':m.index,'data-hand':staff,'data-review':suspect?'pending':'','data-pitch':event.midi??'rest',role:'button',tabindex:'0','aria-label':label,'aria-pressed':String(sel),class:'pse-roll-event'+(!mono&&staff!==addStaff&&!sel?' pse-other-hand':'')+(sel?' pse-roll-selected':'')+(event.lock?' pse-roll-locked':'')});const rect=mk(group,'rect',{x,y,width:w,height:h,rx:Math.min(5,h/3),fill:suspect?color:event.rest?(staff===1?'#6c9e80':'#90aec8'):sel?dark:color,stroke:sel?'#192945':dark,'stroke-width':sel?2:1,'data-roll-bar':'true'});mk(group,'title',{},label);if(w>26&&h>9)mk(group,'text',{x:x+(w>56?9:4),y:y+h*.68,fill:'#fff','font-size':Math.max(7,Math.min(10,h*.58)),'pointer-events':'none'},event.rest?'Sil.':pitchName(event.pitch));
-   if(!event.lock&&sel&&w>=7){const handleW=Math.min(18,Math.max(3,w*.25));for(const edge of ['left','right'])mk(group,'rect',{x:edge==='left'?x:x+w-handleW,y,width:handleW,height:h,rx:2,fill:sel?'#d0e5db':dark,opacity:sel?.88:.70,'data-resize':edge});}
+   if(!event.lock&&w>=3){const handleW=Math.min(18,Math.max(1,w*.25));for(const edge of ['left','right'])mk(group,'rect',{x:edge==='left'?x:x+w-handleW,y,width:handleW,height:h,rx:2,fill:sel?'#d0e5db':dark,opacity:sel?.88:0,class:sel?'pse-edge':'pse-edge pse-hover-edge','data-resize':edge});}
    group.onkeydown=e=>{if(multi&&['Enter',' '].includes(e.key)){e.preventDefault();toggleNote(m.index,event.index);return;}if(tupletPicking&&['Enter',' '].includes(e.key)){e.preventDefault();pickTuplet(m.index,event.index);return;}if(!['Enter',' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();const p=e.key==='ArrowUp'?1:e.key==='ArrowDown'?-1:0,dx=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0;editRoll(m.index,event.index,event.ties.length||event.rest?0:p,event.lock?0:dx*gridQuantum(m.div,pxBeat(),m.denom)/m.div,'move');grid.querySelector('[data-measure="'+mi+'"][data-note="'+selected+'"]')?.focus({preventScroll:true});};
   }
   onsets.filter(a=>!a.event.rest&&(a.m.index!==mi||a.event.index!==selected)).forEach(bar);const current=onsets.find(a=>!a.event.rest&&a.m.index===mi&&a.event.index===selected);if(current)bar(current);
@@ -1417,7 +1424,7 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
  function openContext(m,idx,clientX,clientY){if(multi)return;closeContext();const event=score.measure(m).notes[idx];if(!event)return;mi=m;selected=idx;addMode=false;setAddMode();render();const menu=n('div','','pse-roll-context',{role:'group','aria-label':'Opciones de nota'}),locked=event.lock||event.group.members.some(a=>a.lock),del=button(event.rest?'Eliminar silencio':'Eliminar nota',()=>{closeContext();mi=m;selected=idx;deleteSelected();},'pse-context-delete'),cancel=button('Cancelar',()=>closeContext(true));del.disabled=false;menu.append(del,cancel);if(locked)menu.append(n('small','Se comprobarán los vínculos musicales antes de eliminar.'));dlg.append(menu);contextMenu={element:menu,m,idx};positionContext(menu,clientX,clientY);cancel.focus({preventScroll:true});}
  function beginPinch(){clearHold();lastTap=null;resetPreview();gesture=null;const [p,q]=[...points.values()],cx=(p.x+q.x)/2,cy=(p.y+q.y)/2;pinch={...rollPinchStart(p,q,zoom,pitchZoom),anchor:{beat:(grid.scrollLeft+cx-KEY_WIDTH)/pxBeat(),pitch:(grid.scrollTop+cy-RULER)/rowHeight()}};}
  grid.addEventListener('contextmenu',e=>{e.preventDefault();const group=e.target.closest?.('[data-note][data-measure]');if(!group||e.pointerType==='touch'||points.size||tupletPicking)return;lastTap=null;closeContext();mi=Number(group.getAttribute('data-measure'));selected=Number(group.getAttribute('data-note'));const note=score.measure(mi).notes[selected];if(!note){render();return;}deleteSelected();});
- grid.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;if(!points.size&&transportBeat!==null)pauseTransport({clear:true,announce:false});const p=localPoint(e);points.set(e.pointerId,p);try{grid.setPointerCapture(e.pointerId)}catch{}if(points.size>=2){if(!pinch)beginPinch();e.preventDefault();return;}e.preventDefault();const hit=e.pointerType==='touch'?document.elementFromPoint(e.clientX,e.clientY)||e.target:e.target,group=hit.closest?.('[data-note][data-measure]'),jump=hit.closest?.('[data-measure-jump]'),base={id:e.pointerId,x:p.x,y:p.y,start:performance.now(),kind:e.pointerType,moved:false};if(jump){lastTap=null;gesture={...base,jump:Number(jump.getAttribute('data-measure-jump')),jumpTick:Number(jump.getAttribute('data-tempo-mark')||jump.getAttribute('data-clef-mark')||0)};return;}if(multi&&p.x>=KEY_WIDTH&&p.y>=RULER&&hit.closest?.('.pse-roll-timeline')){
+ grid.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;if(!points.size&&transportBeat!==null&&!(multi&&selection.size&&!e.target.closest?.('[data-note]')))pauseTransport({clear:true,announce:false});const p=localPoint(e);points.set(e.pointerId,p);try{grid.setPointerCapture(e.pointerId)}catch{}if(points.size>=2){if(!pinch)beginPinch();e.preventDefault();return;}e.preventDefault();const hit=e.pointerType==='touch'?document.elementFromPoint(e.clientX,e.clientY)||e.target:e.target,group=hit.closest?.('[data-note][data-measure]'),jump=hit.closest?.('[data-measure-jump]'),base={id:e.pointerId,x:p.x,y:p.y,start:performance.now(),kind:e.pointerType,moved:false};if(jump){lastTap=null;gesture={...base,jump:Number(jump.getAttribute('data-measure-jump')),jumpTick:Number(jump.getAttribute('data-tempo-mark')||jump.getAttribute('data-clef-mark')||0)};return;}if(multi&&p.x>=KEY_WIDTH&&p.y>=RULER&&hit.closest?.('.pse-roll-timeline')){
  const m=group?Number(group.dataset.measure):null,idx=group?Number(group.dataset.note):null;
  if(group&&selection.has(m+':'+idx)){
   const batch=[...rollView.querySelectorAll('[data-note][data-measure]')].filter(a=>selection.has(a.dataset.measure+':'+a.dataset.note)).map(group=>{const r=group.querySelector('[data-roll-bar]');return {group,x:+r.getAttribute('x'),w:+r.getAttribute('width')};});
@@ -1432,7 +1439,7 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
   else group.setAttribute('transform','translate('+shift+' '+(!note.rest&&!note.ties.length?Math.round(dy/rowHeight())*rowHeight():0)+')');
  }
  e.preventDefault();}});
- function endGesture(e,cancel=false){if(!points.has(e.pointerId))return;points.delete(e.pointerId);clearHold();if(pinch){if(zoomFrame){cancelAnimationFrame(zoomFrame);zoomFrame=0;if(!cancel&&pinch.last)resizeRoll(pinch.last,pinch.last.cx,pinch.last.cy,pinch.anchor);}pinch=null;gesture=null;lastTap=null;return;}if(!gesture||gesture.id!==e.pointerId)return;const g=gesture,p=localPoint(e),dx=p.x-g.x,dy=p.y-g.y,tap=rollIsTap(g,p,performance.now());resetPreview();gesture=null;if(cancel){lastTap=null;return;}if(multi){if(g.batch&&!tap){editBatch(g,dx,dy);return;}if(g.marquee&&!tap){finishMarquee(g,p);return;}if(g.marquee&&tap&&!g.group){selection.clear();selected=-1;const cell=cellAtPoint(p);if(cell){mi=cell.measure;selectPoint(cell);}render();return;}if(tap&&g.group){mi=g.m;selected=-1;toggleNote(g.m,g.idx);return;}if(tap&&g.jump!==undefined){const m=score.measure(g.jump);mi=g.jump;selection=new Set(m.notes.filter(a=>!a.rest).map(a=>mi+':'+a.index));render();return;}if(g.group||g.jump!==undefined){render();return;}}if(g.jump!==undefined&&tap){editAnchor={measure:g.jump,tick:g.jumpTick||0};selectPoint(editAnchor);goto(g.jump,false);return;}
+ function endGesture(e,cancel=false){if(!points.has(e.pointerId))return;points.delete(e.pointerId);clearHold();if(pinch){if(zoomFrame){cancelAnimationFrame(zoomFrame);zoomFrame=0;if(!cancel&&pinch.last)resizeRoll(pinch.last,pinch.last.cx,pinch.last.cy,pinch.anchor);}pinch=null;gesture=null;lastTap=null;return;}if(!gesture||gesture.id!==e.pointerId)return;const g=gesture,p=localPoint(e),dx=p.x-g.x,dy=p.y-g.y,tap=rollIsTap(g,p,performance.now());resetPreview();gesture=null;if(cancel){lastTap=null;return;}if(multi){if(g.batch&&!tap){editBatch(g,dx,dy);return;}if(g.marquee&&!tap){finishMarquee(g,p);return;}if(g.marquee&&tap&&!g.group){const hadSelection=selection.size>0;selection.clear();selected=-1;if(hadSelection){lastTap=null;render();return;}const cell=cellAtPoint(p);if(cell){mi=cell.measure;selectPoint(cell);}render();return;}if(tap&&g.group){mi=g.m;selected=-1;toggleNote(g.m,g.idx);return;}if(tap&&g.jump!==undefined){const m=score.measure(g.jump);mi=g.jump;selection=new Set(m.notes.filter(a=>!a.rest).map(a=>mi+':'+a.index));render();return;}if(g.group||g.jump!==undefined){render();return;}}if(g.jump!==undefined&&tap){editAnchor={measure:g.jump,tick:g.jumpTick||0};selectPoint(editAnchor);goto(g.jump,false);return;}
  if(tap&&!tupletPicking&&(g.empty||g.group)){
   const cell=cellAtPoint(p),next={...p,kind:g.kind,time:performance.now(),cell:cell&&cell.measure+':'+cell.tick+':'+cell.midi};
   const twice=cell&&rollTapPair(lastTap,next)&&lastTap.cell===next.cell;
@@ -1446,14 +1453,105 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
  dlg.addEventListener('pointerdown',e=>{if(contextMenu&&!contextMenu.element.contains(e.target))closeContext();},true);
  const structure=n('details','','pse-piano-details');structure.open=false;structure.append(n('summary','Compás, tonalidad, claves y tempo'),settings);
  const prior=document.activeElement;headerText.append(n('h2',workspace?initialTitle||'Partitura':partDraft?partLabel:titleInput.value.trim()||'Partitura'),n('div','Partitura · '+(workspace?.name||partLabel||(mono?'Melodía':'Piano')),'pse-eyebrow'));head.append(editorIcon(button('Cerrar',requestClose,'pse-close'),'back','Cerrar editor',{iconOnly:true}),headerText,modeSwitch);titleInput.addEventListener('input',()=>{headerText.querySelector('h2').textContent=titleInput.value.trim()||'Partitura';});const editorMain=n('section','','pse-roll-main'),side=n('details','','pse-roll-inspector');const wideInspector=matchMedia('(min-width:1000px) and (min-height:600px)');side.open=false;const adaptInspector=()=>{};wideInspector.addEventListener?.('change',adaptInspector);side.append(n('summary','Inspector'),n('div','','pse-roll-inspector-body'));const sideBody=side.lastElementChild;const overviewHead=n('div','','pse-overview-head'),overviewTitle=n('strong','Pistas'),overview=n('div','','pse-track-timeline',{role:'region','aria-label':'Pistas continuas'}),overviewBoard=n('div','','pse-track-board'),split=n('div','','pse-track-split',{role:'separator',tabindex:'0','aria-label':'Ajustar altura de pistas','aria-orientation':'horizontal'}),grip=n('span','','pse-track-grip'),quick=n('div','','pse-quick-nav'),quickRange=n('input','','',{type:'range',min:0,max:1000,step:1,value:0,'aria-label':'Desplazamiento rápido por compases'}),quickLabel=n('output','C. '+score.measure(mi).number),lowerHead=n('div','','pse-lower-head'),activeLabel=n('strong',workspace?.name||partLabel||(mono?'Melodía':'Piano'));
-  if(workspace||standaloneAddTrack){const add=workspace?button('＋ Añadir pista',()=>workspace.addTrack(),'pse-track-add'):standaloneAddTrack;advancedActions.append(add);if(workspace){advancedActions.append(button('Duplicar pista',()=>workspace.duplicateTrack(),'pse-track-duplicate'),button('Cambiar instrumento',()=>workspace.editInstrument(),'pse-track-instrument'));}else advancedActions.append(standaloneDuplicateTrack,standaloneEditInstrument);}const rangeToggle=editorIcon(button('Rango',toggleMeasureRange,'pse-track-measures'),'range','Seleccionar varios compases',{caption:'Rango'}),measureTools=n('div','','pse-direct-measure-tools',{role:'toolbar','aria-label':'Acciones directas de compás'}),measureLabel=n('strong','','pse-direct-measure-label',{'aria-live':'polite'});
+  const rangeToggle=editorIcon(button('Rango',toggleMeasureRange,'pse-track-measures'),'range','Seleccionar varios compases',{caption:'Rango'}),measureTools=n('div','','pse-direct-measure-tools',{role:'toolbar','aria-label':'Acciones directas de compás'}),measureLabel=n('strong','','pse-direct-measure-label',{'aria-live':'polite'});
   const directButton=(label,icon,kind)=>editorIcon(button(label,()=>{if(measureRange)openMeasureOps([...measureRange],kind)},'pse-measure-direct-'+kind),icon,label,{iconOnly:true});
   const directCopy=directButton('Copiar compases','copy','copy'),directPaste=directButton('Pegar compases','paste','paste'),directRepeat=directButton('Repetir compases','repeat','repeat'),directClear=directButton('Vaciar notas de los compases','broom','clear'),directDelete=directButton('Eliminar compases','trash','delete'),directCancel=editorIcon(button('Deseleccionar compases',clearMeasureSelection,'pse-measure-direct-cancel'),'close','Deseleccionar compases',{iconOnly:true});
   measureTools.hidden=true;measureTools.append(measureLabel,directCopy,directPaste,directRepeat,directClear,directDelete,directCancel);if(!reviewMode)overviewHead.append(rangeToggle,measureTools);
   if(!reviewMode&&root.PracticaNavigationEdit)advancedActions.append(button('Marcas de navegación…',()=>{advanced.open=false;openNavigationMarks(mi);},'pse-navmarks-open'));
-  if(workspace){advancedActions.append(button('Eliminar pista',()=>workspace.removeTrack(),'pse-track-remove'));advancedActions.append(button('Arcade',()=>workspace.arcade(),'pse-track-arcade'));}
+  if(workspace){advancedActions.append(button('Arcade',()=>workspace.arcade(),'pse-track-arcade'));}
   const allTracksButton=workspace?.setTracks?button('Todas',()=>{pauseTransport({announce:false});workspace.setTracks(!workspace.allTracksVisible());render();refreshTransport();},'pse-tracks-all'):null;if(allTracksButton){advancedActions.append(allTracksButton);}
-  overview.append(overviewBoard);split.append(grip);quick.append(quickLabel,quickRange);lowerHead.append(activeLabel);if(!mono)advancedActions.append(handNav);advancedActions.append(addTools);
+  overview.append(overviewBoard);split.append(grip);quick.append(quickLabel,quickRange);lowerHead.append(activeLabel);advancedActions.append(addTools);
+ // Staff identity is independent from visibility, selection and audition.
+ const mixState=workspace?.trackMix||new Map();
+ const partKey=workspace?.id||'local';
+ const mixKey=(id,staff)=>JSON.stringify([id,staff||1]);
+ function mixRow(id,staff){
+  const key=mixKey(id,staff);
+  if(!mixState.has(key))mixState.set(key,{mute:false,volume:100,solo:false});
+  return mixState.get(key);
+ }
+ function rowsNow(){return workspace?workspace.rows(localRows().flatMap(r=>r.notes)):localRows();}
+ function rowMix(row){return mixRow(workspace?row.id:partKey,row.staff);}
+ function audible(state){return !state.mute&&(state.solo||!rowsNow().some(r=>rowMix(r).solo&&!rowMix(r).mute));}
+ function refreshMix(update){
+  const resume=transportPlaying||transportPending;
+  if(resume)pauseTransport({announce:false});
+  update();overviewDrawKey=null;buildOverview();if(resume)playTransport();
+ }
+ function trackPanel(row){
+  const state=rowMix(row),id=row.id,part=workspace?.partNames().find(p=>p.id===id);
+  const title=part?.name||localInstrumentName();
+  const panel=editorPanel(row.name),body=panel.body;
+  const nameInput=n('input','','',{type:'text',maxlength:80,'aria-label':'Nombre de la pista'});nameInput.value=title;
+  const label=n('label','Nombre de la pista');label.append(nameInput);body.append(label);
+  const volume=n('input','','',{type:'range',min:0,max:100,'aria-label':'Volumen'}),level=n('label','Volumen · '+state.volume+' %');
+  volume.value=state.volume;volume.oninput=()=>{level.textContent='Volumen · '+volume.value+' %';};body.append(level,volume);
+  const check=(text,value)=>{const l=n('label'),c=n('input','','',{type:'checkbox'});c.checked=value;l.append(c,text);body.append(l);return c;};
+  const solo=check('Escuchar en solitario',state.solo);
+  const visible=workspace&&id!==partKey?check('Mostrar como referencia',workspace.isTrackVisible(id)):null;
+  panel.action('Aplicar',async()=>{
+   refreshMix(()=>{state.volume=+volume.value;state.solo=solo.checked;if(state.solo)state.mute=false;});
+   if(visible&&visible.checked!==workspace.isTrackVisible(id)){workspace.toggleTrack(id);render();}
+   const label=nameInput.value.trim();if(!label||label===title)return;
+   if(workspace)await workspace.rename(id,label);
+   else mutate(()=>{const info=one(one(score.doc.documentElement,'part-list'),'score-part');one(info,'part-name').textContent=label;});
+  });
+  if(workspace||standaloneEditInstrument)panel.action('Cambiar instrumento',()=>workspace?workspace.editInstrument(id):standaloneEditInstrument.click());
+  if(workspace||standaloneDuplicateTrack)panel.action('Duplicar pista',()=>workspace?workspace.duplicateTrack(id):standaloneDuplicateTrack.click());
+  if(workspace)panel.action('Eliminar pista',()=>workspace.removeTrack(id));
+  panel.show();
+ }
+ function editorPanel(title){
+  const panel=n('dialog','','pse-local-panel',{'aria-label':title}),body=n('div');
+  panel.append(n('h3',title),body);
+  const action=(text,fn)=>body.append(button(text,async()=>{panel.close();try{await fn();}catch(e){setStatus(e.message,true);}}));
+  const show=()=>{panel.append(button('Cerrar',()=>panel.close()));dlg.append(panel);panel.onclose=()=>panel.remove();panel.showModal();};
+  return {body,action,show};
+ }
+ function decorateTrack(side,row,pick){
+  const state=rowMix(row),on=audible(state);
+  const dot=button('',()=>refreshMix(()=>{
+   if(!on){state.mute=false;if(!audible(state))for(const x of mixState.values())x.solo=false;}
+   else {state.mute=true;state.solo=false;}
+  }),'pse-hear');
+  dot.title=(on?'Silenciar ':'Activar ')+row.name;dot.setAttribute('aria-label',dot.title);dot.setAttribute('aria-pressed',String(on));
+  const more=button('⋯',()=>trackPanel(row),'pse-row-more');more.setAttribute('aria-label','Ajustes de '+row.name);more.title='Ajustes de pista';
+  side.replaceChildren(dot,pick,more);side.dataset.playing=String(on);
+ }
+ function sendNotes(copy){
+  const events=selectedEvents().filter(({e})=>!e.rest);
+  if(!events.length)return setStatus('Selecciona notas para transferir.',true);
+  const choices=rowsNow().filter(r=>!r.guide&&(workspace&&r.id!==partKey||events.every(({e})=>e.staff!==(r.staff||1))));
+  if(!choices.length)return setStatus('Añade otra pista o selecciona una sola mano.',true);
+  const panel=editorPanel(copy?'Copiar a pista':'Mover a pista');
+  const sound=n('input','','',{type:'checkbox'});sound.checked=true;const label=n('label');label.append(sound,'Conservar altura de concierto');panel.body.append(label);
+  for(const row of choices)panel.action(row.name,async()=>{
+   const same=!workspace||row.id===partKey,staff=row.staff||1;
+   copiedEvents(events); // Reject linked or protected notation before any change.
+   const source=serialize(score),data=events.map(({m,e})=>({m:m.index,at:e.at/m.div,d:e.duration/m.div,p:e.midi,voice:e.voice,idx:e.index}));
+   const build=target=>{
+    let src=reparse(source),mode=same?{mono,polyStaff,tempoChoices}:editorMode(target);
+    if(!copy){
+     const affected=deleteNoteBatch(src,data.map(x=>({m:src.measure(x.m),e:src.measure(x.m).notes[x.idx]})));
+     src=reparse(serialize(src));for(const i of affected)fixAccidentals(src,i);
+    }
+    let dest=same?src:normalizeEditingDivisions(parse(target,mode),1680);
+    const delta=sound.checked?monoTranspose(score)-monoTranspose(dest):0;
+    for(const x of data){
+     const m=dest.measure(x.m),onset=x.at*m.div,duration=x.d*m.div,midi=x.p+delta;
+     if(!Number.isInteger(onset)||!Number.isInteger(duration)||midi<0||midi>127)throw Error('El destino no admite estas alturas o duraciones.');
+     const voice=m.mono&&!m.polyStaff?m.monoVoice:(m.notes.find(a=>a.staff===staff&&a.rest&&a.at<=onset&&a.at+a.duration>onset)?.voice||x.voice);
+     addNote(m,{midi,staff,voice,onset,duration});dest=parse(serialize(dest),mode);
+    }
+    for(const i of new Set(data.map(x=>x.m)))fixAccidentals(dest,i);
+    return {staff,destination:serialize(dest),source:copy?null:serialize(src)};
+   };
+   if(same){const result=build(source);mutate(()=>{score=reparse(result.destination);selected=-1;addStaff=staff;});}
+   else await workspace.transfer(row.id,build);
+  });
+  panel.show();
+ }
+
   editorMain.append(overview,split,lowerHead,grid,staffHost,summary);body.append(status,reviewBar,editorMain,side);
   let overviewRows=[],syncing=false,splitStart=null,splitHeight=null,quickTarget=null,rangeMode=false,rangeMultiple=false,measureRange=null,measureAnchor=null;
   function clearMeasureSelection(){rangeMode=false;rangeMultiple=false;measureRange=null;measureAnchor=null;setStatus('');refreshMeasureColumns();}
@@ -1517,7 +1615,13 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
     const local=localRows(),rows=workspace?workspace.rows(local.flatMap(r=>r.notes)):local,step=overviewStep(t),g=overviewGutter(),width=t.total*step;
     const signature=[score,step,workspace?.revision?.(),workspace?rows.map(r=>r.id+':'+(r.staff||0)+':'+workspace.isTrackVisible(r.id)).join('|'):'',addStaff];if(overviewDrawKey&&signature.every((v,i)=>v===overviewDrawKey[i])){for(const e of overview.querySelectorAll('[data-column]')){const active=+e.dataset.column===mi;if(e.classList.contains('pse-track-measure'))e.classList.toggle('pse-track-active',active);else e.dataset.activeCell=String(active&&e.closest('.pse-track-row')?.classList.contains('pse-track-row-active'));}updateOverviewCursor();syncQuick();refreshMeasureColumns();return;}overviewDrawKey=signature;
     overviewRows=rows;if(allTracksButton){const all=workspace.allTracksVisible();allTracksButton.textContent=all?'Solo activa':'Todas';allTracksButton.setAttribute('aria-label',all?'Ocultar otras pistas del piano roll':'Mostrar todas las pistas en el piano roll');allTracksButton.setAttribute('aria-pressed',String(all));}overviewBoard.style.width=Math.max(overview.clientWidth,width+g)+'px';const old=overview.scrollLeft;overviewBoard.replaceChildren();
-    const makeLane=(label,row=null)=>{const line=n('div','','pse-track-row'+(row?'':' pse-track-ruler')),side=n('div','','pse-track-side'),lane=n('div','','pse-track-lane');lane.style.width=width+'px';if(row){const btn=button(label,()=>{if(rangeMode)return;if(workspace&&row.id!==workspace.id)workspace.selectTrack(row.id,mi,row.staff);else if(row.staff){selected=-1;changeHand(row.staff)};},'pse-track-pick');line.style.setProperty('--track-color',row.color);line.classList.toggle('pse-track-row-active',(!workspace||row.id===workspace.id)&&(!row.staff||row.staff===addStaff));btn.style.setProperty('--track-color',row.color);if(row.guide){btn.classList.add('pse-track-guide');btn.title='Abrir editor de Arcade';}btn.setAttribute('aria-pressed',String((!workspace||row.id===workspace.id)&&(!row.staff||row.staff===addStaff)));side.append(btn);if(workspace?.toggleTrack&&!row.guide){const isActive=row.id===workspace.id,shown=workspace.isTrackVisible(row.id),toggle=button(shown?'✓':'＋',()=>{pauseTransport({announce:false});workspace.toggleTrack(row.id);render();refreshTransport();},'pse-track-visibility');toggle.disabled=isActive;toggle.style.setProperty('--track-color',row.color);toggle.setAttribute('aria-label',isActive?row.name+' · pista en edición':(shown?'Ocultar ':'Mostrar ')+row.name+' en piano roll');toggle.setAttribute('aria-pressed',String(shown));toggle.title=isActive?'Pista en edición':shown?'Ocultar referencia':'Mostrar referencia';side.prepend(toggle);}}else side.textContent='Pistas';line.append(side,lane);overviewBoard.append(line);return lane;};
+    const makeLane=(label,row=null)=>{const line=n('div','','pse-track-row'+(row?'':' pse-track-ruler')),side=n('div','','pse-track-side'),lane=n('div','','pse-track-lane');lane.style.width=width+'px';if(row){const btn=button(label,()=>{if(rangeMode)return;if(workspace&&row.id!==workspace.id)workspace.selectTrack(row.id,mi,row.staff);else if(row.staff){selected=-1;selection.clear();changeHand(row.staff)};},'pse-track-pick');line.style.setProperty('--track-color',row.color);line.classList.toggle('pse-track-row-active',(!workspace||row.id===workspace.id)&&(!row.staff||row.staff===addStaff));btn.style.setProperty('--track-color',row.color);if(row.guide){btn.classList.add('pse-track-guide');btn.title='Abrir editor de Arcade';}btn.setAttribute('aria-pressed',String((!workspace||row.id===workspace.id)&&(!row.staff||row.staff===addStaff)));if(row.guide)side.append(btn);else decorateTrack(side,row,btn);
+    }else {side.textContent=label;
+     if(label==='Pistas'&&(workspace||standaloneAddTrack)){
+      const add=button('＋',()=>workspace?workspace.addTrack():standaloneAddTrack.click(),'pse-row-add');
+      add.title='Añadir pista';add.setAttribute('aria-label',add.title);side.append(add);
+     }
+    }line.append(side,lane);overviewBoard.append(line);return lane;};
     const ruler=makeLane('Pistas');for(const span of t.measures){const {m,start,length}=span,mark=n('button',m.number,'pse-track-measure',{type:'button','aria-label':'Ir al compás '+m.number});mark.style.left=start*step+'px';mark.style.width=length*step+'px';if(m.index===mi)mark.classList.add('pse-track-active');if(m.number==='0')mark.classList.add('pse-track-pickup');mark.dataset.column=String(m.index);mark.title='Seleccionar compás '+m.number+' de todas las pistas';mark.onclick=e=>{if(!selectMeasureColumn(m.index,true,e.shiftKey))goto(m.index);};ruler.append(mark);}
     drawNavigationBand(t,step,width,makeLane);
     for(const row of rows){const lane=makeLane(row.name,row);const clip=n('div','','pse-track-clip');lane.append(clip);for(const span of t.measures){const {m,start,length}=span,region=n('button','','pse-track-region',{type:'button','aria-label':row.name+', compás '+m.number,'aria-pressed':String(m.index===mi&&(!workspace||row.id===workspace.id)&&(!row.staff||row.staff===addStaff))});region.style.cssText='left:'+start*step+'px;width:'+length*step+'px;--track-color:'+row.color;if(m.number==='0')region.classList.add('pse-track-pickup');region.dataset.column=String(m.index);region.dataset.activeCell=region.getAttribute('aria-pressed');region.onclick=()=>{if(selectMeasureColumn(m.index))return;if(workspace&&row.id!==workspace.id)workspace.selectTrack(row.id,m.index,row.staff);else{if(row.staff){addStaff=row.staff;selected=-1;}goto(m.index);}};lane.append(region);}
@@ -1546,7 +1650,37 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
  if(onExportHtml||workspace?.canExportHtml)exportRow.append(button('HTML',async()=>{try{if(workspace){await workspace.exportDocument('html');return;}await onExportHtml({xml:finalXml(),title:titleInput.value.trim()})}catch(e){setStatus(e.message,true)}}));
  if(!partDraft||workspace)footRow.append(exportBox);if(typeof onSaveFile==='function'){const disk=button('Guardar archivo…',async()=>{if(busy)return;try{busy=true;disk.disabled=true;const result=await onSaveFile({xml:finalXml(),title:titleInput.value.trim()});if(result?.status==='cancelled')return;if(['saved','downloaded'].includes(result?.status)){dirty=false;setStatus(result.message||'Archivo guardado.');}else if(result?.status==='shared')setStatus(result.message||'Archivo compartido.');else if(result?.message)setStatus(result.message,true);}catch(e){setStatus(e.message,true)}finally{busy=false;disk.disabled=false}},'pse-save-file');editorIcon(disk,'save','Guardar archivo',{caption:'Guardar archivo…',compact:'Archivo'});footRow.append(disk);}save.setAttribute('aria-label',saveLabel);save.title=saveLabel;save.textContent=partDraft&&!workspace?'Aplicar':'Guardar';editorIcon(save,'save',saveLabel,{caption:partDraft&&!workspace?'Aplicar':'Guardar'});save.querySelector('svg')?.replaceChildren(s('path',{d:'m5 12 4 4L19 6',fill:'none',stroke:'currentColor','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round'}));head.append(save);
  if(!reviewMode&&(!partDraft||workspace)&&typeof onSave==='function'&&(!workspace||workspace.unfoldCopy))footRow.prepend(button('Desplegar repeticiones…',openUnfoldCopy,'pse-unfold-copy'));
- if(!reviewMode&&(!partDraft||workspace)&&typeof onSave==='function'&&(!workspace||workspace.saveAs)){const saveCopy=button('Guardar como…',async()=>{if(busy)return;const supplied=root.prompt('Nombre de la nueva partitura',titleInput.value.trim()+' (copia)');if(supplied===null)return;const title=supplied.trim();if(!title){setStatus('Escribe un nombre para la copia.',true);return;}try{busy=true;dlg.dataset.saving='true';advanced.open=false;if(workspace)await workspace.saveAs(title);else{const d=parseDoc(finalXml()),r=d.documentElement,t=one(r,'movement-title')||one(one(r,'work'),'work-title');if(t)t.textContent=title;else{const name=make(r,'movement-title',title);r.insertBefore(name,kids(r).find(z=>['identification','defaults','credit','part-list','part'].includes(z.localName))||null);}const x=new XMLSerializer().serializeToString(d);await onSave({xml:x,title,measures:score.measures.length,piano:!mono,monoRoll:mono,saveAs:true});}setStatus('Copia guardada correctamente.');}catch(e){setStatus(e.message,true);}finally{busy=false;delete dlg.dataset.saving;}},'pse-save-copy');footRow.prepend(saveCopy);}if(footRow.children.length)advancedContent.append(toolSection('Archivo',footRow));
+ if(!reviewMode&&(!partDraft||workspace)&&typeof onSave==='function'&&(!workspace||workspace.saveAs)){const saveCopy=button('Guardar como…',async()=>{if(busy)return;const supplied=root.prompt('Nombre de la nueva partitura',titleInput.value.trim()+' (copia)');if(supplied===null)return;const title=supplied.trim();if(!title){setStatus('Escribe un nombre para la copia.',true);return;}try{busy=true;dlg.dataset.saving='true';advanced.open=false;if(workspace)await workspace.saveAs(title);else{const d=parseDoc(finalXml()),r=d.documentElement,t=one(r,'movement-title')||one(one(r,'work'),'work-title');if(t)t.textContent=title;else{const name=make(r,'movement-title',title);r.insertBefore(name,kids(r).find(z=>['identification','defaults','credit','part-list','part'].includes(z.localName))||null);}const x=new XMLSerializer().serializeToString(d);await onSave({xml:x,title,measures:score.measures.length,piano:!mono,monoRoll:mono,saveAs:true});}setStatus('Copia guardada correctamente.');}catch(e){setStatus(e.message,true);}finally{busy=false;delete dlg.dataset.saving;}},'pse-save-copy');footRow.prepend(saveCopy);}
+ const filePanel=()=>{
+  const panel=editorPanel('Archivo'),titleParent=titleLabel.parentElement;
+  panel.body.append(titleLabel,footRow);
+  panel.body.addEventListener('click',e=>{if(e.target.closest('button'))panel.body.parentElement.close();},true);
+  panel.show();panel.body.parentElement.addEventListener('close',()=>{titleParent?.append(titleLabel);},{once:true});
+ };
+ headerText.tabIndex=0;headerText.classList.add('pse-file-menu');headerText.setAttribute('role','button');headerText.setAttribute('aria-label','Archivo y título');
+ headerText.onclick=filePanel;headerText.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();filePanel();}};
+ titleLabel.parentElement.hidden=true;
+ const transfers=n('div','','pse-transfer');
+ if(!reviewMode&&(workspace||!mono)){
+  transfers.append(button('Mover a pista…',()=>{advanced.open=false;sendNotes(false);}),button('Copiar a pista…',()=>{advanced.open=false;sendNotes(true);}));
+  advancedContent.insertBefore(transfers,closeTools.nextSibling);
+ }
+ const groups=new Map();
+ for(const section of advancedContent.querySelectorAll(':scope > .pse-tool-section')){
+  const heading=section.querySelector('h3');if(!heading||section.hidden)continue;
+  const name=({'Entrada manual (opcional)':'Escritura','Grupos irregulares':'Rejilla y grupos irregulares','Propiedades musicales':'Partitura'})[heading.textContent]||heading.textContent;
+  if(groups.has(name)){groups.get(name).append(section);heading.hidden=true;continue;}
+  const details=n('details','','pse-tool-group'),summary=n('summary',name);groups.set(name,details);
+  section.replaceWith(details);details.append(summary,section);heading.hidden=true;
+ }
+ advanced.addEventListener('toggle',()=>{if(!advanced.open)return;
+  for(const group of advancedContent.querySelectorAll('.pse-tool-group')){
+   const text=group.firstChild.textContent;
+   group.hidden=text==='Selección de notas'&&selectionTools.hidden;
+  }
+ });
+ structure.addEventListener('toggle',()=>{if(structure.open){const g=structure.closest('.pse-tool-group');if(g)g.open=true;}});
+
  function openUnfoldCopy(){
   if(busy||closed||document.querySelector('.pse-measure-overlay'))return;
   pauseTransport({clear:true,announce:false});advanced.open=false;
@@ -1587,7 +1721,7 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
  function goto(i,seek=true){pauseTransport({clear:true,announce:false});mi=Math.max(0,Math.min(score.measures.length-1,i));selected=-1;if(!editAnchor||editAnchor.measure!==mi)selectPoint({measure:mi,tick:0});render();if(seek)seekRoll(mi)}
  function seekReview(r){if(!r)return;mi=r.measureIndex;selected=r.notes[0]?.index||0;render();seekRoll(mi);const e=score.measure(mi).notes[selected];if(e&&!e.rest)grid.scrollTop=Math.max(0,pitchY(e.midi)+rowHeight()/2-grid.clientHeight/2);}
  function renderReview(m,event){reviewBar.hidden=!reviewMode;reviewBar.replaceChildren();if(!reviewMode)return;const rows=reviewRows(),local=rows.find(r=>r.measureIndex===mi);save.disabled=busy||typeof onSave!=='function'||rows.length>0;const count=rows.reduce((n,r)=>n+r.notes.length,0);reviewBar.append(n('strong',rows.length?'Revisión: '+count+' notas · '+rows.length+' compases pendientes':'Revisión de reconocimiento terminada'));if(!rows.length)return;const actions=n('div','','pse-note-actions');actions.append(button('Siguiente aviso',()=>{const r=rows.find(r=>r.measureIndex>mi)||rows[0];seekReview(r)}));if(isReviewNote(event))actions.append(button('Confirmar nota',()=>mutate((mm,a)=>omr.confirmNote(a.node))));if(local)actions.append(button('Confirmar compás',()=>mutate(mm=>omr.confirmMeasure(mm.node))));reviewBar.append(actions);if(local){for(const reason of local.reasons)reviewBar.append(n('p',reason,'pse-copy'));if(local.missing)reviewBar.append(n('p',local.missing+' evento(s) de la otra lectura no coinciden. No se han añadido automáticamente.','pse-copy'));const src=reviewPages[omr.pageIndex(score.doc,local)];if(typeof src==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src)){const details=n('details','','pse-omr-original');details.append(n('summary','Ver página original'),n('img','','',{src,alt:'Página original'}));reviewBar.append(details);}}}
- function render(){if(closed)return;activeLabel.textContent=mono?(workspace?.name||localInstrumentName()):(addStaff===1?'Derecha':'Izquierda');headerText.querySelector('.pse-eyebrow').textContent='Partitura · '+(workspace?.name||localInstrumentName());activeLabel.style.setProperty('--track-color',mono?activeTrackColor():addStaff===1?'#3478ed':'#925ed7');updateDuration();checkpointDraft();createGuideBtn.disabled=busy||!score.measures.some(m=>m.notes.some(e=>!e.rest&&e.staff===1));createGuideBtn.title=createGuideBtn.disabled?'Añade una nota en mano derecha primero':'Genera la melodía superior de la mano derecha';selectionTools.hidden=!multi&&!clipboard.length;selectionCount.textContent=multi?selection.size+' seleccionadas':clipboard.length+' copiadas';copyButton.disabled=multi?!selection.size:selected<0;pasteButton.disabled=!clipboard.length;downOct.disabled=upOct.disabled=multi?!selection.size:selected<0;const m=score.measure(mi);selected=selected<0||!m.notes.length?-1:Math.min(selected,m.notes.length-1);const event=multi?undefined:m.notes[selected];renderTuplet(m,event);renderReview(m,event);
+ function render(){if(closed)return;activeLabel.textContent=mono?(workspace?.name||localInstrumentName()):(addStaff===1?'Derecha':'Izquierda');headerText.querySelector('.pse-eyebrow').textContent='Partitura · '+(workspace?.name||localInstrumentName());activeLabel.style.setProperty('--track-color',mono?activeTrackColor():addStaff===1?'#3478ed':'#925ed7');updateDuration();checkpointDraft();createGuideBtn.disabled=busy||!score.measures.some(m=>m.notes.some(e=>!e.rest&&e.staff===1));createGuideBtn.title=createGuideBtn.disabled?'Añade una nota en mano derecha primero':'Genera la melodía superior de la mano derecha';transfers.hidden=!selectedEvents().some(x=>!x.e.rest);selectionTools.hidden=!multi&&!clipboard.length;selectionCount.textContent=multi?selection.size+' seleccionadas':clipboard.length+' copiadas';copyButton.disabled=multi?!selection.size:selected<0;pasteButton.disabled=!clipboard.length;downOct.disabled=upOct.disabled=multi?!selection.size:selected<0;const m=score.measure(mi);selected=selected<0||!m.notes.length?-1:Math.min(selected,m.notes.length-1);const event=multi?undefined:m.notes[selected];renderTuplet(m,event);renderReview(m,event);
   for(const [staff,b] of handButtons)b.setAttribute('aria-pressed',String((addMode||!event?addStaff:event.staff)===staff));undoBtn.disabled=!history.length&&!workspace?.canUndo();redoBtn.disabled=!future.length&&!workspace?.canRedo();deleteBtn.disabled=multi?!selection.size:!event;zoomCaption();
   const prev=editorIcon(button('Anterior',()=>transportJump(-1)),'back','Compás anterior',{iconOnly:true}),next=editorIcon(button('Siguiente',()=>transportJump(1)),'next','Compás siguiente',{iconOnly:true});const chooser=field('Compás',score.measures.map(z=>[z.index,'Compás '+z.number]),transportMeasure(),v=>transportSeek(+v));navigation.replaceChildren(firstBeatBtn,prev,transportPlayBtn,transportStopBtn,next,chooser);chooser.classList.add('pse-transport-chooser');refreshTransport();
   const point=editAnchor?.measure===mi?Math.min(editAnchor.tick,(m.partial?m.total:m.expected)-1):event?.at||0;selectPoint({measure:mi,tick:point});const ton=keys(),keyval=m.fifths+':'+m.mode;if(m.mode==='unspecified')ton.unshift([keyval,'Armadura original · '+(m.fifths===0?'sin alteraciones':Math.abs(m.fifths)+(m.fifths<0?' bemoles':' sostenidos'))]);settings.replaceChildren(field('Tonalidad del compás',ton,keyval,v=>{const [f,k]=v.split(':');if(k!=='unspecified')mutate(mm=>applyKey(mm,+f,k),{key:true})}),field(mono?'Clave':'Clave · mano derecha',mono?[['G2','𝄞 Sol'],['F4','𝄢 Fa'],['C3','Do en 3ª'],['C4','Do en 4ª']]:[['G2','𝄞 Sol'],['F4','𝄢 Fa']],clefAt(m,1,point),v=>mutate(mm=>applyClef(mm,1,v,point))),...(mono?[]:[field('Clave · mano izquierda',[['G2','𝄞 Sol'],['F4','𝄢 Fa']],clefAt(m,2,point),v=>mutate(mm=>applyClef(mm,2,v,point)))]));
