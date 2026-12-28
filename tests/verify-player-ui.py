@@ -33,7 +33,7 @@ with sync_playwright() as pw:
    print('PASS entire 2-part original source, both engraved modes',flush=True)
   pg.evaluate('playerQA.setView("roll")');assert pg.locator('#playerTrackLegend').is_visible()
   assert pg.evaluate('playerQA.clip()')['lanes']==2
-  pg.evaluate('playerQA.forceNative('+('false' if realtime else 'true')+')')
+  pg.evaluate('PulsoTimbres.setEngineMode("complete")');pg.evaluate('playerQA.forceNative('+('false' if realtime else 'true')+')')
   pg.locator('#playerPlay').click()
   pg.wait_for_function('playerQA.state().playing',timeout=100000)
   # observe actual playback clock and real post-limiter meter, not a stub

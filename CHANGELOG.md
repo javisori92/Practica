@@ -1,3 +1,9 @@
+## 1.1.159
+
+- Recuperado el motor compatible anterior (muestras instrumentales compactas de MS Basic y percusión compatible) como predeterminado para todo el dispositivo. No inicia ni descarga el SF3 completo al reproducir.
+- Motor MS Basic completo opcional en Ajustes → Sonido y en el Reproductor. Si no puede iniciarse, se cancela su carga y se recupera el motor compatible sin perder el contenido de la obra. Los programas no disponibles en el banco ligero utilizan el timbre compatible más cercano.
+- Se conserva la reproducción original de MuseScore únicamente con el motor completo seleccionado y cuando es viable. Se mantienen los cambios de editor, multipista, repeticiones, mezcla y normalización de versiones anteriores.
+
 ## 1.1.158
 
 - Editor multipista: borrado de selecciones como una única operación, conservando tiempos, voces no seleccionadas, acordes y enlaces musicales; los silencios en grupos irregulares mantienen su duración. Se puede deshacer y rehacer la operación completa.
