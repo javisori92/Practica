@@ -57,3 +57,33 @@
 .pse-workspace .pse-roll-inspector-body .pse-fields{grid-template-columns:minmax(0,1fr)}.pse-workspace .pse-roll-inspector-body .pse-selection{font-size:1.05rem}
 .pse-notation-workspace .pse-footer-row{overflow:visible}.pse-notation-more[open]>.pse-notation-menu{position:absolute;bottom:calc(100% + 6px);right:6px;width:min(330px,calc(100vw - 20px));max-height:48dvh;overflow:auto;display:grid;gap:6px;padding:12px;background:var(--paper,#fff);border:1px solid var(--line,#dbe4dc);border-radius:14px;box-shadow:0 6px 24px #152b3540;z-index:16}
 .pse-notation-more .pse-notation-menu>.pse-exports{position:static;box-shadow:none;padding:0}
+
+/* Score-draft transport: the same position throughout playback. */
+.pse-workspace .pse-navigation .pse-transport-control{width:44px;min-width:44px;height:44px;flex:none;padding:0}
+.pse-workspace .pse-navigation .pse-transport-control svg{width:20px;height:20px}
+.pse-workspace .pse-navigation .pse-transport-play[aria-pressed=true]{background:var(--accent,#36734a);color:white;border-color:transparent}
+.pse-workspace .pse-navigation .pse-transport-play svg{pointer-events:none}
+.pse-workspace .pse-navigation .pse-field{flex:0 1 auto;min-width:0}
+.pse-workspace .pse-navigation .pse-field select{font-variant-numeric:tabular-nums}
+@media(max-width:600px) and (orientation:portrait){
+ .pse-workspace .pse-roll-nav-group{flex-wrap:wrap;justify-content:center;gap:4px}
+ .pse-workspace .pse-navigation{justify-content:center;max-width:100%;gap:3px}
+ .pse-workspace .pse-navigation .pse-button{width:44px;min-width:44px;padding-inline:0}
+ .pse-workspace .pse-navigation select{min-width:76px;max-width:100px;padding-inline:4px}
+}
+
+/* Add instrument is a real modal (top layer), not a clipped submenu. */
+.ew-tabs{flex-wrap:wrap}
+.ew-tabs .ew-add-track{min-width:0}
+.ew-instrument-picker{box-sizing:border-box;width:min(410px,calc(100vw - 32px));max-width:100%;max-height:calc(100dvh - 24px);margin:auto;padding:20px;border:1px solid var(--line,#dbe4dc);border-radius:18px;background:var(--paper,#fff);color:var(--ink,#172641);box-shadow:0 12px 60px #152b3550;overflow:auto}
+.ew-instrument-picker::backdrop{background:#15232c99}
+.ew-instrument-picker h2{margin:0 0 8px;font-size:1.2rem}
+.ew-instrument-picker p{font-size:.875rem;line-height:1.4;margin:8px 0 12px;color:var(--muted,#53665a)}
+.ew-instrument-picker label{display:grid;gap:6px;font-size:.875rem;font-weight:650}
+.ew-instrument-picker select{box-sizing:border-box;width:100%;min-height:48px;padding:8px 10px;font:inherit;font-size:16px;border:1px solid var(--line,#dbe4dc);border-radius:10px;background:var(--paper,#fff);color:var(--ink,#172641)}
+.ew-instrument-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ew-instrument-actions .ew-button{min-width:0;width:100%}
+@media(max-width:580px){.ew-tabs{gap:4px;padding-inline:8px}.ew-tabs button{min-width:0;padding-inline:8px}.ew-instrument-picker{padding:16px}}
+
+/* Optional draft pickup: muted until notes are written. */
+.ew-pickup-cell{background:color-mix(in srgb,var(--paper,#fff) 82%,#81918b 18%);color:var(--muted,#53665a)}

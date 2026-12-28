@@ -24,7 +24,7 @@ const pitchName=p=>ES[STEPS.indexOf(p.step)]+SIG[p.alter+2]+p.octave;
 function keys(){return Array.from({length:15},(_,i)=>[i-7,KEY_MAJOR[i],KEY_MINOR[i]]).flatMap(([f,M,m])=>[[f+':major',M+' mayor'],[f+':minor',m+' menor']]);}
 function parseDoc(xml){if(typeof xml!=='string'||!xml.length||xml.length>12*1024*1024||/<!ENTITY\s/i.test(xml))throw Error('MusicXML no admitido.');const doc=new DOMParser().parseFromString(xml,'application/xml');if(doc.documentElement?.localName!=='score-partwise'||doc.querySelector('parsererror'))throw Error('El editor necesita MusicXML score-partwise válido.');return doc;}
 function candidate(xml){try{const d=parseDoc(xml),parts=all(d.documentElement,'part');return parts.length===1&&all(parts[0],'measure').some(m=>all(m,'attributes').some(a=>num(a,'staves',1)===2));}catch{return false;}}
-function parse(xml,{mono=false,tempoChoices=[]}={}){const doc=parseDoc(xml),parts=all(doc.documentElement,'part');if(parts.length!==1)throw Error('El editor de piano admite una sola parte de dos pentagramas.');const part=parts[0],partInfo=all(one(doc.documentElement,'part-list'),'score-part').find(n=>n.getAttribute('id')===part.getAttribute('id')),partName=[str(partInfo,'part-name'),...all(partInfo,'score-instrument').map(n=>str(n,'instrument-name'))].join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();if(!mono&&(/\b(harp|arpa|violin|cello|viola|guitar|guitarra|flute|flauta|ocarina|clarinet|clarinete|organ|organo)\b/.test(partName)||all(partInfo,'midi-instrument').some(n=>num(n,'midi-program',1)>6)))throw Error('El editor de dos manos está destinado únicamente a una parte de piano.');const nodes=all(part,'measure');if(!nodes.length||nodes.length>160)throw Error('El editor admite de 1 a 160 compases.');const measures=[];let div=1,numer=4,denom=4,fifths=0,mode='unspecified',clefs=mono?['G2']:['G2','F4'],staves=1,tempo=null,monoVoice=null;
+function parse(xml,{mono=false,measureOnly=false,tempoChoices=[]}={}){const doc=parseDoc(xml),parts=all(doc.documentElement,'part');if(parts.length!==1)throw Error('El editor de piano admite una sola parte de dos pentagramas.');const part=parts[0],partInfo=all(one(doc.documentElement,'part-list'),'score-part').find(n=>n.getAttribute('id')===part.getAttribute('id')),partName=[str(partInfo,'part-name'),...all(partInfo,'score-instrument').map(n=>str(n,'instrument-name'))].join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();if(!mono&&!measureOnly&&(/\b(harp|arpa|violin|cello|viola|guitar|guitarra|flute|flauta|ocarina|clarinet|clarinete|organ|organo)\b/.test(partName)||all(partInfo,'midi-instrument').some(n=>num(n,'midi-program',1)>6)))throw Error('El editor de dos manos está destinado únicamente a una parte de piano.');const nodes=all(part,'measure');if(!nodes.length||nodes.length>160)throw Error('El editor admite de 1 a 160 compases.');const measures=[];let div=1,numer=4,denom=4,fifths=0,mode='unspecified',clefs=mono?['G2']:['G2','F4'],staves=1,tempo=null,monoVoice=null;
  let scoreBeat=0;
  for(let i=0;i<nodes.length;i++){
   const node=nodes[i];let cursor=0,maxCursor=0,started=false,groups=[],notes=[],activeGroup=null,explicitKey=false,explicitTime=false,startTempo=tempo,tempoMarks=[],clefMarks=[],startAttrs=[],inheritedClefs=[...clefs];
@@ -33,7 +33,7 @@ function parse(xml,{mono=false,tempoChoices=[]}={}){const doc=parseDoc(xml),part
     const changes=kids(x).some(z=>['divisions','key','time','staves','clef','transpose'].includes(z.localName));
     if(changes&&started&&kids(x).some(z=>['divisions','key','time','staves','transpose'].includes(z.localName)))throw Error('Compás '+(i+1)+': cambios internos de atributos no editables. Conserva el original.');
     if(cursor===0)startAttrs.push(x);
-    if(!mono&&one(x,'transpose'))throw Error('El editor de piano no admite instrumentos transpositores.');
+    if(!mono&&!measureOnly&&one(x,'transpose'))throw Error('El editor de piano no admite instrumentos transpositores.');
     div=num(x,'divisions',div);if(!int(div,1,1e7))throw Error('Divisiones MusicXML inválidas.');
     staves=num(x,'staves',staves);if(staves!==(mono?1:2))throw Error(mono?'Se necesita un pentagrama.':'Solo se admiten dos pentagramas de piano.');
     const ts=all(x,'time');if(ts.length){explicitTime=true;const t=ts[0];if(ts.length!==1||t.getAttribute('number')||one(t,'senza-misura')||all(t,'beat-type').length!==1||all(t,'beats').length!==1)throw Error('Compás libre o múltiple no editable.');numer=str(t,'beats').split('+').reduce((n,x)=>n+Number(x),0);denom=num(t,'beat-type');if(!int(numer,1,128)||!int(denom,1,128))throw Error('Compás inválido.');}
@@ -48,9 +48,9 @@ function parse(xml,{mono=false,tempoChoices=[]}={}){const doc=parseDoc(xml),part
    if(x.localName!=='note')continue;
    if(one(x,'grace')||one(x,'cue')||one(x,'unpitched'))throw Error('Adornos, notas guía o alturas indeterminadas: conserva el original en MuseScore.');
    const chord=!!one(x,'chord'),rest=!!one(x,'rest'),p=one(x,'pitch'),duration=num(x,'duration'),staff=num(x,'staff',1),voice=str(x,'voice','1');
-   if(mono){if(chord||staff!==1||monoVoice!==null&&monoVoice!==voice)throw Error('La edición melódica admite una sola voz, sin acordes.');monoVoice=voice;}
+   if(mono){if(staff!==1||!measureOnly&&(chord||monoVoice!==null&&monoVoice!==voice))throw Error('La edición melódica admite una sola voz, sin acordes.');monoVoice=voice;}
    if(!int(staff,1,2)||!/^\d{1,4}$/.test(voice)||!int(duration,1,1e9)||rest===!!p)throw Error('Compás '+(i+1)+': nota, voz, duración o pentagrama no admitidos.');
-   let pitch=null,midi=null;if(p){pitch={step:str(p,'step'),octave:num(p,'octave'),alter:num(p,'alter',0)};if(!STEPS.includes(pitch.step)||!int(pitch.octave,0,9)||!int(pitch.alter,-2,2)||!int(midiOf(pitch),21,108))throw Error(mono?'Altura escrita fuera del registro editable.':'Altura no compatible con el registro del piano.');midi=midiOf(pitch);}
+   let pitch=null,midi=null;if(p){pitch={step:str(p,'step'),octave:num(p,'octave'),alter:num(p,'alter',0)};if(!STEPS.includes(pitch.step)||!int(pitch.octave,0,9)||!int(pitch.alter,-2,2)||!int(midiOf(pitch),measureOnly?0:21,measureOnly?127:108))throw Error(mono?'Altura escrita fuera del registro editable.':'Altura no compatible con el registro del piano.');midi=midiOf(pitch);}
    const ties=all(x,'tie').map(z=>z.getAttribute('type')),nt=all(x,'notations'),tied=nt.flatMap(x=>all(x,'tied')).map(x=>x.getAttribute('type'));ties.push(...tied);
    const lock=ties.length>0||!!one(x,'time-modification')||nt.some(z=>all(z,'slur').length||all(z,'tuplet').length||all(z,'glissando').length||all(z,'slide').length||all(z,'ornaments').some(o=>all(o,'tremolo').length))||x.hasAttribute('attack')||x.hasAttribute('release')||x.hasAttribute('end-dynamics')||x.hasAttribute('dynamics');
    if(chord){if(!activeGroup||activeGroup.lead.rest||rest||activeGroup.lead.voice!==voice||duration>activeGroup.lead.duration)throw Error('Acorde no admitido: debe compartir el ataque de una nota previa.');}
@@ -71,7 +71,7 @@ function parse(xml,{mono=false,tempoChoices=[]}={}){const doc=parseDoc(xml),part
  }
  if(staves!==(mono?1:2))throw Error('Número de pentagramas incompatible.');
  if(mono)measures.forEach(m=>m.monoVoice=monoVoice||'1');
- return {kind:mono?'mono-roll':'piano',monoVoice:monoVoice||'1',doc,part,measures,tempoChoices,measure:i=>measures[i]};
+ return {kind:mono?'mono-roll':'piano',monoVoice:monoVoice||'1',measureOnly,doc,part,measures,tempoChoices,measure:i=>measures[i]};
 }
 function monoCandidate(xml){try{parse(xml,{mono:true});return true;}catch{return false;}}
 function serialize(s){return new XMLSerializer().serializeToString(s.doc);}
@@ -224,9 +224,203 @@ function fractionLabel(num,den){
  const gcd=(a,b)=>b?gcd(b,a%b):a,g=gcd(num,den);return den===g?String(num/g):num/g+'/'+den/g;
 }
 function beatLabel(tick,div){const whole=Math.floor(tick/div)+1,rem=tick%div;return rem?whole+' + '+fractionLabel(rem,div):String(whole);}
+// Measure clipboard stores complete rhythmic groups with their exact local ticks.
+// It copies note/rest notation, not destination-level tempo, meter or repeat commands.
+function measureStaffs(score,scope){
+ if(score.kind==='mono-roll')return [1];
+ return scope==='right'?[1]:scope==='left'?[2]:[1,2];
+}
+function measureRange(score,start,end){
+ if(!int(start,0,score.measures.length-1)||!int(end,start,score.measures.length-1))throw Error('Selecciona un intervalo de compases válido.');
+ return score.measures.slice(start,end+1);
+}
+function measureGroups(m,staffs){
+ const chosen=new Set(staffs),groups=m.groups.filter(g=>g.members.some(a=>chosen.has(a.staff)));
+ if(groups.some(g=>g.members.some(a=>!chosen.has(a.staff))))throw Error('El compás contiene un acorde repartido entre pentagramas. Selecciona ambas manos.');
+
+ return groups;
+}
+// Keep complete ties, slurs and tuplets within a selected fragment, but
+// never create or delete only one endpoint of a linked figure.
+function measureLinks(measures,staffs,{allowOpen=false}={}){
+ const chosen=new Set(staffs),open=new Map();
+ for(const m of measures)for(const e of m.notes.filter(e=>chosen.has(e.staff)).sort((a,b)=>a.at-b.at||a.index-b.index)){
+  const linked=[...e.node.querySelectorAll('tie,tied,slur,tuplet,glissando,slide,wavy-line,hammer-on,pull-off,tremolo')];
+  linked.sort((a,b)=>(a.getAttribute('type')==='stop'?0:1)-(b.getAttribute('type')==='stop'?0:1));
+  for(const node of linked){
+   const type=node.getAttribute('type')||'',tag=node.localName;
+   if(tag==='tremolo'&&(type==='single'||!type))continue;
+   const key=e.staff+':'+e.voice+':'+tag+':'+(node.getAttribute('number')||'1')+(['tie','tied'].includes(tag)?':'+e.midi:'');
+   const count=open.get(key)||0;
+   if(type==='start')open.set(key,count+1);
+   else if(type==='stop'&&count>0){if(count===1)open.delete(key);else open.set(key,count-1);}
+   else if(type==='continue'&&count>0)continue;
+   else throw Error('La selección corta una ligadura, grupo irregular u ornamento. Incluye sus compases completos.');
+  }
+ }
+ if(!allowOpen&&open.size)throw Error('La selección corta una ligadura, grupo irregular u ornamento. Incluye sus compases completos.');
+ return open.size;
+}
+function measureBoundarySafe(score,index){
+ if(index<=0||index>=score.measures.length)return;
+ if(measureLinks(score.measures.slice(0,index),measureStaffs(score,'all'),{allowOpen:true}))throw Error('En ese límite hay una ligadura o grupo irregular abierto. Elige otro compás para conservar sus notas vinculadas.');
+}
+function copyMeasureRange(score,start,end,scope='all'){if(start===0&&root.PracticaScoreFiles?.hasOptionalPickup?.(score.doc))throw Error('El compás 0 es una anacrusa opcional. Selecciona sus notas o empieza a copiar desde el compás 1.');
+ const staffs=measureStaffs(score,scope),range=measureRange(score,start,end);measureLinks(range,staffs);
+ return {scope,staffs,measures:range.map(m=>({
+  div:m.div,length:(m.partial?m.total:m.expected)/m.div,numer:m.numer,denom:m.denom,partial:m.partial,
+  groups:measureGroups(m,staffs).map(g=>({at:g.at,members:g.members.map(e=>({node:e.node.cloneNode(true),duration:e.duration}))}))
+ }))};
+}
+function stripMeasureCopyIds(node){for(const el of [node,...node.querySelectorAll('*')]){el.removeAttribute('xml:id');if(!['instrument','play','listen','midi-instrument'].includes(el.localName))el.removeAttribute('id');}}
+function beforeRightBarline(m){return all(m.node,'barline').find(b=>(b.getAttribute('location')||'right')==='right')||null;}
+function measureCursorBefore(m,before){
+ let cursor=0;
+ for(const x of kids(m.node)){
+  if(x===before)break;
+  if(x.localName==='backup'||x.localName==='forward')cursor+=(x.localName==='backup'?-1:1)*num(x,'duration');
+  if(x.localName==='note'&&!one(x,'chord'))cursor+=num(x,'duration');
+ }
+ return cursor;
+}
+function clearMeasureStaffs(m,staffs){
+ const groups=measureGroups(m,staffs);
+ for(const g of groups){tickShift(m,g.lead.duration,g.lead.node);for(const e of g.members)e.node.remove();}
+}
+function pasteMeasureGroups(m,fragment){
+ const length=(m.partial?m.total:m.expected)/m.div;
+ if(Math.abs(length-fragment.length)>EPS||m.partial!==fragment.partial)throw Error('El compás '+m.number+' no tiene la misma duración. Usa Insertar para conservar la métrica del fragmento.');
+ const exact=v=>{const t=v*m.div/fragment.div;if(Math.abs(t-Math.round(t))>EPS)throw Error('No se puede conservar exactamente la duración de las notas del compás '+m.number+'.');return Math.round(t);};
+ const before=beforeRightBarline(m),base=measureCursorBefore(m,before);
+ for(const g of fragment.groups){
+  const onset=exact(g.at),duration=exact(g.members[0].duration);tickShift(m,onset-base,before);
+  for(const e of g.members){const x=m.node.ownerDocument.importNode(e.node,true);stripMeasureCopyIds(x);put(x,'duration',exact(e.duration));for(const a of ['attack','release'])if(x.hasAttribute(a))x.setAttribute(a,String(Number(x.getAttribute(a))*m.div/fragment.div));m.node.insertBefore(x,before);}
+  tickShift(m,base-onset-duration,before);
+ }
+}
+function writeMeasureContext(m,{meter=true,full=true,transpose=null}={}){
+ const safeAttrs=m.startAttrs||[],a=firstAttrs(m);
+ if(!safeAttrs.some(z=>one(z,'divisions')))put(a,'divisions',m.div);
+ if(meter&&!safeAttrs.some(z=>one(z,'time'))){const t=add(a,'time');put(t,'beats',m.numer);put(t,'beat-type',m.denom);}
+ if(full){
+  if(!safeAttrs.some(z=>one(z,'key'))){const k=add(a,'key');put(k,'fifths',m.fifths);if(m.mode!=='unspecified')put(k,'mode',m.mode);}
+  if(!m.mono&&!safeAttrs.some(z=>one(z,'staves')))put(a,'staves',2);
+  for(let staff=1;staff<=(m.mono?1:2);staff++)if(!safeAttrs.some(z=>all(z,'clef').some(c=>Number(c.getAttribute('number')||1)===staff))){
+   const c=add(a,'clef');if(!m.mono)c.setAttribute('number',String(staff));put(c,'sign',m.clefs[staff-1][0]);put(c,'line',Number(m.clefs[staff-1][1]));
+  }
+  if(transpose&&!safeAttrs.some(z=>one(z,'transpose'))){const t=add(a,'transpose');for(const attr of transpose.attributes)t.setAttribute(attr.name,attr.value);for(const child of kids(transpose))t.append(child.cloneNode(true));}
+ }
+}
+function inheritedTranspose(score,index){
+ for(let i=index;i>=0;i--){const a=all(score.measure(i).node,'attributes').flatMap(x=>all(x,'transpose')).at(-1);if(a)return a;}
+ return null;
+}
+function structuralMeasureCheck(score,affected,neighbors=[]){
+ if(score.tempoChoices?.length&&score.measures.some(m=>m.tempoMarks.some((t,i)=>m.tempoMarks.some((u,j)=>j!==i&&u.at===t.at&&Math.abs(u.bpm-t.bpm)>.1))))throw Error('Resuelve primero las indicaciones de tempo contradictorias.');
+
+ for(const m of affected){
+  if(m.node.querySelector('repeat,ending,pedal,wedge,octave-shift,dashes,bracket,segno,coda,sound[dacapo],sound[dalsegno],sound[tocoda],sound[fine],sound[segno],sound[coda],staff-details,measure-style,part-symbol,directive'))throw Error('Este grupo contiene instrucciones estructurales de repetición, pedal o maquetación. Edita sus límites en MuseScore.');
+ }
+}
+function renumberMeasures(score,firstNumber){
+ const nodes=all(score.part,'measure'),start=root.PracticaScoreFiles?.hasOptionalPickup?.(score.doc)?0:firstNumber===0&&nodes[0]?.getAttribute('implicit')!=='yes'?1:firstNumber;
+ nodes.forEach((node,i)=>node.setAttribute('number',String(start+i)));
+}
+function editMeasureRange(source,{kind,start,end=start,scope='all',clipboard=null,commonMeterTempo=false,fixedMeasureCount=false}){if(start===0&&['insert','delete'].includes(kind)&&root.PracticaScoreFiles?.hasOptionalPickup?.(source.doc))throw Error('El compás 0 es una anacrusa opcional. Puedes vaciar sus notas, pero no desplazarlo.');
+ const options={mono:source.kind==='mono-roll',measureOnly:source.measureOnly,tempoChoices:source.tempoChoices};
+ const score=parse(serialize(source),options),staffs=measureStaffs(score,scope),whole=staffs.length===(options.mono?1:2),firstNumber=Number(score.measure(0).number);
+ if(kind==='replace'){
+  if(!clipboard?.measures.length)throw Error('Copia primero uno o varios compases.');
+  const dst=measureRange(score,start,start+clipboard.measures.length-1);measureLinks(dst,clipboard.staffs);
+  dst.forEach((m,i)=>{clearMeasureStaffs(m,clipboard.staffs);pasteMeasureGroups(m,clipboard.measures[i]);});
+ }else if(kind==='clear'||kind==='delete'&&(!whole||commonMeterTempo||fixedMeasureCount)){
+  const range=measureRange(score,start,end);measureLinks(range,staffs);for(const m of range)clearMeasureStaffs(m,staffs);
+ }else if(kind==='insert'){
+  if(commonMeterTempo||fixedMeasureCount)throw Error('Los compases son comunes al conjunto. Inserta desde el editor de todas las pistas.');
+  if(!clipboard?.measures.length||!int(start,0,score.measures.length))throw Error('Copia los compases y elige su destino.');
+  if(score.measures.length+clipboard.measures.length>160)throw Error('Se alcanzaría el límite de 160 compases del editor.');
+  if(!int(firstNumber,0,9999)||score.measures.some((m,i)=>Number(m.number)!==firstNumber+i))throw Error('La numeración del original no es consecutiva. Conserva esa maquetación en MuseScore.');
+  if(clipboard.measures.some(m=>m.partial)||start===0&&score.measure(0).partial)throw Error('La anacrusa debe permanecer al inicio; no puede insertarse como un compás ordinario.');
+  const next=score.measures[start],previous=score.measures[start-1],context=previous||next;
+  structuralMeasureCheck(score,[],[previous,next]);measureBoundarySafe(score,start);
+  // The new measures use the source meter and exact source divisions. Key,
+  // clefs and tempo are inherited from the insertion point.
+  if(next)writeMeasureContext(next,{full:!previous,transpose:inheritedTranspose(score,start)});
+  let priorMeter=previous&&[previous.numer,previous.denom],priorDiv=previous?.div;
+  for(const f of clipboard.measures){
+   const node=make(score.part,'measure');node.setAttribute('number',String(firstNumber+start));
+   const div=f.div,expected=Math.round(f.length*div);
+   const m={node,mono:options.mono,div,numer:f.numer,denom:f.denom,expected,total:expected,partial:false,number:firstNumber+start,clefs:[...context.clefs],fifths:context.fifths,mode:context.mode,startAttrs:[]};
+   if(!previous&&priorDiv===undefined){writeMeasureContext(m,{transpose:inheritedTranspose(score,start)});if(context.tempo!=null)add(node,'sound').setAttribute('tempo',String(context.tempo));}
+   else if(priorDiv!==div||priorMeter[0]!==f.numer||priorMeter[1]!==f.denom)writeMeasureContext(m,{full:false,meter:priorMeter[0]!==f.numer||priorMeter[1]!==f.denom});
+   priorMeter=[f.numer,f.denom];priorDiv=div;
+   const fw=add(node,'forward');add(fw,'duration',expected);
+   pasteMeasureGroups(m,f);score.part.insertBefore(node,next?.node||null);
+  }
+  renumberMeasures(score,firstNumber);
+ }else if(kind==='delete'){
+  if(!int(firstNumber,0,9999)||score.measures.some((m,i)=>Number(m.number)!==firstNumber+i))throw Error('La numeración del original no es consecutiva. Conserva esa maquetación en MuseScore.');
+  const dropped=measureRange(score,start,end);
+  if(dropped.length===score.measures.length)throw Error('La partitura debe conservar al menos un compás. Usa Vaciar si quieres empezar de nuevo.');
+  const previous=score.measures[start-1],next=score.measures[end+1];structuralMeasureCheck(score,dropped,[previous,next]);measureLinks(dropped,staffs);measureBoundarySafe(score,start);measureBoundarySafe(score,end+1);
+  if(next){
+   writeMeasureContext(next,{transpose:inheritedTranspose(score,end+1)});
+   // Restore the tempo actually in force at the next retained bar, when
+   // deleting the bar where a tempo mark was originally written.
+   const priorTempo=previous&&(selectedTempoMarks(previous).at(-1)?.bpm??previous.tempo);
+   if(next.tempo!=null&&next.tempo!==priorTempo&&!next.tempoMarks.some(t=>t.at===0)){
+    const sound=make(next.node,'sound');sound.setAttribute('tempo',String(next.tempo));next.node.insertBefore(sound,kids(next.node).find(x=>['note','backup','forward','barline'].includes(x.localName))||null);
+   }
+  }
+  dropped.forEach(m=>m.node.remove());renumberMeasures(score,firstNumber);
+ }else throw Error('Acción de compás desconocida.');
+ const edited=parse(serialize(score),options);
+ // Reconcile accidentals in affected notes (pitch, spelling and duration are
+ // never changed). Preserve other notes' written accidental signs.
+ if(kind==='replace'||kind==='insert'){for(let i=start;i<start+clipboard.measures.length;i++)for(const st of clipboard.staffs)fixAccidentals(edited,i,i,st);}
+ return parse(serialize(edited),options);
+}
+
 function appendMeasure(score){if(score.measures.length>=160)throw Error('Se alcanzó el límite de 160 compases del editor.');const last=score.measures.at(-1),node=make(score.part,'measure'),prev=Number(last.number);node.setAttribute('number',String(Number.isSafeInteger(prev)?prev+1:score.measures.length+1));const fw=add(node,'forward');add(fw,'duration',last.expected);score.part.appendChild(node);return score.measures.length;}
 // A single horizontal axis, measured in quarter-note beats, shared by both hands.
 function makeTimeline(score){let cursor=0;const measures=score.measures.map(m=>{const start=cursor,length=(m.partial?m.total:m.expected)/m.div;cursor+=length;return {m,start,length,end:cursor};});return {measures,total:cursor};}
+// The editor previews the written timeline, not a stale library copy. Every
+// onset and release uses the same tempo conversion, including changes within
+// a measure, pickup measures and tied notes over bar lines.
+function draftPlayback(score){
+ const timeline=makeTimeline(score),tempo=new Map([[0,120]]),notes=[],tied=new Map();
+ let transpose=0;
+ for(const {m,start,length} of timeline.measures){
+  if(Number.isFinite(m.tempo)&&m.tempo>0)tempo.set(start,m.tempo);
+  for(const t of selectedTempoMarks(m))if(t.at>=0&&t.at/m.div<length&&t.bpm>0)tempo.set(start+t.at/m.div,t.bpm);
+  if(score.kind==='mono-roll')for(const a of all(m.node,'attributes'))for(const t of all(a,'transpose'))transpose=num(t,'chromatic')+12*num(t,'octave-change');
+  for(const note of [...m.notes].sort((a,b)=>a.at-b.at)){
+   if(note.rest)continue;
+   const beat=start+note.at/m.div,end=beat+note.duration/m.div,midi=note.midi+transpose,key=note.staff+':'+note.voice+':'+midi,previous=tied.get(key);
+   if(note.ties.includes('stop')&&previous&&Math.abs(previous.end-beat)<EPS){previous.end=end;if(!note.ties.includes('start'))tied.delete(key);continue;}
+   const event={beat,end,midi,staff:note.staff};notes.push(event);if(note.ties.includes('start'))tied.set(key,event);else tied.delete(key);
+  }
+ }
+ const points=[...tempo].sort((a,b)=>a[0]-b[0]).map(([beat,bpm])=>({beat,bpm,sec:0}));
+ for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i];b.sec=a.sec+(b.beat-a.beat)*60/a.bpm;}
+ const rawSec=beat=>{const p=points.findLast(p=>p.beat<=beat)||points[0];return p.sec+(beat-p.beat)*60/p.bpm;},rawBeat=sec=>{const p=points.findLast(p=>p.sec<=sec)||points[0];return p.beat+(sec-p.sec)*p.bpm/60;};
+ // The optional composing area stays full-width on screen but its unused
+ // beginning/end must not introduce silence into the finished performance.
+ let startBeat=0,gapStart=0,gapEnd=0;
+ if(root.PracticaScoreFiles?.hasOptionalPickup?.(score.doc)&&timeline.measures.length>1){
+  gapEnd=timeline.measures[1].start;const pickup=notes.filter(n=>n.beat<gapEnd-EPS);
+  startBeat=pickup.length?Math.min(...pickup.map(n=>n.beat)):gapEnd;
+  gapStart=pickup.length?Math.min(gapEnd,Math.max(...pickup.map(n=>n.end))):0;
+ }
+ const skipped=Math.max(0,rawSec(gapEnd)-rawSec(gapStart)),skipAt=rawSec(gapStart);
+ const secAt=beat=>skipped&&beat>=gapStart?rawSec(Math.max(beat,gapEnd))-skipped:rawSec(beat),beatAt=sec=>rawBeat(skipped&&sec>=skipAt?sec+skipped:sec);
+ // MusicXML General MIDI programs are one-based; the MS Basic player uses
+ // the established instrument IDs. Unknown or unspecified programs use piano.
+ const partInfo=all(one(score.doc.documentElement,'part-list'),'score-part').find(n=>n.getAttribute('id')===score.part.getAttribute('id'));
+ const program=num(one(partInfo,'midi-instrument'),'midi-program',1);
+ const timbre=score.kind==='piano'?'piano':({17:'organ',18:'organ',19:'organ',20:'organ',25:'guitar',26:'guitar',33:'bass',34:'bass',35:'bass',41:'violin',43:'cello',48:'timpani',57:'trumpet',58:'trombone',59:'tuba',61:'french-horn',66:'alto-sax',67:'tenor-sax',69:'oboe',71:'bassoon',72:'clarinet',73:'piccolo',74:'flute',75:'recorder',80:'ocarina',13:'marimba',14:'xylophone'}[program]||'piano');
+ return {timeline,secAt,beatAt,timbre,startBeat,gapStart,gapEnd,notes:notes.sort((a,b)=>a.beat-b.beat||a.midi-b.midi)};
+}
 function gridQuantum(div,px=Infinity,denom=4){
  if(px===Infinity)return div%4===0?div/4:div%2===0?div/2:1;
  // At each level subdivide only into exact integer MusicXML divisions.
@@ -538,7 +732,7 @@ function editorIcon(control,name,label,{caption='',compact='',iconOnly=false}={}
 function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initialMeasure=0,initialTitle,mono=false,tempoChoices=[],partDraft=false,partLabel="",commonMeterTempo=false,fixedMeasureCount=false,saveLabel='Guardar copia',reviewPlan=null,reviewPages=[]}={}){
  if(root.PulsoEditor?.isOpen?.()||document.querySelector('.pse-dialog[open]'))throw Error('Ya hay una partitura abierta en el editor.');
  const reparse=x=>parse(x,{mono,tempoChoices});
- let score=normalizeEditingDivisions(reparse(xml),1680),mi=Math.max(0,Math.min(score.measures.length-1,Number(initialMeasure)||0)),selected=0,dirty=false,busy=false,history=[],future=[],closed=false;
+ let score=normalizeEditingDivisions(reparse(xml),1680),mi=Math.max(0,Math.min(score.measures.length-1,Number(initialMeasure)||0)),selected=-1,dirty=false,busy=false,history=[],future=[],closed=false;
  const omr=root.PracticaOMRReview,reviewMode=!!(omr&&reviewPlan?.measures?.length);if(reviewMode){const pending=omr.annotate(score.doc,reviewPlan);if(pending.length){mi=pending[0].measureIndex;selected=pending[0].notes[0]?.index||0}}
  const isReviewNote=event=>!!(reviewMode&&event?.node.hasAttribute(omr.NOTE));const reviewRows=()=>reviewMode?omr.pending(score.doc):[];
  const n=(tag,text='',cls='',attrs={})=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e;};
@@ -550,6 +744,92 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
  const [titleLabel,titleInput]=input('Título','text',initialTitle||str(score.doc.documentElement,'movement-title')||str(one(score.doc.documentElement,'work'),'work-title')||'',{maxlength:90});titleInput.oninput=()=>{dirty=true};if(partDraft)titleInput.disabled=true;
  let zoom=1,pitchZoom=1,xBase=88,rollView=null,gesture=null,points=new Map(),pinch=null,zoomFrame=0,lastTap=null,holdTimer=0,contextMenu=null,addMode=false,addStaff=1,editAnchor=null,addVoice=mono?score.monoVoice:'1',addFigure=1;
  let tupletRatio="",tupletPicking=false,tupletSelection=new Set();
+ let draftAudio=null,draftMaster=null,transportModel=null,transportBeat=null,transportEpoch=0,transportPending=false,transportPlaying=false,transportOrigin=0,transportTimer=null,transportFrame=0,transportQueue=[],transportIndex=0,transportNodes=[];
+ const transportIcons={start:['M5 5v14','m19 5-10 7 10 7z'],play:['m8 5 12 7-12 7z'],pause:['M9 5v14','M15 5v14'],stop:['M6 6h12v12H6z']};
+ function transportIcon(b,key,label){b.setAttribute('aria-label',label);b.title=label;b.classList.add('pse-icon-action','pse-icon-only');const svg=s('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'});for(const d of transportIcons[key])svg.append(s('path',{d}));b.replaceChildren(svg);return b;}
+ const firstBeatBtn=transportIcon(button('Inicio',()=>transportSeek(0,false),'pse-transport-control'),'start','Ir al principio');
+ const transportPlayBtn=transportIcon(button('Reproducir',()=>transportPlaying||transportPending?pauseTransport():playTransport(),'pse-transport-control pse-transport-play'),'play','Reproducir borrador');
+ const transportStopBtn=transportIcon(button('Detener',()=>transportSeek(0,true),'pse-transport-control'),'stop','Detener reproducción');
+ function transportMeasure(){if(transportBeat===null)return mi;const spans=(transportPlaying||transportPending?transportModel.timeline:makeTimeline(score)).measures;return (spans.find(a=>transportBeat<a.end-EPS)||spans.at(-1)).m.index;}
+ function refreshTransport(){
+  const active=transportPlaying||transportPending,label=active?'Pausar reproducción':'Reproducir borrador';
+  if(transportPlayBtn.title!==label)transportIcon(transportPlayBtn,active?'pause':'play',label);
+  transportPlayBtn.setAttribute('aria-pressed',String(active));transportPlayBtn.disabled=busy||!score.measures.some(m=>m.notes.some(n=>!n.rest));
+  firstBeatBtn.disabled=transportMeasure()===0&&!(transportBeat>EPS)&&!(editAnchor?.measure===0&&editAnchor.tick>0);
+  transportStopBtn.disabled=!active&&!(transportBeat>EPS);
+  const position=transportMeasure(),measureSelect=navigation.querySelector('select');
+  if(measureSelect&&measureSelect.value!==String(position))measureSelect.value=String(position);
+  const previous=navigation.querySelector('[aria-label="Compás anterior"]'),next=navigation.querySelector('[aria-label="Compás siguiente"]');
+  if(previous)previous.disabled=position===0;
+  if(next)next.disabled=position>=score.measures.length-1;
+ }
+ function drawTransportCursor(follow=false){
+  if(transportBeat===null){rollView?.querySelector('[data-transport-cursor]')?.remove();return;}
+  if(viewMode==='bars'&&rollView){
+   let line=rollView.querySelector('[data-transport-cursor]');const x=transportBeat*pxBeat();
+   if(!line){line=s('line',{y1:0,y2:rollHeight(),stroke:'#ed645a','stroke-width':2,'pointer-events':'none','data-transport-cursor':'true'});rollView.append(line);}
+   line.setAttribute('x1',x);line.setAttribute('x2',x);
+   if(follow&&(x<grid.scrollLeft||x>grid.scrollLeft+grid.clientWidth-KEY_WIDTH-24))grid.scrollLeft=Math.max(0,x-(grid.clientWidth-KEY_WIDTH)*.22);
+  }else if(viewMode==='staff'&&staffStrip)staffStrip.update(transportMeasure(),null,transportBeat,staffHost,follow);
+ }
+ function transportNow(){return transportPlaying&&draftAudio?clamp(transportModel.beatAt(draftAudio.currentTime-transportOrigin),transportModel.startBeat,transportModel.timeline.total):transportBeat;}
+ function silenceTransport(){
+  transportEpoch++;clearInterval(transportTimer);cancelAnimationFrame(transportFrame);transportTimer=null;transportFrame=0;
+  for(const a of transportNodes){try{a.o.stop();}catch{}try{a.o.disconnect();a.v?.disconnect();}catch{}}
+  transportNodes=[];transportPlaying=false;transportPending=false;refreshTransport();
+ }
+ function pauseTransport({clear=false,announce=true}={}){
+  const was=transportPlaying||transportPending;if(transportPlaying)transportBeat=transportNow();silenceTransport();
+  if(clear)transportBeat=null;drawTransportCursor(false);refreshTransport();if(was&&announce)setStatus('Reproducción pausada.');
+ }
+ function transportSeek(i,stop=false){
+  const resume=!stop&&(transportPlaying||transportPending);pauseTransport({clear:true,announce:false});
+  goto(i,true);transportBeat=makeTimeline(score).measures[mi].start;drawTransportCursor(true);refreshTransport();
+  if(resume)playTransport();else if(stop)setStatus('Reproducción detenida.');
+ }
+ function transportJump(delta){transportSeek(transportMeasure()+delta,false);}
+ function scheduleTransport(){
+  if(!transportPlaying)return;const now=draftAudio.currentTime,look=now+.16;
+  transportNodes=transportNodes.filter(a=>a.until>now);
+  while(transportIndex<transportQueue.length&&transportOrigin+transportModel.secAt(transportQueue[transportIndex].beat)<look){
+   const note=transportQueue[transportIndex++],at=Math.max(now,transportOrigin+transportModel.secAt(note.beat)),end=transportOrigin+transportModel.secAt(note.end),duration=end-at;if(duration<=.006)continue;
+   let a;try{a=root.PulsoTimbres?.play(draftAudio,note.midi,at,duration,'guide',false,null,draftMaster,transportModel.timbre)}catch{}
+   if(!a){try{const o=draftAudio.createOscillator(),v=draftAudio.createGain(),amp=.045;o.type='triangle';o.frequency.value=440*2**((note.midi-69)/12);v.gain.setValueAtTime(.0001,at);v.gain.linearRampToValueAtTime(amp,at+Math.min(.016,duration*.3));v.gain.setValueAtTime(amp,Math.max(at+Math.min(.016,duration*.3),end-.025));v.gain.linearRampToValueAtTime(.0001,end+.015);o.connect(v);v.connect(draftMaster);o.start(at);o.stop(end+.02);a={o,v};}catch{}}
+   if(a)transportNodes.push({...a,until:end+.25});
+  }
+ }
+ function advanceTransport(){
+  if(!transportPlaying)return;transportBeat=transportNow();drawTransportCursor(true);refreshTransport();
+  if(transportBeat>=transportModel.timeline.total-EPS){silenceTransport();setStatus('Reproducción finalizada.');return;}
+  transportFrame=requestAnimationFrame(advanceTransport);
+ }
+ async function playTransport(){
+  if(transportPlaying||transportPending||busy||closed||recordDialog)return;
+  transportModel=draftPlayback(score);
+  if(!transportModel.notes.length){setStatus('No hay notas que reproducir.');return;}
+  if(transportBeat===null){const span=transportModel.timeline.measures[mi];transportBeat=span.start+(editAnchor?.measure===mi?editAnchor.tick/span.m.div:0);}
+  if(transportBeat>=transportModel.timeline.total-EPS)transportBeat=transportModel.startBeat;
+  transportBeat=Math.max(transportModel.startBeat,transportBeat);
+  if(transportBeat>=transportModel.gapStart-EPS&&transportBeat<transportModel.gapEnd-EPS)transportBeat=transportModel.gapEnd;
+  const request=++transportEpoch;transportPending=true;refreshTransport();
+  try{
+   const C=root.AudioContext||root.webkitAudioContext;if(!C)throw Error('Audio no disponible.');
+   if(!draftAudio){draftAudio=new C();root.PulsoTimbres?.setContextPianoBank?.(draftAudio,'msbasic');draftMaster=draftAudio.createGain();draftMaster.gain.value=.45;draftMaster.connect(draftAudio.destination);}
+   await draftAudio.resume();if(request!==transportEpoch||closed)return;
+   setStatus('Preparando MS Basic…');
+   if(root.PulsoTimbres?.wait)await root.PulsoTimbres.wait(draftAudio,transportModel.timbre,8000);else if(root.PulsoTimbres?.prepare)await Promise.race([Promise.resolve(root.PulsoTimbres.prepare(draftAudio,transportModel.timbre)).catch(()=>false),new Promise(r=>setTimeout(r,8000))]);
+   if(request!==transportEpoch||closed)return;
+   transportQueue=transportModel.notes.filter(n=>n.end>transportBeat+EPS).map(n=>n.beat<transportBeat?{...n,beat:transportBeat}:n);
+   if(!transportQueue.length){silenceTransport();setStatus('No quedan notas desde este punto. Vuelve al principio.');return;}
+   transportIndex=0;transportOrigin=draftAudio.currentTime+.04-transportModel.secAt(transportBeat);transportPending=false;transportPlaying=true;refreshTransport();
+   const fallback=!root.PulsoTimbres?.play||!root.PulsoTimbres?.activeBank||root.PulsoTimbres.activeBank(draftAudio,transportModel.timbre)!=='msbasic';
+   setStatus(fallback?'Reproduciendo borrador · sonido de respaldo temporal.':'Reproduciendo borrador · MS Basic.');
+   scheduleTransport();transportTimer=setInterval(scheduleTransport,35);advanceTransport();
+  }catch(e){if(request!==transportEpoch||closed)return;silenceTransport();setStatus(e.message||'No se pudo reproducir el borrador.',true);}
+ }
+ function hideTransport(){if(document.hidden&&(transportPlaying||transportPending))pauseTransport();}
+ document.addEventListener('visibilitychange',hideTransport);
+
  let viewMode='bars',staffSignature=null,staffLayout=null,staffStrip=null,staffRequest=0,staffPending=null,multi=false,selection=new Set(),clipboard=[];
  const staffHost=n('div','','pse-native-staff',{role:'region','aria-label':'Partitura editable'});staffHost.hidden=true;
  const modeSwitch=n('div','','pse-workspace-views',{role:'group','aria-label':'Vista del editor'});
@@ -566,19 +846,19 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
    if(!staffStrip){staffStrip=root.PulsoEngrave.draftContinuous(fresh,hit=>{
     const span=makeTimeline(score).measures[hit.measure],m=score.measure(hit.measure),match=m.notes.filter(a=>!a.rest&&a.midi===hit.midi&&a.staff===hit.staff&&Math.abs(span.start+a.at/m.div-hit.beat)<1e-5);
     if(match.length!==1){setStatus('No se puede asociar esta nota de forma inequívoca. Vuelve a Barras para editarla.');return;}
-    mi=hit.measure;selected=match[0].index;selectPoint({measure:mi,tick:match[0].at});if(multi)toggleNote(mi,selected);else{render();side.open=true;}
+    pauseTransport({clear:true,announce:false});mi=hit.measure;selected=match[0].index;selectPoint({measure:mi,tick:match[0].at});if(multi)toggleNote(mi,selected);else{render();side.open=true;}
    });staffHost.replaceChildren(staffStrip.svg);}
-   staffStrip.update(mi,wanted,wanted?.beat??span.start,staffHost,true);
+   if(transportBeat===null)staffStrip.update(mi,wanted,wanted?.beat??span.start,staffHost,true);else drawTransportCursor(true);
   }catch(e){if(ticket===staffRequest){staffSignature=null;staffHost.replaceChildren(n('p','La vista de partitura no está disponible para este borrador. Puedes continuar editando en Barras.','pse-copy'),button('Volver a Barras',()=>changeView('bars')));}}
  }
  function toggleNote(m,i){const key=m+':'+i;if(selection.has(key))selection.delete(key);else selection.add(key);render()}
  function selectedEvents(){return (multi?[...selection]:[mi+':'+selected]).map(k=>k.split(':').map(Number)).map(([m,i])=>({m:score.measure(m),e:score.measure(m).notes[i]})).filter(x=>x.e);}
  function copyNotes(){try{const events=selectedEvents(),tl=makeTimeline(score);if(!events.length)throw Error('Selecciona al menos una nota.');if(events.some(({e})=>e.lock||e.ties.length||e.node.querySelector('notations,lyric,beam,articulations,technical,time-modification')))throw Error('Para preservar articulaciones o figuras vinculadas, copia ese fragmento en MuseScore.');const start=Math.min(...events.map(({m,e})=>tl.measures[m.index].start+e.at/m.div));clipboard=events.map(({m,e})=>({offset:tl.measures[m.index].start+e.at/m.div-start,duration:e.duration/m.div,midi:e.midi,rest:e.rest,staff:e.staff,voice:e.voice,spelling:e.pitch})).sort((a,b)=>a.offset-b.offset||b.duration-a.duration);setStatus(clipboard.length+' eventos copiados. Selecciona dónde pegar.');render();}catch(e){setStatus(e.message,true)}}
- function pasteNotes(){if(!clipboard.length)return;const tl=makeTimeline(score),span=tl.measures[mi],base=span.start+(editAnchor?.measure===mi?editAnchor.tick:score.measure(mi).notes[selected]?.at||0)/span.m.div;mutate(()=>{
+ function pasteNotes(){if(!clipboard.length)return;const tl=makeTimeline(score),span=tl.measures[mi],base=span.start+(editAnchor?.measure===mi?editAnchor.tick:score.measure(mi).notes[selected]?.at||0)/span.m.div;let pasted=null;const marker='data-practica-temporary-paste';mutate(()=>{
    let last=null;for(const e of clipboard){const beat=base+e.offset,t=tl.measures.find(z=>beat>=z.start-EPS&&beat<z.end-EPS);if(!t)throw Error('El fragmento no cabe en la partitura.');const m=score.measure(t.m.index),onset=(beat-t.start)*m.div,duration=e.duration*m.div;if(Math.abs(onset-Math.round(onset))>EPS||Math.abs(duration-Math.round(duration))>EPS)throw Error('La rejilla no conserva exactamente el fragmento.');
-    const i=addNote(m,{...e,onset:Math.round(onset),duration:Math.round(duration)});score=reparse(serialize(score));fixAccidentals(score,m.index);score=reparse(serialize(score));last={measure:m.index,index:i};}
-   return last;
-  },{});}
+    const i=addNote(m,{...e,onset:Math.round(onset),duration:Math.round(duration)});kids(m.node).filter(a=>a.localName==='note')[i].setAttribute(marker,'1');score=reparse(serialize(score));fixAccidentals(score,m.index);score=reparse(serialize(score));last={measure:m.index,index:i};}
+   pasted=new Set();for(const mm of score.measures)for(const e of mm.notes)if(e.node.hasAttribute(marker)){e.node.removeAttribute(marker);pasted.add(mm.index+':'+e.index);}return last;
+  },{});if(pasted?.size>1){multi=true;selection=pasted;selected=-1;selectionButton.setAttribute('aria-pressed','true');grid.classList.add('pse-roll-select-active');render();}}
  function transposeSelection(delta){const events=selectedEvents();if(!events.length)return;mutate(()=>{for(const {m,e} of events){if(e.rest)continue;if(e.lock||e.ties.length)throw Error('La selección incluye notas protegidas.');applyPitch(e,spellMidi(e.midi+delta,m.fifths));}let next=reparse(serialize(score));for(const i of new Set(events.map(a=>a.m.index)))fixAccidentals(next,i);score=next;},{});}
  
  const BASE_X=88,BASE_Y=23,KEY_WIDTH=46,RULER=64;
@@ -587,20 +867,77 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
  const handNav=n('div','','pse-roll-hands',{role:'group','aria-label':'Asignación de mano'});
  const handButtons=new Map();for(const [staff,caption] of (mono?[]:[[1,'Derecha'],[2,'Izquierda']])){const b=button(caption,()=>changeHand(staff),staff===1?'pse-right-hand':'pse-left-hand');b.setAttribute('aria-label','Asignar mano '+caption.toLowerCase());b.title='Asignar mano '+caption.toLowerCase();const full=n('span',caption,'pse-hand-full'),short=n('span',staff===1?'D':'I','pse-hand-short');b.replaceChildren(full,short);handButtons.set(staff,b);handNav.append(b);}
  const zoomTools=n('div','','pse-roll-zoom'),zoomLabel=n('label','','pse-roll-zoom-label'),zoomRange=n('input','','',{type:'range',min:50,max:500,step:5,value:100,'aria-label':'Zoom de barras'}),zoomValue=n('output','100%','',{'aria-live':'off'}),gridValue=n('output','Rejilla','pse-grid-value',{'aria-live':'off'}),zoomAxis=field('Eje de zoom',[['both','Ambos'],['time','Tiempo'],['pitch','Altura']],'both',()=>zoomCaption());zoomAxis.classList.add('pse-zoom-axis');zoomLabel.append(n('span','Zoom'),zoomRange);zoomTools.append(zoomAxis,zoomLabel,zoomValue,gridValue,editorIcon(button('Ajustar',fitRoll,'pse-fit-roll'),'fit','Ajustar vista',{caption:'Ajustar'}),editorIcon(button('Restablecer',()=>resizeRoll({x:1,y:1},grid.clientWidth/2,grid.clientHeight/2),'pse-fit-roll'),'reset','Restablecer zoom',{caption:'Restablecer'}));zoomRange.oninput=()=>{const axis=zoomAxis.querySelector('select').value,value=Number(zoomRange.value)/100,ratio=value/zoom;resizeRoll({x:axis==='pitch'?zoom:value,y:axis==='time'?pitchZoom:axis==='pitch'?value:pitchZoom*ratio},grid.clientWidth/2,grid.clientHeight/2);};
- const toolbar=n('div','','pse-roll-toolbar'),addTools=n('div','','pse-roll-add-tools'),addDirect=button('＋ Añadir',()=>{if(viewMode==='staff')changeView('bars');multi=false;selection.clear();selectionButton.setAttribute('aria-pressed','false');addMode=!addMode;setAddMode();render();},'pse-roll-add-toggle'),changePointBtn=button('Cambios',()=>{lastTap=null;if(editAnchor){mi=editAnchor.measure;selected=0;}render();side.open=true;structure.open=true;structure.scrollIntoView({block:'nearest'});},'pse-roll-more'),pointCaption=n('output','Compás '+score.measure(mi).number+' · tiempo 1','pse-grid-value',{'aria-live':'polite'}),addMeasureBtn=button('＋ Compás',()=>{mutate(()=>({measure:appendMeasure(score),index:0}));seekRoll(mi);},'pse-roll-more');
- const handSelect=field('Mano al añadir',[[1,'Derecha'],[2,'Izquierda']],addStaff,v=>{addStaff=+v;setAddMode()}),voiceSelect=field('Voz al añadir',Array.from({length:8},(_,i)=>[String(i+1),'Voz '+(i+1)]),addVoice,v=>addVoice=v),figureSelect=field('Figura a añadir',[[4,'Redonda'],[2,'Blanca'],[1,'Negra'],[.5,'Corchea'],[.25,'Semicorchea']],addFigure,v=>addFigure=+v);addTools.append(...(mono?[]:[handSelect,voiceSelect]),figureSelect,n('p','Doble toque en una celda para añadir la figura elegida. En modo Añadir basta un toque. Si coincide con otra nota, elige la voz.','pse-copy'));const undoBtn=button('↶',undo,'pse-edit-undo'),redoBtn=button('↷',redo,'pse-edit-redo'),deleteBtn=button('Borrar',deleteSelected,'pse-edit-delete');undoBtn.setAttribute('aria-label','Deshacer');redoBtn.setAttribute('aria-label','Rehacer');deleteBtn.setAttribute('aria-label','Borrar nota seleccionada');const editButtons=n('div','','pse-roll-edit-actions',{role:'group','aria-label':'Historial y borrado'});editorIcon(undoBtn,'undo','Deshacer',{iconOnly:true});editorIcon(redoBtn,'redo','Rehacer',{iconOnly:true});editorIcon(deleteBtn,'trash','Borrar nota seleccionada',{iconOnly:true});editButtons.append(undoBtn,redoBtn,deleteBtn);
+ const toolbar=n('div','','pse-roll-toolbar'),addTools=n('div','','pse-roll-add-tools'),addDirect=button('＋ Añadir',()=>{if(viewMode==='staff')changeView('bars');multi=false;selection.clear();selected=-1;lastTap=null;grid.classList.remove('pse-roll-select-active');selectionButton.setAttribute('aria-pressed','false');addMode=!addMode;setAddMode();render();},'pse-roll-add-toggle'),changePointBtn=button('Cambios',()=>{lastTap=null;if(editAnchor){mi=editAnchor.measure;selected=0;}render();side.open=true;structure.open=true;structure.scrollIntoView({block:'nearest'});},'pse-roll-more'),pointCaption=n('output','Compás '+score.measure(mi).number+' · tiempo 1','pse-grid-value',{'aria-live':'polite'}),addMeasureBtn=button('＋ Compás',()=>{mutate(()=>({measure:appendMeasure(score),index:0}));seekRoll(mi);},'pse-roll-more');
+ const handSelect=field('Mano al añadir',[[1,'Derecha'],[2,'Izquierda']],addStaff,v=>{addStaff=+v;setAddMode()}),voiceSelect=field('Voz al añadir',Array.from({length:8},(_,i)=>[String(i+1),'Voz '+(i+1)]),addVoice,v=>addVoice=v),figureSelect=field('Figura a añadir',[[4,'Redonda'],[2,'Blanca'],[1,'Negra'],[.5,'Corchea'],[.25,'Semicorchea']],addFigure,v=>addFigure=+v);addTools.append(...(mono?[]:[handSelect,voiceSelect]),figureSelect,n('p','Doble toque en una celda para añadir la figura elegida. En modo Añadir basta un toque. Mismo ataque y duración: acorde. Otro ritmo: voz independiente.','pse-copy'));const undoBtn=button('↶',undo,'pse-edit-undo'),redoBtn=button('↷',redo,'pse-edit-redo'),deleteBtn=button('Borrar',deleteSelected,'pse-edit-delete');undoBtn.setAttribute('aria-label','Deshacer');redoBtn.setAttribute('aria-label','Rehacer');deleteBtn.setAttribute('aria-label','Borrar nota seleccionada');const editButtons=n('div','','pse-roll-edit-actions',{role:'group','aria-label':'Historial y borrado'});editorIcon(undoBtn,'undo','Deshacer',{iconOnly:true});editorIcon(redoBtn,'redo','Rehacer',{iconOnly:true});editorIcon(deleteBtn,'trash','Borrar nota seleccionada',{iconOnly:true});editButtons.append(undoBtn,redoBtn,deleteBtn);
  if(fixedMeasureCount){addMeasureBtn.disabled=true;addMeasureBtn.hidden=true;}
  editorIcon(addDirect,'add','Añadir nota',{caption:'Añadir'});editorIcon(changePointBtn,'properties','Propiedades del compás y tempo',{caption:'Cambios'});editorIcon(addMeasureBtn,'measure','Añadir compás',{caption:'Añadir compás'});
  const advanced=n('details','','pse-roll-advanced'),advancedContent=n('div','','pse-roll-advanced-content'),advancedActions=n('div','','pse-roll-advanced-actions'),advancedSummary=editorIcon(n('summary'),'view','Opciones de vista, rejilla y partitura',{caption:'Más opciones'});
  advanced.append(advancedSummary,advancedContent);advancedActions.append(addMeasureBtn,changePointBtn,pointCaption);
  const toolSection=(title,body)=>{const section=n('section','','pse-tool-section');section.append(n('h3',title,'pse-tool-heading'),body);return section;};
  advancedContent.append(toolSection('Vista y zoom',zoomTools),toolSection('Partitura',advancedActions));
+ // A separate compact sheet keeps the piano-roll itself free of permanent controls.
+ let measureClipboard=null;
+ const measureOpsButton=editorIcon(button('Compases',openMeasureOps),'measure','Copiar, pegar y eliminar compases',{caption:'Compases'});
+ if(!reviewMode)advancedActions.append(measureOpsButton);
+ function openMeasureOps(){
+  if(busy||closed||document.querySelector('.pse-measure-ops[open]'))return;
+  const panel=n('dialog','','pse-dialog pse-measure-ops',{'aria-label':'Editar compases completos'});
+  const header=n('header','','pse-header'),heading=n('h2','Compases'),content=n('main','','pse-body'),current=n('p','','pse-copy'),error=n('p','','pse-message',{role:'status','aria-live':'polite'});
+  const close=()=>{panel.close();panel.remove();measureOpsButton.focus({preventScroll:true});};
+  header.append(heading,button('Cerrar',close,'pse-close'));panel.addEventListener('cancel',e=>{e.preventDefault();close();});
+  const bars=score.measures.map(m=>[m.index,'Compás '+m.number]);
+  let start=mi,end=mi,target=mi,scope='all';
+  const sourceFields=n('div','','pse-fields'),from=field('Desde',bars,start,v=>{start=+v;if(end<start){end=start;to.querySelector('select').value=String(end);}update();}),to=field('Hasta',bars,end,v=>{end=+v;if(start>end){start=end;from.querySelector('select').value=String(start);}update();});
+  const hands=field('Pistas',[['all',mono?'Instrumento completo':'Ambas manos'],...(!mono?[['right','Mano derecha'],['left','Mano izquierda']]:[])],scope,v=>{scope=v;update();});sourceFields.append(from,to);if(!mono)sourceFields.append(hands);
+  const targetField=field('Pegar desde',[...bars,[bars.length,'Al final de la partitura']],target,v=>{target=+v;update();});
+  const sourceButtons=n('div','','pse-note-actions'),pasteButtons=n('div','','pse-note-actions');
+  const copy=button('Copiar',()=>{try{measureClipboard=copyMeasureRange(score,start,end,scope);measureClipboard.label='Compás '+score.measure(start).number+(end===start?'':'–'+score.measure(end).number)+' · '+scopeLabel(scope);error.classList.remove('pse-error');error.textContent='Fragmento copiado.';update();}catch(e){showError(e);}},'pse-primary');
+  const remove=button('Eliminar compases',()=>apply('delete')),clear=button('Vaciar notas',()=>apply('clear')),repeat=button('Repetir',()=>apply('repeat'));
+  const replace=button('Pegar y reemplazar',()=>apply('replace')),insert=button('Pegar e insertar',()=>apply('insert'));
+  const scopeLabel=v=>v==='right'?'mano derecha':v==='left'?'mano izquierda':mono?'instrumento completo':'ambas manos';
+  const clipLabel=n('strong','','pse-measure-copied');
+  const canShift=!(commonMeterTempo||fixedMeasureCount);
+  function update(){
+   current.textContent=(end-start+1)+' '+(end===start?'compás seleccionado':'compases seleccionados')+' · '+scopeLabel(scope);
+   const whole=scope==='all'&&canShift;
+   remove.textContent=whole?'Eliminar compases':'Borrar notas de las pistas';clear.hidden=!whole;repeat.disabled=!canShift;
+   clipLabel.textContent=measureClipboard?'Copiado: '+measureClipboard.label:'Todavía no hay compases copiados.';
+   replace.disabled=!measureClipboard||target+measureClipboard.measures.length>score.measures.length;
+   insert.disabled=!measureClipboard||!canShift;
+  }
+  function showError(e){error.textContent=e.message||String(e);error.classList.add('pse-error');}
+  function apply(kind){
+   try{
+    const toPaste=kind==='replace'||kind==='insert',index=kind==='repeat'?end+1:toPaste?target:start;
+    const fragment=kind==='repeat'?copyMeasureRange(score,start,end,scope):measureClipboard;
+    const updated=editMeasureRange(score,{kind:kind==='repeat'?'insert':kind,start:index,end,scope,clipboard:fragment,commonMeterTempo,fixedMeasureCount});
+    close();advanced.open=false;
+    const focus=Math.min(index,updated.measures.length-1);
+    mutate(()=>{score=updated;editAnchor={measure:focus,tick:0};return {measure:focus,index:-1};});
+    if(viewMode==='bars')seekRoll(focus);
+    setStatus(kind==='repeat'?'Compases repetidos inmediatamente después del fragmento.':kind==='insert'?'Compases insertados; la música posterior se ha desplazado.':kind==='replace'?'Compases reemplazados.':kind==='delete'&&scope==='all'&&canShift?'Compases eliminados.':'Notas eliminadas. Puedes deshacer el cambio.');
+   }catch(e){showError(e);}
+  }
+  sourceButtons.append(copy,repeat,remove,clear);pasteButtons.append(replace,insert);
+  const sourceSection=n('section','','pse-measure-section'),targetSection=n('section','','pse-measure-section');
+  sourceSection.append(n('h3','Seleccionar compases'),sourceFields,current,sourceButtons);
+  targetSection.append(n('h3','Pegar compases'),clipLabel,targetField,pasteButtons,n('p',canShift?'Reemplazar conserva la métrica del destino e intercambia sus notas. Insertar añade compases antes del destino y desplaza toda la música posterior.':'En esta parte, el compás y el tempo son comunes al conjunto. Solo se puede reemplazar o vaciar su música.','pse-copy'));
+  content.append(sourceSection,targetSection,error);panel.append(header,content);document.body.append(panel);update();panel.showModal();
+ }
+
+ if(!partDraft&&!reviewMode&&root.PracticaEditorWorkspace?.chooseInstrument){
+  const addTrackBtn=button('Añadir pista',async()=>{if(busy||closed)return;busy=true;addTrackBtn.disabled=true;try{
+   const api=root.PracticaEditorWorkspace,instrument=await api.chooseInstrument();if(!instrument)return;
+   const source=finalXml(true),timing=await api.readDraft(source),next=api.addTrack(source,instrument,timing);advanced.open=false;
+   await api.open({xml:next.xml,initialTitle:titleInput.value.trim(),initialDirty:true,initialMeasure:mi,initialTrackId:next.id,initialUndo:[...history.map(h=>h.xml),source],preferBars:true,saveLabel,onSave,onSaveFile,onExportNative,onExportHtml,onClose});dirty=false;dlg.close('arcade-transition');
+  }catch(e){setStatus(e.message||'No se pudo añadir la pista. El borrador original sigue abierto.',true);}finally{busy=false;addTrackBtn.disabled=false;}},'pse-roll-more');advancedActions.append(editorIcon(addTrackBtn,'add','Añadir pista',{caption:'Añadir pista'}));
+ }
  // Build the playable guide from the current unsaved right-hand draft. The
  // source remains a normal grand staff, and the guide is an optional part.
  const createGuideBtn=button('Generar pista Arcade',generateArcade,'pse-primary');const guideTools=n('div','','pse-roll-advanced-actions');guideTools.append(createGuideBtn,n('p','Toma la voz superior de la mano derecha. Podrás revisar las barras, el rango de 12 teclas y personalizarla.','pse-copy'));
  if(!mono&&!partDraft&&!reviewMode&&root.PracticaVoiceTrack?.open&&root.PracticaEditorWorkspace?.open)advancedContent.append(toolSection('Arcade',guideTools));
  async function generateArcade(){
-  if(busy||closed||mono||partDraft)return;let guide=null;busy=true;createGuideBtn.disabled=true;
+  if(busy||closed||mono||partDraft)return;pauseTransport({clear:true,announce:false});let guide=null;busy=true;createGuideBtn.disabled=true;
   try{
    const source=finalXml(),piece=await root.PulsoImport.read(new File([source],'borrador.musicxml')),right=root.PracticaVoiceTrack.choices(piece).filter(r=>String(r.t.xmlStaff||1)==='1');if(!right.length)throw Error('Añade al menos una nota a la mano derecha.');
    advanced.open=false;const openGuide=root.PulsoScanBridge?.openVoiceEditor||((x,opts)=>root.PracticaVoiceTrack.open({...opts,xml:x}));
@@ -613,12 +950,14 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
  }
 
  changePointBtn.addEventListener('click',()=>{advanced.open=false;});
- const selectionButton=editorIcon(button('Seleccionar',()=>{multi=!multi;selection.clear();addMode=false;setAddMode();selectionButton.setAttribute('aria-pressed',String(multi));render();},'pse-multi-toggle'),'view','Seleccionar varias notas',{caption:'Seleccionar'});
+ const selectionButton=editorIcon(button('Seleccionar',()=>{multi=!multi;selection.clear();selected=-1;addMode=false;lastTap=null;grid.classList.toggle('pse-roll-select-active',multi);setAddMode();selectionButton.setAttribute('aria-pressed',String(multi));render();},'pse-multi-toggle'),'view','Seleccionar varias notas',{caption:'Seleccionar'});
  const selectionTools=n('div','','pse-selection-tools');selectionTools.hidden=true;const selectionCount=n('strong','','pse-grid-value');
- const selectMeasure=button('Compás',()=>{selection=new Set(score.measure(mi).notes.map(e=>mi+':'+e.index));render()});
+ const selectMeasure=button('Compás',()=>{multi=true;selected=-1;selectionButton.setAttribute('aria-pressed','true');grid.classList.add('pse-roll-select-active');selection=new Set(score.measure(mi).notes.filter(e=>!e.rest).map(e=>mi+':'+e.index));render()});
  const copyButton=button('Copiar',copyNotes),pasteButton=button('Pegar',pasteNotes),downOct=button('−8ª',()=>transposeSelection(-12)),upOct=button('+8ª',()=>transposeSelection(12));downOct.title='Bajar una octava';upOct.title='Subir una octava';
  selectionButton.querySelector('svg')?.replaceChildren(s('rect',{x:5,y:5,width:14,height:14,rx:2,fill:'none',stroke:'currentColor','stroke-width':1.8,'stroke-dasharray':'3 2'}));
- selectionTools.append(selectionCount,selectMeasure,copyButton,pasteButton,downOct,upOct);
+ const selectHand=button('Mano',()=>{multi=true;selected=-1;selectionButton.setAttribute('aria-pressed','true');grid.classList.add('pse-roll-select-active');selection=new Set(score.measure(mi).notes.filter(e=>!e.rest&&e.staff===addStaff).map(e=>mi+':'+e.index));render()});selectHand.title='Seleccionar las notas de la mano activa en el compás';selectHand.setAttribute('aria-label','Seleccionar mano activa en el compás');
+ const quickMeasures=button('Compases…',openMeasureOps);quickMeasures.setAttribute('aria-label','Editar varios compases');
+ selectionTools.append(selectionCount,selectMeasure,...(mono?[]:[selectHand]),copyButton,pasteButton,downOct,upOct,...(reviewMode?[]:[quickMeasures]));
  const primary=n('div','','pse-roll-primary',{role:'group','aria-label':'Edición de notas'});primary.append(selectionButton,addDirect,editButtons);const navGroup=n('div','','pse-roll-nav-group',{role:'group','aria-label':'Navegación y grabación'});navigation.setAttribute('role','group');navigation.setAttribute('aria-label','Compás actual');navGroup.append(navigation);toolbar.append(navGroup,primary,advanced);setAddMode();
  // Recording is a separate modal: edits, navigation, save and undo remain
  // inaccessible during count-in/capture. MIDI is acquired only on explicit
@@ -627,7 +966,7 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
  const recordButton=editorIcon(button('Grabar',openRecording,'pse-roll-more pse-record-button'),'record','Grabar',{caption:'Grabar'});
  navGroup.append(modeSwitch);
  function openRecording(){
-  if(busy||recordDialog)return;
+  if(busy||recordDialog)return;pauseTransport({clear:true,announce:false});
   const r=n('dialog','','pse-dialog pse-record-dialog',{'aria-label':'Grabación cuantizada'}),panel=n('div','','pse-record-panel'),heading=n('h2','Grabación cuantizada'),info=n('p',mono?'Graba una melodía de una sola nota cada vez siguiendo el metrónomo. Usa auriculares para evitar que el micrófono recoja los clics. El tempo de grabación no cambia el tempo escrito.':'Graba una mano siguiendo el metrónomo y añade la otra después. El tempo de grabación no cambia el tempo escrito.','pse-copy');
   const current=editAnchor||{measure:mi,tick:0},initial=makeTimeline(score).measures[current.measure].start+current.tick/score.measure(current.measure).div;
   let hand=1,position=initial,sub='sixteenth',deviceId=null,connected=false,phase='idle',capture=null,midi=null,mic=null,audio=null,timer=null,nextClick=null,startTime=0,baseBpm=60,clicks=[],previewNotes=null,limitSeconds=600,deviceList=[],pendingNodes=new Map();
@@ -787,7 +1126,7 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
    for(let i=0;i<count;i++)tupletControls.append(field('Posición '+(i+1),pitches,'',v=>slots[i]=v==='rest'?null:v===''?undefined:+v));
    tupletControls.append(button('Añadir grupo completo',()=>{if(slots.some(v=>v===undefined))return setStatus('Elige todas las notas o silencios del grupo.',true);mutate(mm=>({measure:mi,index:addTuplet(mm,{staff,voice,onset,ratio:tupletRatio,written,slots})}),{accidentals:true});}));
  }
- function setAddMode(){for(const [staff,b] of handButtons)b.setAttribute('aria-pressed',String((addMode?addStaff:score.measure(mi).notes[selected]?.staff)===staff));addTools.hidden=!addMode;addDirect.setAttribute('aria-pressed',String(addMode));grid.classList.toggle('pse-roll-add-active',addMode);}
+ function setAddMode(){for(const [staff,b] of handButtons)b.setAttribute('aria-pressed',String((addMode?addStaff:score.measure(mi).notes[selected]?.staff||addStaff)===staff));addTools.hidden=!addMode;addDirect.setAttribute('aria-pressed',String(addMode));grid.classList.toggle('pse-roll-add-active',addMode);}
  function cellAtPoint(p){
   if(!rollView)return null;const gridRect=grid.getBoundingClientRect(),r=rollView.getBoundingClientRect();
   if(!r.width||!r.height)return null;
@@ -802,39 +1141,51 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
   const insert=v=>mutate(mm=>({measure:mi,index:addNote(mm,{...note,voice:String(v)})}),{accidentals:true});
   if(mono){insert(voice);return;}
   const choose=gridVoiceChoices(score,m,staff,voice,position.tick,duration,position.midi);
-  if(choose.occupied){openAddChoice(position,p,staff,choose,insert);return;}
-  insert(choose.primary);
- }
- function openAddChoice(position,p,staff,choice,insert){
-  closeContext();const menu=n('div','','pse-roll-context pse-add-context',{role:'group','aria-label':'Elegir voz de la nueva nota'});
-  menu.append(n('strong',pitchName(spellMidi(position.midi,score.measure(position.measure).fifths))+' · '+(staff===1?'mano derecha':'mano izquierda')));
-  const same=button('Misma voz · acorde',()=>{closeContext();insert(choice.primary);}),second=button('Voz 2 · independiente',()=>{closeContext();insert(choice.secondary);}),cancel=button('Cancelar',()=>closeContext(true));
-  same.disabled=!choice.same;second.disabled=!choice.independent;menu.append(same,second);if(!choice.same)menu.append(n('small','La figura no cabe en un acorde de la misma voz.'));menu.append(cancel);
-  dlg.append(menu);contextMenu={element:menu,m:position.measure,idx:selected};const r=menu.getBoundingClientRect(),d=dlg.getBoundingClientRect(),g=grid.getBoundingClientRect();
-  menu.style.left=Math.max(8,Math.min(g.left+p.x-d.left,d.width-r.width-8))+'px';menu.style.top=Math.max(8,Math.min(g.top+p.y-d.top,d.height-r.height-8))+'px';(choice.same?same:choice.independent?second:cancel).focus({preventScroll:true});
+  // Same attack and duration form a chord. Different rhythms stay in another
+  // voice, even when the new note could technically fit inside a longer chord.
+  const occupied=m.notes.filter(a=>a.staff===staff&&!a.rest&&a.at<position.tick+duration&&position.tick<a.at+a.duration);
+  const equal=occupied.filter(a=>a.at===position.tick&&a.duration===duration&&a.group.lead.duration===duration&&voiceCanAdd(m,staff,a.voice,position.tick,duration,position.midi));
+  if(equal.length){insert((equal.find(a=>a.voice===voice)||equal[0]).voice);return;}
+  if(!occupied.length){insert(choose.primary);return;}
+  const existing=[...new Set(score.measures.flatMap(x=>x.notes.filter(a=>a.staff===staff).map(a=>a.voice)))],other=new Set(score.measures.flatMap(x=>x.notes.filter(a=>a.staff!==staff).map(a=>a.voice))),blocked=new Set(occupied.map(a=>a.voice));
+  const free=[voice,...existing,...Array.from({length:64},(_,i)=>String(i+1))].find(v=>!other.has(v)&&!blocked.has(v)&&voiceCanAdd(m,staff,v,position.tick,duration,position.midi));
+  if(!free){setStatus('No hay una voz libre para esta duración.',true);render();return;}
+  insert(free);
  }
 
  function zoomCaption(){const axis=zoomAxis.querySelector('select').value;zoomRange.min=axis==='pitch'?65:50;zoomRange.max=axis==='pitch'?170:500;zoomRange.value=String(Math.round((axis==='pitch'?pitchZoom:zoom)*100));zoomValue.textContent=axis==='both'?Math.round(zoom*100)+'% × '+Math.round(pitchZoom*100)+'%':Math.round((axis==='pitch'?pitchZoom:zoom)*100)+'%';const m=score.measure(mi),ticks=tupletGridQuantum(m,tupletRatio,pxBeat()),q=ticks/m.div;gridValue.textContent=tupletRatio?tupletRatio+' · '+fractionLabel(ticks,m.div)+' t.':'1/'+Math.round(4/q);gridValue.title='Subdivisión de la rejilla';}
  function resizeRoll(next,cx,cy,anchor=null){const x=clamp(next.x,.5,5),y=clamp(next.y,.65,1.7),a=anchor||{beat:(grid.scrollLeft+cx-KEY_WIDTH)/pxBeat(),pitch:(grid.scrollTop+cy-RULER)/rowHeight()};if(Math.abs(x-zoom)>=.0001||Math.abs(y-pitchZoom)>=.0001){zoom=x;pitchZoom=y;zoomCaption();drawRoll();}const pos=rollAnchor(a.beat,a.pitch,pxBeat(),rowHeight(),cx,cy,KEY_WIDTH,RULER);grid.scrollLeft=pos.left;grid.scrollTop=pos.top;}
  function fitRoll(){const pitches=score.measures.flatMap(m=>m.notes.filter(a=>!a.rest).map(a=>a.midi)),all=pitches.length?pitches:[48,72];const lo=Math.min(...all),hi=Math.max(...all);const next=clamp((grid.clientHeight-RULER-16)/(Math.max(7,hi-lo+3)*BASE_Y),.5,1.35);zoom=next;pitchZoom=clamp(next,.65,1.7);const total=makeTimeline(score).total,available=Math.max(0,grid.clientWidth-KEY_WIDTH-22);xBase=clamp(available/(Math.max(1,Math.min(16,total))*next),BASE_X,BASE_X*2);zoomCaption();drawRoll();grid.scrollTop=pitchY((lo+hi)/2)+rowHeight()/2-(grid.clientHeight-RULER)/2;const span=makeTimeline(score).measures[mi];grid.scrollLeft=Math.max(0,span.start*pxBeat()-30);}
- function changeHand(staff){const event=score.measure(mi).notes[selected];if(addMode||!event){addStaff=staff;handSelect.querySelector('select').value=String(staff);render();return;}if(event.staff===staff)return;mutate((m,a)=>({measure:mi,index:handTransfer(score,a,staff)}),{accidentals:true});}
+ function changeHand(staff){const event=score.measure(mi).notes[selected];addStaff=staff;handSelect.querySelector('select').value=String(staff);if(addMode||!event||multi){render();return;}if(event.staff===staff)return;mutate((m,a)=>({measure:mi,index:handTransfer(score,a,staff)}),{accidentals:true});}
  function seekRoll(i){const span=makeTimeline(score).measures[i];if(span)grid.scrollLeft=Math.max(0,span.start*pxBeat()-18);}
  function drawRoll(){const t=makeTimeline(score),step=pxBeat(),row=rowHeight(),width=Math.max(20,t.total*step+20),height=rollHeight();const wrap=n('div','','pse-roll-content');wrap.style.width=(KEY_WIDTH+width)+'px';const ruler=n('div','','pse-roll-ruler'),corner=n('div','Piano','pse-roll-corner');corner.style.width=KEY_WIDTH+'px';ruler.style.height=RULER+'px';const header=s('svg',{width,height:RULER,viewBox:'0 0 '+width+' '+RULER,'aria-label':'Línea de tiempo completa',role:'group'});ruler.append(corner,header);const board=n('div','','pse-roll-board');const keyboard=s('svg',{width:KEY_WIDTH,height,viewBox:'0 0 '+KEY_WIDTH+' '+height,role:'img','aria-label':'Teclado vertical del piano',class:'pse-roll-keyboard'});const view=s('svg',{width,height,viewBox:'0 0 '+width+' '+height,role:'group','aria-label':'Partitura completa · ambas manos',class:'pse-roll-timeline'});board.append(keyboard,view);wrap.append(ruler,board);rollView=view;
   const mk=(parent,tag,attrs,text)=>{const e=s(tag,attrs,text);parent.append(e);return e;};
   for(let p=108;p>=21;p--){let y=pitchY(p),white=PCS.includes(p%12),c=p%12===0,caption=pitchName(spellMidi(p,0));mk(view,'rect',{x:0,y,width,height:row,fill:white?'#fff': '#f1f5f6'});mk(view,'line',{x1:0,x2:width,y1:y+row,y2:y+row,stroke:c?'#aab9ba':'#dde5e4','stroke-width':c?1.15:.7});mk(keyboard,'rect',{x:.5,y:y+.5,width:KEY_WIDTH-1,height:row-1,rx:1.6,fill:'#fff',stroke:'#c2ccce','stroke-width':.8});if(!white)mk(keyboard,'rect',{x:0,y:y+.7,width:KEY_WIDTH*.9,height:Math.max(2,row-1.4),rx:2,fill:'#273a3e',stroke:'#172b30'});{mk(keyboard,'text',{x:white?KEY_WIDTH-3:KEY_WIDTH*.9-3,y:y+row*.68,fill:white?'#35494b':'#f6fbfb','font-size':Math.max(8,Math.min(11,row*.55)),'font-weight':c?740:530,'text-anchor':'end'},caption);}}
-  const restY=88*row;mk(view,'rect',{x:0,y:restY,width,height:row,fill:'#e5eceb'});mk(keyboard,'rect',{x:0,y:restY,width:KEY_WIDTH,height:row,fill:'#d9e3e1'});mk(keyboard,'text',{x:KEY_WIDTH/2,y:restY+row*.68,'text-anchor':'middle','font-size':10,fill:'#53636a'},'Silencios');
-  for(const span of t.measures){const {m,start,length}=span,x=start*step,w=length*step;mk(header,'rect',{x,y:0,width:w,height:RULER,fill:reviewMode&&(m.node.hasAttribute(omr.MEASURE)||m.notes.some(isReviewNote))?'#ffd9d6':m.index===mi?'#dcefe4':m.index%2?'#f2f6f5':'#eaf0ef',cursor:'pointer','data-measure-jump':m.index});mk(header,'text',{x:x+6,y:13,fill:'#285840','font-size':11,'font-weight':720,'pointer-events':'none'},w>110?'Compás '+m.number+' · '+m.numer+'/'+m.denom:m.number);mk(view,'line',{x1:x,x2:x,y1:0,y2:height,stroke:'#6f8c82','stroke-width':1.5,'data-measure-line':m.index});mk(header,'line',{x1:x,x2:x,y1:0,y2:RULER,stroke:'#799b8e','stroke-width':1.3});mk(header,'text',{x:x+3,y:30,fill:'#3c5353','font-size':9,'pointer-events':'none'},'1');for(const g of timelineGuides(span,step,tupletRatio)){const gx=x+g.beat*step,beat=g.kind==='beat';mk(view,'line',{x1:gx,x2:gx,y1:0,y2:height,stroke:beat?'#a7b8b8':'#d5e0df','stroke-width':beat?1:.7,'stroke-dasharray':beat?'':'2 3','data-grid-kind':g.kind});mk(header,'line',{x1:gx,x2:gx,y1:beat?19:27,y2:RULER,stroke:beat?'#76938a':'#bed0c9','stroke-width':beat?1.1:.7});if(beat&&step*4/m.denom>=18)mk(header,'text',{x:gx+3,y:30,fill:'#536b68','font-size':9,'pointer-events':'none'},g.number);}}
+  const optionalPickup=root.PracticaScoreFiles?.hasOptionalPickup?.(score.doc)&&t.measures[0];if(optionalPickup)mk(view,'rect',{x:0,y:0,width:optionalPickup.length*step,height,fill:'#83958e','fill-opacity':.14,'pointer-events':'none','data-optional-pickup':'true'});const restY=88*row;mk(view,'rect',{x:0,y:restY,width,height:row,fill:'#e5eceb'});mk(keyboard,'rect',{x:0,y:restY,width:KEY_WIDTH,height:row,fill:'#d9e3e1'});mk(keyboard,'text',{x:KEY_WIDTH/2,y:restY+row*.68,'text-anchor':'middle','font-size':10,fill:'#53636a'},'Silencios');
+  for(const span of t.measures){const {m,start,length}=span,x=start*step,w=length*step;mk(header,'rect',{x,y:0,width:w,height:RULER,fill:optionalPickup&&m.index===0?'#d9e3df':reviewMode&&(m.node.hasAttribute(omr.MEASURE)||m.notes.some(isReviewNote))?'#ffd9d6':m.index===mi?'#dcefe4':m.index%2?'#f2f6f5':'#eaf0ef',cursor:'pointer','data-measure-jump':m.index});mk(header,'text',{x:x+6,y:13,fill:'#285840','font-size':11,'font-weight':720,'pointer-events':'none'},optionalPickup&&m.index===0?(w>100?'Anacrusa · 0':'0'):w>110?'Compás '+m.number+' · '+m.numer+'/'+m.denom:m.number);mk(view,'line',{x1:x,x2:x,y1:0,y2:height,stroke:'#6f8c82','stroke-width':1.5,'data-measure-line':m.index});mk(header,'line',{x1:x,x2:x,y1:0,y2:RULER,stroke:'#799b8e','stroke-width':1.3});mk(header,'text',{x:x+3,y:30,fill:'#3c5353','font-size':9,'pointer-events':'none'},'1');for(const g of timelineGuides(span,step,tupletRatio)){const gx=x+g.beat*step,beat=g.kind==='beat';mk(view,'line',{x1:gx,x2:gx,y1:0,y2:height,stroke:beat?'#a7b8b8':'#d5e0df','stroke-width':beat?1:.7,'stroke-dasharray':beat?'':'2 3','data-grid-kind':g.kind});mk(header,'line',{x1:gx,x2:gx,y1:beat?19:27,y2:RULER,stroke:beat?'#76938a':'#bed0c9','stroke-width':beat?1.1:.7});if(beat&&step*4/m.denom>=18)mk(header,'text',{x:gx+3,y:30,fill:'#536b68','font-size':9,'pointer-events':'none'},g.number);}}
   for(const span of t.measures){let last=-Infinity;for(const mark of selectedTempoMarks(span.m)){const x=(span.start+mark.at/span.m.div)*step;if(mark.at<0||mark.at>=span.length*span.m.div)continue;mk(view,'line',{x1:x,x2:x,y1:0,y2:height,stroke:'#b78639','stroke-width':1,'stroke-dasharray':'4 4','data-tempo-line':mark.at});const badge=mk(header,'g',{'data-measure-jump':span.m.index,'data-tempo-mark':mark.at,'aria-label':tempoMarkLabel(mark)});mk(badge,'line',{x1:x,x2:x,y1:33,y2:RULER,stroke:'#a97128','stroke-width':1.4});mk(badge,'title',{},tempoMarkLabel(mark));if(x>=last+75){mk(badge,'text',{x:x+3,y:44,fill:'#865817','font-size':11,'font-weight':700,'pointer-events':'none'},tempoMarkLabel(mark));last=x;}}}
   if(editAnchor){const span=t.measures[editAnchor.measure];if(span){const x=(span.start+editAnchor.tick/span.m.div)*step;mk(view,'line',{x1:x,x2:x,y1:0,y2:height,stroke:'#6745cf','stroke-width':1.5,'data-edit-point':'true','pointer-events':'none'});}}
   for(const span of t.measures){const points=new Map();for(const mark of span.m.clefMarks||[]){const entries=points.get(mark.at)||[];entries.push(mark);points.set(mark.at,entries);if(mark.at>0)mk(view,'line',{x1:(span.start+mark.at/span.m.div)*step,x2:(span.start+mark.at/span.m.div)*step,y1:0,y2:height,stroke:'#496a8b','stroke-width':1,'stroke-dasharray':'3 5','data-clef-line':mark.at});}for(const [at,marks] of points){const x=(span.start+at/span.m.div)*step,label=marks.map(mark=>(mark.code==='G2'?'𝄞':mark.code==='F4'?'𝄢':'𝄡')+(mono?'':mark.staff===1?' D':' I')).join(' · ');const badge=mk(header,'g',{'data-measure-jump':span.m.index,'data-clef-mark':at,'aria-label':'Cambio de clave · '+label});mk(badge,'line',{x1:x,x2:x,y1:49,y2:RULER,stroke:'#496a8b','stroke-width':1.2});mk(badge,'text',{x:x+3,y:60,fill:'#496a8b','font-size':11,'font-weight':680},label);mk(badge,'title',{},'Clave '+label+' · tiempo '+beatLabel(at,span.m.div));}}
   const endX=t.total*step;mk(view,'line',{x1:endX,x2:endX,y1:0,y2:height,stroke:'#365a50','stroke-width':2,'data-score-end':'true'});mk(header,'line',{x1:endX,x2:endX,y1:0,y2:RULER,stroke:'#365a50','stroke-width':2});
   const onsets=t.measures.flatMap(({m,start})=>m.notes.map(event=>({m,event,beat:start+event.at/m.div,end:start+(event.at+event.duration)/m.div}))),byPitch=new Map();for(const a of onsets){const key=a.event.rest?'rest':a.event.midi;const l=byPitch.get(key)||[];l.push(a);byPitch.set(key,l);}for(const list of byPitch.values()){list.sort((a,b)=>a.beat-b.beat);let cluster=[],end=-Infinity;const lanes=()=>{const ids=[...new Set(cluster.map(a=>a.event.staff+':'+a.event.voice))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));for(const a of cluster){a.lanes=ids.length;a.lane=ids.indexOf(a.event.staff+':'+a.event.voice);}};for(const a of list){if(a.beat>=end-EPS){lanes();cluster=[];end=-Infinity;}cluster.push(a);end=Math.max(end,a.end);}lanes();}
   function bar(a){const {event,m,beat}=a,staff=event.staff,sel=tupletPicking?tupletSelection.has(m.index+':'+event.index):multi?selection.has(m.index+':'+event.index):m.index===mi&&selected===event.index,suspect=isReviewNote(event),color=suspect?'#d54747':staff===1?'#39955e':'#477faf',dark=suspect?'#a62b2b':staff===1?'#1e7546':'#255d98',x=beat*step,y0=event.rest?restY:pitchY(event.midi),lanes=event.rest?Math.max(2,a.lanes||1):a.lanes||1,lane=event.rest&&lanes===2?(staff===2?1:0):a.lane||0,h=Math.max(2,row/lanes-2),y=y0+lane*row/lanes+1,w=Math.max(3,event.duration/m.div*step-1.2),label=(suspect?'Nota por revisar · ':'')+(event.rest?'Silencio':pitchName(event.pitch))+(mono?'':' · mano '+(staff===1?'derecha':'izquierda')+' · voz '+event.voice)+' · compás '+m.number;const group=mk(view,'g',{'data-note':event.index,'data-measure':m.index,'data-hand':staff,'data-review':suspect?'pending':'','data-pitch':event.midi??'rest',role:'button',tabindex:'0','aria-label':label,'aria-pressed':String(sel),class:'pse-roll-event'+(sel?' pse-roll-selected':'')+(event.lock?' pse-roll-locked':'')});const rect=mk(group,'rect',{x,y,width:w,height:h,rx:Math.min(4,h/3),fill:suspect?color:event.rest?(staff===1?'#6c9e80':'#90aec8'):sel?dark:color,stroke:sel?'#122c2a':dark,'stroke-width':sel?2:1,'data-roll-bar':'true'});mk(group,'title',{},label);if(w>26&&h>9)mk(group,'text',{x:x+(w>56?9:4),y:y+h*.68,fill:'#fff','font-size':Math.max(7,Math.min(10,h*.58)),'pointer-events':'none'},event.rest?'Sil.':pitchName(event.pitch));
-   if(!multi&&!event.lock&&sel&&w>=7){const handleW=Math.min(18,Math.max(3,w*.25));for(const edge of ['left','right'])mk(group,'rect',{x:edge==='left'?x:x+w-handleW,y,width:handleW,height:h,rx:2,fill:sel?'#d0e5db':dark,opacity:sel?.88:.70,'data-resize':edge});}
+   if(!event.lock&&sel&&w>=7){const handleW=Math.min(18,Math.max(3,w*.25));for(const edge of ['left','right'])mk(group,'rect',{x:edge==='left'?x:x+w-handleW,y,width:handleW,height:h,rx:2,fill:sel?'#d0e5db':dark,opacity:sel?.88:.70,'data-resize':edge});}
    group.onkeydown=e=>{if(multi&&['Enter',' '].includes(e.key)){e.preventDefault();toggleNote(m.index,event.index);return;}if(tupletPicking&&['Enter',' '].includes(e.key)){e.preventDefault();pickTuplet(m.index,event.index);return;}if(!['Enter',' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();const p=e.key==='ArrowUp'?1:e.key==='ArrowDown'?-1:0,dx=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0;editRoll(m.index,event.index,event.ties.length||event.rest?0:p,event.lock?0:dx*gridQuantum(m.div,pxBeat(),m.denom)/m.div,'move');grid.querySelector('[data-measure="'+mi+'"][data-note="'+selected+'"]')?.focus({preventScroll:true});};
   }
-  onsets.filter(a=>a.m.index!==mi||a.event.index!==selected).forEach(bar);const current=onsets.find(a=>a.m.index===mi&&a.event.index===selected);if(current)bar(current);
-  grid.replaceChildren(wrap);grid.setAttribute('data-total-measures',String(t.measures.length));grid.setAttribute('data-zoom',String(zoom));grid.setAttribute('data-pitch-zoom',String(pitchZoom));
+  onsets.filter(a=>!a.event.rest&&(a.m.index!==mi||a.event.index!==selected)).forEach(bar);const current=onsets.find(a=>!a.event.rest&&a.m.index===mi&&a.event.index===selected);if(current)bar(current);
+  grid.replaceChildren(wrap);drawTransportCursor(false);grid.setAttribute('data-total-measures',String(t.measures.length));grid.setAttribute('data-zoom',String(zoom));grid.setAttribute('data-pitch-zoom',String(pitchZoom));
+ }
+ function resizeIndividualVoice(m,event,onset,duration){
+  const g=event.group;if(m.mono||g.members.length<2||duration===event.duration)return null;
+  if(g.members.filter(a=>a!==event).every(a=>a.duration===duration)&&onset===event.at)return null;
+  if(event.lock||g.members.some(a=>a.lock||a.ties.length)||event.rest)throw Error('Esta figura vinculada no puede separarse.');
+  if(!durationSpec(duration,m.div)||onset<0||onset+duration>(m.partial?m.total:m.expected))throw Error('La figura no cabe en este compás.');
+  const used=new Set(score.measures.flatMap(mm=>mm.notes.map(a=>a.voice))),otherStaff=new Set(score.measures.flatMap(mm=>mm.notes.filter(a=>a.staff!==event.staff).map(a=>a.voice))),sameStaff=[...new Set(score.measures.flatMap(mm=>mm.notes.filter(a=>a.staff===event.staff).map(a=>a.voice)))];
+  const voice=[...sameStaff.filter(v=>v!==event.voice&&!otherStaff.has(v)&&!overlap(m,{staff:event.staff,voice:v},onset,duration,new Set())),...Array.from({length:64},(_,i)=>String(i+1)).filter(v=>!used.has(v))][0];
+  if(!voice)throw Error('No hay una voz independiente disponible.');
+  const node=event.node;deleteNote(m,event);one(node,'chord')?.remove();put(node,'voice',voice);setDuration({node},duration,m.div);one(node,'stem')?.remove();
+  const after=all(m.node,'barline').find(b=>(b.getAttribute('location')||'right')==='right')||null;tickShift(m,onset-m.cursor,after);m.node.insertBefore(node,after);tickShift(m,m.cursor-onset-duration,after);
+  return kids(m.node).filter(a=>a.localName==='note').indexOf(node);
  }
  function editRoll(measureIndex,noteIndex,deltaPitch,deltaBeat,mode){mi=measureIndex;selected=noteIndex;const m=score.measure(mi),event=m.notes[selected];if(!event)return render();const timeline=makeTimeline(score),span=timeline.measures[mi],fromBeat=span.start+event.at/m.div;let target=mi,onset=event.at,duration=event.duration;
   const plan=rollEditPlan(timeline,m,event,deltaBeat,mode,pxBeat());
@@ -842,18 +1193,75 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
   ({target,onset,duration}=plan);
   if(!deltaPitch&&target===mi&&onset===event.at&&duration===event.duration){render();return;}
   if(target!==mi){mutate((mm,a)=>{if(deltaPitch&&!a.rest)applyPitch(a,spellMidi(a.midi+deltaPitch,score.measure(target).fifths));return {measure:target,index:moveAcross(score,a,target,onset)};},{accidentals:true,otherMeasure:target});}
-  else mutate((mm,a)=>{if(onset!==a.at||duration!==a.duration)relocate(mm,a,onset,duration);if(deltaPitch&&!a.rest)applyPitch(a,spellMidi(a.midi+deltaPitch,mm.fifths));},{accidentals:!!deltaPitch||onset!==event.at});
+  else mutate((mm,a)=>{const split=mode!=='move'?resizeIndividualVoice(mm,a,onset,duration):null;if(split!==null)return {measure:mi,index:split};if(onset!==a.at||duration!==a.duration)relocate(mm,a,onset,duration);if(deltaPitch&&!a.rest)applyPitch(a,spellMidi(a.midi+deltaPitch,mm.fifths));},{accidentals:!!deltaPitch||onset!==event.at});
+ }
+ function editBatch(g,dx,dy){
+  const events=selectedEvents(),anchor=score.measure(g.m).notes[g.idx],tl=makeTimeline(score),m=score.measure(g.m);
+  if(!anchor||!events.length)return;
+  const mode=g.mode,q=gridQuantum(m.div,pxBeat(),m.denom)/m.div,delta=Math.round(dx/pxBeat()/q)*q,pitchDelta=mode==='move'?-Math.round(dy/rowHeight()):0,plan=rollEditPlan(tl,m,anchor,delta,mode,pxBeat());
+  if(!plan){setStatus('La selección no cabe en ese compás.',true);render();return;}
+  const actualShift=tl.measures[plan.target].start+plan.onset/score.measure(plan.target).div-(tl.measures[g.m].start+anchor.at/m.div),durationDelta=(plan.duration-anchor.duration)/m.div;
+  const sameAttack=events.every(({m:mm,e})=>Math.abs(tl.measures[mm.index].start+e.at/mm.div-(tl.measures[g.m].start+anchor.at/m.div))<EPS);
+  if(mode==='move'&&!actualShift&&!pitchDelta||mode!=='move'&&!durationDelta){render();return;}
+  const before=serialize(score),markers='data-practica-temporary-selection';let nextSelection=null;
+  mutate(()=>{
+   // The move is atomic: all simultaneous chord members are carried intact.
+   // Protect linked figures and refuse collisions instead of silently dropping music.
+   let jobs=[],seen=new Set(),affected=new Set();
+   for(const {m:mm,e} of events){
+    const members=mode==='move'?e.group.members:[e];for(const a of members){if(seen.has(a))continue;seen.add(a);if(a.lock||a.ties.length||a.rest&&fullMeasureRest(mm,a))throw Error('La selección incluye figuras protegidas.');affected.add(mm.index);a.node.setAttribute(markers,String(jobs.length));jobs.push({i:jobs.length,measure:mm.index,at:a.at,duration:a.duration,midi:a.midi,lead:a===a.group.lead,group:a.group,div:mm.div});}
+   }
+   const find=j=>{for(const mm of score.measures){const e=mm.notes.find(a=>a.node.getAttribute(markers)===String(j.i));if(e)return {mm,e};}throw Error('No se pudo conservar una nota seleccionada.');};
+   if(mode==='move'){
+    const leadJobs=jobs.filter(j=>j.lead).sort((a,b)=>actualShift>=0?b.measure-a.measure||b.at/b.div-a.at/a.div:a.measure-b.measure||a.at/a.div-b.at/b.div);
+    for(const j of leadJobs){const {mm,e}=find(j),start=tl.measures[j.measure].start+j.at/j.div+actualShift,t=tl.measures.find(z=>start>=z.start-EPS&&start<z.end-EPS);if(!t)throw Error('La selección sale de la partitura.');
+     const onset=Math.round((start-t.start)*t.m.div);affected.add(t.m.index);if(t.m.index===mm.index)relocate(mm,e,onset);else moveAcross(score,e,t.m.index,onset);score=reparse(serialize(score));
+    }
+    if(pitchDelta)for(const j of jobs){const {mm,e}=find(j);if(!e.rest)applyPitch(e,spellMidi(e.midi+pitchDelta,mm.fifths));}
+   }else{
+    const resize=jobs.map(j=>{const old=j.duration/j.div,desired=sameAttack?plan.duration/m.div:old+durationDelta,durations=DURS.map(d=>d[2]*j.div).filter(Number.isSafeInteger),ticks=durations.sort((a,b)=>Math.abs(a-desired*j.div)-Math.abs(b-desired*j.div))[0];return {...j,ticks};});
+    // Increase leaders before followers; shorten followers before leaders.
+    resize.sort((a,b)=>(a.ticks>a.duration?(a.lead?0:1):(a.lead?3:2))-(b.ticks>b.duration?(b.lead?0:1):(b.lead?3:2)));
+    for(const j of resize){const {mm,e}=find(j);const onset=mode==='left'?(sameAttack?Math.round(plan.onset/m.div*mm.div):j.at+j.duration-j.ticks):e.at;relocate(mm,e,onset,j.ticks);score=reparse(serialize(score));}
+   }
+   score=reparse(serialize(score));for(const i of affected)fixAccidentals(score,i);score=reparse(serialize(score));
+   nextSelection=new Set();for(const mm of score.measures)for(const e of mm.notes)if(e.node.hasAttribute(markers)){e.node.removeAttribute(markers);nextSelection.add(mm.index+':'+e.index);}
+   selected=-1;
+  },{});
+  if(nextSelection&&serialize(score)!==before){selection=nextSelection;selected=-1;render();}
  }
  function paintResize(group,x,w){const rect=group.querySelector('[data-roll-bar]');rect.setAttribute('x',x);rect.setAttribute('width',w);const handleW=Math.min(18,Math.max(3,w*.25));for(const edge of group.querySelectorAll('[data-resize]')){edge.setAttribute('x',edge.getAttribute('data-resize')==='left'?x:x+w-handleW);edge.setAttribute('width',handleW);}const label=group.querySelector('text');if(label)label.setAttribute('x',x+(w>56?9:4));}
- function resetPreview(){if(gesture?.group){gesture.group.removeAttribute('transform');paintResize(gesture.group,gesture.originalX,gesture.originalW);}}
+ function marqueeBounds(g,p){
+  const r=grid.getBoundingClientRect(),v=rollView?.getBoundingClientRect();if(!v)return null;
+  const ax=clamp(g.x,KEY_WIDTH,grid.clientWidth),ay=clamp(g.y,RULER,grid.clientHeight),bx=clamp(p.x,KEY_WIDTH,grid.clientWidth),by=clamp(p.y,RULER,grid.clientHeight);
+  return {x:r.left+Math.min(ax,bx)-v.left,y:r.top+Math.min(ay,by)-v.top,w:Math.abs(bx-ax),h:Math.abs(by-ay)};
+ }
+ function drawMarquee(g,p){const b=marqueeBounds(g,p);if(!b)return;let r=rollView.querySelector('[data-marquee]');if(!r){r=s('rect',{'data-marquee':'true',class:'pse-roll-marquee','pointer-events':'none'});rollView.append(r);}for(const [k,v] of Object.entries({x:b.x,y:b.y,width:b.w,height:b.h}))r.setAttribute(k,v);}
+ function finishMarquee(g,p){const b=marqueeBounds(g,p);if(!b)return;for(const group of rollView.querySelectorAll('[data-note][data-measure]')){const r=group.querySelector('[data-roll-bar]');if(!r)continue;const x=+r.getAttribute('x'),y=+r.getAttribute('y'),w=+r.getAttribute('width'),h=+r.getAttribute('height');if(x+w>=b.x&&x<=b.x+b.w&&y+h>=b.y&&y<=b.y+b.h)selection.add(group.dataset.measure+':'+group.dataset.note);}selected=-1;render();}
+ function resetPreview(){rollView?.querySelector('[data-marquee]')?.remove();for(const a of gesture?.batch||[]){a.group.removeAttribute('transform');paintResize(a.group,a.x,a.w);}if(gesture?.group&&!gesture.marquee&&!gesture.batch){gesture.group.removeAttribute('transform');paintResize(gesture.group,gesture.originalX,gesture.originalW);}}
  function localPoint(e){const rect=grid.getBoundingClientRect();return {x:e.clientX-rect.left,y:e.clientY-rect.top};}
  function clearHold(){if(holdTimer){clearTimeout(holdTimer);holdTimer=0;}}
+ function positionContext(menu,x,y){
+  const d=dlg.getBoundingClientRect(),g=grid.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=window.innerHeight;
+  const left=Math.max(8,d.left+8),right=Math.min(vw-8,d.right-8),top=Math.max(8,d.top+8),bottom=Math.min(vh-8,d.bottom-8);
+  menu.style.maxWidth=Math.max(120,right-left)+'px';menu.style.maxHeight=Math.max(80,bottom-top)+'px';
+  const r=menu.getBoundingClientRect(),gap=10,preferAbove=y+gap+r.height>Math.min(bottom,g.bottom);
+  let desired=preferAbove?y-gap-r.height:y+gap;
+  menu.style.left=clamp(x-r.width/2,left,Math.max(left,right-r.width))+'px';
+  menu.style.top=clamp(desired,top,Math.max(top,bottom-r.height))+'px';
+ }
  function closeContext(restore=false){if(!contextMenu)return;contextMenu.element.remove();const {m,idx}=contextMenu;contextMenu=null;if(restore)grid.querySelector('[data-measure="'+m+'"][data-note="'+idx+'"]')?.focus({preventScroll:true});}
- function openContext(m,idx,clientX,clientY){if(multi)return;closeContext();const event=score.measure(m).notes[idx];if(!event)return;mi=m;selected=idx;addMode=false;setAddMode();render();const menu=n('div','','pse-roll-context',{role:'group','aria-label':'Opciones de nota'}),locked=event.lock||event.group.members.some(a=>a.lock),del=button(event.rest?'Eliminar silencio':'Eliminar nota',()=>{closeContext();mi=m;selected=idx;deleteSelected();},'pse-context-delete'),cancel=button('Cancelar',()=>closeContext(true));del.disabled=locked;menu.append(del,cancel);if(locked)menu.append(n('small','Evento vinculado protegido.'));dlg.append(menu);contextMenu={element:menu,m,idx};const r=menu.getBoundingClientRect(),d=dlg.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(clientX-d.left,d.width-r.width-8))+'px';menu.style.top=Math.max(8,Math.min(clientY-d.top,d.height-r.height-8))+'px';cancel.focus({preventScroll:true});}
+ function openContext(m,idx,clientX,clientY){if(multi)return;closeContext();const event=score.measure(m).notes[idx];if(!event)return;mi=m;selected=idx;addMode=false;setAddMode();render();const menu=n('div','','pse-roll-context',{role:'group','aria-label':'Opciones de nota'}),locked=event.lock||event.group.members.some(a=>a.lock),del=button(event.rest?'Eliminar silencio':'Eliminar nota',()=>{closeContext();mi=m;selected=idx;deleteSelected();},'pse-context-delete'),cancel=button('Cancelar',()=>closeContext(true));del.disabled=locked;menu.append(del,cancel);if(locked)menu.append(n('small','Evento vinculado protegido.'));dlg.append(menu);contextMenu={element:menu,m,idx};positionContext(menu,clientX,clientY);cancel.focus({preventScroll:true});}
  function beginPinch(){clearHold();lastTap=null;resetPreview();gesture=null;const [p,q]=[...points.values()],cx=(p.x+q.x)/2,cy=(p.y+q.y)/2;pinch={...rollPinchStart(p,q,zoom,pitchZoom),anchor:{beat:(grid.scrollLeft+cx-KEY_WIDTH)/pxBeat(),pitch:(grid.scrollTop+cy-RULER)/rowHeight()}};}
  grid.addEventListener('contextmenu',e=>{e.preventDefault();const group=e.target.closest?.('[data-note][data-measure]');if(!group||e.pointerType==='touch'||points.size||tupletPicking)return;lastTap=null;closeContext();mi=Number(group.getAttribute('data-measure'));selected=Number(group.getAttribute('data-note'));const note=score.measure(mi).notes[selected];if(!note||note.lock||note.group.members.some(a=>a.lock)){setStatus('Evento vinculado protegido.',true);render();return;}deleteSelected();});
- grid.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;const p=localPoint(e);points.set(e.pointerId,p);try{grid.setPointerCapture(e.pointerId)}catch{}if(points.size>=2){if(!pinch)beginPinch();e.preventDefault();return;}e.preventDefault();const group=e.target.closest?.('[data-note][data-measure]'),jump=e.target.closest?.('[data-measure-jump]'),base={id:e.pointerId,x:p.x,y:p.y,start:performance.now(),kind:e.pointerType,moved:false};if(jump){lastTap=null;gesture={...base,jump:Number(jump.getAttribute('data-measure-jump')),jumpTick:Number(jump.getAttribute('data-tempo-mark')||jump.getAttribute('data-clef-mark')||0)};return;}if(group){const rect=group.querySelector('[data-roll-bar]'),m=Number(group.getAttribute('data-measure')),idx=Number(group.getAttribute('data-note')),note=score.measure(m).notes[idx];gesture={...base,group,m,idx,mode:e.target.getAttribute('data-resize')||'move',note,originalW:Number(rect.getAttribute('width')),originalX:Number(rect.getAttribute('x'))};if(e.pointerType!=='mouse'&&gesture.mode==='move'&&!tupletPicking){const g=gesture;holdTimer=setTimeout(()=>{holdTimer=0;if(gesture!==g||g.moved||points.size!==1)return;resetPreview();gesture=null;lastTap=null;const b=grid.getBoundingClientRect();openContext(g.m,g.idx,b.left+g.x,b.top+g.y);},ROLL_HOLD_MS);}}else gesture={...base,pan:true,empty:!!e.target.closest?.('.pse-roll-timeline')&&p.x>=KEY_WIDTH&&p.y>=RULER,left:grid.scrollLeft,top:grid.scrollTop};});
- grid.addEventListener('pointermove',e=>{if(!points.has(e.pointerId))return;const p=localPoint(e);points.set(e.pointerId,p);if(pinch&&points.size>=2){e.preventDefault();const [a,b]=[...points.values()];pinch.last=rollPinchPlan(pinch,a,b);if(zoomFrame)cancelAnimationFrame(zoomFrame);zoomFrame=requestAnimationFrame(()=>{zoomFrame=0;if(!pinch)return;resizeRoll(pinch.last,pinch.last.cx,pinch.last.cy,pinch.anchor);});return;}if(!gesture||gesture.id!==e.pointerId)return;const dx=p.x-gesture.x,dy=p.y-gesture.y;if(rollDistance(p,gesture)>ROLL_MOVE_PX){gesture.moved=true;clearHold();lastTap=null;}if(tupletPicking&&gesture.group)return;if(gesture.pan){if(gesture.moved){grid.scrollLeft=gesture.left-dx;grid.scrollTop=gesture.top-dy;}e.preventDefault();}else if(gesture.group){
+ grid.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;if(!points.size&&transportBeat!==null)pauseTransport({clear:true,announce:false});const p=localPoint(e);points.set(e.pointerId,p);try{grid.setPointerCapture(e.pointerId)}catch{}if(points.size>=2){if(!pinch)beginPinch();e.preventDefault();return;}e.preventDefault();const hit=e.pointerType==='touch'?document.elementFromPoint(e.clientX,e.clientY)||e.target:e.target,group=hit.closest?.('[data-note][data-measure]'),jump=hit.closest?.('[data-measure-jump]'),base={id:e.pointerId,x:p.x,y:p.y,start:performance.now(),kind:e.pointerType,moved:false};if(jump){lastTap=null;gesture={...base,jump:Number(jump.getAttribute('data-measure-jump')),jumpTick:Number(jump.getAttribute('data-tempo-mark')||jump.getAttribute('data-clef-mark')||0)};return;}if(multi&&p.x>=KEY_WIDTH&&p.y>=RULER&&hit.closest?.('.pse-roll-timeline')){
+ const m=group?Number(group.dataset.measure):null,idx=group?Number(group.dataset.note):null;
+ if(group&&selection.has(m+':'+idx)){
+  const batch=[...rollView.querySelectorAll('[data-note][data-measure]')].filter(a=>selection.has(a.dataset.measure+':'+a.dataset.note)).map(group=>{const r=group.querySelector('[data-roll-bar]');return {group,x:+r.getAttribute('x'),w:+r.getAttribute('width')};});
+  const mode=hit.getAttribute('data-resize')||'move';gesture={...base,batch,group,m,idx,mode,note:score.measure(m).notes[idx]};return;
+ }
+ gesture={...base,marquee:true,group:group||null,m,idx};return;}if(group){const rect=group.querySelector('[data-roll-bar]'),m=Number(group.getAttribute('data-measure')),idx=Number(group.getAttribute('data-note')),note=score.measure(m).notes[idx];gesture={...base,group,m,idx,mode:hit.getAttribute('data-resize')||'move',note,originalW:Number(rect.getAttribute('width')),originalX:Number(rect.getAttribute('x'))};if(e.pointerType!=='mouse'&&gesture.mode==='move'&&!tupletPicking){const g=gesture;holdTimer=setTimeout(()=>{holdTimer=0;if(gesture!==g||g.moved||points.size!==1)return;resetPreview();gesture=null;lastTap=null;const b=grid.getBoundingClientRect();openContext(g.m,g.idx,b.left+g.x,b.top+g.y);},ROLL_HOLD_MS);}}else gesture={...base,pan:true,empty:!!hit.closest?.('.pse-roll-timeline')&&p.x>=KEY_WIDTH&&p.y>=RULER,left:grid.scrollLeft,top:grid.scrollTop};});
+ grid.addEventListener('pointermove',e=>{if(!points.has(e.pointerId))return;const p=localPoint(e);points.set(e.pointerId,p);if(pinch&&points.size>=2){e.preventDefault();const [a,b]=[...points.values()];pinch.last=rollPinchPlan(pinch,a,b);if(zoomFrame)cancelAnimationFrame(zoomFrame);zoomFrame=requestAnimationFrame(()=>{zoomFrame=0;if(!pinch)return;resizeRoll(pinch.last,pinch.last.cx,pinch.last.cy,pinch.anchor);});return;}if(!gesture||gesture.id!==e.pointerId)return;const dx=p.x-gesture.x,dy=p.y-gesture.y;if(rollDistance(p,gesture)>ROLL_MOVE_PX){gesture.moved=true;clearHold();lastTap=null;}if(gesture.marquee){if(gesture.moved)drawMarquee(gesture,p);e.preventDefault();return;}if(gesture.batch){if(gesture.moved){const {batch,mode}=gesture,m=score.measure(gesture.m),q=gridQuantum(m.div,pxBeat(),m.denom)/m.div,shift=Math.round(dx/pxBeat()/q)*q*pxBeat(),pitch=Math.round(dy/rowHeight())*rowHeight();for(const a of batch){if(mode==='move')a.group.setAttribute('transform','translate('+shift+' '+pitch+')');else{const plan=rollEditPlan(makeTimeline(score),m,gesture.note,shift/pxBeat(),mode,pxBeat()),sameAttack=batch.every(z=>Math.abs(z.x-batch[0].x)<.1);if(plan&&sameAttack){const w=Math.max(3,plan.duration/m.div*pxBeat()-1.2);paintResize(a.group,mode==='left'?a.x+(plan.onset-gesture.note.at)/m.div*pxBeat():a.x,w);}else paintResize(a.group,mode==='left'?a.x+shift:a.x,Math.max(3,a.w+(mode==='left'?-shift:shift)));}}}e.preventDefault();return;}if(tupletPicking&&gesture.group)return;if(gesture.pan){if(gesture.moved){grid.scrollLeft=gesture.left-dx;grid.scrollTop=gesture.top-dy;}e.preventDefault();}else if(gesture.group){
  const {group,note,mode}=gesture,m=score.measure(gesture.m),tl=makeTimeline(score),p=rollEditPlan(tl,m,note,Math.abs(dx)>3?dx/pxBeat():0,mode,pxBeat());
  if(p){
   const dest=score.measure(p.target),x=(tl.measures[p.target].start+p.onset/dest.div)*pxBeat(),shift=x-gesture.originalX;
@@ -861,24 +1269,24 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
   else group.setAttribute('transform','translate('+shift+' '+(!note.rest&&!note.ties.length?Math.round(dy/rowHeight())*rowHeight():0)+')');
  }
  e.preventDefault();}});
- function endGesture(e,cancel=false){if(!points.has(e.pointerId))return;points.delete(e.pointerId);clearHold();if(pinch){if(zoomFrame){cancelAnimationFrame(zoomFrame);zoomFrame=0;if(!cancel&&pinch.last)resizeRoll(pinch.last,pinch.last.cx,pinch.last.cy,pinch.anchor);}pinch=null;gesture=null;lastTap=null;return;}if(!gesture||gesture.id!==e.pointerId)return;const g=gesture,p=localPoint(e),dx=p.x-g.x,dy=p.y-g.y,tap=rollIsTap(g,p,performance.now());resetPreview();gesture=null;if(cancel){lastTap=null;return;}if(multi){if(tap&&g.group){mi=g.m;selected=g.idx;toggleNote(g.m,g.idx);return;}if(tap&&g.jump!==undefined){const m=score.measure(g.jump);mi=g.jump;selection=new Set(m.notes.map(a=>mi+':'+a.index));render();return;}if(g.group||g.jump!==undefined){render();return;}}if(g.jump!==undefined&&tap){editAnchor={measure:g.jump,tick:g.jumpTick||0};selectPoint(editAnchor);goto(g.jump,false);return;}
+ function endGesture(e,cancel=false){if(!points.has(e.pointerId))return;points.delete(e.pointerId);clearHold();if(pinch){if(zoomFrame){cancelAnimationFrame(zoomFrame);zoomFrame=0;if(!cancel&&pinch.last)resizeRoll(pinch.last,pinch.last.cx,pinch.last.cy,pinch.anchor);}pinch=null;gesture=null;lastTap=null;return;}if(!gesture||gesture.id!==e.pointerId)return;const g=gesture,p=localPoint(e),dx=p.x-g.x,dy=p.y-g.y,tap=rollIsTap(g,p,performance.now());resetPreview();gesture=null;if(cancel){lastTap=null;return;}if(multi){if(g.batch&&!tap){editBatch(g,dx,dy);return;}if(g.marquee&&!tap){finishMarquee(g,p);return;}if(g.marquee&&tap&&!g.group){selection.clear();selected=-1;const cell=cellAtPoint(p);if(cell){mi=cell.measure;selectPoint(cell);}render();return;}if(tap&&g.group){mi=g.m;selected=-1;toggleNote(g.m,g.idx);return;}if(tap&&g.jump!==undefined){const m=score.measure(g.jump);mi=g.jump;selection=new Set(m.notes.filter(a=>!a.rest).map(a=>mi+':'+a.index));render();return;}if(g.group||g.jump!==undefined){render();return;}}if(g.jump!==undefined&&tap){editAnchor={measure:g.jump,tick:g.jumpTick||0};selectPoint(editAnchor);goto(g.jump,false);return;}
  if(tap&&!tupletPicking&&(g.empty||g.group)){
   const cell=cellAtPoint(p),next={...p,kind:g.kind,time:performance.now(),cell:cell&&cell.measure+':'+cell.tick+':'+cell.midi};
   const twice=cell&&rollTapPair(lastTap,next)&&lastTap.cell===next.cell;
   if(cell)selectPoint(cell);
   if(cell&&(twice||addMode)){lastTap=null;placeFromGrid(p,g.group?g.note:null);return;}
-  lastTap=next;if(g.empty)return;
+  lastTap=next;if(g.empty){const prior=score.measure(mi).notes[selected];if(prior&&!addMode)addStaff=prior.staff; if(cell)mi=cell.measure;selected=-1;handSelect.querySelector('select').value=String(addStaff);render();return;}
   if(g.group){mi=g.m;selected=g.idx;render();return;}
  }
  lastTap=null;if(!g.group)return;if(tupletPicking){if(tap)pickTuplet(g.m,g.idx);return;}const pitch=Math.abs(dy)>5&&!g.note.rest&&!g.note.ties.length&&g.mode==='move'?-Math.round(dy/rowHeight()):0;const delta=Math.abs(dx)>3&&!g.note.lock?dx/pxBeat():0;editRoll(g.m,g.idx,pitch,delta,g.mode);}
  grid.addEventListener('pointerup',e=>endGesture(e));grid.addEventListener('pointercancel',e=>endGesture(e,true));grid.addEventListener('lostpointercapture',e=>endGesture(e,true));
  dlg.addEventListener('pointerdown',e=>{if(contextMenu&&!contextMenu.element.contains(e.target))closeContext();},true);
  const structure=n('details','','pse-piano-details');structure.open=false;structure.append(n('summary','Compás, tonalidad, claves y tempo'),settings);
- const prior=document.activeElement;headerText.append(n('div','PARTITURAS / EDITOR','pse-eyebrow'),n('h2',partDraft?partLabel:titleInput.value.trim()||'Partitura'));head.append(editorIcon(button('Cerrar',requestClose,'pse-close'),'close','Cerrar editor',{caption:'Cerrar'}),headerText);titleInput.addEventListener('input',()=>{headerText.querySelector('h2').textContent=titleInput.value.trim()||'Partitura';});const editorMain=n('section','','pse-roll-main'),side=n('details','','pse-roll-inspector');const wideInspector=matchMedia('(min-width:1000px) and (min-height:600px)');side.open=wideInspector.matches;const adaptInspector=()=>{side.open=wideInspector.matches};wideInspector.addEventListener?.('change',adaptInspector);side.append(n('summary','Inspector · edición precisa'),n('div','','pse-roll-inspector-body'));const sideBody=side.lastElementChild;editorMain.append(grid,staffHost,summary);body.append(status,reviewBar,editorMain,side);
+ const prior=document.activeElement;headerText.append(n('div','PARTITURAS / EDITOR','pse-eyebrow'),n('h2',partDraft?partLabel:titleInput.value.trim()||'Partitura'));head.append(editorIcon(button('Cerrar',requestClose,'pse-close'),'close','Cerrar editor',{caption:'Cerrar'}),headerText);titleInput.addEventListener('input',()=>{headerText.querySelector('h2').textContent=titleInput.value.trim()||'Partitura';});const editorMain=n('section','','pse-roll-main'),side=n('details','','pse-roll-inspector');const wideInspector=matchMedia('(min-width:1000px) and (min-height:600px)');side.open=wideInspector.matches;const adaptInspector=()=>{side.open=wideInspector.matches};wideInspector.addEventListener?.('change',adaptInspector);side.append(n('summary','Inspector'),n('div','','pse-roll-inspector-body'));const sideBody=side.lastElementChild;editorMain.append(grid,staffHost,summary);body.append(status,reviewBar,editorMain,side);
  dlg.classList.add('pse-workspace');
  const topbar=n('div','','pse-workspace-top');topbar.append(navGroup);const showInspector=editorIcon(button('Editar',()=>{side.open=!side.open;},'pse-inspector-toggle'),'properties','Editar selección',{caption:'Editar'});primary.insertBefore(showInspector,editButtons);if(!mono)sideBody.append(handNav);
  const toolsDock=n('div','','pse-workspace-dock');toolsDock.append(primary,recordButton,advanced);
- const help=n('details','','pse-editor-help');help.append(n('summary','Cómo editar'),n('p','Desliza la línea de tiempo para recorrer la partitura. Arrastra las barras para cambiar su posición, los bordes para su duración y pellizca en horizontal para ampliar el tiempo, vertical para la altura o diagonal para ambos. Doble toque o doble clic en una celda añade una nota; si coincide con otra voz, elige cómo añadirla. Usa Cambios para insertar la clave o el tempo en el punto marcado y el compás desde su comienzo; mantén pulsada una barra para abrir sus opciones, o haz clic derecho para eliminarla en ordenador. '+(mono?'Se edita la altura escrita de una sola voz. ':'Selecciona una barra y pulsa Derecha o Izquierda para cambiarla de mano. ')+'Las figuras vinculadas se conservan protegidas.','pse-copy'));sideBody.append(inspector,actions,addBox,tupletBox,structure,titleLabel,help);
+ const help=n('details','','pse-editor-help');help.append(n('summary','Cómo editar'),n('p','Desliza la línea de tiempo con dos dedos para recorrerla. Activa Seleccionar y arrastra un dedo para marcar varias notas. Toca un espacio vacío para deseleccionar. Arrastra las barras para cambiar su posición, los bordes para su duración y pellizca en horizontal para ampliar el tiempo, vertical para la altura o diagonal para ambos. Doble toque o doble clic en una celda añade una nota; las notas de igual ataque y duración forman un acorde y los ritmos distintos se añaden en otra voz. Usa Cambios para insertar la clave o el tempo en el punto marcado y el compás desde su comienzo; mantén pulsada una barra para abrir sus opciones, o haz clic derecho para eliminarla en ordenador. '+(mono?'Se edita la altura escrita de una sola voz. ':'Selecciona una barra y pulsa Derecha o Izquierda para cambiarla de mano. ')+'Las figuras vinculadas se conservan protegidas.','pse-copy'));sideBody.append(inspector,tupletBox,structure,titleLabel,help);advancedContent.append(toolSection('Entrada manual (opcional)',addBox));
  const footRow=n('div','','pse-footer-row'),save=button(saveLabel,async()=>{if(busy)return;try{busy=true;save.disabled=true;const x=finalXml();if(onSave)await onSave({xml:x,title:titleInput.value.trim(),measures:score.measures.length,piano:!mono,monoRoll:mono,omrReviewed:reviewMode});dirty=false;dlg.close('saved')}catch(e){setStatus(e.message,true)}finally{busy=false;save.disabled=typeof onSave!=='function'||reviewRows().length>0;}},'pse-primary');save.disabled=typeof onSave!=='function';
  const exportBox=n('details','','pse-exports'),exportRow=n('div','','pse-export-row');exportBox.append(editorIcon(n('summary'),'export','Exportar partitura',{caption:'Exportar'}),exportRow);
  const download=(data,ext,type)=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type})),a=n('a','','',{href:u,download:(titleInput.value.trim()||'Partitura').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,90)+ext});document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),20000)};
@@ -888,23 +1296,23 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
  if(!partDraft)footRow.append(exportBox);if(typeof onSaveFile==='function'){const disk=button('Guardar archivo…',async()=>{if(busy)return;try{busy=true;disk.disabled=true;const result=await onSaveFile({xml:finalXml(),title:titleInput.value.trim()});if(result?.status==='cancelled')return;if(['saved','downloaded'].includes(result?.status)){dirty=false;setStatus(result.message||'Archivo guardado.');}else if(result?.status==='shared')setStatus(result.message||'Archivo compartido.');else if(result?.message)setStatus(result.message,true);}catch(e){setStatus(e.message,true)}finally{busy=false;disk.disabled=false}},'pse-save-file');editorIcon(disk,'save','Guardar archivo',{caption:'Guardar archivo…',compact:'Archivo'});footRow.append(disk);}save.setAttribute('aria-label',saveLabel);save.title=saveLabel;save.textContent=partDraft?'Aplicar':'Guardar';head.append(save);
  if(footRow.children.length)advancedContent.append(toolSection('Archivo',footRow));
  footer.append(n('p',partDraft?'Guarda esta parte en el borrador común. La obra completa no se guarda en el repertorio hasta confirmarla.':'Se guarda como una edición del archivo importado. Tu original no cambia automáticamente.','pse-copy'));footer.classList.add('pse-workspace-footer');footer.append(selectionTools,addTools,toolsDock);dlg.append(head,topbar,body,footer);document.body.append(dlg);
- dlg.addEventListener('cancel',e=>{e.preventDefault();if(contextMenu)closeContext(true);else requestClose()});dlg.addEventListener('close',()=>{recordCleanup?.();wideInspector.removeEventListener?.('change',adaptInspector);closed=true;clearHold();if(zoomFrame)cancelAnimationFrame(zoomFrame);dlg.remove();if(dlg.returnValue!=='arcade-transition'){try{prior?.focus()}catch{}onClose?.(dlg.returnValue)}});
+ dlg.addEventListener('cancel',e=>{e.preventDefault();if(contextMenu)closeContext(true);else requestClose()});dlg.addEventListener('close',()=>{pauseTransport({clear:true,announce:false});document.removeEventListener('visibilitychange',hideTransport);try{draftAudio?.close().catch(()=>{});}catch{}recordCleanup?.();wideInspector.removeEventListener?.('change',adaptInspector);closed=true;clearHold();if(zoomFrame)cancelAnimationFrame(zoomFrame);dlg.remove();if(dlg.returnValue!=='arcade-transition'){try{prior?.focus()}catch{}onClose?.(dlg.returnValue)}});
  function requestClose(){if(!busy&&(!dirty||window.confirm('¿Cerrar sin guardar los cambios?')))dlg.close('cancel');}
  function setStatus(v,error=false){status.textContent=v;status.classList.toggle('pse-error',error)}
- function finalXml(){if(reviewRows().length)throw Error('Confirma los compases y notas señalados antes de guardar.');const copy=reparse(serialize(score));if(reviewMode)omr.clear(copy.doc);const t=titleInput.value.trim();if(t){const r=copy.doc.documentElement,movement=one(r,'movement-title'),work=one(r,'work');if(movement)movement.textContent=t;else if(one(work,'work-title'))put(work,'work-title',t);else r.insertBefore(make(r,'movement-title',t),kids(r).find(z=>['identification','defaults','credit','part-list','part'].includes(z.localName))||null);}return serialize(copy)}
- function mutate(fn,{accidentals=false,key=false,otherMeasure=null}={}){const previous=serialize(score),oldIndex=selected,oldMi=mi;try{const result=fn(score.measure(mi),score.measure(mi).notes[selected]);let updated=reparse(serialize(score));if(accidentals||key){let end=mi;if(key){while(end+1<updated.measures.length&&!updated.measures[end+1].explicitKey)end++;}fixAccidentals(updated,mi,end);if(otherMeasure!=null&&otherMeasure!==mi)fixAccidentals(updated,otherMeasure);updated=reparse(serialize(updated));}const now=serialize(updated);if(now===previous){render();return;}history.push({xml:previous,mi:oldMi,selected:oldIndex});if(history.length>60)history.shift();future=[];score=updated;if(result&&typeof result==='object'&&Number.isInteger(result.measure)&&Number.isInteger(result.index)){mi=result.measure;selected=result.index;}dirty=true;tupletSelection.clear();selection.clear();setStatus('Cambios listos para guardar.');render()}catch(e){score=reparse(previous);mi=oldMi;selected=oldIndex;setStatus(e.message,true);render();}}
- function restoreEdit(p,caption){selection.clear();tupletSelection.clear();score=reparse(p.xml);mi=p.mi;selected=p.selected;dirty=true;setStatus(caption);render();}
+ function finalXml(preservePickup=false){if(reviewRows().length)throw Error('Confirma los compases y notas señalados antes de guardar.');const copy=reparse(serialize(score));if(reviewMode)omr.clear(copy.doc);const t=titleInput.value.trim();if(t){const r=copy.doc.documentElement,movement=one(r,'movement-title'),work=one(r,'work');if(movement)movement.textContent=t;else if(one(work,'work-title'))put(work,'work-title',t);else r.insertBefore(make(r,'movement-title',t),kids(r).find(z=>['identification','defaults','credit','part-list','part'].includes(z.localName))||null);}const result=serialize(copy);return preservePickup||partDraft?result:root.PracticaScoreFiles?.finalizePickup?.(result)||result}
+ function mutate(fn,{accidentals=false,key=false,otherMeasure=null}={}){pauseTransport({clear:true,announce:false});const previous=serialize(score),oldIndex=selected,oldMi=mi;try{const result=fn(score.measure(mi),score.measure(mi).notes[selected]);let updated=reparse(serialize(score));if(accidentals||key){let end=mi;if(key){while(end+1<updated.measures.length&&!updated.measures[end+1].explicitKey)end++;}fixAccidentals(updated,mi,end);if(otherMeasure!=null&&otherMeasure!==mi)fixAccidentals(updated,otherMeasure);updated=reparse(serialize(updated));}const now=serialize(updated);if(now===previous){render();return;}history.push({xml:previous,mi:oldMi,selected:oldIndex});if(history.length>60)history.shift();future=[];score=updated;if(result&&typeof result==='object'&&Number.isInteger(result.measure)&&Number.isInteger(result.index)){mi=result.measure;selected=result.index;}dirty=true;tupletSelection.clear();selection.clear();setStatus('Cambios listos para guardar.');render()}catch(e){score=reparse(previous);mi=oldMi;selected=oldIndex;setStatus(e.message,true);render();}}
+ function restoreEdit(p,caption){pauseTransport({clear:true,announce:false});selection.clear();tupletSelection.clear();score=reparse(p.xml);mi=p.mi;selected=p.selected;dirty=true;setStatus(caption);render();}
  function snapshot(){return {xml:serialize(score),mi,selected};}
  function undo(){const p=history.pop();if(!p)return;future.push(snapshot());restoreEdit(p,'Último cambio deshecho.');}
  function redo(){const p=future.pop();if(!p)return;history.push(snapshot());restoreEdit(p,'Último cambio rehecho.');}
  function deleteSelected(){if(multi){const refs=selectedEvents().map(({m,e})=>[m.index,e.index]).sort((a,b)=>b[0]-a[0]||b[1]-a[1]);if(!refs.length)return;mutate(()=>{for(const [i,j] of refs){const m=score.measure(i);deleteNote(m,m.notes[j]);score=reparse(serialize(score));fixAccidentals(score,i);score=reparse(serialize(score));}},{});return;}const event=score.measure(mi).notes[selected];if(!event)return;mutate((m,a)=>deleteNote(m,a),{accidentals:true});}
  dlg.addEventListener('keydown',e=>{if(e.target.matches?.('input,select,textarea,[contenteditable=true]'))return;if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();deleteSelected();}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();}});
- function goto(i,seek=true){mi=Math.max(0,Math.min(score.measures.length-1,i));selected=0;if(!editAnchor||editAnchor.measure!==mi)selectPoint({measure:mi,tick:0});render();if(seek)seekRoll(mi)}
+ function goto(i,seek=true){pauseTransport({clear:true,announce:false});mi=Math.max(0,Math.min(score.measures.length-1,i));selected=-1;if(!editAnchor||editAnchor.measure!==mi)selectPoint({measure:mi,tick:0});render();if(seek)seekRoll(mi)}
  function seekReview(r){if(!r)return;mi=r.measureIndex;selected=r.notes[0]?.index||0;render();seekRoll(mi);const e=score.measure(mi).notes[selected];if(e&&!e.rest)grid.scrollTop=Math.max(0,pitchY(e.midi)+rowHeight()/2-grid.clientHeight/2);}
  function renderReview(m,event){reviewBar.hidden=!reviewMode;reviewBar.replaceChildren();if(!reviewMode)return;const rows=reviewRows(),local=rows.find(r=>r.measureIndex===mi);save.disabled=busy||typeof onSave!=='function'||rows.length>0;const count=rows.reduce((n,r)=>n+r.notes.length,0);reviewBar.append(n('strong',rows.length?'Revisión: '+count+' notas · '+rows.length+' compases pendientes':'Revisión de reconocimiento terminada'));if(!rows.length)return;const actions=n('div','','pse-note-actions');actions.append(button('Siguiente aviso',()=>{const r=rows.find(r=>r.measureIndex>mi)||rows[0];seekReview(r)}));if(isReviewNote(event))actions.append(button('Confirmar nota',()=>mutate((mm,a)=>omr.confirmNote(a.node))));if(local)actions.append(button('Confirmar compás',()=>mutate(mm=>omr.confirmMeasure(mm.node))));reviewBar.append(actions);if(local){for(const reason of local.reasons)reviewBar.append(n('p',reason,'pse-copy'));if(local.missing)reviewBar.append(n('p',local.missing+' evento(s) de la otra lectura no coinciden. No se han añadido automáticamente.','pse-copy'));const src=reviewPages[omr.pageIndex(score.doc,local)];if(typeof src==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src)){const details=n('details','','pse-omr-original');details.append(n('summary','Ver página original'),n('img','','',{src,alt:'Página original'}));reviewBar.append(details);}}}
- function render(){if(closed)return;createGuideBtn.disabled=busy||!score.measures.some(m=>m.notes.some(e=>!e.rest&&e.staff===1));createGuideBtn.title=createGuideBtn.disabled?'Añade una nota en mano derecha primero':'Genera la melodía superior de la mano derecha';selectionTools.hidden=!multi&&!clipboard.length;selectionCount.textContent=multi?selection.size+' seleccionadas':clipboard.length+' copiadas';copyButton.disabled=multi&&!selection.size;pasteButton.disabled=!clipboard.length;downOct.disabled=upOct.disabled=multi&&!selection.size;const m=score.measure(mi);selected=Math.max(0,Math.min(selected,m.notes.length-1));const event=m.notes[selected];renderTuplet(m,event);renderReview(m,event);
+ function render(){if(closed)return;createGuideBtn.disabled=busy||!score.measures.some(m=>m.notes.some(e=>!e.rest&&e.staff===1));createGuideBtn.title=createGuideBtn.disabled?'Añade una nota en mano derecha primero':'Genera la melodía superior de la mano derecha';selectionTools.hidden=!multi&&!clipboard.length;selectionCount.textContent=multi?selection.size+' seleccionadas':clipboard.length+' copiadas';copyButton.disabled=multi?!selection.size:selected<0;pasteButton.disabled=!clipboard.length;downOct.disabled=upOct.disabled=multi?!selection.size:selected<0;const m=score.measure(mi);selected=selected<0||!m.notes.length?-1:Math.min(selected,m.notes.length-1);const event=multi?undefined:m.notes[selected];renderTuplet(m,event);renderReview(m,event);
   for(const [staff,b] of handButtons)b.setAttribute('aria-pressed',String((addMode||!event?addStaff:event.staff)===staff));undoBtn.disabled=!history.length;redoBtn.disabled=!future.length;deleteBtn.disabled=multi?!selection.size:!event||event.lock||event.group.members.some(a=>a.lock);zoomCaption();
-  const prev=editorIcon(button('Anterior',()=>goto(mi-1)),'back','Compás anterior',{iconOnly:true}),next=editorIcon(button('Siguiente',()=>goto(mi+1)),'next','Compás siguiente',{iconOnly:true});prev.disabled=mi===0;next.disabled=mi===score.measures.length-1;const chooser=field('Compás',score.measures.map(z=>[z.index,'Compás '+z.number]),mi,v=>goto(+v));navigation.replaceChildren(prev,chooser,next);
+  const prev=editorIcon(button('Anterior',()=>transportJump(-1)),'back','Compás anterior',{iconOnly:true}),next=editorIcon(button('Siguiente',()=>transportJump(1)),'next','Compás siguiente',{iconOnly:true});const chooser=field('Compás',score.measures.map(z=>[z.index,'Compás '+z.number]),transportMeasure(),v=>transportSeek(+v));navigation.replaceChildren(firstBeatBtn,prev,transportPlayBtn,transportStopBtn,next,chooser);refreshTransport();
   const point=editAnchor?.measure===mi?Math.min(editAnchor.tick,(m.partial?m.total:m.expected)-1):event?.at||0;selectPoint({measure:mi,tick:point});const ton=keys(),keyval=m.fifths+':'+m.mode;if(m.mode==='unspecified')ton.unshift([keyval,'Armadura original · '+(m.fifths===0?'sin alteraciones':Math.abs(m.fifths)+(m.fifths<0?' bemoles':' sostenidos'))]);settings.replaceChildren(field('Tonalidad del compás',ton,keyval,v=>{const [f,k]=v.split(':');if(k!=='unspecified')mutate(mm=>applyKey(mm,+f,k),{key:true})}),field(mono?'Clave':'Clave · mano derecha',mono?[['G2','𝄞 Sol'],['F4','𝄢 Fa'],['C3','Do en 3ª'],['C4','Do en 4ª']]:[['G2','𝄞 Sol'],['F4','𝄢 Fa']],clefAt(m,1,point),v=>mutate(mm=>applyClef(mm,1,v,point))),...(mono?[]:[field('Clave · mano izquierda',[['G2','𝄞 Sol'],['F4','𝄢 Fa']],clefAt(m,2,point),v=>mutate(mm=>applyClef(mm,2,v,point)))]));
   const meters=['2/4','3/4','4/4','5/4','6/4','2/2','3/2','3/8','5/8','6/8','7/8','9/8','12/8'];const meter=m.numer+'/'+m.denom;if(!meters.includes(meter))meters.unshift(meter);settings.prepend(n('p','Cambios en el compás '+m.number+' · tiempo '+beatLabel(point,m.div)+'. La clave se aplica en el punto seleccionado. El compás cambia desde el inicio del compás seleccionado.','pse-copy'));settings.append(field('Compás desde aquí',meters.map(x=>[x,x]),meter,v=>{const [nn,dd]=v.split('/').map(Number);mutate(()=>applyMeter(score,mi,nn,dd))},commonMeterTempo));
   const tempoAtList=Array.from(new Set([0,point,...m.tempoMarks.map(t=>t.at),...m.notes.map(t=>t.at)]));const tempoQ=tupletGridQuantum(m,tupletRatio,pxBeat());for(let t=0;t<(m.partial?m.total:m.expected);t+=tempoQ)tempoAtList.push(t);let tempoAt=point;const marks=()=>m.tempoMarks.filter(t=>t.at===tempoAt),defaultMark=()=>preferredTempoMark(marks());let beatUnit=defaultMark()?.unit||'quarter',dots=defaultMark()?.dots||0;
@@ -915,14 +1323,12 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
   if(m.tempoMarks.length)settings.append(n('p','Tempo activo: '+selectedTempoMarks(m).map(t=>beatLabel(t.at,m.div)+' · '+tempoMarkLabel(t)).join(' / '),'pse-copy'));if(m.tempoMarks.some((t,i)=>m.tempoMarks.some((u,j)=>j!==i&&u.at===t.at&&Math.abs(u.bpm-t.bpm)>.1)))settings.append(n('p','El original contiene indicaciones de tempo incompatibles en este punto. Al incorporar una edición podrás elegir qué indicación utilizar; corrige la escritura original en MuseScore si deseas cambiarla.','pse-copy'));
   summary.textContent='Compás '+m.number+' · '+m.numer+'/'+m.denom+' · '+(m.partial?'Anacrusa · ':'')+m.notes.length+' eventos · '+(m.fifths?Math.abs(m.fifths)+(m.fifths<0?' ♭':' ♯'):'Sin armadura')+' · Clave, tonalidad, compás y tempo vigentes hasta el siguiente cambio escrito.';
   const sx=grid.scrollLeft,sy=grid.scrollTop;if(viewMode==='bars'){drawRoll();grid.scrollLeft=sx;grid.scrollTop=sy;}else paintStaff();inspector.replaceChildren();actions.replaceChildren();
-  if(event){inspector.append(n('div',event.rest?'Silencio':pitchName(event.pitch),'pse-selection'),field('Evento',m.notes.map(z=>[z.index,(mono?'':(z.staff===1?'D':'I')+' · V'+z.voice+' · ')+(z.at/m.div+1)+' · '+(z.rest?'Silencio':pitchName(z.pitch))]),event.index,v=>{selected=+v;selectPoint({measure:mi,tick:m.notes[selected].at});render()}));
-   if(!event.rest){const pOptions=Array.from({length:88},(_,i)=>[21+i,pitchName(spellMidi(21+i,m.fifths))]);inspector.append(field(mono?'Altura escrita':'Tecla (altura real)',pOptions,event.midi,v=>mutate((mm,a)=>applyPitch(a,spellMidi(+v,mm.fifths)),{accidentals:true}),event.ties.length>0),field('Escritura de la nota',spellingOptions(event.midi).map(p=>[p.step+':'+p.alter+':'+p.octave,pitchName(p)+(p.alter===0?' · natural':'')]),event.pitch.step+':'+event.pitch.alter+':'+event.pitch.octave,v=>{const [step,a,o]=v.split(':');mutate((mm,e)=>applyPitch(e,{step,alter:+a,octave:+o}),{accidentals:true})},event.ties.length>0));}
-   const figures=DURS.filter(d=>Number.isSafeInteger(d[2]*m.div)).map(d=>[d[2]*m.div,d[3]]);if(!figures.some(d=>d[0]===event.duration))figures.unshift([event.duration,'Figura original']);inspector.append(field('Duración',figures,event.duration,v=>mutate((mm,a)=>relocate(mm,a,a.at,+v)),event.lock));
-   const q=gridQuantum(m.div,Math.max(pxBeat(),88),m.denom),times=[];for(let t=0;t<m.expected;t+=q)times.push([t,String(Number((t/m.div+1).toFixed(4)))]);if(!times.some(t=>t[0]===event.at))times.push([event.at,String(event.at/m.div+1)]);inspector.append(field('Ataque (tiempo de negra)',times,event.at,v=>mutate((mm,a)=>relocate(mm,a,+v),{accidentals:true}),event.lock));
-   const del=button('Borrar evento',()=>mutate((mm,a)=>deleteNote(mm,a),{accidentals:true}));del.disabled=event.lock||event.group.members.some(n=>n.lock);actions.append(del);if(event.lock)inspector.append(n('p','Ritmo protegido: se conservan ligaduras y grupos irregulares del original.','pse-copy'));
-  }
-  const und=button('Deshacer',undo),red=button('Rehacer',redo);und.disabled=!history.length;red.disabled=!future.length;actions.append(und,red);
-  const wasOpen=addBox.open;addBox.replaceChildren(n('summary','Añadir nota o silencio'));addBox.open=wasOpen;const form=n('div','','pse-fields');let hand=event?.staff||1,voice=mono?score.monoVoice:event?.voice||'1',at=event?.at||0,dur=event?.duration||m.div,pitchValue='',isRest=false;
+  if(multi&&selection.size){inspector.append(n('strong',selection.size+' notas seleccionadas','pse-selection'));}else if(event){
+   const label=event.rest?'Silencio':pitchName(event.pitch);
+   inspector.append(n('strong',label,'pse-selection'),n('p','Compás '+m.number+' · tiempo '+beatLabel(event.at,m.div)+' · '+fractionLabel(event.duration,m.div)+' t.'+(mono?'':' · mano '+(event.staff===1?'derecha':'izquierda')+' · voz '+event.voice),'pse-copy'));
+   if(event.lock)inspector.append(n('p','Ritmo protegido: se conservan ligaduras y grupos irregulares del original.','pse-copy'));
+  }else inspector.append(n('p',mono?'Sin nota seleccionada.':'Nueva nota · mano '+(addStaff===1?'derecha':'izquierda'),'pse-copy'));
+  const wasOpen=addBox.open;addBox.replaceChildren(n('summary','Añadir nota o silencio'));addBox.open=wasOpen;const form=n('div','','pse-fields');let hand=event?.staff||addStaff,voice=mono?score.monoVoice:event?.voice||addVoice,at=event?.at||0,dur=event?.duration||m.div,pitchValue='',isRest=false;
   if(!mono)form.append(field('Pentagrama',[['1','Derecha'],['2','Izquierda']],hand,v=>hand=+v),field('Voz',[...new Set([...m.notes.map(z=>z.voice),'1','2','3','4','5','6','7','8'])].map(v=>[v,'Voz '+v]),voice,v=>voice=v));const q=gridQuantum(m.div,Math.max(pxBeat(),88),m.denom),times=[];for(let t=0;t<m.expected;t+=q)times.push([t,String(Number((t/m.div+1).toFixed(4)))]);if(!times.some(t=>t[0]===at))times.push([at,String(at/m.div+1)]);form.append(field('Ataque',times,at,v=>at=+v));const figures=DURS.filter(d=>Number.isSafeInteger(d[2]*m.div)).map(d=>[d[2]*m.div,d[3]]);if(!figures.some(d=>d[0]===dur))dur=m.div;form.append(field('Figura',figures,dur,v=>dur=+v),field('Tipo',[['note','Nota'],['rest','Silencio']],'note',v=>isRest=v==='rest'),field('Tecla a escribir',[['','Selecciona una tecla'],...Array.from({length:88},(_,i)=>[21+i,pitchName(spellMidi(21+i,m.fifths))])],'',v=>pitchValue=v));const addBtn=button('Añadir evento',()=>{if(!isRest&&!pitchValue){setStatus('Selecciona explícitamente una tecla.',true);return;}mutate(mm=>({measure:mi,index:addNote(mm,{midi:Number(pitchValue),rest:isRest,staff:hand,voice,onset:at,duration:dur})}),{accidentals:true})});addBox.append(n('p',mono?'La nota ocupa únicamente el tiempo libre de la melodía.':'La nota ocupa únicamente el tiempo libre de esa voz, o se incorpora al acorde de ese ataque. El editor no inventa notas.','pse-copy'),form,addBtn);
  }
  render();dlg.showModal();fitRoll();if(reviewMode)seekReview(reviewRows()[0]);return {element:dlg,close:requestClose};
@@ -980,7 +1386,7 @@ function mergeFourPart(model,id,edited){
 function fourDocumentXML(model,title){
  const d=parseDoc(new XMLSerializer().serializeToString(model.doc)),r=d.documentElement,work=one(r,'work'),movement=one(r,'movement-title');
  if(title){if(movement)movement.textContent=title;else if(one(work,'work-title'))put(work,'work-title',title);else r.insertBefore(make(r,'movement-title',title),kids(r).find(z=>['identification','defaults','credit','part-list','part'].includes(z.localName))||null);}
- return new XMLSerializer().serializeToString(d);
+ const result=new XMLSerializer().serializeToString(d);return root.PracticaScoreFiles?.finalizePickup?.(result)||result;
 }
 function openFourHands(options={}){
  let model=parseFourHands(options.xml,{tempoChoices:options.tempoChoices||[]}),dirty=false,busy=false,activePart=false;
@@ -1000,6 +1406,6 @@ function openFourHands(options={}){
  actions.append(button('Guardar MusicXML completo',()=>saveAll(false)));if(options.onExportNative)actions.append(button('MuseScore (.mscz)',async()=>{if(busy)return;try{busy=true;const t=title.value.trim()||'Piano a cuatro manos',data=await options.onExportNative({xml:fourDocumentXML(model,t),title:t});if(data)download(data,t,'.mscz','application/octet-stream');}catch(e){status.textContent=e.message;}finally{busy=false;}}));actions.append(button('Cerrar',requestClose));
  panel.append(heading,intro,label,choices,status,actions);dlg.append(panel);document.body.append(dlg);dlg.addEventListener('cancel',e=>{e.preventDefault();requestClose()});render();dlg.showModal();return {element:dlg,close:requestClose};
 }
-const api={editorIcon,candidate,monoCandidate,fourHandsCandidate,parseFourHands,fourPartProjection,mergeFourPart,fourDocumentXML,openFourHands,parse,serialize,open,midiCapture,monoAcousticCapture,monoTranspose,midiSpans,recordingPulses,quantizedTake,rollGridCell,gridVoiceChoices,voiceCanAdd,clefAt,spellMidi,spellingOptions,midiOf,keys,altOf,accidentalPlan,fixAccidentals,applyClef,applyKey,applyTempo,tempoMarkLabel,preferredTempoMark,applyMeter,applyPitch,relocate,addNote,deleteNote,appendMeasure,makeTimeline,timelinePosition,timelineGuides,moveAcross,gridQuantum,rollEditPlan,handTransfer,normalizeEditingDivisions,tupletSpec,addTuplet,convertTuplet,tupletGridQuantum,rollIsTap,rollTapPair,rollPinchStart,rollPinchPlan,rollAnchor};
+const api={copyMeasureRange,editMeasureRange,editorIcon,candidate,monoCandidate,fourHandsCandidate,parseFourHands,fourPartProjection,mergeFourPart,fourDocumentXML,openFourHands,parse,serialize,open,draftPlayback,midiCapture,monoAcousticCapture,monoTranspose,midiSpans,recordingPulses,quantizedTake,rollGridCell,gridVoiceChoices,voiceCanAdd,clefAt,spellMidi,spellingOptions,midiOf,keys,altOf,accidentalPlan,fixAccidentals,applyClef,applyKey,applyTempo,tempoMarkLabel,preferredTempoMark,applyMeter,applyPitch,relocate,addNote,deleteNote,appendMeasure,makeTimeline,timelinePosition,timelineGuides,moveAcross,gridQuantum,rollEditPlan,handTransfer,normalizeEditingDivisions,tupletSpec,addTuplet,convertTuplet,tupletGridQuantum,rollIsTap,rollTapPair,rollPinchStart,rollPinchPlan,rollAnchor};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PulsoPianoEditor=api;
 })(typeof window!=='undefined'?window:globalThis);

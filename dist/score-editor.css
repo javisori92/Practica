@@ -255,3 +255,27 @@
 
 /* Do not invoke iOS selection/callout while holding the playable editor keys. */
 .pse-record-keyboard,.pse-record-keyboard .pse-rec-key{touch-action:none;user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important;-webkit-user-drag:none;-webkit-tap-highlight-color:transparent}
+
+/* Piano roll: one finger selects a rectangle, two fingers navigate. */
+.pse-piano-dialog .pse-roll-select-active .pse-roll-timeline,
+.pse-piano-dialog .pse-roll-select-active .pse-roll-event{cursor:crosshair}
+.pse-piano-dialog .pse-roll-marquee{fill:#4a90e22b;stroke:#3986d4;stroke-width:1.5;stroke-dasharray:5 3;pointer-events:none}
+.pse-piano-dialog .pse-roll-context{position:fixed;z-index:40;inset:auto;margin:0;overflow:auto;overscroll-behavior:contain;background:var(--paper,#fff);color:var(--ink,#211935)}
+.pse-piano-dialog .pse-roll-inspector .pse-roll-hands{margin:8px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.pse-piano-dialog .pse-roll-inspector .pse-roll-hands .pse-button{width:100%;min-width:0;padding:7px 4px;min-height:44px}
+.pse-piano-dialog .pse-roll-inspector .pse-hand-full{display:inline}
+.pse-piano-dialog .pse-roll-inspector .pse-hand-short{display:none}
+.pse-piano-dialog .pse-roll-inspector .pse-fields>.pse-copy{grid-column:1/-1;margin:2px 0 8px}
+
+/* Compact measure operations sheet, independent of the piano-roll layout. */
+.pse-measure-ops{width:min(540px,calc(100vw - 24px));height:auto;max-height:min(90dvh,720px);margin:auto;border-radius:20px;inset:auto}
+.pse-measure-ops .pse-body{display:grid;gap:14px;padding:14px 18px;overflow:auto}
+.pse-measure-ops .pse-measure-section{display:grid;gap:8px;min-width:0;padding:12px;border:1px solid var(--line,#dbe4dc);border-radius:12px;background:var(--paper,#fff)}
+.pse-measure-ops h3{margin:0;font-size:1rem}
+.pse-measure-ops .pse-copy{margin:0}
+.pse-measure-ops .pse-note-actions{display:flex;flex-wrap:wrap;gap:7px;margin:0}
+.pse-measure-ops .pse-note-actions>.pse-button{flex:1 1 125px;min-height:44px}
+.pse-measure-ops .pse-note-actions>.pse-button[hidden]{display:none}
+.pse-measure-ops .pse-measure-copied{font-size:.85rem;color:var(--muted,#665d78);overflow-wrap:anywhere}
+.pse-measure-ops .ew-measure-tracks{max-height:min(28dvh,240px);overflow:auto;border:1px solid var(--line,#dbe4dc);border-radius:9px;padding-inline:8px}
+.pse-measure-ops .ew-measure-tracks .pse-confirm{margin:0;gap:8px;color:var(--ink,#211935)}

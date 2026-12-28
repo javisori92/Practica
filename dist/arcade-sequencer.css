@@ -189,3 +189,13 @@
 .as-status{position:absolute;z-index:10;bottom:calc(65px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);max-height:85px;min-height:0;padding:8px 12px;border:1px solid var(--as-line);border-radius:10px;background:var(--as-surface);box-shadow:0 3px 14px #0002;color:var(--as-fg);pointer-events:none;text-align:center;overflow:hidden}
 .as-status[hidden]{display:none!important}
 @media(max-height:500px){.as-status{bottom:calc(43px + env(safe-area-inset-bottom,0px))}}
+
+/* Structural commands are explicit, not inferred from note-level paste. */
+.as-measure-dialog{box-sizing:border-box;max-width:min(420px,calc(100vw - 28px));width:100%;max-height:calc(100dvh - 28px);overflow:auto;border:1px solid var(--as-line,#d5dee6);background:var(--as-surface,#fafbfc);color:var(--as-fg,#172641);border-radius:16px;padding:18px;box-shadow:0 12px 40px #0005;font:500 .9rem/1.35 system-ui}
+.as-measure-dialog::backdrop{background:#07142380}
+.as-measure-dialog h3{margin:0 0 8px;font-size:1.1rem}
+.as-measure-dialog p{margin:0 0 12px;color:var(--as-muted,#667080)}
+.as-measure-choices{display:grid;gap:6px}
+.as-measure-choices .as-button{width:100%;min-height:44px;white-space:normal;text-align:center}
+.as-repeat{padding-inline:7px}
+@media(max-width:350px){.as-footer:has(.as-repeat:not([hidden])) .as-button{min-width:28px;padding-inline:4px;font-size:.7rem}.as-footer:has(.as-repeat:not([hidden])){gap:2px}.as-footer:has(.as-repeat:not([hidden])) .as-delete span{display:none}}

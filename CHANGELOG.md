@@ -1,3 +1,12 @@
+## 1.1.145
+
+- Editor normal: selección por toque y rectángulo, navegación y zoom con dos dedos, mano activa para nuevas notas, inspector informativo, silencios implícitos y asignación automática de acordes o voces independientes según ataque y duración.
+- Se pueden mover, transportar y redimensionar varias notas juntas; al pegar un grupo se conserva su selección. Si una nota de un acorde cambia a una duración independiente, se separa su voz sin alterar las demás.
+- Edición de compases en el editor normal, multipista y Arcade: selección de rangos y pistas, copiar, pegar reemplazando o insertando, repetir, vaciar y eliminar, con deshacer/rehacer. Se protegen las estructuras de notación que no pueden modificarse con seguridad.
+- Reproducción del borrador con MS Basic, tempo escrito, cursor sincronizado y controles Play/Pausa, Detener e Inicio.
+- Añadir pistas de 20 instrumentos comunes con metadatos de instrumento, transposición y compases sincronizados, conservando el borrador original.
+- Nuevas partituras: zona de anacrusa opcional atenuada antes del compás 1. Se elimina al guardar si queda vacía; si contiene notas conserva el tramo ocupado y sincroniza todas las pistas. La reproducción omite el espacio opcional sin música.
+
 ## 1.1.144
 
 - Editor: teclado vertical del piano roll más estrecho, aproximadamente 46 px, manteniendo todos los nombres de nota legibles. Las pistas superiores mantienen su ancho y la rejilla y el desplazamiento permanecen sincronizados.
