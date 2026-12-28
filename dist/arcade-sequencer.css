@@ -385,3 +385,23 @@ html[data-appearance=dark] .as-copy-dialog{--as-surface:#172338;--as-fg:#f0f4fc;
 @media(max-width:350px){.as-dialog .as-transport .as-play-toggle{--as-play-size:32px}}
 @media(max-height:520px){.as-dialog .as-transport .as-play-toggle{--as-play-size:35px}}
 .as-dialog .as-measure-number{background:var(--as-bg);padding-inline:2px}
+
+/* Same left-aligned transport of editing tools in the Arcade editor on PC. */
+@media(min-width:700px) and (any-pointer:fine){
+ .as-dialog .as-roll-controls{justify-content:flex-start;gap:8px}
+ .as-dialog .as-roll-controls .as-lower-head{flex:0 1 auto;max-width:clamp(100px,20vw,240px);min-width:0}
+ .as-dialog .as-roll-controls .as-tools{flex:0 0 auto;justify-content:flex-start}
+}
+.as-dialog{--as-grid-bg:#fff;--as-black-row:#e8edf5}
+html[data-appearance=dark] .as-dialog{--as-grid-bg:#2c3d57;--as-black-row:#1d2b40}
+
+@media(any-pointer:fine){.as-dialog .as-roll-ruler{pointer-events:auto}.as-dialog .as-roll-numbers{pointer-events:auto}}
+.as-measure-range-band{position:absolute;top:0;bottom:0;z-index:10;border:2px solid #3978e3;background:#5087e51b;border-radius:4px;box-sizing:border-box;pointer-events:none}
+.as-measure-range-handle{position:absolute;top:-2px;bottom:-2px;width:13px;border:0;border-radius:3px;background:#3978e3;cursor:ew-resize;pointer-events:auto;padding:0;min-width:0}
+.as-measure-range-handle[data-measure-handle=left]{left:-2px}
+.as-measure-range-handle[data-measure-handle=right]{right:-2px}
+.as-measure-range-handle:after{content:'';position:absolute;left:5px;top:24%;height:52%;border-left:2px solid #fff9}
+.as-measure-range-handle:focus-visible{outline:2px solid #ffbd7c;outline-offset:1px}
+@media(any-pointer:fine){
+ .as-dialog .as-roll.as-note-grabbing,.as-dialog .as-roll.as-note-grabbing *{cursor:grabbing!important}
+}

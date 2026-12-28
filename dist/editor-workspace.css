@@ -444,3 +444,39 @@ html[data-appearance=dark] .pse-local-panel{background:#19263c;color:#eef3ff;col
  .pse-dialog.pse-reference-editor .pse-track-board>.pse-track-row:not(.pse-track-ruler,.pse-navmarks-row){flex:1 0 27px;min-height:27px}
  .pse-dialog.pse-reference-editor .pse-track-board>.pse-track-row .pse-track-side .pse-track-pick{min-height:22px}
 }
+
+/* Desktop: editing controls adjacent to the active track, close to the piano. */
+@media(min-width:700px) and (any-pointer:fine){
+ .pse-dialog.pse-reference-editor .pse-lower-head{justify-content:flex-start;gap:8px}
+ .pse-dialog.pse-reference-editor .pse-lower-head>strong{margin-right:0;flex:0 1 auto;max-width:clamp(100px,20vw,240px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .pse-dialog.pse-reference-editor .pse-lower-head .pse-workspace-dock,.pse-dialog.pse-reference-editor .pse-lower-head .pse-roll-primary{flex:0 0 auto;justify-content:flex-start}
+}
+/* In both themes natural keys are the brighter rows; accidentals are darker. */
+.pse-dialog.pse-reference-editor{--ref-roll-white:#fff;--ref-roll-black:#e8edf5}
+html[data-appearance=dark] .pse-dialog.pse-reference-editor{--ref-roll-white:#2c3d57;--ref-roll-black:#1d2b40}
+
+/* GarageBand-style whole-measure range with independent left/right handles. */
+.pse-measure-range-band{position:absolute;top:0;bottom:0;z-index:8;border:2px solid #3978e3;background:#5087e51b;border-radius:4px;box-sizing:border-box;pointer-events:none}
+.pse-measure-range-handle{position:absolute;top:-2px;bottom:-2px;width:13px;border:0;border-radius:3px;background:#3978e3;cursor:ew-resize;pointer-events:auto;padding:0;min-width:0}
+.pse-measure-range-handle[data-measure-handle=left]{left:-2px}
+.pse-measure-range-handle[data-measure-handle=right]{right:-2px}
+.pse-measure-range-handle:after{content:'';position:absolute;left:5px;top:24%;height:52%;border-left:2px solid #fff9}
+.pse-measure-range-handle:focus-visible{outline:2px solid #ffbd7c;outline-offset:1px}
+.pse-dialog.pse-reference-editor .pse-roll-ruler .pse-measure-range-band{z-index:7}
+@media(any-pointer:fine){
+ .pse-piano-dialog .pse-piano-grid.pse-note-grabbing,.pse-piano-dialog .pse-piano-grid.pse-note-grabbing *{cursor:grabbing!important}
+}
+
+/* Explicit append area beyond the last bar: not a playable grid column. */
+.pse-add-tail-head,.pse-add-tail-body{position:absolute;top:0;box-sizing:border-box;border-left:2px dashed var(--ref-line,#bcc9dc);background:var(--ref-bg,#edf2f8);color:var(--ref-muted,#63728a)}
+.pse-add-tail-head{height:100%;display:flex;align-items:center;justify-content:center;z-index:6;border-bottom:1px solid var(--ref-line,#bcc9dc)}
+.pse-add-tail-body{bottom:0;z-index:2;display:flex;justify-content:center;align-items:flex-start}
+.pse-add-tail-menu,.pse-add-tail-plus{border:0;background:transparent;color:inherit;cursor:pointer;min-width:44px;min-height:44px;border-radius:10px;font-weight:650}
+.pse-add-tail-menu{height:100%;min-height:0;font-size:23px}
+.pse-add-tail-body .pse-add-tail-plus{position:sticky;top:var(--tail-center,120px);width:48px;height:48px;font-size:32px;background:var(--ref-paper,#fff);border:1px solid var(--ref-line,#bcc9dc);margin-top:12px}
+.pse-add-tail-menu:hover,.pse-add-tail-plus:hover{background:var(--ref-roll-active,#e8efff)}
+@media(min-width:700px) and (any-pointer:fine){
+ .pse-dialog.pse-reference-editor .pse-direct-measure-tools{justify-content:flex-start;flex:0 1 auto}
+ .pse-dialog.pse-reference-editor .pse-direct-measure-tools .pse-direct-measure-label{flex:0 1 auto;min-width:64px;text-align:center;padding:0 6px}
+ .pse-dialog.pse-reference-editor .pse-direct-measure-tools .pse-button:not(:has(svg)){width:auto;min-width:44px;padding-inline:8px}
+}

@@ -70,3 +70,50 @@ html[data-appearance=dark] #sheetViewer .sheet-danger-actions #sheetDeleteScore{
 #sheetViewer #sheetVoiceNotice[hidden]{display:none!important}
 #sheetViewer #sheetVoiceNotice p{margin:0}
 @media(max-width:550px){#sheetViewer .sheet-actions{grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}}
+
+/* New score setup: formation, two native-feeling meter wheels, armature and Tap. */
+#scoreFilesNewForm fieldset{margin:0 0 12px;padding:0;border:0;min-width:0}
+#scoreFilesNewForm legend,#scoreFilesNewForm .score-tempo>label{font-size:.81rem;font-weight:650;margin-bottom:6px;padding:0}
+#scoreFilesFormation{display:grid;gap:6px}
+#scoreFilesFormation .score-formation-row{display:flex;align-items:center;gap:7px;min-width:0}
+#scoreFilesFormation select{min-width:0;min-height:44px;width:100%;font-size:16px;flex:1}
+#scoreFilesFormation .score-remove-instrument{width:44px;height:44px;min-width:44px;padding:0;font:650 22px system-ui}
+#scoreFilesAddInstrument{margin-top:7px;font-size:.84rem;min-height:40px;width:100%}
+#scoreFilesNewForm .score-new-fields{align-items:start;gap:9px 12px}
+#scoreFilesNewForm .score-meter,#scoreFilesNewForm .score-key{margin-bottom:0}
+#scoreFilesNewForm .score-meter-wheels{display:flex;align-items:center;justify-content:center;gap:5px;height:108px;padding-inline:5px;border:1px solid var(--line,#dfe7df);border-radius:12px;background:var(--card,var(--paper,#fff))}
+#scoreFilesNewForm .score-wheel{width:54px;height:108px;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y;padding-block:36px;border-radius:8px;position:relative;background:linear-gradient(to bottom,transparent 33.333%,var(--soft,#eee8f3) 33.333%,var(--soft,#eee8f3) 66.667%,transparent 66.667%);background-attachment:scroll}
+#scoreFilesNewForm .score-wheel::-webkit-scrollbar{display:none}
+#scoreFilesNewForm .score-wheel-row{height:36px;min-height:36px;display:grid;place-items:center;scroll-snap-align:center;font-size:17px;font-variant-numeric:tabular-nums;color:var(--muted);cursor:pointer;user-select:none;-webkit-user-select:none}
+#scoreFilesNewForm .score-wheel-row.selected{color:var(--ink);font-weight:780;font-size:20px}
+#scoreFilesNewForm .score-meter-slash{font-size:22px;font-weight:650;color:var(--muted)}
+#scoreFilesNewForm .score-key-stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:3px;align-items:center;min-height:56px;padding:5px;border:1px solid var(--line,#dfe7df);border-radius:12px;background:var(--card,var(--paper,#fff))}
+#scoreFilesNewForm .score-key-stepper button{width:44px;height:44px;min-width:44px;padding:0;font-size:24px}
+#scoreFilesNewForm #scoreFilesKeyCount{text-align:center;font:700 21px system-ui;white-space:nowrap;font-variant-numeric:tabular-nums}
+#scoreFilesNewForm .score-key-names{display:block;text-align:center;line-height:1.35;font-size:.84rem;font-weight:650;margin-top:8px;overflow-wrap:normal;min-height:36px}
+#scoreFilesNewForm #scoreFilesKeyContext{display:block;text-align:center;font-size:.68rem}
+#scoreFilesNewForm .score-tempo>label{margin-bottom:6px}
+#scoreFilesNewForm .score-tempo-row{display:flex;align-items:center;gap:6px}
+#scoreFilesNewForm .score-tempo-row input{flex:1;width:100%;min-width:0;height:44px;font-size:16px}
+#scoreFilesNewForm .score-tempo-row button{min-width:48px;height:44px;padding:0 10px}
+#scoreFilesNewForm #scoreFilesTapHint{display:block;margin-top:4px;line-height:1.2;font-size:.70rem}
+#scoreFilesNewForm .score-files-actions button{min-height:44px}
+@media(max-width:360px){#scoreFilesDialog{padding:12px}#scoreFilesNewForm .score-new-fields{gap:9px 7px}#scoreFilesNewForm .score-meter,#scoreFilesNewForm .score-key{grid-column:1/-1}}
+@media(min-width:700px){
+ #scoreFilesDialog.score-new-open{width:min(720px,calc(100vw - 24px))}
+ #scoreFilesNewForm:not([hidden]){display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);column-gap:18px;align-items:start}
+ #scoreFilesNewForm .score-formation{grid-column:1;grid-row:1}
+ #scoreFilesNewForm>label{grid-column:1;grid-row:2}
+ #scoreFilesNewForm .score-new-fields{grid-column:2;grid-row:1/span 2}
+ #scoreFilesNewForm>p,#scoreFilesNewForm>.score-files-actions{grid-column:1/-1}
+}
+@media(min-width:700px) and (max-height:480px){
+ #scoreFilesDialog.score-new-open{padding:13px}
+ #scoreFilesNewForm>p{font-size:11px;margin:6px 0}
+ #scoreFilesNewForm .score-formation{margin-bottom:7px}
+}
+
+@media(min-width:700px){
+ #scoreFilesNewForm>p{grid-column:1;align-self:center;line-height:1.35;margin:3px 0}
+ #scoreFilesNewForm>.score-files-actions{grid-column:2;align-self:center}
+}

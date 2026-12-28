@@ -1,0 +1,30 @@
+const assert=require('node:assert/strict');
+const files=require('../dist/score-files.js');
+for(let n=1;n<=12;n++)for(const d of [1,2,4,8,16]){
+ const x=files.blankPiano({meter:n+'/'+d,measures:1,key:'0:unspecified',pickup:true});
+ assert(x.includes('<beats>'+n+'</beats><beat-type>'+d+'</beat-type>'));
+ assert(x.includes('<forward><duration>'+n*4*480/d+'</duration></forward>'));
+ assert(!x.includes('<mode>'));
+}
+for(const m of ['0/4','13/4','1/3','4/32'])assert.throws(()=>files.blankPiano({meter:m}));
+assert.equal(files.keyDescription(0).names,'Do mayor / La menor');
+assert.equal(files.keyDescription(4).names,'Mi mayor / Do♯ menor');
+assert.equal(files.keyDescription(-7).names,'Do♭ mayor / La♭ menor');
+assert.equal(files.keyDescription(7).names,'Do♯ mayor / La♯ menor');
+assert.throws(()=>files.keyDescription(8));
+const opts={meter:'5/16',key:'0:unspecified',bpm:144,measures:3,pickup:true};
+let xml=files.blankEnsemble({...opts,formation:[{instrument:'piano'},{instrument:'voice',name:'Voz'},{instrument:'trumpet',name:'Trompeta'}]});
+assert.deepEqual([...xml.matchAll(/<part-name>([^<]+)/g)].map(m=>m[1]),['Piano','Voz','Trompeta']);
+assert.deepEqual([...xml.matchAll(/<fifths>([^<]+)/g)].map(m=>m[1]),['0','0','2']);
+assert.deepEqual([...xml.matchAll(/<midi-channel>([^<]+)/g)].map(m=>m[1]),['1','2','3']);
+assert.equal((xml.match(/<measure number="0">/g)||[]).length,3);assert.equal((xml.match(/<metronome>/g)||[]).length,1);assert.equal((xml.match(/<sound tempo="144"/g)||[]).length,3);
+assert(xml.includes('<transpose><diatonic>-1</diatonic><chromatic>-2</chromatic></transpose>'));assert(!xml.includes('<pitch>'));
+xml=files.blankEnsemble({...opts,formation:['piano-four','voice']});assert(xml.includes('Piano · Primo'));assert(xml.includes('Piano · Secondo'));assert.equal((xml.match(/<part id=/g)||[]).length,3);
+xml=files.blankEnsemble({...opts,formation:Array(15).fill('piano')});assert(!xml.includes('<midi-channel>10</midi-channel>'));assert(xml.includes('<midi-channel>16</midi-channel>'));assert(xml.includes('<part-name>Piano 15</part-name>'));
+assert.throws(()=>files.blankEnsemble({...opts,formation:Array(16).fill('piano')}));
+assert.throws(()=>files.blankEnsemble({...opts,formation:['missing']}));
+let t=files.tapTempo([],1000);assert.equal(t.bpm,null);t=files.tapTempo(t.taps,1500);assert.equal(t.bpm,120);
+const short=files.tapTempo(t.taps,1550);assert.deepEqual(short.taps,t.taps);t=files.tapTempo(short.taps,2000);assert.equal(t.bpm,120);
+t=files.tapTempo(t.taps,2500);assert.equal(t.bpm,120);t=files.tapTempo(t.taps,3200);assert.equal(t.bpm,120);
+assert.deepEqual(files.tapTempo(t.taps,7000),{taps:[7000],bpm:null});assert.equal(files.tapTempo([1000],4000).bpm,20);assert.equal(files.tapTempo([1000],1200).bpm,300);
+console.log('PASS 60 meters, all armatures, relative keys, ensembles, transposing instruments, four-hand formation, unique channels and Tap tempo.');

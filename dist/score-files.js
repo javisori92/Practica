@@ -2,7 +2,8 @@
 (function(root){
  'use strict';
  const MIME='application/vnd.recordare.musicxml+xml';
- const METERS=['2/4','3/4','4/4','5/4','6/4','2/2','3/2','3/8','5/8','6/8','7/8','9/8','12/8'];
+ const METER_NUMERATORS=Array.from({length:12},(_,i)=>i+1),METER_DENOMINATORS=[1,2,4,8,16];
+ const METERS=METER_NUMERATORS.flatMap(n=>METER_DENOMINATORS.map(d=>n+'/'+d));
  const MAJOR=['Do♭','Sol♭','Re♭','La♭','Mi♭','Si♭','Fa','Do','Sol','Re','La','Mi','Si','Fa♯','Do♯'];
  const MINOR=['La♭','Mi♭','Si♭','Fa','Do','Sol','Re','La','Mi','Si','Fa♯','Do♯','Sol♯','Re♯','La♯'];
  const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
@@ -13,12 +14,12 @@
  function blankPiano({title='Partitura sin título',meter='4/4',key='0:major',bpm=90,measures=4,pickup=false}={}){
   const t=clean(title);if(!t)throw Error('Escribe un título.');
   if(!METERS.includes(meter))throw Error('Elige un compás válido.');
-  if(!keys().some(([v])=>v===key))throw Error('Elige una tonalidad válida.');
+  if(!keys().some(([v])=>v===key)&&!/^(-?[0-7]):unspecified$/.test(key))throw Error('Elige una armadura válida.');
   bpm=Number(bpm);measures=Number(measures);
   if(!Number.isInteger(bpm)||bpm<20||bpm>300)throw Error('El tempo debe estar entre 20 y 300 BPM.');
   if(!Number.isInteger(measures)||measures<1||measures>64)throw Error('Indica entre 1 y 64 compases iniciales.');
   const [num,den]=meter.split('/').map(Number),[fifths,mode]=key.split(':'),div=480,span=num*4*div/den;
-  const attributes=`<attributes><divisions>${div}</divisions><key><fifths>${fifths}</fifths><mode>${mode}</mode></key><time><beats>${num}</beats><beat-type>${den}</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>`;
+  const attributes=`<attributes><divisions>${div}</divisions><key><fifths>${fifths}</fifths>${mode==='unspecified'?'': '<mode>'+mode+'</mode>'}</key><time><beats>${num}</beats><beat-type>${den}</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>`;
   const tempo=`<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${bpm}</per-minute></metronome></direction-type><sound tempo="${bpm}"/></direction>`;
   const bars=Array.from({length:measures+(pickup?1:0)},(_,i)=>`<measure number="${pickup?i:i+1}">${i===0?attributes+tempo:''}<forward><duration>${span}</duration></forward></measure>`).join('');
   return `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0"><work><work-title>${escape(t)}</work-title></work>${pickup?'<identification><miscellaneous><miscellaneous-field name="practica-optional-pickup-v1">1</miscellaneous-field></miscellaneous></identification>':''}<part-list><score-part id="P1"><part-name>Piano</part-name><score-instrument id="P1-I1"><instrument-name>Piano</instrument-name></score-instrument><midi-instrument id="P1-I1"><midi-channel>1</midi-channel><midi-program>1</midi-program></midi-instrument></score-part></part-list><part id="P1">${bars}</part></score-partwise>`;
@@ -32,12 +33,60 @@
   return solo.replace(info,primo+secondo).replace(part,part+second);
  }
  // The editor stores written notes, with sounding transposition in MusicXML metadata.
- const monoInfo={voice:[54,'G2',0,0,0],guitar:[25,'G2',0,0,-1],violin:[41,'G2',0,0,0],cello:[43,'F4',0,0,0],flute:[74,'G2',0,0,0],recorder:[75,'G2',0,0,0],ocarina:[80,'G2',0,0,1],clarinet:[72,'G2',-1,-2,0],'alto-sax':[66,'G2',-5,-9,0],'tenor-sax':[67,'G2',-1,-2,-1],oboe:[69,'G2',0,0,0],trumpet:[57,'G2',-1,-2,0],trombone:[58,'F4',0,0,0],'french-horn':[61,'G2',-4,-7,0],tuba:[59,'F4',0,0,0],xylophone:[14,'G2',0,0,1],marimba:[13,'G2',0,0,0]};
+ const monoInfo={voice:[54,'G2',0,0,0],guitar:[25,'G2',0,0,-1],violin:[41,'G2',0,0,0],cello:[43,'F4',0,0,0],flute:[74,'G2',0,0,0],recorder:[75,'G2',0,0,0],ocarina:[80,'G2',0,0,1],clarinet:[72,'G2',-1,-2,0],'alto-sax':[66,'G2',-5,-9,0],'tenor-sax':[67,'G2',-1,-2,-1],oboe:[69,'G2',0,0,0],bassoon:[71,'F4',0,0,0],piccolo:[73,'G2',0,0,1],trumpet:[57,'G2',-1,-2,0],trombone:[58,'F4',0,0,0],'french-horn':[61,'G2',-4,-7,0],tuba:[59,'F4',0,0,0],xylophone:[14,'G2',0,0,1],marimba:[13,'G2',0,0,0]};
  function blankMono({instrument,name,...options}={}){
   const info=monoInfo[instrument];if(!info)throw Error('Instrumento no compatible con el editor melódico.');
   const [program,clef,dia,chr,oct]=info, label=escape(clean(name||instrument,120));
   const tr=chr||oct?'<transpose><diatonic>'+dia+'</diatonic><chromatic>'+chr+'</chromatic>'+(oct?'<octave-change>'+oct+'</octave-change>':'')+'</transpose>':'';
   return blankPiano(options).replace('<staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef>','<staves>1</staves><clef><sign>'+clef[0]+'</sign><line>'+clef[1]+'</line></clef>'+tr).replace('<part-name>Piano</part-name>','<part-name>'+label+'</part-name>').replace('<instrument-name>Piano</instrument-name>','<instrument-name>'+label+'</instrument-name>').replace('<midi-program>1</midi-program>','<midi-program>'+program+'</midi-program>');
+ }
+ // Create all parts together, using the same musical extent, divisions, and
+ // optional pickup. The key pair is informational: no major/minor choice is
+ // made for the student. On ensembles the chosen armature is concert pitch.
+ function keyDescription(fifths){
+  const n=Number(fifths);if(!Number.isInteger(n)||n<-7||n>7)throw Error('Armadura fuera de rango.');
+  return {count:n===0?'0':Math.abs(n)+' '+(n>0?'♯':'♭'),names:MAJOR[n+7]+' mayor / '+MINOR[n+7]+' menor'};
+ }
+ function blankEnsemble({formation=[],...options}={}){
+  if(!Array.isArray(formation)||!formation.length||formation.length>15)throw Error('Elige entre 1 y 15 instrumentos.');
+  const rows=formation.map(v=>typeof v==='string'?{instrument:v}:v);
+  if(rows.some(r=>!r||!['piano','piano-four',...Object.keys(monoInfo)].includes(r.instrument)))throw Error('Instrumento no compatible.');
+  if(rows.length===1){const {instrument,name}=rows[0];return instrument==='piano'?blankPiano(options):instrument==='piano-four'?blankFourHands(options):blankMono({instrument,name,...options});}
+  const expanded=rows.flatMap(r=>r.instrument==='piano-four'?[{instrument:'piano',name:'Piano · Primo'},{instrument:'piano',name:'Piano · Secondo'}]:[r]);
+  if(expanded.length>15)throw Error('La formación no puede superar 15 pistas melódicas.');
+  const count=new Map(),totals=new Map();expanded.forEach(r=>totals.set(r.name||r.instrument,(totals.get(r.name||r.instrument)||0)+1));
+  const channels=Array.from({length:16},(_,i)=>i+1).filter(x=>x!==10);
+  const base=blankPiano(options),match=(xml,tag)=>xml.match(tag==='part'?/<part id="P1">[\s\S]*?<\/part>/:/<score-part id="P1">[\s\S]*?<\/score-part>/)?.[0];
+  const baseKey=options.key||'0:major',[f,mode]=baseKey.split(':');
+  const parts=[],infos=[];
+  expanded.forEach((r,i)=>{
+   const instrument=r.instrument,id='P'+(i+1),channel=channels[i],name=r.name||(instrument==='piano'?'Piano':instrument),info=monoInfo[instrument];
+   const k=r.name||instrument,index=(count.get(k)||0)+1;count.set(k,index);
+   const label=name+(totals.get(k)>1?' '+index:'');
+   let fifths=Number(f);if(info){fifths=Number(f)-7*info[3]+12*info[2];while(fifths>7)fifths-=12;while(fifths<-7)fifths+=12;}
+   const opt={...options,key:fifths+':'+mode};
+   const xml=instrument==='piano'?blankPiano(opt):blankMono({instrument,name:label,...opt});
+   let sp=match(xml,'score-part'),part=match(xml,'part');if(!sp||!part)throw Error('No se pudo crear una pista.');
+   if(instrument==='piano')sp=sp.replace('<part-name>Piano</part-name>','<part-name>'+escape(label)+'</part-name>');
+   sp=sp.replace(/P1(?=[-" ])/g,id).replace('<midi-channel>1</midi-channel>','<midi-channel>'+channel+'</midi-channel>');
+   part=part.replace('<part id="P1">','<part id="'+id+'">');
+   if(i>0)part=part.replace(/<direction placement="above"><direction-type><metronome>[\s\S]*?<\/direction>/,'<sound tempo="'+Number(options.bpm??90)+'"/>');
+   infos.push(sp);parts.push(part);
+  });
+  return base.replace(match(base,'score-part'),infos.join('')).replace(match(base,'part'),parts.join(''));
+ }
+ function tapTempo(taps,now){
+  const ts=Array.isArray(taps)?taps.filter(Number.isFinite).slice(-7):[];
+  if(!Number.isFinite(now))return {taps:ts,bpm:null};
+  const delta=ts.length?now-ts.at(-1):Infinity;
+  if(delta>=0&&delta<190)return {taps:ts,bpm:null};
+  if(delta>3100||delta<0)return {taps:[now],bpm:null};
+  ts.push(now);if(ts.length>7)ts.shift();
+  const intervals=ts.slice(1).map((t,i)=>t-ts[i]).filter(t=>t>=190&&t<=3100).sort((a,b)=>a-b);
+  if(!intervals.length)return {taps:ts,bpm:null};
+  const mid=intervals.length>>1,median=intervals.length%2?intervals[mid]:(intervals[mid-1]+intervals[mid])/2;
+  const good=intervals.filter(t=>Math.abs(t-median)<=median*.22),mean=good.reduce((a,b)=>a+b,0)/good.length;
+  return {taps:ts,bpm:Math.max(20,Math.min(300,Math.round(60000/mean)))};
  }
  // A newly created score has an optional, full-width editing area before bar 1.
  // Keep it explicit in the working XML so all track projections agree. Only a
@@ -139,14 +188,58 @@
   const launch=d.createElement('button');launch.id='scoreFilesOpen';launch.type='button';launch.className='ruta-nav-row';launch.setAttribute('aria-label','Editor de partituras');launch.title='Editor de partituras';launch.innerHTML='<svg data-lucide="pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" /></svg><span><strong>Editor</strong><small>Crear, importar o editar partituras.</small></span>';actions.append(launch);
   const dialog=d.createElement('dialog');dialog.id='scoreFilesDialog';dialog.setAttribute('aria-labelledby','scoreFilesTitle');
   dialog.innerHTML=`<header><div><div class="overline">PARTITURAS / EDITOR</div><h2 id="scoreFilesTitle">Editor de partituras</h2></div><button id="scoreFilesClose" type="button" class="icon" aria-label="Cerrar editor de archivos">×</button></header>
-  <div id="scoreFilesHome"><p class="muted small">Crea tu propia partitura o abre un archivo para cambiar sus notas. Los archivos que guardes no reemplazan el original automáticamente. En iPhone y iPad puedes elegir Guardar en Archivos en el menú Compartir, si está disponible.</p><div class="add-score-methods"><button id="scoreFilesNew" class="add-score-method" type="button"><strong>Nueva partitura</strong><small>Empieza desde cero con el instrumento del perfil.</small></button><button id="scoreFilesChoose" class="add-score-method" type="button"><strong>Importar para editar</strong><small>MusicXML, MuseScore o MIDI (notación reconstruida). No se añadirá al repertorio hasta guardar.</small></button><button id="scoreFilesLibrary" class="add-score-method" type="button"><strong>Editar del repertorio</strong><small>Elige una partitura guardada y entra directamente al editor.</small></button></div><input id="scoreFilesInput" type="file" accept=".xml,.musicxml,.mxl,.mscx,.mscz,.mid,.midi" hidden><p class="small muted">También puedes abrir una partitura guardada en el repertorio y tocar Editar partitura.</p></div>
-  <form id="scoreFilesNewForm" hidden><label id="scoreFilesLayoutRow" hidden>Formación<select id="scoreFilesLayout"><option value="solo">Piano solo</option><option value="four">Piano a cuatro manos · Primo y Secondo</option></select></label><label>Título<input id="scoreFilesName" maxlength="90" required value="Partitura sin título"></label><div class="score-files-fields"><label>Compás<select id="scoreFilesMeter"></select></label><label>Tempo ♩ (BPM)<input id="scoreFilesBpm" type="number" min="20" max="300" step="1" required value="90"></label><label>Tonalidad<select id="scoreFilesKey"></select></label><label>Compases iniciales<input id="scoreFilesMeasures" type="number" min="1" max="64" value="4" required></label></div><p class="small muted">La partitura empieza vacía. El compás 0 es opcional: solo se conservará si escribes una anacrusa. Los huecos sin notas son silencios.</p><div class="score-files-actions"><button id="scoreFilesBack" type="button" class="button secondary">Atrás</button><button type="submit" class="button primary">Crear y editar</button></div></form><p id="scoreFilesStatus" role="status" aria-live="polite" class="small"></p>`;
+  <div id="scoreFilesHome"><p class="muted small">Crea tu propia partitura o abre un archivo para cambiar sus notas. Los archivos que guardes no reemplazan el original automáticamente. En iPhone y iPad puedes elegir Guardar en Archivos en el menú Compartir, si está disponible.</p><div class="add-score-methods"><button id="scoreFilesNew" class="add-score-method" type="button"><strong>Nueva partitura</strong><small>Elige los instrumentos y empieza desde cero.</small></button><button id="scoreFilesChoose" class="add-score-method" type="button"><strong>Importar para editar</strong><small>MusicXML, MuseScore o MIDI (notación reconstruida). No se añadirá al repertorio hasta guardar.</small></button><button id="scoreFilesLibrary" class="add-score-method" type="button"><strong>Editar del repertorio</strong><small>Elige una partitura guardada y entra directamente al editor.</small></button></div><input id="scoreFilesInput" type="file" accept=".xml,.musicxml,.mxl,.mscx,.mscz,.mid,.midi" hidden><p class="small muted">También puedes abrir una partitura guardada en el repertorio y tocar Editar partitura.</p></div>
+  <form id="scoreFilesNewForm" hidden>
+   <fieldset id="scoreFilesLayoutRow" class="score-formation"><legend>Formación</legend><div id="scoreFilesFormation"></div><button id="scoreFilesAddInstrument" type="button" class="button secondary score-add-instrument">＋ Añadir instrumento</button></fieldset>
+   <label>Título<input id="scoreFilesName" maxlength="90" required value="Partitura sin título"></label>
+   <div class="score-files-fields score-new-fields">
+    <fieldset class="score-meter"><legend>Compás</legend><div class="score-meter-wheels"><div id="scoreFilesNumerator" class="score-wheel" role="spinbutton" tabindex="0" aria-label="Numerador del compás"></div><span class="score-meter-slash" aria-hidden="true">/</span><div id="scoreFilesDenominator" class="score-wheel" role="spinbutton" tabindex="0" aria-label="Denominador del compás"></div></div><select id="scoreFilesMeter" hidden aria-hidden="true" tabindex="-1"></select></fieldset>
+    <fieldset class="score-key"><legend>Armadura</legend><div class="score-key-stepper"><button id="scoreFilesKeyMinus" type="button" class="button secondary" aria-label="Quitar sostenido o añadir bemol">−</button><output id="scoreFilesKeyCount" aria-live="polite">0</output><button id="scoreFilesKeyPlus" type="button" class="button secondary" aria-label="Quitar bemol o añadir sostenido">+</button></div><output id="scoreFilesKeyNames" class="score-key-names" aria-live="polite">Do mayor / La menor</output><small id="scoreFilesKeyContext" class="muted" hidden>Armadura en tono de concierto</small><select id="scoreFilesKey" hidden aria-hidden="true" tabindex="-1"></select></fieldset>
+    <div class="score-tempo"><label for="scoreFilesBpm">Tempo ♩ (BPM)</label><div class="score-tempo-row"><input id="scoreFilesBpm" type="number" min="20" max="300" step="1" required value="90"><button id="scoreFilesTap" class="button secondary" type="button" aria-label="Marcar tempo con pulsaciones">Tap</button></div><span id="scoreFilesTapHint" class="small muted" role="status">Pulsa al ritmo.</span></div>
+    <label>Compases iniciales<input id="scoreFilesMeasures" type="number" min="1" max="64" value="4" required></label>
+   </div>
+   <p class="small muted">La partitura empieza vacía. El compás 0 es opcional: solo se conservará si escribes una anacrusa. Los huecos sin notas son silencios.</p><div class="score-files-actions"><button id="scoreFilesBack" type="button" class="button secondary">Atrás</button><button type="submit" class="button primary">Crear y editar</button></div></form><p id="scoreFilesStatus" role="status" aria-live="polite" class="small"></p>`;
   d.body.append(dialog);
-  for(const meter of METERS)by('scoreFilesMeter').add(new Option(meter,meter));for(const [v,t] of keys())by('scoreFilesKey').add(new Option(t,v));
-  by('scoreFilesMeter').value='4/4';by('scoreFilesKey').value='0:major';
+  for(const meter of METERS)by('scoreFilesMeter').add(new Option(meter,meter));
+  for(const [v,t] of keys())by('scoreFilesKey').add(new Option(t,v));
+  for(let f=-7;f<=7;f++)by('scoreFilesKey').add(new Option(keyDescription(f).names,f+':unspecified'));
   const say=msg=>{by('scoreFilesStatus').textContent=msg||'';};
-  let busy=false;
-  function screen(newDraft){by('scoreFilesHome').hidden=!!newDraft;by('scoreFilesNewForm').hidden=!newDraft;say('');if(newDraft){const context=root.PracticaFingeringBridge?.generalContext?.()||{},instrument=context.instrument||bridge.selectedInstrument?.()||'piano';by('scoreFilesLayoutRow').hidden=instrument!=='piano';by('scoreFilesLayout').value='solo';by('scoreFilesName').focus();}}
+  let busy=false,fifths=0,taps=[],numerator=4,denominator=4;
+  const meterField=by('scoreFilesMeter'),keyField=by('scoreFilesKey'),formation=by('scoreFilesFormation');
+  const choices=[{id:'piano',name:'Piano'},{id:'piano-four',name:'Piano a cuatro manos · Primo y Secondo'},...((root.PracticaEditorWorkspace?.TRACK_INSTRUMENTS||bridge.instruments?.()||[]).filter(r=>r.id!=='piano'&&monoInfo[r.id]))];
+  const layoutValue=id=>id==='piano'?'solo':id==='piano-four'?'four':id;
+  const instrumentId=v=>v==='solo'?'piano':v==='four'?'piano-four':v;
+  function formationValues(){return [...formation.querySelectorAll('select')].map(e=>{const instrument=instrumentId(e.value);return {instrument,name:choices.find(r=>r.id===instrument)?.name||instrument};});}
+  function updateFormation(){
+   const rows=[...formation.children],count=formationValues().reduce((n,r)=>n+(r.instrument==='piano-four'?2:1),0);
+   rows.forEach((row,i)=>{const select=row.querySelector('select');select.id=i===0?'scoreFilesLayout':'';select.setAttribute('aria-label','Instrumento '+(i+1));const remove=row.querySelector('button');remove.setAttribute('aria-label','Quitar instrumento '+(i+1));remove.hidden=rows.length===1;});
+   by('scoreFilesAddInstrument').disabled=count>=15;by('scoreFilesKeyContext').hidden=rows.length<2;
+  }
+  function addFormation(instrument){
+   const row=d.createElement('div');row.className='score-formation-row';
+   const select=d.createElement('select');for(const opt of choices)select.add(new Option(opt.name,layoutValue(opt.id)));
+   select.value=layoutValue(instrument);if(!select.value)select.value='solo';select.onchange=updateFormation;
+   const remove=d.createElement('button');remove.type='button';remove.className='button secondary score-remove-instrument';remove.textContent='−';remove.onclick=()=>{row.remove();updateFormation();};
+   row.append(select,remove);formation.append(row);updateFormation();
+  }
+  by('scoreFilesAddInstrument').onclick=()=>{const used=new Set(formationValues().map(r=>r.instrument));addFormation(choices.find(r=>r.id!=='piano-four'&&!used.has(r.id))?.id||'piano');formation.lastElementChild.querySelector('select').focus();};
+  function syncMeter(){meterField.value=numerator+'/'+denominator;}
+  function wheel(id,values,initial,onValue){
+   const el=by(id);for(const value of values){const row=d.createElement('div');row.className='score-wheel-row';row.textContent=String(value);row.setAttribute('aria-hidden','true');el.append(row);}
+   let current=initial,frame=0;const rowHeight=()=>el.firstElementChild?.getBoundingClientRect().height||36;
+   const show=(value,notify=true)=>{current=value;el.setAttribute('aria-valuenow',String(value));el.setAttribute('aria-valuemin',String(values[0]));el.setAttribute('aria-valuemax',String(values.at(-1)));el.setAttribute('aria-valuetext',String(value));[...el.children].forEach((row,i)=>row.classList.toggle('selected',values[i]===value));if(notify)onValue(value);};
+   const set=(value,notify=true)=>{if(!values.includes(value))return;show(value,notify);el.scrollTop=values.indexOf(value)*rowHeight();};
+   el.addEventListener('scroll',()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{const index=Math.max(0,Math.min(values.length-1,Math.round(el.scrollTop/rowHeight())));if(values[index]!==current)show(values[index]);});},{passive:true});
+   el.addEventListener('keydown',e=>{let i=values.indexOf(current);if(e.key==='ArrowDown'||e.key==='ArrowRight')i++;else if(e.key==='ArrowUp'||e.key==='ArrowLeft')i--;else if(e.key==='Home')i=0;else if(e.key==='End')i=values.length-1;else return;e.preventDefault();set(values[Math.max(0,Math.min(values.length-1,i))]);});
+   el.addEventListener('click',e=>{const i=[...el.children].indexOf(e.target.closest('.score-wheel-row'));if(i>=0)set(values[i]);});show(initial,false);return set;
+  }
+  const setNum=wheel('scoreFilesNumerator',METER_NUMERATORS,4,v=>{numerator=v;syncMeter()}),setDen=wheel('scoreFilesDenominator',METER_DENOMINATORS,4,v=>{denominator=v;syncMeter()});
+  meterField.addEventListener('change',()=>{const [n,d]=meterField.value.split('/').map(Number);setNum(n);setDen(d);});
+  function setKey(n,write=true){fifths=Math.max(-7,Math.min(7,Number(n)||0));const data=keyDescription(fifths);by('scoreFilesKeyCount').textContent=data.count;by('scoreFilesKeyNames').textContent=data.names;by('scoreFilesKeyMinus').disabled=fifths===-7;by('scoreFilesKeyPlus').disabled=fifths===7;if(write)keyField.value=fifths+':unspecified';}
+  by('scoreFilesKeyMinus').onclick=()=>setKey(fifths-1);by('scoreFilesKeyPlus').onclick=()=>setKey(fifths+1);keyField.addEventListener('change',()=>setKey(Number(keyField.value.split(':')[0]),false));
+  by('scoreFilesTap').onclick=()=>{const result=tapTempo(taps,root.performance.now());taps=result.taps;if(result.bpm!==null){by('scoreFilesBpm').value=String(result.bpm);by('scoreFilesTapHint').textContent=result.bpm+' BPM · sigue pulsando';}else by('scoreFilesTapHint').textContent='Pulsa otra vez al ritmo.';};
+  by('scoreFilesBpm').addEventListener('input',()=>{taps=[];by('scoreFilesTapHint').textContent='Pulsa al ritmo.';});
+  function screen(newDraft){dialog.classList.toggle('score-new-open',!!newDraft);by('scoreFilesTitle').textContent=newDraft?'Nueva partitura':'Editor de partituras';by('scoreFilesHome').hidden=!!newDraft;by('scoreFilesNewForm').hidden=!newDraft;say('');if(newDraft){const context=root.PracticaFingeringBridge?.generalContext?.()||{},instrument=context.instrument||bridge.selectedInstrument?.()||'piano';formation.replaceChildren();addFormation(choices.some(r=>r.id===instrument)?instrument:'piano');setNum(4);setDen(4);setKey(0);taps=[];by('scoreFilesTapHint').textContent='Pulsa al ritmo.';dialog.scrollTop=0;if(root.matchMedia?.('(pointer:fine)').matches)by('scoreFilesLayout').focus({preventScroll:true});}}
   const recoveryPanel=d.createElement('section');recoveryPanel.className='score-recovery-panel';recoveryPanel.hidden=true;recoveryPanel.setAttribute('aria-label','Edición pendiente');by('scoreFilesHome').prepend(recoveryPanel);
   const recoveryButtons=d.createElement('div');recoveryButtons.className='score-recovery-actions';
   const recoveryHeading=d.createElement('h3'),recoveryText=d.createElement('p');recoveryText.className='small muted';
@@ -176,11 +269,11 @@
     if(editor){const note=d.createElement('p');note.className='pse-message';note.setAttribute('role','status');note.textContent='MIDI reconstruido: las figuras, voces y compases pueden diferir de la escritura original. Revísalos antes de incorporar la partitura.';editor.prepend(note);}
    }
   }
-  by('scoreFilesNewForm').onsubmit=async e=>{e.preventDefault();try{const title=by('scoreFilesName').value;const context=root.PracticaFingeringBridge?.generalContext?.()||{},instrument=context.instrument||bridge.selectedInstrument?.()||'piano',name=context.instrumentName||bridge.instruments?.().find(i=>i.id===instrument)?.name;const blank=instrument==='piano'?(by('scoreFilesLayout').value==='four'?blankFourHands:blankPiano):blankMono;await openEditor(blank({instrument,name,title,meter:by('scoreFilesMeter').value,key:by('scoreFilesKey').value,bpm:by('scoreFilesBpm').value,measures:by('scoreFilesMeasures').value,pickup:true}),title);}catch(e){say(e?.message||'No se pudo crear la partitura.');}};
+  by('scoreFilesNewForm').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;const submit=by('scoreFilesNewForm').querySelector('[type=submit]');submit.disabled=true;try{const title=by('scoreFilesName').value;await openEditor(blankEnsemble({formation:formationValues(),title,meter:meterField.value,key:keyField.value,bpm:by('scoreFilesBpm').value,measures:by('scoreFilesMeasures').value,pickup:true}),title);}catch(e){say(e?.message||'No se pudo crear la partitura.');}finally{busy=false;submit.disabled=false;}};
   by('scoreFilesChoose').onclick=()=>{if(busy)return;const input=by('scoreFilesInput');if(applePicker(root.navigator))input.removeAttribute('accept');input.click();};
   by('scoreFilesInput').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file||busy)return;busy=true;by('scoreFilesChoose').disabled=true;say('Abriendo archivo…');try{const draft=await bridge.openEditable(file);await openEditor(draft.xml,draft.initialTitle,draft);}catch(e){say(e?.message||'No se pudo abrir la partitura.');}finally{busy=false;by('scoreFilesChoose').disabled=false;}};
  }
  function openImport(){const d=root.document,dialog=d?.getElementById('scoreFilesDialog');if(!dialog)return false;const trigger=d.getElementById('scoreFilesOpen');if(!dialog.open){if(trigger)trigger.click();else dialog.showModal();}d.getElementById('scoreFilesChoose')?.click();return true;}
- const api=Object.freeze({openImport,blankPiano,blankFourHands,blankMono,saveAs,keys,stem,titleFromFile,applePicker,hasOptionalPickup,finalizePickup});
+ const api=Object.freeze({openImport,blankPiano,blankFourHands,blankMono,blankEnsemble,keyDescription,tapTempo,saveAs,keys,stem,titleFromFile,applePicker,hasOptionalPickup,finalizePickup});
  if(typeof module==='object'&&module.exports)module.exports=api;else{root.PracticaScoreFiles=api;const startWhenReady=()=>Promise.resolve(root.PracticaAppReady).then(setup);if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',startWhenReady,{once:true});else startWhenReady();}
 })(globalThis);

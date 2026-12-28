@@ -1,3 +1,10 @@
+## 1.1.176
+
+- Creación de partituras: formación de varios instrumentos desde el inicio (incluido piano y voz), compás con dos ruedas de 1–12 y denominadores 1/2/4/8/16, armadura de −7 a +7 con tonalidades relativas informativas y Tap Tempo. Se conservan el piano solo, cuatro manos y los instrumentos transpositores.
+- Editores de partitura y Arcade: herramientas junto al nombre de pista en escritorio, filas de teclas blancas claras y negras oscuras también en modo noche, nombres actualizados durante el arrastre y atajo R para repetir selección o última nota, sin sobrescribir música.
+- Selección de compases mediante arrastre y tiradores sincronizados en ambas reglas del editor; la selección de notas se conserva al salir de la herramienta y se limpia al pulsar una zona vacía. Cursor de mano cerrado únicamente durante el agarre de una nota.
+- Franja de ampliación al final del piano roll del editor normal, para añadir uno o varios compases a todas las pistas en una operación.
+
 ## 1.1.175
 
 - Partitura continua: los pentagramas uniformes comparten un único trazado a lo ancho de la pantalla entre la cabecera fija y las notas, sin líneas superpuestas ni escalones. Los sistemas con líneas interrumpidas conservan su propio trazado. Se integra sobre 1.1.174 sin alterar los cambios del editor, la reproducción ni el reloj.
