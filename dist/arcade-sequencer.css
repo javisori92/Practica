@@ -1,5 +1,5 @@
 /* One flexible workspace. All time-based views share the same horizontal axis. */
-.as-dialog{--as-gutter:112px;--as-fg:var(--ink,#172641);--as-muted:var(--muted,#667080);--as-surface:var(--paper,var(--card,#fafbfc));--as-bg:var(--bg,#f4f6f8);--as-line:var(--line,var(--soft,#d5dee6));--as-accent:var(--accent,#158f74);box-sizing:border-box;color:var(--as-fg);background:var(--as-surface);border:1px solid var(--as-line);border-radius:16px;inset:0;margin:auto;padding:0;width:min(1440px,100vw - 20px);height:min(960px,100dvh - 20px);max-width:100vw;max-height:100dvh;overflow:hidden}
+.as-dialog{--as-gutter:112px;--as-key-gutter:max(44px,2.85rem);--as-fg:var(--ink,#172641);--as-muted:var(--muted,#667080);--as-surface:var(--paper,var(--card,#fafbfc));--as-bg:var(--bg,#f4f6f8);--as-line:var(--line,var(--soft,#d5dee6));--as-accent:var(--accent,#158f74);box-sizing:border-box;color:var(--as-fg);background:var(--as-surface);border:1px solid var(--as-line);border-radius:16px;inset:0;margin:auto;padding:0;width:min(1440px,100vw - 20px);height:min(960px,100dvh - 20px);max-width:100vw;max-height:100dvh;overflow:hidden}
 .as-dialog[open]{display:flex;flex-direction:column;min-width:0;min-height:0}
 .as-dialog::backdrop{background:#07142399;backdrop-filter:blur(4px)}
 .as-dialog *{box-sizing:border-box}
@@ -45,8 +45,8 @@
 .as-tools .as-grid{margin-left:auto;padding:4px;font-size:.75rem}
 .as-roll{min-height:100px;flex:1 1 0;overflow:auto;overscroll-behavior:contain;background:var(--as-bg);scrollbar-width:thin}
 .as-roll-content{position:relative;display:flex;min-width:100%}
-.as-keys{flex:0 0 var(--as-gutter);width:var(--as-gutter);position:sticky;left:0;z-index:5;pointer-events:none;background:var(--as-surface)}
-.as-key{border-bottom:1px solid #b7c1cc;border-right:1px solid #b7c1cc;background:#fbfcff;color:#223347;font-size:.68rem;font-weight:650;display:flex;align-items:center;justify-content:flex-end;padding-right:10px}
+.as-keys{flex:0 0 var(--as-key-gutter);width:var(--as-key-gutter);position:sticky;left:0;z-index:5;pointer-events:none;background:var(--as-surface)}
+.as-key{border-bottom:1px solid #b7c1cc;border-right:1px solid #b7c1cc;background:#fbfcff;color:#223347;font-size:.68rem;font-weight:650;display:flex;align-items:center;justify-content:flex-end;padding-inline:3px;white-space:nowrap}
 .as-key.black{background:#313c4b;color:#f2f6fa;border-bottom-color:#536170}
 .as-grid-canvas{position:relative;flex:none;overflow:hidden;touch-action:pan-x pan-y;background-color:var(--as-bg);
  background-image:none}
@@ -108,7 +108,7 @@
 
 /* Measure numbers stay aligned with the timeline even while scrolling vertically. */
 .as-roll-ruler{height:20px;position:sticky;top:0;left:0;width:100%;z-index:7;pointer-events:none;background:var(--as-surface);border-bottom:1px solid var(--as-line)}
-.as-roll-numbers{position:absolute;inset:0 0 0 var(--as-gutter);overflow:hidden}
+.as-roll-numbers{position:absolute;inset:0 0 0 var(--as-key-gutter);overflow:hidden}
 .as-roll-measure-number{position:absolute;top:2px;color:var(--as-muted);font:600 10px/15px system-ui,-apple-system,sans-serif;white-space:nowrap;pointer-events:none}
 .as-roll-measure-lines{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .as-roll-measure-line{position:absolute;inset-block:0;width:1px;background:color-mix(in srgb,var(--as-muted) 50%,transparent)}

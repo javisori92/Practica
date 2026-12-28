@@ -1,3 +1,7 @@
+## 1.1.144
+
+- Editor: teclado vertical del piano roll más estrecho, aproximadamente 46 px, manteniendo todos los nombres de nota legibles. Las pistas superiores mantienen su ancho y la rejilla y el desplazamiento permanecen sincronizados.
+
 ## 1.1.143
 
 - Editor Arcade: rejilla de tiempos y alturas dibujada con coordenadas absolutas, sincronizada con notas, teclado, compases y cursor al ampliar, reducir o desplazar. Subdivisiones ancladas a cada compás, incluidos cambios de métrica y anacrusas. Los datos musicales no cambian al hacer zoom.

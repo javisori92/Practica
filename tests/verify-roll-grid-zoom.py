@@ -27,7 +27,8 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   pg=b.new_page(viewport={'width':w,'height':h},has_touch=w<1300,is_mobile=w<1300);errors=[];pg.on('pageerror',lambda e:errors.append(str(e)));pg.goto(url)
   pg.evaluate('''async x=>{window.saved=null;const p=await PulsoImport.read(new File([x],'test.musicxml'));window.piece=p;await PracticaVoiceTrack.open({xml:x,startCustom:true,initialTrackId:PracticaVoiceTrack.choices(p)[0].id,onSave:v=>window.saved=v})}''',xml)
   dlg=pg.locator('.as-dialog');dlg.wait_for();roll=dlg.locator('.as-roll');original=pg.evaluate('''()=>piece.tracks[0].notes.map(n=>[n.beat,n.midi,n.duration])''')
-  assert dlg.locator('.as-status').is_hidden();assert 'Toca el nombre de una pista' not in dlg.inner_text()
+  assert dlg.locator('.as-status').is_hidden();
+  width=roll.evaluate('''r=>{const k=r.querySelector('.as-keys'),rows=[...k.querySelectorAll('.as-key')],ctx=document.createElement('canvas').getContext('2d');const style=getComputedStyle(rows[0]);ctx.font=style.font;return {key:k.getBoundingClientRect().width,track:document.querySelector('.as-side').getBoundingClientRect().width,maxLabel:Math.max(...['Sol♯9','Do♯0','Re♯9','Fa♯9',...rows.map(x=>x.textContent)].map(x=>ctx.measureText(x).width)),padding:parseFloat(style.paddingLeft)+parseFloat(style.paddingRight)+parseFloat(style.borderRightWidth)}}''');assert width['key']<=50 and width['key']>=width['maxLabel']+width['padding'] and width['track']>=82,width;print('PASS compact readable labels',w,h,width,flush=True); assert 'Toca el nombre de una pista' not in dlg.inner_text()
   def check():
    pg.wait_for_timeout(100)
    res=roll.evaluate('''r=>{const g=r.querySelector('.as-grid-canvas'),gr=g.getBoundingClientRect(),px=parseFloat(g.style.getPropertyValue('--as-beat')),row=parseFloat(g.style.getPropertyValue('--as-row')),keys=[...r.querySelectorAll('.as-key')],nr=r.querySelector('.as-roll-numbers').getBoundingClientRect(),errs=[];let count=0;
