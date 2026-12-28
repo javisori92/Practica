@@ -1,3 +1,10 @@
+## 1.1.182
+
+- Editor: la vista de partitura y el MusicXML guardado completan los huecos temporales con silencios, incluidos los compases y pentagramas vacíos. Se preservan las notas, voces, silencios escritos y la anacrusa opcional.
+- Las ligaduras de unión se representan como una sola barra continua en el visor superior de pistas, sin unir ataques repetidos independientes.
+- El visor nativo de partitura detecta cruces reales de ligaduras y solicita una maquetación alternativa al motor gráfico únicamente cuando mejora la separación. Conserva la música y las indicaciones originales.
+- Se pueden dibujar notas directamente a través de barras de compás y repetir con R figuras y acordes ligados, conservando su duración y sus ataques. Deshacer restaura la edición completa.
+
 ## 1.1.181
 
 - Arcade: el jugador siempre suena a piano, también cuando toca una melodía creada a partir de otras pistas. Se conservan las alturas, ataques, duraciones y asociaciones originales; solo se omiten los eventos vinculados del acompañamiento.
