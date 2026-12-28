@@ -1,3 +1,8 @@
+## 1.1.161
+
+- Reproducción más fluida en partitura y barras. Interpolación del reloj visual, desplazamiento con precisión inferior a un píxel y búsqueda de notas visibles sin recorrer toda la obra en cada fotograma.
+- Actualizada la caché de la aplicación para que los dispositivos instalados reciban la nueva versión.
+
 ## 1.1.160
 
 - Editor multipista con escucha independiente, ajustes por pista, alta directa y acciones de archivo en el título. Transferencia de notas entre pistas con opción de conservar la altura de concierto.

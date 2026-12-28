@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#172641"><meta name="apple-mobile-web-app-title" content="Práctica"><meta name="application-version" content="1.1.160"><script src="audio-output.js?v=1.1.96"></script><script src="msbasic-engine.js?v=1.1.160"></script><script src="piano-key-native-glyphs.js?v=1.1.57"></script><script src="piano-key-staff.js?v=1.1.139"></script><link rel="icon" href="practica.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><title>Práctica · Estudio musical</title><style>:root{color-scheme:light;--bg:#f6f5fb;--paper:#fff;--ink:#221b35;--muted:#665e79;--soft:#ece8f3;--accent:#6745cf;--accent-dark:#5134aa;--tint:#eee8ff;--stage:#1b1430;--stage-grid:#352b4c;--green:#107e65;--shadow:0 12px 35px #35245c0a;--radius:21px;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,input,select{font:inherit}button{cursor:pointer}button:disabled,select:disabled,input:disabled{opacity:.55;cursor:not-allowed}[hidden]{display:none!important}a{color:var(--accent-dark)}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #9a7eff;outline-offset:3px}input,select{color:var(--ink);border:1px solid #ded7ea;border-radius:10px;background:#fff;padding:7px;min-width:0}select{max-width:100%}.top{background:#ffffffed;border-bottom:1px solid var(--soft);position:relative;z-index:1}.top-inner{max-width:1180px;margin:auto;height:70px;padding:0 24px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}.brand{display:flex;justify-self:start;align-items:center;gap:12px;color:var(--ink);font-weight:770;font-size:23px;background:none;border:0;padding:0;letter-spacing:-.7px}.brand small{font-size:10px;font-weight:650;letter-spacing:.13em;color:var(--muted);margin-left:7px}.mark{display:grid;place-items:center;height:39px;width:39px;background:#231633;color:#cbbaff;border-radius:14px;box-shadow:0 4px 10px #2c194134}.tabs{display:flex;gap:5px;background:#f3f0f9;padding:4px;border-radius:13px}.tabs button,.segments button{border:0;background:none;color:var(--muted);border-radius:9px;padding:9px 13px;font-size:13px;font-weight:660;white-space:nowrap}.tabs .active{background:#fff;color:var(--accent-dark);box-shadow:0 1px 5px #37256315}.icon{width:37px;height:37px;border:1px solid var(--soft);border-radius:12px;background:#fff;color:var(--muted);font-weight:740;font-size:17px;display:inline-grid;place-items:center}.top .icon{justify-self:end}.shell{max-width:1180px;margin:auto;padding:28px 24px 12px}.app-grid{display:grid;grid-template-columns:257px minmax(0,1fr);gap:22px;align-items:start}.card{border:1px solid #eae5f1;border-radius:var(--radius);background:var(--paper);box-shadow:var(--shadow)}.library{padding:21px 17px}.overline{font-size:10px;font-weight:790;letter-spacing:.14em;color:#735ba2;line-height:1.55}.minidot{display:inline-block;width:7px;height:7px;margin:0 4px 1px 0;border-radius:99px;background:#9372ed}.library-title{display:flex;align-items:center;justify-content:space-between;margin:9px 0 13px}.library-title h2,h2{font-size:23px;margin:0;letter-spacing:-.65px}.tiny-number{background:var(--tint);border-radius:9px;padding:4px 8px;color:var(--accent-dark);font-size:12px;font-weight:740}.segments{display:inline-flex;gap:3px;padding:3px;background:#f3f0f8;border-radius:12px;max-width:100%;flex-wrap:wrap}.segments button{font-size:12px;padding:7px 9px}.segments button.selected{background:#fff;color:var(--accent-dark);box-shadow:0 1px 5px #37256315}.pieces{list-style:none;padding:0;margin:13px 0;display:grid;gap:5px;max-height:430px;overflow:auto}.piece{width:100%;display:flex;align-items:center;text-align:left;gap:9px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--ink);padding:8px}.piece.selected{border-color:#e4d7ff;background:#f4eeff}.piece:hover{background:#f5f2fa}.piece-mark{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;color:#6042ae;background:#ede6f8;font-size:15px}.piece-data{min-width:0}.piece-data strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}.piece-data small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.button{border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:730;text-decoration:none;padding:10px 14px;min-height:42px;border-radius:12px;white-space:nowrap}.button.primary{color:white;background:var(--accent);box-shadow:0 4px 10px #6745cf32}.button.primary:hover{background:var(--accent-dark)}.button.secondary{color:var(--accent-dark);background:#f3efff;border-color:#e8dfff}.button.plain{background:transparent;color:var(--accent-dark);border-color:#eae5f1}.wide{width:100%}.text-button{border:0;background:none;color:var(--accent-dark);font-size:12px;font-weight:680;padding:4px 2px;text-align:left}.small{font-size:12px;line-height:1.5}.library-note{margin:8px 0;color:var(--muted)}.work{min-width:0;display:grid;gap:12px}.work-head{position:relative;padding:2px 0 1px}.work-head .guide{position:absolute;right:0;top:3px}.work-head h1{font-size:clamp(28px,4vw,47px);letter-spacing:-.055em;font-weight:785;margin:5px 135px 5px 0;line-height:1.03;overflow-wrap:anywhere}.muted{color:var(--muted)}#pieceMeta{margin:5px 0 0;font-size:13px}.track-row{margin-top:9px;display:flex;gap:8px;align-items:center;font-size:12px;font-weight:680}.warning{color:#8e4a12;margin:7px 0 0}.stage{overflow:hidden;background:var(--stage);color:#ede8fb;border-color:#302740}.stage-top{padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:4px;border-bottom:1px solid var(--stage-grid)}.stage .segments{background:#2c2240}.stage .segments button{color:#d6cbe9}.stage .segments button.selected{background:#4b3969;color:#fff}.stage-details{display:flex;align-items:center;gap:6px;font-size:11px;color:#d9cdef;white-space:nowrap}.dark-icon{width:30px;height:30px;background:#2c2240;border-color:#4b3966;color:#eee4ff}.canvas-wrap{height:clamp(195px,31vh,340px);position:relative;overflow:hidden;isolation:isolate}canvas{width:100%;height:100%;display:block}.overlay{position:absolute;inset:0;display:grid;place-content:center;background:#1a102a9c;pointer-events:none}.overlay strong{font-size:58px;color:#fff;text-shadow:0 2px 18px #3a1967}.next-pill{position:absolute;left:8px;top:8px;font-size:11px;border-radius:11px;padding:5px 8px;background:#2b2043d9;color:#e9d9ff;pointer-events:none;max-width:calc(100% - 16px);text-overflow:ellipsis;overflow:hidden;white-space:nowrap}.next-pill:empty{display:none}.keyboard{height:92px;position:relative;isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none;background:#d3c8e9;display:flex}.pkey{position:absolute;top:0;padding:0;touch-action:none;border-radius:0 0 6px 6px;appearance:none;font-size:11px;font-weight:740;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px}.pkey.white{height:100%;border:1px solid #b9aecb;background:linear-gradient(180deg,#f5f0ff,#fff 66%);color:#675483;z-index:1}.pkey.black{height:62%;background:linear-gradient(180deg,#352946,#21172e);color:#e1d3f0;border:1px solid #160d20;z-index:2;box-shadow:0 3px 4px #1c102548;font-size:9px}.pkey.target.white{background:#dbccff;color:#412682}.pkey.target.black{background:#7150ba}.pkey.down{background:#9e7aff!important;color:#221636!important}.stage-foot{min-height:33px;padding:7px 10px;display:flex;align-items:center;gap:8px;font-size:11px;color:#cfc1e4}.stage-foot #status{flex:1}.stage-foot #liveMic{color:#84e4c4}.transport{padding:9px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.tempo{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;margin-left:auto;color:var(--muted)}.tempo input{width:56px;padding:6px 4px;text-align:center}.beat-lights{margin-left:6px;display:flex;gap:4px;max-width:105px;overflow:hidden}.beat-lights i{width:7px;height:7px;border-radius:50%;background:#dfd7ec;flex:none}.beat-lights i.on{background:#7c56e7;box-shadow:0 0 0 2px #e4d7ff}.settings,.reference{padding:14px}.setting-row,.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.setting-row .segments{margin-top:5px}.setting-row #micConfig{font-size:11px;display:grid;gap:5px}.mode-label{margin:12px 0 5px}.level-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.level{display:grid;gap:4px;text-align:left;padding:9px;border:1px solid var(--soft);background:white;color:var(--ink);border-radius:12px}.level.selected{background:#f4eeff;border-color:#cbb6ff}.level span{font-size:10px;color:var(--accent-dark);font-weight:740}.level strong{font-size:12px}.level small{color:var(--muted);font-size:11px;line-height:1.3}.settings #settingsHint{margin:8px 0 0}.result,.ranking{padding:20px}.ranking h1,.result h2{margin:4px 0;font-size:34px;letter-spacing:-.045em}.rank-filters{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.rank-filters label{display:grid;gap:4px;font-size:12px;font-weight:700}.rank-filters select{max-width:250px}.rank-row{display:grid;grid-template-columns:25px minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--soft);padding:11px 0}.rank-row strong,.rank-row small{overflow-wrap:anywhere}.rank-row small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.rank-row .value{color:var(--accent-dark);font-weight:790}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.metric{background:#f6f2fd;padding:9px;border-radius:12px;min-width:0}.metric strong,.metric small{display:block}.metric strong{font-size:23px;color:var(--accent-dark)}.metric small{font-size:11px;color:var(--muted)}.save-row{display:flex;gap:5px;flex-wrap:wrap}.save-row input{min-height:40px}.detail-list{max-height:220px;overflow:auto;margin:8px 0}.detail-list li{font-size:12px;margin:4px 0}.reference img{max-width:100%;max-height:65vh;display:block;margin:auto;border-radius:10px}.reference .row div:first-child{flex:1;min-width:0}.reference h2{overflow-wrap:anywhere}.toast{position:fixed;z-index:7;bottom:max(15px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#2c2140;color:#fff;padding:12px 15px;border-radius:13px;box-shadow:0 7px 20px #0004;max-width:calc(100vw - 20px);width:max-content;font-size:13px;line-height:1.5}dialog{border:1px solid var(--soft);border-radius:20px;padding:19px;color:var(--ink);width:min(500px,calc(100vw - 28px))}dialog::backdrop{background:#21153277}dialog .close{float:right}dialog li,dialog p{font-size:14px;line-height:1.55;margin-bottom:8px}footer{display:flex;justify-content:space-between;gap:7px;font-size:11px;color:var(--muted);padding:17px 0}.error{color:#a12739}
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#172641"><meta name="apple-mobile-web-app-title" content="Práctica"><meta name="application-version" content="1.1.161"><script src="audio-output.js?v=1.1.96"></script><script src="msbasic-engine.js?v=1.1.160"></script><script src="piano-key-native-glyphs.js?v=1.1.57"></script><script src="piano-key-staff.js?v=1.1.139"></script><link rel="icon" href="practica.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><title>Práctica · Estudio musical</title><style>:root{color-scheme:light;--bg:#f6f5fb;--paper:#fff;--ink:#221b35;--muted:#665e79;--soft:#ece8f3;--accent:#6745cf;--accent-dark:#5134aa;--tint:#eee8ff;--stage:#1b1430;--stage-grid:#352b4c;--green:#107e65;--shadow:0 12px 35px #35245c0a;--radius:21px;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,input,select{font:inherit}button{cursor:pointer}button:disabled,select:disabled,input:disabled{opacity:.55;cursor:not-allowed}[hidden]{display:none!important}a{color:var(--accent-dark)}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #9a7eff;outline-offset:3px}input,select{color:var(--ink);border:1px solid #ded7ea;border-radius:10px;background:#fff;padding:7px;min-width:0}select{max-width:100%}.top{background:#ffffffed;border-bottom:1px solid var(--soft);position:relative;z-index:1}.top-inner{max-width:1180px;margin:auto;height:70px;padding:0 24px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}.brand{display:flex;justify-self:start;align-items:center;gap:12px;color:var(--ink);font-weight:770;font-size:23px;background:none;border:0;padding:0;letter-spacing:-.7px}.brand small{font-size:10px;font-weight:650;letter-spacing:.13em;color:var(--muted);margin-left:7px}.mark{display:grid;place-items:center;height:39px;width:39px;background:#231633;color:#cbbaff;border-radius:14px;box-shadow:0 4px 10px #2c194134}.tabs{display:flex;gap:5px;background:#f3f0f9;padding:4px;border-radius:13px}.tabs button,.segments button{border:0;background:none;color:var(--muted);border-radius:9px;padding:9px 13px;font-size:13px;font-weight:660;white-space:nowrap}.tabs .active{background:#fff;color:var(--accent-dark);box-shadow:0 1px 5px #37256315}.icon{width:37px;height:37px;border:1px solid var(--soft);border-radius:12px;background:#fff;color:var(--muted);font-weight:740;font-size:17px;display:inline-grid;place-items:center}.top .icon{justify-self:end}.shell{max-width:1180px;margin:auto;padding:28px 24px 12px}.app-grid{display:grid;grid-template-columns:257px minmax(0,1fr);gap:22px;align-items:start}.card{border:1px solid #eae5f1;border-radius:var(--radius);background:var(--paper);box-shadow:var(--shadow)}.library{padding:21px 17px}.overline{font-size:10px;font-weight:790;letter-spacing:.14em;color:#735ba2;line-height:1.55}.minidot{display:inline-block;width:7px;height:7px;margin:0 4px 1px 0;border-radius:99px;background:#9372ed}.library-title{display:flex;align-items:center;justify-content:space-between;margin:9px 0 13px}.library-title h2,h2{font-size:23px;margin:0;letter-spacing:-.65px}.tiny-number{background:var(--tint);border-radius:9px;padding:4px 8px;color:var(--accent-dark);font-size:12px;font-weight:740}.segments{display:inline-flex;gap:3px;padding:3px;background:#f3f0f8;border-radius:12px;max-width:100%;flex-wrap:wrap}.segments button{font-size:12px;padding:7px 9px}.segments button.selected{background:#fff;color:var(--accent-dark);box-shadow:0 1px 5px #37256315}.pieces{list-style:none;padding:0;margin:13px 0;display:grid;gap:5px;max-height:430px;overflow:auto}.piece{width:100%;display:flex;align-items:center;text-align:left;gap:9px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--ink);padding:8px}.piece.selected{border-color:#e4d7ff;background:#f4eeff}.piece:hover{background:#f5f2fa}.piece-mark{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;color:#6042ae;background:#ede6f8;font-size:15px}.piece-data{min-width:0}.piece-data strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}.piece-data small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.button{border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:730;text-decoration:none;padding:10px 14px;min-height:42px;border-radius:12px;white-space:nowrap}.button.primary{color:white;background:var(--accent);box-shadow:0 4px 10px #6745cf32}.button.primary:hover{background:var(--accent-dark)}.button.secondary{color:var(--accent-dark);background:#f3efff;border-color:#e8dfff}.button.plain{background:transparent;color:var(--accent-dark);border-color:#eae5f1}.wide{width:100%}.text-button{border:0;background:none;color:var(--accent-dark);font-size:12px;font-weight:680;padding:4px 2px;text-align:left}.small{font-size:12px;line-height:1.5}.library-note{margin:8px 0;color:var(--muted)}.work{min-width:0;display:grid;gap:12px}.work-head{position:relative;padding:2px 0 1px}.work-head .guide{position:absolute;right:0;top:3px}.work-head h1{font-size:clamp(28px,4vw,47px);letter-spacing:-.055em;font-weight:785;margin:5px 135px 5px 0;line-height:1.03;overflow-wrap:anywhere}.muted{color:var(--muted)}#pieceMeta{margin:5px 0 0;font-size:13px}.track-row{margin-top:9px;display:flex;gap:8px;align-items:center;font-size:12px;font-weight:680}.warning{color:#8e4a12;margin:7px 0 0}.stage{overflow:hidden;background:var(--stage);color:#ede8fb;border-color:#302740}.stage-top{padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:4px;border-bottom:1px solid var(--stage-grid)}.stage .segments{background:#2c2240}.stage .segments button{color:#d6cbe9}.stage .segments button.selected{background:#4b3969;color:#fff}.stage-details{display:flex;align-items:center;gap:6px;font-size:11px;color:#d9cdef;white-space:nowrap}.dark-icon{width:30px;height:30px;background:#2c2240;border-color:#4b3966;color:#eee4ff}.canvas-wrap{height:clamp(195px,31vh,340px);position:relative;overflow:hidden;isolation:isolate}canvas{width:100%;height:100%;display:block}.overlay{position:absolute;inset:0;display:grid;place-content:center;background:#1a102a9c;pointer-events:none}.overlay strong{font-size:58px;color:#fff;text-shadow:0 2px 18px #3a1967}.next-pill{position:absolute;left:8px;top:8px;font-size:11px;border-radius:11px;padding:5px 8px;background:#2b2043d9;color:#e9d9ff;pointer-events:none;max-width:calc(100% - 16px);text-overflow:ellipsis;overflow:hidden;white-space:nowrap}.next-pill:empty{display:none}.keyboard{height:92px;position:relative;isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none;background:#d3c8e9;display:flex}.pkey{position:absolute;top:0;padding:0;touch-action:none;border-radius:0 0 6px 6px;appearance:none;font-size:11px;font-weight:740;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px}.pkey.white{height:100%;border:1px solid #b9aecb;background:linear-gradient(180deg,#f5f0ff,#fff 66%);color:#675483;z-index:1}.pkey.black{height:62%;background:linear-gradient(180deg,#352946,#21172e);color:#e1d3f0;border:1px solid #160d20;z-index:2;box-shadow:0 3px 4px #1c102548;font-size:9px}.pkey.target.white{background:#dbccff;color:#412682}.pkey.target.black{background:#7150ba}.pkey.down{background:#9e7aff!important;color:#221636!important}.stage-foot{min-height:33px;padding:7px 10px;display:flex;align-items:center;gap:8px;font-size:11px;color:#cfc1e4}.stage-foot #status{flex:1}.stage-foot #liveMic{color:#84e4c4}.transport{padding:9px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.tempo{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;margin-left:auto;color:var(--muted)}.tempo input{width:56px;padding:6px 4px;text-align:center}.beat-lights{margin-left:6px;display:flex;gap:4px;max-width:105px;overflow:hidden}.beat-lights i{width:7px;height:7px;border-radius:50%;background:#dfd7ec;flex:none}.beat-lights i.on{background:#7c56e7;box-shadow:0 0 0 2px #e4d7ff}.settings,.reference{padding:14px}.setting-row,.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.setting-row .segments{margin-top:5px}.setting-row #micConfig{font-size:11px;display:grid;gap:5px}.mode-label{margin:12px 0 5px}.level-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.level{display:grid;gap:4px;text-align:left;padding:9px;border:1px solid var(--soft);background:white;color:var(--ink);border-radius:12px}.level.selected{background:#f4eeff;border-color:#cbb6ff}.level span{font-size:10px;color:var(--accent-dark);font-weight:740}.level strong{font-size:12px}.level small{color:var(--muted);font-size:11px;line-height:1.3}.settings #settingsHint{margin:8px 0 0}.result,.ranking{padding:20px}.ranking h1,.result h2{margin:4px 0;font-size:34px;letter-spacing:-.045em}.rank-filters{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.rank-filters label{display:grid;gap:4px;font-size:12px;font-weight:700}.rank-filters select{max-width:250px}.rank-row{display:grid;grid-template-columns:25px minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--soft);padding:11px 0}.rank-row strong,.rank-row small{overflow-wrap:anywhere}.rank-row small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.rank-row .value{color:var(--accent-dark);font-weight:790}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.metric{background:#f6f2fd;padding:9px;border-radius:12px;min-width:0}.metric strong,.metric small{display:block}.metric strong{font-size:23px;color:var(--accent-dark)}.metric small{font-size:11px;color:var(--muted)}.save-row{display:flex;gap:5px;flex-wrap:wrap}.save-row input{min-height:40px}.detail-list{max-height:220px;overflow:auto;margin:8px 0}.detail-list li{font-size:12px;margin:4px 0}.reference img{max-width:100%;max-height:65vh;display:block;margin:auto;border-radius:10px}.reference .row div:first-child{flex:1;min-width:0}.reference h2{overflow-wrap:anywhere}.toast{position:fixed;z-index:7;bottom:max(15px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#2c2140;color:#fff;padding:12px 15px;border-radius:13px;box-shadow:0 7px 20px #0004;max-width:calc(100vw - 20px);width:max-content;font-size:13px;line-height:1.5}dialog{border:1px solid var(--soft);border-radius:20px;padding:19px;color:var(--ink);width:min(500px,calc(100vw - 28px))}dialog::backdrop{background:#21153277}dialog .close{float:right}dialog li,dialog p{font-size:14px;line-height:1.55;margin-bottom:8px}footer{display:flex;justify-content:space-between;gap:7px;font-size:11px;color:var(--muted);padding:17px 0}.error{color:#a12739}
 @media(max-width:800px){.brand small{display:none}.shell{padding:17px 12px 6px}.top-inner{height:61px;padding:0 12px}.app-grid{grid-template-columns:minmax(0,1fr);gap:11px}.work{grid-row:1;gap:8px}.library{padding:13px}.pieces{grid-template-columns:repeat(2,minmax(0,1fr))}.work-head h1{font-size:32px}.canvas-wrap{height:clamp(150px,27vh,270px)}.keyboard{height:90px}#keyHelp{display:none}}
 @media(max-width:370px){.work-head h1{font-size:28px;margin-right:101px}.guide{padding:6px;font-size:11px}.top-inner{padding:0 7px}.shell{padding-left:6px;padding-right:6px}.stage-details{gap:4px}.tempo{margin-left:0}.setting-row{align-items:flex-start;flex-wrap:wrap}.canvas-wrap{height:155px}.pkey{font-size:9px}.level{padding:6px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
@@ -126,6 +126,7 @@ body[data-page="library"] .pieces{max-height:none;grid-template-columns:repeat(a
 #engravedSystem{margin-right:auto;font-size:.8125rem;font-weight:650}
 .engraved-score{overflow:auto;position:relative;max-height:clamp(160px,36vh,340px);overscroll-behavior:contain}
 .engraved-paper{display:block;position:relative;isolation:isolate}
+:is(.listening,.live-session) #engravedPaper,:is(.listening,.live-session) #engravedCursor,:is(.listening,.live-session) .vertical-cursor{will-change:transform}
 #engravedImage{display:block;width:100%;height:100%;position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #engravedImage>svg{display:block;width:100%;height:100%;overflow:hidden}
 #engravedCursor{position:absolute;background:#7049e622;outline:1px solid #7049e65e;border-radius:4px;pointer-events:none}
@@ -695,7 +696,7 @@ body:not([data-flow="player"]) .player-track-legend,body:not([data-page="practic
 </div>
 <section id="rankingPage" hidden class="card ranking"><button class="text-button flow-back" data-back="home" type="button">Menú principal</button><div class="overline"><span class="minidot"></span> MARCAS DE ESTE DISPOSITIVO</div><h1>Récords</h1><p class="muted" id="rankIntro">Tu actividad y mejores marcas en este dispositivo.</p><div id="rankModalities" role="group" aria-label="Modalidad de récords"><button type="button" data-rank-flow="lesson" aria-pressed="true">Práctica</button><button type="button" data-rank-flow="recital" aria-pressed="false">Recital</button><button type="button" data-rank-flow="arcade" aria-pressed="false">Arcade</button><button type="button" data-rank-flow="expression" aria-pressed="false">Expresión</button></div><div class="rank-level-select"><label for="rankLevel">Nivel de la partitura</label><select id="rankLevel"><option value="all">Todos los niveles</option></select></div><div class="rank-tabs" role="tablist" aria-label="Tipo de consulta"><button id="rankTabSummary" role="tab" aria-selected="false" aria-controls="rankSummaryPanel" tabindex="-1" type="button">Resumen</button><button id="rankTabMarks" role="tab" aria-selected="true" aria-controls="rankMarksPanel" type="button">Mejores marcas</button><button id="rankTabHistory" role="tab" aria-selected="false" aria-controls="rankHistoryPanel" tabindex="-1" type="button">Historial y evolución</button></div><details id="rankFilterPanel" class="rank-filter-panel"><summary><span class="rank-filter-name"><strong>Filtros</strong><span id="rankActiveFilters" class="small muted"></span></span><span class="rank-filter-chevron" aria-hidden="true">⌄</span></summary><div class="rank-filter-body"><div class="rank-filters"><label id="rankScopeWrap">Registros <select id="rankScope"><option value="user">Mi usuario</option><option value="all">Todos los usuarios</option><option value="legacy">Marcas anteriores</option></select></label><label>Instrumento <select id="rankInstrument"></select></label><label>Pieza <select id="rankPiece"></select></label><label hidden>Modalidad <select id="rankFlow"><option value="all">Todas</option><option value="lesson">Práctica</option><option value="recital">Recital</option><option value="expression">Reto de expresión</option><option value="arcade">Arcade</option></select></label><label>Modo <select id="rankMode"><option value="all">Todos</option><option value="notes">Solo notas</option><option value="rhythm">Ritmo</option><option value="pulse">Práctica completa</option></select></label></div><details class="rank-advanced"><summary>Filtros avanzados</summary><div class="rank-filters rank-filters-advanced"><label id="rankHandsWrap" hidden>Manos <select id="rankHands"><option value="all">Todas</option><option>Mano derecha</option><option>Mano izquierda</option><option>Ambas manos</option></select></label><label>Entrada <select id="rankInput"><option value="all">Todas</option><option value="touch">Piano táctil</option><option value="mic">Micrófono</option><option value="midi">Teclado USB · MIDI</option></select></label><label id="rankCriterionWrap">Evaluación <select id="rankCriterion"><option value="all">Todos los criterios</option><option value="current">Precisión actual</option><option value="previous">Criterios anteriores</option></select></label><label id="rankDifficultyWrap">Exigencia <select id="rankDifficulty"><option value="all">Todas</option><option value="flexible">Flexible</option><option value="balanced">Equilibrada</option><option value="expert">Experta</option></select></label><label id="rankTempoWrap">Tempo <select id="rankTempo"><option value="all">Todos</option></select></label></div></details><button id="rankFilterDone" type="button" class="button secondary">Listo</button></div></details><section id="rankMarksPanel" role="tabpanel" aria-labelledby="rankTabMarks"><h2 class="rank-section-heading">Mejores marcas</h2><p id="rankFairness" class="small muted">Compara únicamente piezas, modos, entradas, tempos y criterios iguales.</p><div id="rankList"></div></section><section id="rankSummaryPanel" role="tabpanel" aria-labelledby="rankTabSummary" hidden><h2 class="rank-section-heading" id="rankActivityTitle">Actividad de hoy</h2><p id="rankSummaryFairness" class="small muted"></p><div id="rankTopList"></div><div id="rankSummary" hidden></div></section>
 <section id="rankHistoryPanel" class="rank-trend" role="tabpanel" aria-labelledby="rankTabHistory" hidden><h2 id="rankTrendTitle">Evolución</h2><p class="muted small">Compara hasta 50 intentos del mismo alumno con la misma pieza, instrumento y configuración.</p><label for="rankSeries">Alumno y serie</label><select id="rankSeries"></select><div id="rankGraph"></div></section></section>
-<footer>© Práctica · Estudio musical <small class="app-version">v1.1.160</small> <span>El micrófono solo se activa al probarlo, afinar o tocar. · <a href="./sounds/ATTRIBUTION.txt" target="_blank" rel="noopener">Créditos de los sonidos</a></span></footer>
+<footer>© Práctica · Estudio musical <small class="app-version">v1.1.161</small> <span>El micrófono solo se activa al probarlo, afinar o tocar. · <a href="./sounds/ATTRIBUTION.txt" target="_blank" rel="noopener">Créditos de los sonidos</a></span></footer>
 </main>
 <div id="scoreIntro" hidden role="dialog" aria-modal="true" aria-labelledby="scoreIntroTitle" aria-describedby="scoreIntroSubtitle scoreIntroAuthor">
  <section class="score-intro-card" aria-labelledby="scoreIntroTitle">
@@ -3785,7 +3786,7 @@ function adjustLayout(){
 }
 function display(i){
  if(!state||i===selectedSystem||!state.blocks[i])return;
- selectedSystem=i;lastAnchor='';lastPortraitTarget=null;
+ selectedSystem=i;lastAnchor='';lastPortraitTarget=null;state.blocks[i].fixedFrame=null;
  const block=state.blocks[i],{x,y,w,h}=block.crop;
  restoreEngravedColors();
  const node=state.pages[block.page].cloneNode(true);
@@ -3888,6 +3889,7 @@ function display(i){
  const viewport=continuousScoreViewport(outer.clientWidth,fixedEdge,first?(first.x-x)*factor+baseMargin:null,reading);
  block.readingMarker=viewport.markerX;block.baseMargin=baseMargin;
  $('engravedRail').style.width=Math.max(state.width,paperWidth+reserve+(compactPiano?24:0)+viewport.tail)+'px';
+ paper.style.transform='';
  paper.style.marginInline=reserve?reserve+'px 0':compactPiano||flow?baseMargin+'px 0':'auto';
  outer.scrollLeft=0;outer.scrollTop=compactStaff&&!compactMono?Math.max(0,(h*factor-outer.clientHeight)/2):0;navMeasure=block.first;
  positionLabel(state.measures[block.first]);
@@ -4287,7 +4289,7 @@ function drawFixed(index,crop,scale){
  let lo=0,hi=list.length;
  while(lo<hi){const j=(lo+hi)>>1;if(list[j].index<=index)lo=j+1;else hi=j}
  const selected=list[Math.max(0,lo-1)],stamp=selected.index+':'+crop.y+':'+crop.h+':'+scale+':'+margin+':'+isFlow();
- const first=firstBlock&&isFlow()?(Number.isFinite(state.firstHeadLeft)?{beat:state.firstWrittenBeat,left:state.firstHeadLeft,notes:state.measures.slice(block.first,block.last+1).find(m=>m.xAnchors.length)?.xAnchors[0]?.notes}:state.measures.slice(block.first,block.last+1).find(m=>m.xAnchors.length)?.xAnchors[0]):null;
+ const first=firstBlock&&isFlow()&&(!Number.isFinite(state.firstWrittenBeat)||latest.beat<=state.firstWrittenBeat+.025)?(Number.isFinite(state.firstHeadLeft)?{beat:state.firstWrittenBeat,left:state.firstHeadLeft,notes:state.measures.slice(block.first,block.last+1).find(m=>m.xAnchors.length)?.xAnchors[0]?.notes}:state.measures.slice(block.first,block.last+1).find(m=>m.xAnchors.length)?.xAnchors[0]):null;
  const initial=first&&Number.isFinite(first.beat)&&latest.beat<=first.beat+.025;
  const left=Math.max(0,parseFloat(getComputedStyle(paper).marginLeft)||0);
  const firstNoteLeft=initial?(Number.isFinite(first.left)?first.left:first.x-22)-crop.x:Infinity;
@@ -4718,6 +4720,14 @@ function continuousScoreViewport(width,fixedEdge,firstX,reading){
 function continuousScrollTarget(x,markerX,maximum=Infinity){
  return Math.max(0,Math.min(maximum,x-markerX));
 }
+// Native scrollLeft is rounded to device pixels on some browsers. Move
+// the whole paper (including cursor and overlays) by the remaining fraction.
+function scrollPaper(outer,paper,desired){
+ if(Math.abs(desired-outer.scrollLeft)>.25)outer.scrollLeft=desired;
+ const actual=outer.scrollLeft,remainder=actual-desired;
+ paper.style.transform='translate3d('+remainder+'px,0,0)';
+ return actual;
+}
 function followContinuous(crop,scale,x,outer,clock=false){
  const block=state.blocks[selectedSystem];
  const paperLeft=Math.max(0,parseFloat(getComputedStyle($('engravedPaper')).marginLeft)||0);
@@ -4725,9 +4735,9 @@ function followContinuous(crop,scale,x,outer,clock=false){
  if(clock){
   // The exact same reading line and native coordinate are used by both
   // stopped and running transports; do not restart an easing each frame.
-  if(Math.abs(desired-outer.scrollLeft)>.25)outer.scrollLeft=desired;
-  lastPortraitTarget=desired;return;
+  lastPortraitTarget=desired;return desired;
  }
+ $('engravedPaper').style.transform='';
  if(lastPortraitTarget===desired&&Math.abs(desired-outer.scrollLeft)<.5)return;
  if(lastPortraitTarget===desired)return; // Let a pending smooth scroll finish.
  const previous=lastPortraitTarget;lastPortraitTarget=desired;
@@ -4793,6 +4803,7 @@ function show(beat,follow,clock=false,target=null,centerNotes=false){
  // original leading signature visible at the beginning and the score
  // manually navigable without applying the centred performance window.
  if(review){
+  $('engravedPaper').style.transform='';
   $('engravedCursor').hidden=true;clearTarget();
   if(follow&&isFlow()){
    const outer=$('engravedScore'),block=state.blocks[selectedSystem],paper=$('engravedPaper');
@@ -4808,31 +4819,43 @@ function show(beat,follow,clock=false,target=null,centerNotes=false){
  }
  const {near,x}=nativeX(m,beat,clock,readingCursorNeighbors(m,clock));
  const block=state.blocks[m.block],crop=block.crop,c=$('engravedCursor'), flow=isFlow();
- const anchor=m.index+':'+(clock?Math.round(x*10):near?.x??'bar')+':'+flow+':'+(target?target.beat+':'+target.pitches.join(',')+':'+target.staff:'none');
+ const anchor=m.index+':'+(clock?x:near?.x??'bar')+':'+flow+':'+(target?target.beat+':'+target.pitches.join(',')+':'+target.staff:'none');
  if(anchor===lastAnchor&&!c.hidden&&!requestedJump&&!resized)return;
  lastAnchor=anchor;
- c.hidden=false;c.classList.toggle('exact',!!near||flow||clock);
- c.dataset.precision=near?'nota':'compas';
+ if(c.hidden)c.hidden=false;c.classList.toggle('exact',!!near||flow||clock);
+ const precision=near?'nota':'compas';if(c.dataset.precision!==precision)c.dataset.precision=precision;
  const targetMeasure=target&&Number.isFinite(target.beat)?state.measures[indexAt(target.beat)]:null;
  const targetAnchor=targetMeasure&&targetMeasure.block===selectedSystem?targetMeasure.xAnchors.find(a=>close(a.beat,target.beat)):target?.beat===undefined?near:null;
  paintTarget(targetAnchor,target);
  const cursorScale=$('engravedPaper').getBoundingClientRect().width/crop.w;
  const baseTop=cursorScale*(m.y-crop.y-11),cursorAid=cursorAnnotationGeometry(block.lanes,cursorScale*(x-crop.x),baseTop,cursorTravelCeiling(m,beat,x,crop,cursorScale,baseTop,clock,state.systems[m.system]?.measures,readingCursorNeighbors(m,clock)));
- c.style.cssText='left:'+100*(x-crop.x)/crop.w+'%;top:'+cursorAid.lineTop+'px;width:'+((near||flow||clock)?'1px':100*(m.sx-4)/crop.w+'%')+';height:'+Math.max(1,cursorScale*(m.sy+21)+baseTop-cursorAid.lineTop)+'px;--cursor-triangle-top:'+cursorAid.triangleTop+'px';
  if(follow){
   const outer=$('engravedScore'),scale=cursorScale,p=scale*(x-crop.x);
+  let desired;
   if(flow){
     if(navMeasure!==m.index||resized)positionLabel(m);
     navMeasure=m.index;
     // The cursor and scrolling paper use one subpixel scale and physical
     // left margin. Timed movement never restarts a CSS smooth animation.
-    followContinuous(crop,scale,x,outer,clock);
+    desired=followContinuous(crop,scale,x,outer,clock);
   }else {
     const offset=block.first>0?(state.signature?.width||0)*scale:0, v=p+offset;
     if(outer.scrollWidth>outer.clientWidth+1)outer.scrollLeft=Math.max(0,v-Math.max(offset+12,outer.clientWidth*.5));
   }
-  drawFixed(m.index,crop,scale);
+  if(Number.isFinite(desired))desired=scrollPaper(outer,$('engravedPaper'),desired);
+  const fixed=block.fixedFrame;
+  // A fixed signature changes on measure/geometry changes and when the
+  // leading note leaves its protected margin, not on every cursor pixel.
+  const atStart=(desired??outer.scrollLeft)<.1,initial=latest.beat<=state.firstWrittenBeat+.025;
+  if(!clock||!flow||initial||resized||requestedJump||!fixed||fixed.measure!==m.index||fixed.scale!==scale||fixed.atStart!==atStart||fixed.initial!==initial){
+   drawFixed(m.index,crop,scale);
+   block.fixedFrame={measure:m.index,scale,atStart,initial};
+  }
  }
+ c.style.left='0px';c.style.translate=cursorScale*(x-crop.x)+'px 0';
+ c.style.top=cursorAid.lineTop+'px';c.style.width=(near||flow||clock)?'1px':100*(m.sx-4)/crop.w+'%';
+ c.style.height=Math.max(1,cursorScale*(m.sy+21)+baseTop-cursorAid.lineTop)+'px';
+ c.style.setProperty('--cursor-triangle-top',cursorAid.triangleTop+'px');
 }
 function verticalAssessments(){
  if(!state?.navigation)return [...assessments.values()];
@@ -5082,7 +5105,8 @@ function showVertical(beat,follow,clock){
  const old=outer.querySelector('.vertical-cursor'),wrap=outer.children[i];if(!wrap||document.body.dataset.page==='results'){old?.remove();return}
  let marker=old;if(!marker||marker.parentElement!==wrap){old?.remove();marker=document.createElement('span');marker.className='vertical-cursor';wrap.append(marker)}
  const b=state.systems[i].crop,displayHeight=state.systems[i].verticalLanes?.height||b.h,{x}=nativeX(m,beat,clock,readingCursorNeighbors(m,clock));
- marker.style.left='calc(10px + (100% - 20px) * '+Math.max(0,Math.min(1,(x-b.x)/b.w))+')';
+ const fraction=Math.max(0,Math.min(1,(x-b.x)/b.w));
+ marker.style.left='0px';marker.style.translate=(10+(wrap.clientWidth-20)*fraction)+'px 0';
  const scale=wrap.querySelector('svg').getBoundingClientRect().height/displayHeight;
  const top=(m.y-b.y)*scale,aid=cursorAnnotationGeometry(state.systems[i].verticalLanes?.lanes,(x-b.x)*scale,top,cursorTravelCeiling(m,beat,x,b,scale,top,clock,state.systems[m.system]?.measures,readingCursorNeighbors(m,clock)));
  marker.style.top=aid.lineTop+wrap.querySelector('svg').getBoundingClientRect().top-wrap.getBoundingClientRect().top+'px';marker.style.height=Math.max(1,m.sy*scale+top-aid.lineTop)+'px';
@@ -5126,6 +5150,7 @@ function reviewMeasureAtX(measures,first,last,nativeLeft){
 }
 $('engravedScore').addEventListener('scroll',()=>{
  if(!state?.signature||selectedSystem<0)return;
+ if(latest.clock&&latest.follow&&!manualScoreBrowse&&document.body.classList.contains('listening'))return;
  const block=state.blocks[selectedSystem];if(!block)return;
  const outer=$('engravedScore'),paper=$('engravedPaper'),scale=paper.getBoundingClientRect().width/block.crop.w;
  if((document.body.dataset.page==='results'||manualScoreBrowse&&document.body.dataset.flow==='player'&&!document.body.classList.contains('listening'))&&isFlow()&&scale>0){
@@ -7536,7 +7561,35 @@ function playerMeasureJump(beat,direction){
 }
 function playerSeekBeat(value){const c=playerClock();return cap(c.beatAt(cap(Number(value)||0,0,1000)/1000*c.secAt(playerEnd())),0,playerEnd())}
 function playerSeekValue(beat){const c=playerClock();return Math.round(1000*c.secAt(beat)/Math.max(.001,c.secAt(playerEnd())))}
-function playerActiveNotes(list,beat){return list.filter(n=>n.beat<=beat+1e-7&&beat<n.beat+n.duration-1e-7)}
+// Timelines are replaced when changing the piece, part or excerpt. Prefix
+// maxima keep long sustained notes in view even after many shorter attacks.
+const playbackWindows=new WeakMap();
+function noteWindow(list,start,end){
+ let index=playbackWindows.get(list);
+ if(!index||index.ends.length!==list.length){
+  const ends=new Float64Array(list.length);let sorted=true,last=-Infinity;
+  for(let i=0;i<list.length;i++){
+   const n=list[i];if(i&&n.beat<list[i-1].beat)sorted=false;
+   ends[i]=last=Math.max(last,n.beat+n.duration);
+  }
+  playbackWindows.set(list,index={ends,sorted});
+ }
+ if(!index.sorted)return [0,list.length];
+ let a=0,b=list.length;
+ while(a<b){const mid=(a+b)>>>1;if(index.ends[mid]<start)a=mid+1;else b=mid;}
+ const first=a;b=list.length;
+ while(a<b){const mid=(a+b)>>>1;if(list[mid].beat<=end)a=mid+1;else b=mid;}
+ return [first,a];
+}
+function activeGuideNotes(list,beat){
+ const [first,end]=noteWindow(list,beat,beat+.005);
+ return list.slice(first,end).filter(n=>n.beat<=beat+.005&&beat<n.beat+n.duration);
+}
+function playerActiveNotes(list,beat){
+ const [first,end]=noteWindow(list,beat,beat+1e-7),active=[];
+ for(let i=first;i<end;i++){const n=list[i];if(n.beat<=beat+1e-7&&beat<n.beat+n.duration-1e-7)active.push(n);}
+ return active;
+}
 function playerTime(sec){sec=Math.max(0,Math.floor(sec));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
 for(const id of ['engravedScore','engravedVertical']){
  const host=$(id);
@@ -7635,6 +7688,23 @@ function playerBassPredicate(offset){
  }
  return n=>globalThis.PracticaAccompaniment?.leftHand(n)||false;
 }
+// Keep the full controls in sync on transport changes only. During playback
+// the range has 1001 positions and the accessible time changes once a second.
+function paintPlayerProgress(h,stamp){
+ if(flowMode!=='player'||playerScrub||stamp-h.lastProgress<50)return;
+ h.lastProgress=stamp;
+ const seconds=h.secAt(timeBeat),value=Math.round(1000*seconds/h.totalSeconds);
+ if(value!==h.lastSeek){
+  h.lastSeek=value;$('playerSeek').value=value;
+  $('playerSeekBar').style.setProperty('--played',value/10+'%');
+ }
+ const elapsed=playerTime(seconds);
+ if(elapsed!==h.lastLabel){
+  h.lastLabel=elapsed;
+  $('playerPosition').textContent=elapsed+' / '+h.totalLabel;
+  $('playerSeek').setAttribute('aria-valuetext',elapsed+' de '+h.totalLabel);
+ }
+}
 function syncPlayer(){
  if(flowMode!=='player')return;
  syncHarmonyControls();
@@ -7647,6 +7717,7 @@ function syncPlayer(){
  if(!playerScrub)$('playerSeek').value=playerSeekValue(beat);
  $('playerSeekBar').style.setProperty('--played',Number($('playerSeek').value)/10+'%');
  const elapsed=playerTime(clock.secAt(beat)),total=playerTime(clock.secAt(end));
+ if(hearing){hearing.totalSeconds=Math.max(.001,clock.secAt(end));hearing.totalLabel=total;hearing.lastLabel=elapsed;hearing.lastSeek=Number($('playerSeek').value);}
  $('playerPosition').textContent=elapsed+' / '+total;
  $('playerSeek').setAttribute('aria-valuetext',elapsed+' de '+total);
  const sourceClock=originalClock();$('playerTempo').textContent=$('playerSpeed').textContent=sourceClock.tempoMarkAt?.(0)?indication(sourceClock,currentBpm()):currentBpm()+' BPM';
@@ -7903,14 +7974,23 @@ function updateBeat(i){
  if(i===lastBeat)return;lastBeat=i;
  qa('#beatLights i').forEach((el,j)=>el.classList.toggle('on',i===j))
 }
+const groupPositions=new WeakMap();
+function groupNumber(g){
+ let pos=groupPositions.get(g);
+ if(groups[pos]!==g){pos=groups.indexOf(g);groupPositions.set(g,pos);}
+ return pos;
+}
 function targetGroup(){
  if(!groups.length)return undefined;
- if(session&&session.level!=='notes')return groups.find(g=>g.beat>=timeBeat-.08);
- if(session)return groups[session.step];
- if(hearing||guidePausedBeat!==null||flowMode==='player')return groups.find(g=>g.beat>=timeBeat-.08);
+ if(session?.level==='notes')return groups[session.step];
+ if(session||hearing||guidePausedBeat!==null||flowMode==='player'){
+  let low=0,high=groups.length;
+  while(low<high){const mid=(low+high)>>>1;if(groups[mid].beat<timeBeat-.08)low=mid+1;else high=mid;}
+  return groups[low];
+ }
  return groups[0]
 }
-function fingeringState(){const g=targetGroup(),offset=segment==='all'?0:writtenBounds(Number(segment))[0],timed=!!hearing||guidePausedBeat!==null||flowMode==='player'||!!(session&&session.level!=='notes');return {page,view:instrumentId==='voice'?'roll':view==='windbars'||view==='windmix'?'staff':view,instrument:instrumentId,pieceId:piece?.id,part,profileId:currentUser?.id,offset,transpose:Number($('transpose').value)||0,editingLocked:!!piece?.navigation||!!session||!!hearing||!!playerPreparing,notes:timed?notes.filter(n=>n.beat<=timeBeat+.005&&timeBeat<n.beat+n.duration):(g?.notes||[]),allNotes:notes,editorNotes:()=> (piece?.tracks?.[part]?.notes||[]).map(n=>({...n,beat:n.beat-offset})),measureStarts:piece?.notation?.measureStarts||[],measureLength:piece?.meter?Number(piece.meter[0])*4/Number(piece.meter[1]):0,assessmentAt:beat=>PulsoEngrave.assessmentAt(beat+offset),beat:timed?Math.max(0,timeBeat):g?.beat||0,tab:guitarTabActive}}
+function fingeringState(){const g=targetGroup(),offset=segment==='all'?0:writtenBounds(Number(segment))[0],timed=!!hearing||guidePausedBeat!==null||flowMode==='player'||!!(session&&session.level!=='notes');return {page,view:instrumentId==='voice'?'roll':view==='windbars'||view==='windmix'?'staff':view,instrument:instrumentId,pieceId:piece?.id,part,profileId:currentUser?.id,offset,transpose:Number($('transpose').value)||0,editingLocked:!!piece?.navigation||!!session||!!hearing||!!playerPreparing,notes:timed?activeGuideNotes(notes,timeBeat):(g?.notes||[]),allNotes:notes,editorNotes:()=> (piece?.tracks?.[part]?.notes||[]).map(n=>({...n,beat:n.beat-offset})),measureStarts:piece?.notation?.measureStarts||[],measureLength:piece?.meter?Number(piece.meter[0])*4/Number(piece.meter[1]):0,assessmentAt:beat=>PulsoEngrave.assessmentAt(beat+offset),beat:timed?Math.max(0,timeBeat):g?.beat||0,tab:guitarTabActive}}
 let guitarTabActive=false;window.PracticaFingeringBridge={state:fingeringState,fragment:PulsoEngrave.fingeringFragment,hit:PulsoEngrave.fingeringHit,
  generalContext:()=>({instrument:preferenceInstrument,instrumentName:namesByInstrument.get(preferenceInstrument)?.[1],profileId:currentUser?.id,transpose:namesByInstrument.get(preferenceInstrument)?.[4]||0,editingLocked:!!session||!!hearing||!!playerPreparing}),
  readGeneral:(id,profile)=>{if(!currentUser||profile!==currentUser.id||!namesByInstrument.has(id))return {};try{return userStore.prefs(profile,id).generalFingerings||{}}catch{return {}}},
@@ -7921,11 +8001,12 @@ function keyboardAssistanceKey(){return flowMode!=='recital'&&(session?.level||l
 function keyboardAssistanceEnabled(){return safeGet(keyboardAssistanceKey(),true)!==false;}
 function showTarget(){
  const g=targetGroup();
- $('pianoGuidePrev').hidden=$('pianoGuideNext').hidden=true;
+ for(const id of ['pianoGuidePrev','pianoGuideNext'])if(!$(id).hidden)$(id).hidden=true;
  chooseBase(g);followManualPiano(g);
  updateKeyStaffContext(g);
- const idx=g?groups.indexOf(g):groups.length;
- $('scoreProgress').textContent=session?.resultPending?'Finalizado':session?.finishing?'Analizando':(session?Math.min(groups.length,session.level!=='notes'?idx:session.step):hearing||guidePausedBeat!==null?idx:0)+' / '+groups.length;
+ const idx=g?groupNumber(g):groups.length;
+ const progress=session?.resultPending?'Finalizado':session?.finishing?'Analizando':(session?Math.min(groups.length,session.level!=='notes'?idx:session.step):hearing||guidePausedBeat!==null?idx:0)+' / '+groups.length;
+ if($('scoreProgress').textContent!==progress)$('scoreProgress').textContent=progress;
  const next=(g?.notes||[]).filter(n=>!session||session.level!=='notes'||!session.accepted.has(n.midi)).map(n=>name(n.midi));
  const nextText=next.length?'Próxima: '+next.join(' · '):(session?.step===groups.length?'Frase completada':'');
  if($('nextPill').textContent!==nextText)$('nextPill').textContent=nextText;
@@ -7943,7 +8024,9 @@ function showTarget(){
   if(fingers.length){if(!finger){finger=item('span','','key-finger');finger.setAttribute('aria-hidden','true');const study=v.querySelector('.key-study');if(study)study.prepend(finger);else v.append(finger)}if(finger.textContent!==fingers.join('·'))finger.textContent=fingers.join('·');}
   else if(finger)finger.remove();
   for(const key of ['left','right','both'])v.classList.toggle('target-'+key,hand===key);
-  v.tabIndex=input!=='touch'||flowMode==='player'||!pianoKeyInViewport(m)?-1:0;v.setAttribute('aria-disabled',String(input!=='touch'||flowMode==='player'));
+  const disabled=input!=='touch'||flowMode==='player',tab=disabled||!pianoKeyInViewport(m)?-1:0;
+  if(v.tabIndex!==tab)v.tabIndex=tab;
+  if(v.getAttribute('aria-disabled')!==String(disabled))v.setAttribute('aria-disabled',String(disabled));
  });
  $('guitarTabToggle').hidden=instrumentId!=='guitar'||page!=='practice';$('compactScoreChoice').hidden=instrumentId==='piano'||page!=='practice';
  window.PracticaFingeringGuide?.update(fingeringState());
@@ -8859,8 +8942,8 @@ function countInNumber(clock,countAt,t){
  const index=Math.max(0,Math.floor((elapsed+1e-8)/clock.leadUnit));
  return Math.max(0,clock.leadCount-index);
 }
-function advanceRecital(s,t,dt){
- const c=s.clock;timeBeat=c.beatAt(dt);
+function advanceRecital(s,t,dt,displayDt=dt){
+ const c=s.clock;timeBeat=c.beatAt(displayDt);
  if(dt<0){
    $('overlay').hidden=false;
    $('overlayText').textContent=String(countInNumber(c,s.countAt,t)??'·');
@@ -8886,7 +8969,19 @@ function advancePlayerAudio(h,t){
  }
 }
 function ensureAnim(){if(!raf)raf=requestAnimationFrame(animate)}
-function animate(){
+// Interpolate the display clock between audio callbacks. The scheduler,
+// input grading and end-of-playback checks continue to use real audio time.
+function presentationTime(owner,audible,stamp){
+ const last=owner.visualFrame,delta=last?(stamp-last.stamp)/1000:0;
+ let value=audible;
+ if(last&&delta>0&&delta<.1&&last.start===owner.start){
+  const predicted=last.value+delta,error=audible-predicted;
+  if(Math.abs(error)<.04)value=Math.max(last.value,predicted+error*(1-Math.exp(-delta/.12)));
+ }
+ owner.visualFrame={stamp,value,start:owner.start};
+ return value;
+}
+function animate(stamp=performance.now()){
  raf=0;
  if(performancePause)return;
  if(session?.resultPending){
@@ -8898,24 +8993,25 @@ function animate(){
  const t=now();
  if(hearing){
    const h=hearing,audible=window.PracticaTiming.outputTime(getAudio(false),null,performance.now(),performance.timeOrigin);
-   timeBeat=cap(h.beatAt(audible-h.start),h.from,h.to);
+   timeBeat=cap(h.beatAt(presentationTime(h,audible,stamp)-h.start),h.from,h.to);
    try{if(h.metro)advancePlayerClicks(h,t);advancePlayerAudio(h,t)}catch(error){console.warn('Práctica: se interrumpió la programación del audio.',error);stopGuide(true);status('Audio interrumpido · pulsa Reproducir para continuar.');tell('Se interrumpió el audio. Pulsa Reproducir para continuar.');return;}
    if(audible>h.start+h.end+.06){
      if(flowMode==='player'&&h.loop&&playerLoop.enabled){jumpPlayer(playerLoop.a,true)}
      else{stopGuide();playerBeat=flowMode==='player'?h.to:0;timeBeat=playerBeat;showTarget();draw();status(flowMode==='player'?'Reproducción terminada':'Guía terminada · pulsa Iniciar para practicar.')}
-   }syncPlayer();
+   }else paintPlayerProgress(h,stamp);
  }else if(session?.pending&&session.calAt!=null){
    expressionPhase(session,t);
  }else if(session&&!session.pending&&!session.finishing){
    const s=session,visualTime=s.level!=='notes'||s.metronome||s.accomp?audibleNow():t,dt=visualTime-s.start;
    if(s.level!=='notes')publishLive(s,dt);
    if(s.recital){
-     advanceRecital(s,visualTime,dt);
+     advanceRecital(s,visualTime,dt,presentationTime(s,visualTime,stamp)-s.start);
      if(s.handStaff&&dt>=0)timeBeat=Math.min(timeBeat,s.handStaff.end);
      if(dt>=s.end)finish(true);
    }else if(s.level!=='notes'){
      const c=s.met,unit=c.leadUnit,count=c.leadCount;
-     timeBeat=s.clock?s.clock.beatAt(dt):dt/s.beatSeconds;
+     const displayDt=presentationTime(s,visualTime,stamp)-s.start;
+     timeBeat=s.clock?s.clock.beatAt(displayDt):displayDt/s.beatSeconds;
      if(dt<0){$('overlay').hidden=false;$('overlayText').textContent=String(countInNumber(c,s.countAt,visualTime)??'·');if(visualTime>=s.countAt)showRecitalBeat(cap(Math.floor((visualTime-s.countAt)/unit),0,count-1),c.leadMeterCount??count);else updateBeat(-1)}
      else{$('overlay').hidden=true;const pulse=c.pulseAt(timeBeat);showRecitalBeat(pulse.index,pulse.count);$('liveTempo').textContent=indication({...c,leadBeats:pulse.unit},c.bpmAt?.(timeBeat)??s.bpm,timeBeat);if($('status').textContent==='Espera la cuenta de entrada.')status(s.polyphonic?'Piano por micrófono · evaluación al terminar':s.expression?'Ahora · sigue las indicaciones de la partitura':'Ahora · sigue el pulso')}
      if(s.handStaff&&dt>=0)timeBeat=Math.min(timeBeat,s.handStaff.end);
@@ -8931,7 +9027,13 @@ function animate(){
      }
    }
  }
- showTarget();draw();if(session&&!session.finishing||hearing)ensureAnim()
+ if(hearing&&instrumentId==='piano'&&flowMode==='player'){
+  const g=targetGroup(),active=playerActiveNotes(notes,timeBeat),last=hearing.keys;
+  if(!last||last.g!==g||last.view!==view||last.layout!==layout||last.active.length!==active.length||active.some((n,i)=>n!==last.active[i])){
+   hearing.keys={g,active,view,layout};showTarget();
+  }else updateKeyStaffContext(g);
+ }else showTarget();
+ draw();if(session&&!session.finishing||hearing)ensureAnim()
 }
 function rescale(){
  if(!ctx)return;
@@ -9037,9 +9139,10 @@ function paintCascadeRuler(beat){
  const label='Compás '+(cascadeMeasureIndex(r.edges,absolute)+1)+' / '+r.edges.length;
  if($('cascadeMeasure').textContent!==label)$('cascadeMeasure').textContent=label;
  $('cascadeRulerFill').style.transform='scaleX('+Math.max(0,Math.min(1,(absolute-r.offset)/Math.max(.0001,r.stop-r.offset)))+')';
- $('cascadeRulerCursor').style.left=(fraction*100)+'%';
+ $('cascadeRulerCursor').style.transform='translateX('+(fraction*$('cascadeTimelineTrack').clientWidth)+'px)';
  const canSelect=!session&&!hearing&&!introAwaiting&&!preparingIntroStart&&flowMode!=='recital'&&$('segment').options.length>1;
- $('cascadeTimelineTrack').disabled=!canSelect;$('cascadeReview').hidden=!canSelect;
+ if($('cascadeTimelineTrack').disabled===canSelect)$('cascadeTimelineTrack').disabled=!canSelect;
+ if($('cascadeReview').hidden===canSelect)$('cascadeReview').hidden=!canSelect;
 }
 function selectCascadeRuler(e){
  if($('cascadeTimelineTrack').disabled||instrumentId!=='piano'||view!=='roll')return;
@@ -9208,6 +9311,7 @@ function cascadeNoteHeight(n,unit,next,clock){
  // note, its onset, its release target, or the underlying music timeline.
  return Math.max(1,Math.min(ordinary,(next-n.beat)*unit-gap));
 }
+let rollKeyLayout,rollKeyMap;
 function drawRoll(w,h){
  const reduce=globalThis.PracticaAppearance?.reduceMotion?.()??(typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)').matches:!!globalThis.reduce);
  if(instrumentId==='voice'){drawVoice(w,h);return}
@@ -9253,9 +9357,12 @@ function drawRoll(w,h){
    const y=strike-(beat-anchor)*unit;
    ctx.strokeStyle=strong?'rgba(152,178,205,.36)':'rgba(152,178,205,.11)';ctx.lineWidth=strong?1.2:.75;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();ctx.lineWidth=1
  }
- const keysByMidi=new Map(layout.map(k=>[k.m,k])),activeContacts=new Map(),audibleTracks=playerAudibleTracks();
+ if(rollKeyLayout!==layout){rollKeyLayout=layout;rollKeyMap=new Map(layout.map(k=>[k.m,k]));}
+ const keysByMidi=rollKeyMap,activeContacts=new Map(),audibleTracks=playerAudibleTracks();
  const group=targetGroup(),repeatAttacks=cascadeRepeatAttacks(notes),repeatClock=hearing||session?.clock||session?.met||gridClock;
- for(const [noteIndex,n] of notes.entries()){
+ const [firstNote,endNote]=noteWindow(notes,anchor-past,anchor+ahead);
+ for(let noteIndex=firstNote;noteIndex<endNote;noteIndex++){
+   const n=notes[noteIndex];
    if(n.beat+n.duration<anchor-past||n.beat>anchor+ahead)continue;
    const k=keysByMidi.get(n.midi);if(!k)continue;
    const y=strike-(n.beat-anchor)*unit;
