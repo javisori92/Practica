@@ -5,13 +5,13 @@ const read=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 const timeline=html.split('/* Pulso · tiempo original expresado en negras MusicXML/MIDI. */\n')[1].split('</script>')[0];
 const bars=[],paths=[];
 const ctx={
- instrumentId:'piano',pianoViewport:null,hearing:null,guidePausedBeat:null,session:null,timeBeat:0,cascadeZoom:100,cascadeVerticalGuides:true,cascadeHorizontalGuides:true,layout:[],notes:[],piece:{bpm:75,meter:[4,4]},part:0,flowMode:'practice',segment:'all',
+ playerAudibleTracks:()=>null,instrumentId:'piano',pianoViewport:null,hearing:null,guidePausedBeat:null,session:null,timeBeat:0,cascadeZoom:100,cascadeVerticalGuides:true,cascadeHorizontalGuides:true,layout:[],notes:[],piece:{bpm:75,meter:[4,4]},part:0,flowMode:'practice',segment:'all',
  canvas:{getBoundingClientRect:()=>({left:11})}, $:()=>({getBoundingClientRect:()=>({left:11,width:896})}),
  ctx:{createLinearGradient(){return {addColorStop(){}}},fillRect(){},beginPath(){},moveTo(x,y){paths.push(['move',x,y])},lineTo(x,y){paths.push(['line',x,y])},stroke(){},fillText(){}},
  paintCascadeRuler(){},rollAnnotations:new Map(),rollNamesEnabled:false,rollFingeringsEnabled:false,cascadeNoteLabels:()=>({name:'',fingers:''}),glassNote(_ctx,x,y,w,h,hand,active){bars.push({x,y,w,h,hand,active})},
  performance:{now:()=>1000},targetGroup:()=>null,handForNote:()=> 'right',colorText:()=> '#fff',rollHandColor:()=> '#50d49a',visibleKeys:new Map(),reduce:true,resetRollEffects(){},rollContacts:new Map(),rollFlashes:[],rollParticles:[],N:['Do']
 };
-vm.createContext(ctx);vm.runInContext(timeline+read('function cascadeTimeGeometry(','function reviewScore('),ctx);
+vm.createContext(ctx);vm.runInContext(timeline+read('const playbackWindows=', 'function activeGuideNotes(')+read('function cascadeTimeGeometry(','function reviewScore('),ctx);
 vm.runInContext('function currentBpm(){return piece.bpm};function originalClock(){return PulsoTimeline.timeline(piece)};function lessonClock(bpm){return PulsoTimeline.timeline({bpm,meter:piece.meter})}',ctx);
 const geometry=ctx.cascadeTimeGeometry;
 for(const h of [180,218,254,310,414,682,800,1024]){
@@ -39,13 +39,14 @@ const score=[{midi:60,beat:0,duration:1},{midi:60,beat:1,duration:.5},{midi:60,b
 ctx.notes=score;ctx.layout=[{m:60,x:0,w:1/8,c:1/16,dark:false}];
 ctx.session={met:p34};ctx.timeBeat=0;ctx.drawRoll(896,254);
 const wide=bars.map(x=>({...x}));assert.equal(wide.length,3);assert.equal(wide[0].x,56);assert.equal(wide[0].y+wide[0].h,landscape.strike);
-assert(Math.abs(wide[0].h-(landscape.unit-2))<1e-8);
-assert(Math.abs(wide[1].h-(landscape.unit*.5-2))<1e-8);
+// Repeated attacks on the same key reserve a 5 px gap at this tempo.
+assert(Math.abs(wide[0].h-(landscape.unit-5))<1e-8);
+assert(Math.abs(wide[1].h-(landscape.unit*.5-5))<1e-8);
 assert(Math.abs(wide[2].h-(landscape.unit*2-2))<1e-8);
 bars.length=0;ctx.layout=[{m:60,x:0,w:1/22,c:1/44,dark:false}];ctx.drawRoll(896,254);
 assert.equal(bars[0].h,wide[0].h);assert.equal(bars[0].x,896/44);assert(bars[0].w<wide[0].w);
 bars.length=0;ctx.cascadeZoom=140;ctx.drawRoll(896,254);
-assert(Math.abs(bars[0].h-(landscape.unit*1.4-2))<1e-8);
+assert(Math.abs(bars[0].h-(landscape.unit*1.4-5))<1e-8);
 assert.equal(bars[0].x,896/44);assert.equal(bars[0].y+bars[0].h,landscape.strike);
 assert(geometry(254,60).ahead>landscape.ahead);assert(geometry(254,150).ahead<landscape.ahead);
 assert.equal(geometry(254,1000).unit,geometry(254,150).unit);ctx.cascadeZoom=100;

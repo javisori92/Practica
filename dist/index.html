@@ -126,6 +126,7 @@ body[data-page="library"] .pieces{max-height:none;grid-template-columns:repeat(a
 #engravedSystem{margin-right:auto;font-size:.8125rem;font-weight:650}
 .engraved-score{overflow:auto;position:relative;max-height:clamp(160px,36vh,340px);overscroll-behavior:contain}
 .engraved-paper{display:block;position:relative;isolation:isolate}
+:is(.listening,.live-session) #engravedPaper,:is(.listening,.live-session) #engravedCursor,:is(.listening,.live-session) .vertical-cursor{will-change:transform}
 #engravedImage{display:block;width:100%;height:100%;position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #engravedImage>svg{display:block;width:100%;height:100%;overflow:hidden}
 #engravedCursor{position:absolute;background:#7049e622;outline:1px solid #7049e65e;border-radius:4px;pointer-events:none}
@@ -3785,7 +3786,7 @@ function adjustLayout(){
 }
 function display(i){
  if(!state||i===selectedSystem||!state.blocks[i])return;
- selectedSystem=i;lastAnchor='';lastPortraitTarget=null;
+ selectedSystem=i;lastAnchor='';lastPortraitTarget=null;state.blocks[i].fixedFrame=null;
  const block=state.blocks[i],{x,y,w,h}=block.crop;
  restoreEngravedColors();
  const node=state.pages[block.page].cloneNode(true);
@@ -3888,6 +3889,7 @@ function display(i){
  const viewport=continuousScoreViewport(outer.clientWidth,fixedEdge,first?(first.x-x)*factor+baseMargin:null,reading);
  block.readingMarker=viewport.markerX;block.baseMargin=baseMargin;
  $('engravedRail').style.width=Math.max(state.width,paperWidth+reserve+(compactPiano?24:0)+viewport.tail)+'px';
+ paper.style.transform='';
  paper.style.marginInline=reserve?reserve+'px 0':compactPiano||flow?baseMargin+'px 0':'auto';
  outer.scrollLeft=0;outer.scrollTop=compactStaff&&!compactMono?Math.max(0,(h*factor-outer.clientHeight)/2):0;navMeasure=block.first;
  positionLabel(state.measures[block.first]);
@@ -4287,7 +4289,7 @@ function drawFixed(index,crop,scale){
  let lo=0,hi=list.length;
  while(lo<hi){const j=(lo+hi)>>1;if(list[j].index<=index)lo=j+1;else hi=j}
  const selected=list[Math.max(0,lo-1)],stamp=selected.index+':'+crop.y+':'+crop.h+':'+scale+':'+margin+':'+isFlow();
- const first=firstBlock&&isFlow()?(Number.isFinite(state.firstHeadLeft)?{beat:state.firstWrittenBeat,left:state.firstHeadLeft,notes:state.measures.slice(block.first,block.last+1).find(m=>m.xAnchors.length)?.xAnchors[0]?.notes}:state.measures.slice(block.first,block.last+1).find(m=>m.xAnchors.length)?.xAnchors[0]):null;
+ const first=firstBlock&&isFlow()&&(!Number.isFinite(state.firstWrittenBeat)||latest.beat<=state.firstWrittenBeat+.025)?(Number.isFinite(state.firstHeadLeft)?{beat:state.firstWrittenBeat,left:state.firstHeadLeft,notes:state.measures.slice(block.first,block.last+1).find(m=>m.xAnchors.length)?.xAnchors[0]?.notes}:state.measures.slice(block.first,block.last+1).find(m=>m.xAnchors.length)?.xAnchors[0]):null;
  const initial=first&&Number.isFinite(first.beat)&&latest.beat<=first.beat+.025;
  const left=Math.max(0,parseFloat(getComputedStyle(paper).marginLeft)||0);
  const firstNoteLeft=initial?(Number.isFinite(first.left)?first.left:first.x-22)-crop.x:Infinity;
@@ -4718,6 +4720,14 @@ function continuousScoreViewport(width,fixedEdge,firstX,reading){
 function continuousScrollTarget(x,markerX,maximum=Infinity){
  return Math.max(0,Math.min(maximum,x-markerX));
 }
+// Native scrollLeft is rounded to device pixels on some browsers. Move
+// the whole paper (including cursor and overlays) by the remaining fraction.
+function scrollPaper(outer,paper,desired){
+ if(Math.abs(desired-outer.scrollLeft)>.25)outer.scrollLeft=desired;
+ const actual=outer.scrollLeft,remainder=actual-desired;
+ paper.style.transform='translate3d('+remainder+'px,0,0)';
+ return actual;
+}
 function followContinuous(crop,scale,x,outer,clock=false){
  const block=state.blocks[selectedSystem];
  const paperLeft=Math.max(0,parseFloat(getComputedStyle($('engravedPaper')).marginLeft)||0);
@@ -4725,9 +4735,9 @@ function followContinuous(crop,scale,x,outer,clock=false){
  if(clock){
   // The exact same reading line and native coordinate are used by both
   // stopped and running transports; do not restart an easing each frame.
-  if(Math.abs(desired-outer.scrollLeft)>.25)outer.scrollLeft=desired;
-  lastPortraitTarget=desired;return;
+  lastPortraitTarget=desired;return desired;
  }
+ $('engravedPaper').style.transform='';
  if(lastPortraitTarget===desired&&Math.abs(desired-outer.scrollLeft)<.5)return;
  if(lastPortraitTarget===desired)return; // Let a pending smooth scroll finish.
  const previous=lastPortraitTarget;lastPortraitTarget=desired;
@@ -4793,6 +4803,7 @@ function show(beat,follow,clock=false,target=null,centerNotes=false){
  // original leading signature visible at the beginning and the score
  // manually navigable without applying the centred performance window.
  if(review){
+  $('engravedPaper').style.transform='';
   $('engravedCursor').hidden=true;clearTarget();
   if(follow&&isFlow()){
    const outer=$('engravedScore'),block=state.blocks[selectedSystem],paper=$('engravedPaper');
@@ -4808,31 +4819,43 @@ function show(beat,follow,clock=false,target=null,centerNotes=false){
  }
  const {near,x}=nativeX(m,beat,clock,readingCursorNeighbors(m,clock));
  const block=state.blocks[m.block],crop=block.crop,c=$('engravedCursor'), flow=isFlow();
- const anchor=m.index+':'+(clock?Math.round(x*10):near?.x??'bar')+':'+flow+':'+(target?target.beat+':'+target.pitches.join(',')+':'+target.staff:'none');
+ const anchor=m.index+':'+(clock?x:near?.x??'bar')+':'+flow+':'+(target?target.beat+':'+target.pitches.join(',')+':'+target.staff:'none');
  if(anchor===lastAnchor&&!c.hidden&&!requestedJump&&!resized)return;
  lastAnchor=anchor;
- c.hidden=false;c.classList.toggle('exact',!!near||flow||clock);
- c.dataset.precision=near?'nota':'compas';
+ if(c.hidden)c.hidden=false;c.classList.toggle('exact',!!near||flow||clock);
+ const precision=near?'nota':'compas';if(c.dataset.precision!==precision)c.dataset.precision=precision;
  const targetMeasure=target&&Number.isFinite(target.beat)?state.measures[indexAt(target.beat)]:null;
  const targetAnchor=targetMeasure&&targetMeasure.block===selectedSystem?targetMeasure.xAnchors.find(a=>close(a.beat,target.beat)):target?.beat===undefined?near:null;
  paintTarget(targetAnchor,target);
  const cursorScale=$('engravedPaper').getBoundingClientRect().width/crop.w;
  const baseTop=cursorScale*(m.y-crop.y-11),cursorAid=cursorAnnotationGeometry(block.lanes,cursorScale*(x-crop.x),baseTop,cursorTravelCeiling(m,beat,x,crop,cursorScale,baseTop,clock,state.systems[m.system]?.measures,readingCursorNeighbors(m,clock)));
- c.style.cssText='left:'+100*(x-crop.x)/crop.w+'%;top:'+cursorAid.lineTop+'px;width:'+((near||flow||clock)?'1px':100*(m.sx-4)/crop.w+'%')+';height:'+Math.max(1,cursorScale*(m.sy+21)+baseTop-cursorAid.lineTop)+'px;--cursor-triangle-top:'+cursorAid.triangleTop+'px';
  if(follow){
   const outer=$('engravedScore'),scale=cursorScale,p=scale*(x-crop.x);
+  let desired;
   if(flow){
     if(navMeasure!==m.index||resized)positionLabel(m);
     navMeasure=m.index;
     // The cursor and scrolling paper use one subpixel scale and physical
     // left margin. Timed movement never restarts a CSS smooth animation.
-    followContinuous(crop,scale,x,outer,clock);
+    desired=followContinuous(crop,scale,x,outer,clock);
   }else {
     const offset=block.first>0?(state.signature?.width||0)*scale:0, v=p+offset;
     if(outer.scrollWidth>outer.clientWidth+1)outer.scrollLeft=Math.max(0,v-Math.max(offset+12,outer.clientWidth*.5));
   }
-  drawFixed(m.index,crop,scale);
+  if(Number.isFinite(desired))desired=scrollPaper(outer,$('engravedPaper'),desired);
+  const fixed=block.fixedFrame;
+  // A fixed signature changes on measure/geometry changes and when the
+  // leading note leaves its protected margin, not on every cursor pixel.
+  const atStart=(desired??outer.scrollLeft)<.1,initial=latest.beat<=state.firstWrittenBeat+.025;
+  if(!clock||!flow||initial||resized||requestedJump||!fixed||fixed.measure!==m.index||fixed.scale!==scale||fixed.atStart!==atStart||fixed.initial!==initial){
+   drawFixed(m.index,crop,scale);
+   block.fixedFrame={measure:m.index,scale,atStart,initial};
+  }
  }
+ c.style.left='0px';c.style.translate=cursorScale*(x-crop.x)+'px 0';
+ c.style.top=cursorAid.lineTop+'px';c.style.width=(near||flow||clock)?'1px':100*(m.sx-4)/crop.w+'%';
+ c.style.height=Math.max(1,cursorScale*(m.sy+21)+baseTop-cursorAid.lineTop)+'px';
+ c.style.setProperty('--cursor-triangle-top',cursorAid.triangleTop+'px');
 }
 function verticalAssessments(){
  if(!state?.navigation)return [...assessments.values()];
@@ -5082,7 +5105,8 @@ function showVertical(beat,follow,clock){
  const old=outer.querySelector('.vertical-cursor'),wrap=outer.children[i];if(!wrap||document.body.dataset.page==='results'){old?.remove();return}
  let marker=old;if(!marker||marker.parentElement!==wrap){old?.remove();marker=document.createElement('span');marker.className='vertical-cursor';wrap.append(marker)}
  const b=state.systems[i].crop,displayHeight=state.systems[i].verticalLanes?.height||b.h,{x}=nativeX(m,beat,clock,readingCursorNeighbors(m,clock));
- marker.style.left='calc(10px + (100% - 20px) * '+Math.max(0,Math.min(1,(x-b.x)/b.w))+')';
+ const fraction=Math.max(0,Math.min(1,(x-b.x)/b.w));
+ marker.style.left='0px';marker.style.translate=(10+(wrap.clientWidth-20)*fraction)+'px 0';
  const scale=wrap.querySelector('svg').getBoundingClientRect().height/displayHeight;
  const top=(m.y-b.y)*scale,aid=cursorAnnotationGeometry(state.systems[i].verticalLanes?.lanes,(x-b.x)*scale,top,cursorTravelCeiling(m,beat,x,b,scale,top,clock,state.systems[m.system]?.measures,readingCursorNeighbors(m,clock)));
  marker.style.top=aid.lineTop+wrap.querySelector('svg').getBoundingClientRect().top-wrap.getBoundingClientRect().top+'px';marker.style.height=Math.max(1,m.sy*scale+top-aid.lineTop)+'px';
@@ -5126,6 +5150,7 @@ function reviewMeasureAtX(measures,first,last,nativeLeft){
 }
 $('engravedScore').addEventListener('scroll',()=>{
  if(!state?.signature||selectedSystem<0)return;
+ if(latest.clock&&latest.follow&&!manualScoreBrowse&&document.body.classList.contains('listening'))return;
  const block=state.blocks[selectedSystem];if(!block)return;
  const outer=$('engravedScore'),paper=$('engravedPaper'),scale=paper.getBoundingClientRect().width/block.crop.w;
  if((document.body.dataset.page==='results'||manualScoreBrowse&&document.body.dataset.flow==='player'&&!document.body.classList.contains('listening'))&&isFlow()&&scale>0){
@@ -7536,7 +7561,35 @@ function playerMeasureJump(beat,direction){
 }
 function playerSeekBeat(value){const c=playerClock();return cap(c.beatAt(cap(Number(value)||0,0,1000)/1000*c.secAt(playerEnd())),0,playerEnd())}
 function playerSeekValue(beat){const c=playerClock();return Math.round(1000*c.secAt(beat)/Math.max(.001,c.secAt(playerEnd())))}
-function playerActiveNotes(list,beat){return list.filter(n=>n.beat<=beat+1e-7&&beat<n.beat+n.duration-1e-7)}
+// Timelines are replaced when changing the piece, part or excerpt. Prefix
+// maxima keep long sustained notes in view even after many shorter attacks.
+const playbackWindows=new WeakMap();
+function noteWindow(list,start,end){
+ let index=playbackWindows.get(list);
+ if(!index||index.ends.length!==list.length){
+  const ends=new Float64Array(list.length);let sorted=true,last=-Infinity;
+  for(let i=0;i<list.length;i++){
+   const n=list[i];if(i&&n.beat<list[i-1].beat)sorted=false;
+   ends[i]=last=Math.max(last,n.beat+n.duration);
+  }
+  playbackWindows.set(list,index={ends,sorted});
+ }
+ if(!index.sorted)return [0,list.length];
+ let a=0,b=list.length;
+ while(a<b){const mid=(a+b)>>>1;if(index.ends[mid]<start)a=mid+1;else b=mid;}
+ const first=a;b=list.length;
+ while(a<b){const mid=(a+b)>>>1;if(list[mid].beat<=end)a=mid+1;else b=mid;}
+ return [first,a];
+}
+function activeGuideNotes(list,beat){
+ const [first,end]=noteWindow(list,beat,beat+.005);
+ return list.slice(first,end).filter(n=>n.beat<=beat+.005&&beat<n.beat+n.duration);
+}
+function playerActiveNotes(list,beat){
+ const [first,end]=noteWindow(list,beat,beat+1e-7),active=[];
+ for(let i=first;i<end;i++){const n=list[i];if(n.beat<=beat+1e-7&&beat<n.beat+n.duration-1e-7)active.push(n);}
+ return active;
+}
 function playerTime(sec){sec=Math.max(0,Math.floor(sec));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
 for(const id of ['engravedScore','engravedVertical']){
  const host=$(id);
@@ -7635,6 +7688,23 @@ function playerBassPredicate(offset){
  }
  return n=>globalThis.PracticaAccompaniment?.leftHand(n)||false;
 }
+// Keep the full controls in sync on transport changes only. During playback
+// the range has 1001 positions and the accessible time changes once a second.
+function paintPlayerProgress(h,stamp){
+ if(flowMode!=='player'||playerScrub||stamp-h.lastProgress<50)return;
+ h.lastProgress=stamp;
+ const seconds=h.secAt(timeBeat),value=Math.round(1000*seconds/h.totalSeconds);
+ if(value!==h.lastSeek){
+  h.lastSeek=value;$('playerSeek').value=value;
+  $('playerSeekBar').style.setProperty('--played',value/10+'%');
+ }
+ const elapsed=playerTime(seconds);
+ if(elapsed!==h.lastLabel){
+  h.lastLabel=elapsed;
+  $('playerPosition').textContent=elapsed+' / '+h.totalLabel;
+  $('playerSeek').setAttribute('aria-valuetext',elapsed+' de '+h.totalLabel);
+ }
+}
 function syncPlayer(){
  if(flowMode!=='player')return;
  syncHarmonyControls();
@@ -7647,6 +7717,7 @@ function syncPlayer(){
  if(!playerScrub)$('playerSeek').value=playerSeekValue(beat);
  $('playerSeekBar').style.setProperty('--played',Number($('playerSeek').value)/10+'%');
  const elapsed=playerTime(clock.secAt(beat)),total=playerTime(clock.secAt(end));
+ if(hearing){hearing.totalSeconds=Math.max(.001,clock.secAt(end));hearing.totalLabel=total;hearing.lastLabel=elapsed;hearing.lastSeek=Number($('playerSeek').value);}
  $('playerPosition').textContent=elapsed+' / '+total;
  $('playerSeek').setAttribute('aria-valuetext',elapsed+' de '+total);
  const sourceClock=originalClock();$('playerTempo').textContent=$('playerSpeed').textContent=sourceClock.tempoMarkAt?.(0)?indication(sourceClock,currentBpm()):currentBpm()+' BPM';
@@ -7903,14 +7974,23 @@ function updateBeat(i){
  if(i===lastBeat)return;lastBeat=i;
  qa('#beatLights i').forEach((el,j)=>el.classList.toggle('on',i===j))
 }
+const groupPositions=new WeakMap();
+function groupNumber(g){
+ let pos=groupPositions.get(g);
+ if(groups[pos]!==g){pos=groups.indexOf(g);groupPositions.set(g,pos);}
+ return pos;
+}
 function targetGroup(){
  if(!groups.length)return undefined;
- if(session&&session.level!=='notes')return groups.find(g=>g.beat>=timeBeat-.08);
- if(session)return groups[session.step];
- if(hearing||guidePausedBeat!==null||flowMode==='player')return groups.find(g=>g.beat>=timeBeat-.08);
+ if(session?.level==='notes')return groups[session.step];
+ if(session||hearing||guidePausedBeat!==null||flowMode==='player'){
+  let low=0,high=groups.length;
+  while(low<high){const mid=(low+high)>>>1;if(groups[mid].beat<timeBeat-.08)low=mid+1;else high=mid;}
+  return groups[low];
+ }
  return groups[0]
 }
-function fingeringState(){const g=targetGroup(),offset=segment==='all'?0:writtenBounds(Number(segment))[0],timed=!!hearing||guidePausedBeat!==null||flowMode==='player'||!!(session&&session.level!=='notes');return {page,view:instrumentId==='voice'?'roll':view==='windbars'||view==='windmix'?'staff':view,instrument:instrumentId,pieceId:piece?.id,part,profileId:currentUser?.id,offset,transpose:Number($('transpose').value)||0,editingLocked:!!piece?.navigation||!!session||!!hearing||!!playerPreparing,notes:timed?notes.filter(n=>n.beat<=timeBeat+.005&&timeBeat<n.beat+n.duration):(g?.notes||[]),allNotes:notes,editorNotes:()=> (piece?.tracks?.[part]?.notes||[]).map(n=>({...n,beat:n.beat-offset})),measureStarts:piece?.notation?.measureStarts||[],measureLength:piece?.meter?Number(piece.meter[0])*4/Number(piece.meter[1]):0,assessmentAt:beat=>PulsoEngrave.assessmentAt(beat+offset),beat:timed?Math.max(0,timeBeat):g?.beat||0,tab:guitarTabActive}}
+function fingeringState(){const g=targetGroup(),offset=segment==='all'?0:writtenBounds(Number(segment))[0],timed=!!hearing||guidePausedBeat!==null||flowMode==='player'||!!(session&&session.level!=='notes');return {page,view:instrumentId==='voice'?'roll':view==='windbars'||view==='windmix'?'staff':view,instrument:instrumentId,pieceId:piece?.id,part,profileId:currentUser?.id,offset,transpose:Number($('transpose').value)||0,editingLocked:!!piece?.navigation||!!session||!!hearing||!!playerPreparing,notes:timed?activeGuideNotes(notes,timeBeat):(g?.notes||[]),allNotes:notes,editorNotes:()=> (piece?.tracks?.[part]?.notes||[]).map(n=>({...n,beat:n.beat-offset})),measureStarts:piece?.notation?.measureStarts||[],measureLength:piece?.meter?Number(piece.meter[0])*4/Number(piece.meter[1]):0,assessmentAt:beat=>PulsoEngrave.assessmentAt(beat+offset),beat:timed?Math.max(0,timeBeat):g?.beat||0,tab:guitarTabActive}}
 let guitarTabActive=false;window.PracticaFingeringBridge={state:fingeringState,fragment:PulsoEngrave.fingeringFragment,hit:PulsoEngrave.fingeringHit,
  generalContext:()=>({instrument:preferenceInstrument,instrumentName:namesByInstrument.get(preferenceInstrument)?.[1],profileId:currentUser?.id,transpose:namesByInstrument.get(preferenceInstrument)?.[4]||0,editingLocked:!!session||!!hearing||!!playerPreparing}),
  readGeneral:(id,profile)=>{if(!currentUser||profile!==currentUser.id||!namesByInstrument.has(id))return {};try{return userStore.prefs(profile,id).generalFingerings||{}}catch{return {}}},
@@ -7921,11 +8001,12 @@ function keyboardAssistanceKey(){return flowMode!=='recital'&&(session?.level||l
 function keyboardAssistanceEnabled(){return safeGet(keyboardAssistanceKey(),true)!==false;}
 function showTarget(){
  const g=targetGroup();
- $('pianoGuidePrev').hidden=$('pianoGuideNext').hidden=true;
+ for(const id of ['pianoGuidePrev','pianoGuideNext'])if(!$(id).hidden)$(id).hidden=true;
  chooseBase(g);followManualPiano(g);
  updateKeyStaffContext(g);
- const idx=g?groups.indexOf(g):groups.length;
- $('scoreProgress').textContent=session?.resultPending?'Finalizado':session?.finishing?'Analizando':(session?Math.min(groups.length,session.level!=='notes'?idx:session.step):hearing||guidePausedBeat!==null?idx:0)+' / '+groups.length;
+ const idx=g?groupNumber(g):groups.length;
+ const progress=session?.resultPending?'Finalizado':session?.finishing?'Analizando':(session?Math.min(groups.length,session.level!=='notes'?idx:session.step):hearing||guidePausedBeat!==null?idx:0)+' / '+groups.length;
+ if($('scoreProgress').textContent!==progress)$('scoreProgress').textContent=progress;
  const next=(g?.notes||[]).filter(n=>!session||session.level!=='notes'||!session.accepted.has(n.midi)).map(n=>name(n.midi));
  const nextText=next.length?'Próxima: '+next.join(' · '):(session?.step===groups.length?'Frase completada':'');
  if($('nextPill').textContent!==nextText)$('nextPill').textContent=nextText;
@@ -7943,7 +8024,9 @@ function showTarget(){
   if(fingers.length){if(!finger){finger=item('span','','key-finger');finger.setAttribute('aria-hidden','true');const study=v.querySelector('.key-study');if(study)study.prepend(finger);else v.append(finger)}if(finger.textContent!==fingers.join('·'))finger.textContent=fingers.join('·');}
   else if(finger)finger.remove();
   for(const key of ['left','right','both'])v.classList.toggle('target-'+key,hand===key);
-  v.tabIndex=input!=='touch'||flowMode==='player'||!pianoKeyInViewport(m)?-1:0;v.setAttribute('aria-disabled',String(input!=='touch'||flowMode==='player'));
+  const disabled=input!=='touch'||flowMode==='player',tab=disabled||!pianoKeyInViewport(m)?-1:0;
+  if(v.tabIndex!==tab)v.tabIndex=tab;
+  if(v.getAttribute('aria-disabled')!==String(disabled))v.setAttribute('aria-disabled',String(disabled));
  });
  $('guitarTabToggle').hidden=instrumentId!=='guitar'||page!=='practice';$('compactScoreChoice').hidden=instrumentId==='piano'||page!=='practice';
  window.PracticaFingeringGuide?.update(fingeringState());
@@ -8859,8 +8942,8 @@ function countInNumber(clock,countAt,t){
  const index=Math.max(0,Math.floor((elapsed+1e-8)/clock.leadUnit));
  return Math.max(0,clock.leadCount-index);
 }
-function advanceRecital(s,t,dt){
- const c=s.clock;timeBeat=c.beatAt(dt);
+function advanceRecital(s,t,dt,displayDt=dt){
+ const c=s.clock;timeBeat=c.beatAt(displayDt);
  if(dt<0){
    $('overlay').hidden=false;
    $('overlayText').textContent=String(countInNumber(c,s.countAt,t)??'·');
@@ -8886,7 +8969,19 @@ function advancePlayerAudio(h,t){
  }
 }
 function ensureAnim(){if(!raf)raf=requestAnimationFrame(animate)}
-function animate(){
+// Interpolate the display clock between audio callbacks. The scheduler,
+// input grading and end-of-playback checks continue to use real audio time.
+function presentationTime(owner,audible,stamp){
+ const last=owner.visualFrame,delta=last?(stamp-last.stamp)/1000:0;
+ let value=audible;
+ if(last&&delta>0&&delta<.1&&last.start===owner.start){
+  const predicted=last.value+delta,error=audible-predicted;
+  if(Math.abs(error)<.04)value=Math.max(last.value,predicted+error*(1-Math.exp(-delta/.12)));
+ }
+ owner.visualFrame={stamp,value,start:owner.start};
+ return value;
+}
+function animate(stamp=performance.now()){
  raf=0;
  if(performancePause)return;
  if(session?.resultPending){
@@ -8898,24 +8993,25 @@ function animate(){
  const t=now();
  if(hearing){
    const h=hearing,audible=window.PracticaTiming.outputTime(getAudio(false),null,performance.now(),performance.timeOrigin);
-   timeBeat=cap(h.beatAt(audible-h.start),h.from,h.to);
+   timeBeat=cap(h.beatAt(presentationTime(h,audible,stamp)-h.start),h.from,h.to);
    try{if(h.metro)advancePlayerClicks(h,t);advancePlayerAudio(h,t)}catch(error){console.warn('Práctica: se interrumpió la programación del audio.',error);stopGuide(true);status('Audio interrumpido · pulsa Reproducir para continuar.');tell('Se interrumpió el audio. Pulsa Reproducir para continuar.');return;}
    if(audible>h.start+h.end+.06){
      if(flowMode==='player'&&h.loop&&playerLoop.enabled){jumpPlayer(playerLoop.a,true)}
      else{stopGuide();playerBeat=flowMode==='player'?h.to:0;timeBeat=playerBeat;showTarget();draw();status(flowMode==='player'?'Reproducción terminada':'Guía terminada · pulsa Iniciar para practicar.')}
-   }syncPlayer();
+   }else paintPlayerProgress(h,stamp);
  }else if(session?.pending&&session.calAt!=null){
    expressionPhase(session,t);
  }else if(session&&!session.pending&&!session.finishing){
    const s=session,visualTime=s.level!=='notes'||s.metronome||s.accomp?audibleNow():t,dt=visualTime-s.start;
    if(s.level!=='notes')publishLive(s,dt);
    if(s.recital){
-     advanceRecital(s,visualTime,dt);
+     advanceRecital(s,visualTime,dt,presentationTime(s,visualTime,stamp)-s.start);
      if(s.handStaff&&dt>=0)timeBeat=Math.min(timeBeat,s.handStaff.end);
      if(dt>=s.end)finish(true);
    }else if(s.level!=='notes'){
      const c=s.met,unit=c.leadUnit,count=c.leadCount;
-     timeBeat=s.clock?s.clock.beatAt(dt):dt/s.beatSeconds;
+     const displayDt=presentationTime(s,visualTime,stamp)-s.start;
+     timeBeat=s.clock?s.clock.beatAt(displayDt):displayDt/s.beatSeconds;
      if(dt<0){$('overlay').hidden=false;$('overlayText').textContent=String(countInNumber(c,s.countAt,visualTime)??'·');if(visualTime>=s.countAt)showRecitalBeat(cap(Math.floor((visualTime-s.countAt)/unit),0,count-1),c.leadMeterCount??count);else updateBeat(-1)}
      else{$('overlay').hidden=true;const pulse=c.pulseAt(timeBeat);showRecitalBeat(pulse.index,pulse.count);$('liveTempo').textContent=indication({...c,leadBeats:pulse.unit},c.bpmAt?.(timeBeat)??s.bpm,timeBeat);if($('status').textContent==='Espera la cuenta de entrada.')status(s.polyphonic?'Piano por micrófono · evaluación al terminar':s.expression?'Ahora · sigue las indicaciones de la partitura':'Ahora · sigue el pulso')}
      if(s.handStaff&&dt>=0)timeBeat=Math.min(timeBeat,s.handStaff.end);
@@ -8931,7 +9027,13 @@ function animate(){
      }
    }
  }
- showTarget();draw();if(session&&!session.finishing||hearing)ensureAnim()
+ if(hearing&&instrumentId==='piano'&&flowMode==='player'){
+  const g=targetGroup(),active=playerActiveNotes(notes,timeBeat),last=hearing.keys;
+  if(!last||last.g!==g||last.view!==view||last.layout!==layout||last.active.length!==active.length||active.some((n,i)=>n!==last.active[i])){
+   hearing.keys={g,active,view,layout};showTarget();
+  }else updateKeyStaffContext(g);
+ }else showTarget();
+ draw();if(session&&!session.finishing||hearing)ensureAnim()
 }
 function rescale(){
  if(!ctx)return;
@@ -9037,9 +9139,10 @@ function paintCascadeRuler(beat){
  const label='Compás '+(cascadeMeasureIndex(r.edges,absolute)+1)+' / '+r.edges.length;
  if($('cascadeMeasure').textContent!==label)$('cascadeMeasure').textContent=label;
  $('cascadeRulerFill').style.transform='scaleX('+Math.max(0,Math.min(1,(absolute-r.offset)/Math.max(.0001,r.stop-r.offset)))+')';
- $('cascadeRulerCursor').style.left=(fraction*100)+'%';
+ $('cascadeRulerCursor').style.transform='translateX('+(fraction*$('cascadeTimelineTrack').clientWidth)+'px)';
  const canSelect=!session&&!hearing&&!introAwaiting&&!preparingIntroStart&&flowMode!=='recital'&&$('segment').options.length>1;
- $('cascadeTimelineTrack').disabled=!canSelect;$('cascadeReview').hidden=!canSelect;
+ if($('cascadeTimelineTrack').disabled===canSelect)$('cascadeTimelineTrack').disabled=!canSelect;
+ if($('cascadeReview').hidden===canSelect)$('cascadeReview').hidden=!canSelect;
 }
 function selectCascadeRuler(e){
  if($('cascadeTimelineTrack').disabled||instrumentId!=='piano'||view!=='roll')return;
@@ -9208,6 +9311,7 @@ function cascadeNoteHeight(n,unit,next,clock){
  // note, its onset, its release target, or the underlying music timeline.
  return Math.max(1,Math.min(ordinary,(next-n.beat)*unit-gap));
 }
+let rollKeyLayout,rollKeyMap;
 function drawRoll(w,h){
  const reduce=globalThis.PracticaAppearance?.reduceMotion?.()??(typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)').matches:!!globalThis.reduce);
  if(instrumentId==='voice'){drawVoice(w,h);return}
@@ -9253,9 +9357,12 @@ function drawRoll(w,h){
    const y=strike-(beat-anchor)*unit;
    ctx.strokeStyle=strong?'rgba(152,178,205,.36)':'rgba(152,178,205,.11)';ctx.lineWidth=strong?1.2:.75;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();ctx.lineWidth=1
  }
- const keysByMidi=new Map(layout.map(k=>[k.m,k])),activeContacts=new Map(),audibleTracks=playerAudibleTracks();
+ if(rollKeyLayout!==layout){rollKeyLayout=layout;rollKeyMap=new Map(layout.map(k=>[k.m,k]));}
+ const keysByMidi=rollKeyMap,activeContacts=new Map(),audibleTracks=playerAudibleTracks();
  const group=targetGroup(),repeatAttacks=cascadeRepeatAttacks(notes),repeatClock=hearing||session?.clock||session?.met||gridClock;
- for(const [noteIndex,n] of notes.entries()){
+ const [firstNote,endNote]=noteWindow(notes,anchor-past,anchor+ahead);
+ for(let noteIndex=firstNote;noteIndex<endNote;noteIndex++){
+   const n=notes[noteIndex];
    if(n.beat+n.duration<anchor-past||n.beat>anchor+ahead)continue;
    const k=keysByMidi.get(n.midi);if(!k)continue;
    const y=strike-(n.beat-anchor)*unit;

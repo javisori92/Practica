@@ -1,5 +1,6 @@
 ## 1.1.160
 
+- Reproducción más fluida en partitura y barras. Interpolación del reloj visual, desplazamiento con precisión inferior a un píxel y búsqueda de notas visibles sin recorrer toda la obra en cada fotograma.
 - Editor multipista con escucha independiente, ajustes por pista, alta directa y acciones de archivo en el título. Transferencia de notas entre pistas con opción de conservar la altura de concierto.
 - Arrastre de la selección, deselección al pulsar en vacío y ajuste de duración desde ambos bordes en el piano roll. Controles de escucha en Arcade.
 - MS Basic completo comprueba la señal y prepara los instrumentos de la obra. El motor compatible sigue siendo el predeterminado y sirve de respaldo.
