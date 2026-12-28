@@ -1,3 +1,7 @@
+## 1.1.171
+
+- Selección por altura, voz, duración y mano, encuadre con F y escucha de notas o compases con bucle.
+
 ## 1.1.170
 
 - Escucha al pulsar, dibujar y mover notas, atajos de teclado, selección con Mayús y copia con Alt y arrastre.
