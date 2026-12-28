@@ -1,3 +1,8 @@
+## 1.1.181
+
+- Arcade: el jugador siempre suena a piano, también cuando toca una melodía creada a partir de otras pistas. Se conservan las alturas, ataques, duraciones y asociaciones originales; solo se omiten los eventos vinculados del acompañamiento.
+- Mezcla exclusiva de Arcade: se reduce la atenuación de las pistas de fondo, se acerca su nivel al piano y se recupera el nivel durante pausas de la melodía. Se mantiene la expresión escrita y el limitador de salida, sin afectar a otros modos.
+
 ## 1.1.180
 
 - Modo noche: panel de puntuación personal, niveles y favoritos del repertorio, controles de ajustes y ambos editores con fondos y contrastes adaptados. El papel musical y el modo día se conservan.

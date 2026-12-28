@@ -541,16 +541,16 @@
   if(Number.isFinite(n.beat)&&Number.isFinite(n.duration))return [seconds(n.beat),seconds(n.beat+n.duration)];
   return [Number.isFinite(n.on)?n.on:n.at,n.end];
  };
- function melodyTimeline(melody,seconds=b=>b,backingEnd=Infinity){
+ function melodyTimeline(melody,seconds=b=>b,backingEnd=Infinity,{duck=MIX_DUCK,gap=MIX_GAP}={}){
   const intervals=(melody||[]).map(n=>noteTime(n,seconds)).filter(([a,b])=>Number.isFinite(a)&&Number.isFinite(b)&&b>a).sort((a,b)=>a[0]-b[0]),phrases=[];
   if(!intervals.length)return [];
   for(const [a,b] of intervals){const last=phrases.at(-1);if(last&&a-last[1]<MIX_GAP_MIN)last[1]=Math.max(last[1],b);else phrases.push([a,b]);}
   const out=[],add=(at,gain)=>{if(out.at(-1)?.at===at)out.at(-1).gain=gain;else if(!out.length||at>out.at(-1).at)out.push({at,gain});};
-  add(0,phrases[0][0]<MIX_GAP_MIN?MIX_DUCK:MIX_GAP);
+  add(0,phrases[0][0]<MIX_GAP_MIN?duck:gap);
   for(let i=0;i<phrases.length;i++){
    const [a,b]=phrases[i];
-   if(i||a>=MIX_GAP_MIN){add(Math.max(0,a-MIX_RAMP),MIX_GAP);add(a,MIX_DUCK);}
-   add(b,MIX_DUCK);if(i+1<phrases.length||backingEnd-b>=MIX_GAP_MIN)add(b+MIX_RAMP,MIX_GAP);
+   if(i||a>=MIX_GAP_MIN){add(Math.max(0,a-MIX_RAMP),gap);add(a,duck);}
+   add(b,duck);if(i+1<phrases.length||backingEnd-b>=MIX_GAP_MIN)add(b+MIX_RAMP,gap);
   }
   return out;
  }
@@ -579,8 +579,8 @@
   const end=events.reduce((m,n)=>Math.max(m,noteTime(n,seconds)[1]||0),0),timeline=melodyTimeline(melody,seconds,end);if(!timeline.length)return events;
   return events.map(n=>{const [on,end]=noteTime(n,seconds),mixEnvelope=noteMix(timeline,on,end);return mixEnvelope?{...n,mixEnvelope}:n;});
  }
- function mixPlayback(events,melody,seconds=b=>b,predicate=()=>true){
-  const end=events.reduce((m,e)=>predicate(e)?Math.max(m,e.end||0):m,0),timeline=melodyTimeline(melody,seconds,end);if(!timeline.length)return events;
+ function mixPlayback(events,melody,seconds=b=>b,predicate=()=>true,profile){
+  const end=events.reduce((m,e)=>predicate(e)?Math.max(m,e.end||0):m,0),timeline=melodyTimeline(melody,seconds,end,profile);if(!timeline.length)return events;
   return events.map(e=>{if(!predicate(e))return e;const mixEnvelope=noteMix(timeline,e.on,e.end);return mixEnvelope?{...e,mixEnvelope}:e;});
  }
  function connectMix(context,src,output,expression,time,duration){
