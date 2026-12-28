@@ -20,23 +20,23 @@ function start(kind,context={},resume=null){
  const owner=profile();if(!owner)return null;if(!root.indexedDB)return {checkpoint(_state,report){report?.('Este navegador no permite guardar borradores automáticos. Guarda o exporta tu edición.');},clear(){},saved(){},detach(){},updateContext(){}};
  if(resume&&(!valid(resume)||resume.kind!==kind))throw Error('El borrador ya no está disponible para este usuario.');
  const id=resume?.id||owner+':'+(root.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2));
- let closed=false,last='',latest=null,scheduled=false,failed=false,onFailure=null;
- const write=()=>{scheduled=false;if(closed||!latest)return;const value=latest;latest=null;
-  enqueue(()=>tx('readwrite',s=>s.put(value))).then(()=>{failed=false;},e=>{failed=true;last='';onFailure?.('No se pudo guardar el borrador automático. Guarda o exporta tu edición para no perderla.');});
+ let closed=false,last=null,latest=null,scheduled=false,writing=0,failed=false,onFailure=null;
+ const write=(force=false)=>{scheduled=false;if(closed||writing&&!force||!latest)return;const value=latest;latest=null;writing++;
+  enqueue(()=>tx('readwrite',s=>s.put(value))).then(()=>{failed=false;},e=>{failed=true;last=null;onFailure?.('No se pudo guardar el borrador automático. Guarda o exporta tu edición para no perderla.');}).finally(()=>{writing--;if(!writing&&latest&&!closed)write();});
  };
  const checkpoint=(state,report)=>{
   if(closed||owner!==profile()||!state?.xml)return;onFailure=report||onFailure;
   const {xml,title='',...details}=state;let signature;
-  try{signature=JSON.stringify([xml,title,details]);if(signature.length>LIMIT)throw Error('Borrador demasiado grande.');}catch{onFailure?.('El borrador es demasiado grande para guardarlo automáticamente. Exporta una copia.');return;}
-  if(signature===last&&!failed)return;last=signature;
+  try{signature=JSON.stringify([title,details]);if(xml.length+signature.length>LIMIT)throw Error('Borrador demasiado grande.');}catch{onFailure?.('El borrador es demasiado grande para guardarlo automáticamente. Exporta una copia.');return;}
+  if(last?.xml===xml&&last?.details===signature&&!failed)return;last={xml,details:signature};
   latest={schema:1,id,profile:owner,kind,context,xml,title:String(title||'Partitura').slice(0,90),...details,updated:Date.now()};
   // Multiple changes in one event are coalesced, but each completed editing
   // event starts a durable transaction; never depend on beforeunload.
-  if(!scheduled){scheduled=true;queueMicrotask(write);}
+  if(!scheduled&&!writing){scheduled=true;queueMicrotask(write);}
  };
- const flush=()=>{if(latest)write();};
+ const flush=()=>{if(latest)write(true);};
  root.addEventListener?.('pagehide',flush);root.document?.addEventListener('visibilitychange',flush);
- const saved=()=>{latest=null;last='';failed=false;return enqueue(()=>tx('readwrite',s=>s.delete(id))).catch(()=>{});};
+ const saved=()=>{latest=null;last=null;failed=false;return enqueue(()=>tx('readwrite',s=>s.delete(id))).catch(()=>{});};
  const clear=()=>{closed=true;root.removeEventListener?.('pagehide',flush);root.document?.removeEventListener('visibilitychange',flush);return saved();};
  const updateContext=patch=>Object.assign(context,patch);
  const detach=()=>{flush();root.removeEventListener?.('pagehide',flush);root.document?.removeEventListener('visibilitychange',flush);};

@@ -279,9 +279,16 @@ function createDraft(xmlText,piece,notes=[]){
  const track=generatedPart(doc,piece,notes,id);list.append(info(doc,id));r.append(track);return {doc,id};
 }
 function project(model){
- const doc=parseDoc(xml(model.doc)),r=doc.documentElement,list=child(r,'part-list');
- for(const p of kids(r,'part'))if(p.getAttribute('id')!==model.id)p.remove();
- for(const x of kids(list))if(x.localName!=='score-part'||x.getAttribute('id')!==model.id)x.remove();
+ // Project only one part without serializing and reparsing the entire orchestra.
+ // Use the source DOM read-only, preserving root metadata and the relevant
+ // score-part's complete instrument definitions.
+ const source=model.doc.documentElement,doc=model.doc.implementation.createDocument(source.namespaceURI,null,null),r=doc.importNode(source,false);doc.append(r);
+ for(const x of source.childNodes){
+  if(x.nodeType===1&&x.localName==='part'&&x.getAttribute('id')!==model.id)continue;
+  if(x.nodeType===1&&x.localName==='part-list'){
+   const list=doc.importNode(x,false);for(const y of x.childNodes)if(y.nodeType!==1||y.localName==='score-part'&&y.getAttribute('id')===model.id)list.append(doc.importNode(y,true));r.append(list);
+  }else r.append(doc.importNode(x,true));
+ }
  return xml(doc);
 }
 function replaceVoice(model,part){

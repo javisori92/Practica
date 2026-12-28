@@ -1,3 +1,11 @@
+## 1.1.158
+
+- Editor multipista: borrado de selecciones como una única operación, conservando tiempos, voces no seleccionadas, acordes y enlaces musicales; los silencios en grupos irregulares mantienen su duración. Se puede deshacer y rehacer la operación completa.
+- Las partituras largas admiten hasta 512 compases en el editor de pistas. Se reconocen anacrusas iniciales implícitas por su duración, claves de octava y partes con adornos de entrada conservados. Se mantiene la protección de percusión no afinada y notaciones especiales no editables.
+- Vista de pistas más ligera, sin volver a analizar todo el documento por cada selección; historial y borradores automáticos con memoria acotada y recuperación local.
+- El Reproductor multipista carga todas las voces originales sin solicitar melodía principal. Partitura original completa, modo continuo y barras de colores por instrumento; no duplica la pista especial de Arcade.
+- Arranque del audio a partir del gesto de reproducción, validación de señal nativa y recuperación con MS Basic completo en tiempo real si el renderizado original no está disponible. Las obras extensas en dispositivos móviles usan la reproducción en tiempo real con aviso; se evita mantener dos motores de audio completos a la vez. Se conserva la opción original para obras y dispositivos compatibles.
+
 ## 1.1.157
 
 - MS Basic completo: SoundFont oficial SF3 de MuseScore, verificado por SHA-256 y guardado localmente después de la primera descarga. Sintetizador FluidSynth en AudioWorklet para los programas MIDI y bancos reales, incluida la batería; no se sustituyen instrumentos por osciladores o piano cuando falta un timbre. Se recupera la asignación de sonidos de las importaciones anteriores sin alterar notas ni registros.
