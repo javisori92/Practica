@@ -21,7 +21,7 @@ with sync_playwright() as pw:
   pg.route('https://raw.githubusercontent.com/musescore/MuseScore/**',lambda route:(sf3.append(route.request.url),route.abort()))
   pg.goto(f'http://127.0.0.1:{server.server_port}/');pg.set_default_timeout(30000)
   pg.locator('input[name=name]').fill('QA compatible');pg.locator('select[name=instrument]').select_option('piano');pg.get_by_role('button',name='Crear usuario').click();pg.wait_for_function('window.playerQA')
-  if pg.locator('#pianoSoundWelcomeKeep').is_visible():pg.locator('#pianoSoundWelcomeKeep').click()
+  pg.locator('#pianoSoundWelcomeKeep').click()
   assert pg.evaluate('PulsoTimbres.engineMode')=='compatible'
   assert pg.evaluate('PulsoTimbres.compatibleKey("baritone-sax")')=='tenor-sax'
   assert pg.evaluate('PulsoTimbres.compatibleKey("gm-26")')=='guitar'

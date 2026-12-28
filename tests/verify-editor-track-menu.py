@@ -54,9 +54,24 @@ with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=sys.argv[1],args=['--no-sandbox','--mute-audio'])
  for w,h in [(390,844),(844,390),(820,1180),(1180,820),(1440,900)]:
   p=b.new_page(viewport={'width':w,'height':h},has_touch=w<1300,is_mobile=w<1300);errors=[];p.on('pageerror',lambda e:errors.append(str(e)));p.on('dialog',lambda a:a.accept());p.set_content(html)
+  p.set_default_timeout(4000);p.on("pageerror",lambda e:print(e))
   p.evaluate("(x)=>{window.fixture=x;$('sheetViewer').showModal()}",score);p.locator('#scanEditSaved').click()
   d=p.locator('.pse-piano-dialog[open]');d.wait_for()
-  d.locator('.pse-roll-advanced summary').first.click()
+  if w==1440:
+   note=d.locator('[data-measure="0"][data-note="0"]')
+   def resize(edge,factor):
+    r=note.first.locator('[data-roll-bar]').bounding_box()
+    h=note.first.locator('[data-resize='+edge+']')
+    h.hover()
+    assert h.evaluate('e=>getComputedStyle(e).cursor')=='ew-resize'
+    xy=h.bounding_box();x=xy['x']+xy['width']/2;y=xy['y']+xy['height']/2
+    p.mouse.down();p.mouse.move(x+factor*r['width'],y,steps=9);p.mouse.up();p.wait_for_timeout(120)
+    new=note.first.locator('[data-roll-bar]').bounding_box()
+    return new['width']/r['width']
+   for edge,sign in [('right',-1),('left',1)]:
+    assert resize(edge,sign*.50)<.75
+    assert resize(edge,-sign)>1.5
+   d.locator('.pse-hear').last.click();assert d.locator('.pse-hear').last.get_attribute('aria-pressed')=='false'
   d.get_by_role('button',name='Añadir pista',exact=True).click()
   pick=p.locator('.ew-instrument-picker[open]');pick.wait_for()
   pick.get_by_role('combobox').select_option('flute')
@@ -67,7 +82,18 @@ with sync_playwright() as pw:
   d.locator('.pse-header .pse-primary').click();p.wait_for_function('saved!==null')
   names=p.evaluate("()=>[...new DOMParser().parseFromString(saved,'application/xml').querySelectorAll('score-part>part-name')].map(e=>e.textContent)");print('saved parts',names,flush=True);assert len(names)==2 and names[0]=='Piano' and names[1].startswith('Flauta'),names
   p.wait_for_function("document.querySelector('.pse-piano-dialog[open]')?.dataset.saving!=='true'")
-  d.locator('.pse-roll-advanced summary').first.click();d.get_by_role('button',name='Eliminar pista',exact=True).click()
+  if w==1440:
+   d.locator('.pse-track-pick').first.click()
+   note.first.locator('[data-roll-bar]').click()
+   d.locator('.pse-roll-advanced summary').first.click()
+   d.get_by_text('Copiar a pista…',exact=True).click()
+   d.locator('.pse-local-panel').get_by_role('button',name='Flauta travesera').click()
+   p.wait_for_function("document.querySelector('.pse-track-pick[aria-pressed=true]')?.textContent.includes('Flauta')")
+   p.evaluate('saved=null');d.locator('.pse-header .pse-primary').click();p.wait_for_function('saved!==null')
+   counts=p.evaluate("()=>[...new DOMParser().parseFromString(saved,'application/xml').querySelectorAll('part')].map(e=>e.querySelectorAll('note>pitch').length)")
+   assert counts[0]>0 and counts[1]==1,counts
+   p.wait_for_function("document.querySelector('.pse-piano-dialog[open]')?.dataset.saving!=='true'")
+  d.locator('.pse-track-row-active .pse-row-more').first.click();d.get_by_role('button',name='Eliminar pista',exact=True).click()
   p.wait_for_function("document.querySelectorAll('.pse-piano-dialog[open] .pse-track-pick').length===2")
   d=p.locator('.pse-piano-dialog[open]');p.evaluate('saved=null');d.locator('.pse-header .pse-primary').click();p.wait_for_function('saved!==null')
   assert p.evaluate("()=>[...new DOMParser().parseFromString(saved,'application/xml').querySelectorAll('score-part>part-name')].map(e=>e.textContent)")==['Piano']

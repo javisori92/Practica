@@ -363,3 +363,15 @@ html[data-appearance=dark] .as-copy-dialog{--as-surface:#172338;--as-fg:#f0f4fc;
 .as-copy-dialog .as-copy-title{width:100%;box-sizing:border-box;font:inherit;color:var(--as-fg);background:var(--as-surface);border:1px solid var(--as-line);border-radius:8px;padding:12px;min-height:44px}
 .as-copy-dialog .as-measure-choices{margin-top:8px}
 .as-copy-dialog .as-primary{background:#285fe9;color:#fff;border:0}
+.as-dialog{--as-gutter:190px}
+.as-dialog .as-track-label{padding:0;gap:0}
+.as-dialog .as-track-label .as-track-pick{flex:1 1 0;min-width:0;padding:0}
+.as-dialog .as-track-label .as-track-pick::before{display:none}
+.as-dialog .as-track-label :is(.as-audible,.as-prefs){
+ display:grid;place-items:center;min-height:0;min-width:0;height:100%;width:36px;padding:0;border:0;background:transparent;color:inherit;flex:none}
+.as-dialog .as-track-label .as-prefs{font-size:19px;margin-left:auto;justify-content:end;padding-right:6px}
+.as-audible:before{content:'';border-radius:50%;border:2px solid #8796ad;width:9px;height:9px}
+.as-audible[aria-pressed=true]:before{background:var(--track-color);border-color:var(--track-color)}
+.as-dialog .as-note :is(.as-resize,.as-resize-start){cursor:ew-resize;pointer-events:auto}
+@media(max-width:900px){.as-dialog{--as-gutter:160px}}
+@media(max-width:620px){.as-dialog{--as-gutter:128px}.as-dialog .as-track-label :is(.as-audible,.as-prefs){width:29px}}

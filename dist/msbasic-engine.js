@@ -17,6 +17,18 @@ async function bank(){
  if(!bankPromise)bankPromise=(async()=>{let cache;try{cache=await caches.open(CACHE);const r=await cache.match(URL_BANK);if(r)try{return await validated(r)}catch{await cache.delete(URL_BANK)}}catch{}const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),90000);try{const resp=await fetch(URL_BANK,{mode:'cors',credentials:'omit',cache:'force-cache',signal:controller.signal});const copy=resp.clone(),buffer=await validated(resp);try{await cache?.put(URL_BANK,copy)}catch{}return buffer;}finally{clearTimeout(timer);}})().then(buffer=>{const current=bankPromise;setTimeout(()=>{if(bankPromise===current)bankPromise=null;},30000);return buffer;}).catch(e=>{bankPromise=null;throw e;});
  return bankPromise;
 }
+async function prime(context,presets){
+ const s=states.get(context);if(!s?.ready)return false;
+ const unique=[...new Map(presets.filter(Boolean).map(p=>[p.bank+':'+p.program,p])).values()];
+ const token=++id;
+ return new Promise(resolve=>{
+  const done=ok=>{clearTimeout(timer);s.node.port.removeEventListener('message',receive);resolve(ok&&s.ready);};
+  const receive=e=>{if(e.data.token===token)done(e.data.type==='primed');};
+  const timer=setTimeout(()=>done(false),8000);
+  s.node.port.addEventListener('message',receive);
+  s.node.port.postMessage({type:'prime',token,presets:unique});
+ });
+}
 function ready(context){return !!states.get(context)?.ready;}
 async function prepare(context,output=root.PracticaOutput?.output?.(context)||context?.destination){
  if(!context||context.state==='closed'||!context.audioWorklet)return false;
@@ -24,14 +36,18 @@ async function prepare(context,output=root.PracticaOutput?.output?.(context)||co
  state={ready:false,node:null,master:null,output,error:'',cancelled:false,cancelWait:null};states.set(context,state);
  state.promise=(async()=>{
   try{
-   const bytes=await bank();if(state.cancelled)return false;await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/fluidsynth-2.4.6.js',document.baseURI));if(state.cancelled)return false;await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/processor.js',document.baseURI));if(state.cancelled)return false;
+   const bytes=await bank();if(state.cancelled)return false;await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/fluidsynth-2.4.6.js',document.baseURI));if(state.cancelled)return false;await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/processor.js?v=1.1.160',document.baseURI));if(state.cancelled)return false;
    const node=new AudioWorkletNode(context,'practica-fluid',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});state.node=node;context.addEventListener?.('statechange',()=>{if(context.state==='closed'){state.ready=false;try{node.port.postMessage({type:'close'});node.disconnect();state.master?.disconnect();}catch{}if(states.get(context)===state)states.delete(context);}});
    // Connect now so Safari can process the worklet. Later play() connects to
    // the app's active fixed-gain/limiter output, not the hardware directly.
    const master=context.createGain();master.gain.value=0.00000001;node.connect(master);master.connect(state.output||context.destination);state.master=master;
-   const answer=new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('MS Basic ha tardado demasiado en iniciar.')),60000);state.cancelWait=()=>{clearTimeout(timeout);reject(Error('Preparación cancelada'));};node.port.onmessage=e=>{const x=e.data;if(x.type==='ready'){clearTimeout(timeout);state.presets=new Set(x.presets);resolve(true);}if(x.type==='error'){clearTimeout(timeout);state.ready=false;state.error=x.message;reject(Error(x.message));}};node.onprocessorerror=()=>{clearTimeout(timeout);state.ready=false;state.error='Se interrumpió el sintetizador.';reject(Error(state.error));};});
-   const copy=bytes.slice(0);node.port.postMessage({type:'init',bytes:copy,presets:bankMeta},[copy]);await answer;state.cancelWait=null;if(state.cancelled)return false;master.gain.value=1;state.ready=true;return true;
-  }catch(e){state.error=e.message||String(e);lastError=state.error;console.warn('MS Basic:',state.error);state.ready=false;try{state.node?.disconnect();state.master?.disconnect()}catch{}if(states.get(context)===state)states.delete(context);return false;}
+   const answer=new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('MS Basic ha tardado demasiado en iniciar.')),60000);state.cancelWait=()=>{clearTimeout(timeout);reject(Error('Preparación cancelada'));};node.port.onmessage=e=>{const x=e.data;if(x.type==='ready'){clearTimeout(timeout);state.presets=new Set(x.presets);resolve(true);}if(x.type==='error'){clearTimeout(timeout);state.ready=false;state.error=lastError=x.message;if(!state.cancelWait)cancel(context);reject(Error(x.message));}};node.onprocessorerror=()=>{clearTimeout(timeout);state.ready=false;state.error=lastError='Se interrumpió el sintetizador.';if(!state.cancelWait)cancel(context);reject(Error(state.error));};});
+   const copy=bytes.slice(0);node.port.postMessage({type:'init',bytes:copy,presets:bankMeta},[copy]);await answer;state.cancelWait=null;if(state.cancelled)return false;master.gain.value=1;// Wait for the graph clock to advance normally after the blocking SF3 decode.
+   const began=context.currentTime;
+   await new Promise(resolve=>setTimeout(resolve,140));
+   if(state.cancelled||state.error||context.state!=='running'||context.currentTime<=began)throw Error(state.error||'El reloj de audio no se ha iniciado.');
+   state.ready=true;lastError='';return true;
+  }catch(e){state.error=e.message||String(e);lastError=state.error;console.warn('MS Basic:',state.error);state.ready=false;try{state.node?.port.postMessage({type:'close'});state.node?.disconnect();state.master?.disconnect()}catch{}if(states.get(context)===state)states.delete(context);return false;}
  })();return state.promise;
 }
 function cancel(context){const state=states.get(context);if(!state)return;state.cancelled=true;state.ready=false;state.cancelWait?.();try{state.node?.port.postMessage({type:'close'});state.node?.disconnect();state.master?.disconnect();}catch{}if(states.get(context)===state)states.delete(context);}
@@ -46,5 +62,5 @@ function play(context,{program=0,bank=0,note,time,duration,velocity=79,hold=fals
  const release=(_value,when)=>{if(stopped||released)return;released=true;s.node.port.postMessage({type:'release',id:serial,time:Math.max(context.currentTime,Number(when)||0)});clearTimeout(timer);timer=setTimeout(finish,1600);};
  return {o,v:{gain:{cancelScheduledValues(){},setTargetAtTime:release}}};
 }
-root.PracticaMSBasic=Object.freeze({bank,prepare,ready,cancel,hasPreset,supports:(bank,program)=>bankMeta?bankMeta.includes(bank+':'+program):undefined,play,error:()=>lastError,presets:()=>bankMeta?[...bankMeta]:[]});
+root.PracticaMSBasic=Object.freeze({bank,prepare,prime,ready,cancel,hasPreset,supports:(bank,program)=>bankMeta?bankMeta.includes(bank+':'+program):undefined,play,error:()=>lastError,presets:()=>bankMeta?[...bankMeta]:[]});
 })(globalThis);

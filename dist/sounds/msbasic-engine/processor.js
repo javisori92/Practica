@@ -1,6 +1,6 @@
 /* True SF3 synthesis using FluidSynth C API, scheduled in AudioContext frames.
    No samples of any musical work, no oscillator replacement. */
-const scope=typeof AudioWorkletGlobalScope!=="undefined"?AudioWorkletGlobalScope:globalThis,M=scope.wasmModule,CHANNELS=128,MAX_QUEUE=4096,MAX_RELEASING_SECONDS=1.5;
+const scope=typeof AudioWorkletGlobalScope!=="undefined"?AudioWorkletGlobalScope:globalThis,M=scope.wasmModule,CHANNELS=128,RESERVED=32,MAX_QUEUE=4096,MAX_RELEASING_SECONDS=1.5;
 class PracticaFluidProcessor extends AudioWorkletProcessor{
  constructor(){super();this.ready=false;this.events=[];this.voices=new Map();this.channels=new Array(CHANNELS).fill(null);this.stopped=new Set();this.presets=new Set();this.port.onmessage=e=>this.message(e.data);this.stamp=0;}
  async init(data){
@@ -10,11 +10,13 @@ class PracticaFluidProcessor extends AudioWorkletProcessor{
    if(!M.calledRun)await new Promise(resolve=>scope.addOnPostRun(resolve));
    const int=M.cwrap('fluid_settings_setint','number',['number','string','number']),num=M.cwrap('fluid_settings_setnum','number',['number','string','number']);
    this.settings=M._new_fluid_settings();
-   int(this.settings,'synth.midi-channels',CHANNELS);int(this.settings,'synth.polyphony',256);int(this.settings,'synth.dynamic-sample-loading',0);num(this.settings,'synth.sample-rate',sampleRate);num(this.settings,'synth.gain',0.65);int(this.settings,'synth.reverb.active',1);int(this.settings,'synth.chorus.active',1);
+   int(this.settings,'synth.midi-channels',CHANNELS+RESERVED);int(this.settings,'synth.polyphony',256);int(this.settings,'synth.dynamic-sample-loading',1);num(this.settings,'synth.sample-rate',sampleRate);num(this.settings,'synth.gain',0.65);int(this.settings,'synth.reverb.active',1);int(this.settings,'synth.chorus.active',1);
    this.synth=M._new_fluid_synth(this.settings);
    if(!this.synth)throw Error('No se pudo iniciar FluidSynth');
-   const file='/practica-ms-basic.sf3';M.FS.writeFile(file,new Uint8Array(data));
-   try{this.font=M.cwrap('fluid_synth_sfload','number',['number','string','number'])(this.synth,file,1);}finally{M.FS.unlink(file);}
+   // Lazy decoding needs access to the file for the lifetime of the synth.
+   this.file='/practica-ms-basic.sf3';
+   M.FS.writeFile(this.file,new Uint8Array(data),{canOwn:true});
+   this.font=M.cwrap('fluid_synth_sfload','number',['number','string','number'])(this.synth,this.file,1);
    if(this.font<0)throw Error('MS Basic no se pudo abrir');
    const font=M._fluid_synth_get_sfont_by_id(this.synth,this.font);
    if(!font)throw Error('No se pudo verificar el banco');
@@ -25,17 +27,33 @@ class PracticaFluidProcessor extends AudioWorkletProcessor{
    this.left=M._malloc(128*4);this.right=M._malloc(128*4);
    // Warm the actual synth path before signalling play-ready. An isolated
    // reference tone is rendered only into the silent preparation connection.
-   M._fluid_synth_program_select(this.synth,0,this.font,0,0);M._fluid_synth_cc(this.synth,0,7,0);M._fluid_synth_noteon(this.synth,0,60,64);
-   this.ready=true;this.warmFrames=32;
+   M._fluid_synth_program_select(this.synth,0,this.font,0,0);M._fluid_synth_cc(this.synth,0,7,100);M._fluid_synth_noteon(this.synth,0,60,64);
+   this.ready=true;this.warmFrames=Math.ceil(sampleRate*.24/128);this.peak=0;
   }catch(e){this.port.postMessage({type:'error',message:String(e.message||e)});}
  }
  message(x){
   if(!x||typeof x.type!=='string')return;
   if(x.type==='init'){this.requestedPresets=x.presets;this.init(x.bytes);return;}
-  if(x.type==='close'){this.events=[];this.ready=false;try{M._delete_fluid_synth(this.synth);M._delete_fluid_settings(this.settings);M._free(this.left);M._free(this.right)}catch{}return;}
+  if(x.type==='close'){if(this.closed)return;this.closed=true;this.events=[];this.ready=false;try{M._delete_fluid_synth(this.synth);M._delete_fluid_settings(this.settings);M._free(this.left);M._free(this.right)}catch{}if(this.file)try{M.FS.unlink(this.file)}catch{}return;}
   if(!this.ready)return;
+  if(x.type==='prime'){
+   try{
+    // Keep the score's instruments resident on silent channels during playback.
+    let index=0;
+    for(const {bank,program} of x.presets.slice(0,RESERVED)){
+     const channel=CHANNELS+index++;
+     if(M._fluid_synth_program_select(this.synth,channel,this.font,bank,program)!==0)throw Error('Programa no disponible.');
+    }
+    this.port.postMessage({type:'primed',token:x.token});
+   }catch(error){this.port.postMessage({type:'primeFailed',token:x.token});}
+   return;
+  }
   if(x.type==='play'&&this.events.length<MAX_QUEUE){const on=Math.max(currentFrame,Math.round(x.time*sampleRate));this.events.push({...x,frame:on,order:++this.stamp});if(!x.hold)this.events.push({type:'off',id:x.id,frame:on+Math.max(1,Math.round(x.duration*sampleRate)),order:++this.stamp});for(const v of x.gainCurve||[]){if(this.events.length>=MAX_QUEUE)break;this.events.push({type:'gain',id:x.id,gain:v.gain,frame:on+Math.max(1,Math.round(v.at*sampleRate)),order:++this.stamp});}}
-  else if(x.type==='stop'||x.type==='release'){this.events=this.events.filter(e=>e.id!==x.id);const v=this.voices.get(x.id)||this.channels.find(v=>v?.id===x.id);if(v)this.events.push({type:x.type==='release'?'off':'stop',id:x.id,frame:Math.max(currentFrame,Math.round(x.time*sampleRate)),order:++this.stamp});}
+  else if(x.type==='stop'||x.type==='release'){const frame=Math.max(currentFrame,Math.round(x.time*sampleRate));
+   const pending=this.events.find(e=>e.id===x.id&&e.type==='play');
+   this.events=this.events.filter(e=>e.id!==x.id||e.frame<frame);
+   if(pending&&pending.frame<frame){this.events.push({type:x.type==='release'?'off':'stop',id:x.id,frame,order:++this.stamp});}
+   const v=this.voices.get(x.id)||this.channels.find(v=>v?.id===x.id);if(v)this.events.push({type:x.type==='release'?'off':'stop',id:x.id,frame:Math.max(currentFrame,Math.round(x.time*sampleRate)),order:++this.stamp});}
   this.events.sort((a,b)=>a.frame-b.frame||a.order-b.order);
  }
  dispose(v,hard=false){if(!v)return;const fn=hard?M._fluid_synth_all_sounds_off:M._fluid_synth_noteoff;hard?fn(this.synth,v.channel):fn(this.synth,v.channel,v.note);this.voices.delete(v.id);if(hard)this.channels[v.channel]=null;else{v.release=currentFrame+Math.round(MAX_RELEASING_SECONDS*sampleRate);this.channels[v.channel]=v;}}
@@ -55,7 +73,18 @@ class PracticaFluidProcessor extends AudioWorkletProcessor{
  }
  render(left,right,from,count){if(count<=0)return;M._fluid_synth_write_float(this.synth,count,this.left,0,1,this.right,0,1);const heap=M.HEAPF32;left.set(heap.subarray(this.left/4,this.left/4+count),from);right.set(heap.subarray(this.right/4,this.right/4+count),from);}
  process(_input,outputs){const [left,right]=outputs[0]||[];if(!this.ready||!left||!right)return true;
-  let pos=0;try{const end=currentFrame+left.length;while(this.events.length&&this.events[0].frame<end){const e=this.events.shift(),next=Math.max(pos,e.frame-currentFrame);this.render(left,right,pos,next-pos);pos=next;this.execute(e);}this.render(left,right,pos,left.length-pos);if(this.warmFrames>0&&!--this.warmFrames){M._fluid_synth_all_sounds_off(this.synth,0);this.port.postMessage({type:'ready',presets:[...this.presets]});}}catch(e){this.ready=false;this.port.postMessage({type:'error',message:String(e.message||e)});}return true;
+  let pos=0;try{const end=currentFrame+left.length;while(this.events.length&&this.events[0].frame<end){const e=this.events.shift(),next=Math.max(pos,e.frame-currentFrame);this.render(left,right,pos,next-pos);pos=next;this.execute(e);}this.render(left,right,pos,left.length-pos);if(this.warmFrames>0){
+   // Test the real output before declaring readiness. Never route the probe to the speakers.
+   for(let i=0;i<left.length;i++)this.peak=Math.max(this.peak,Math.abs(left[i]),Math.abs(right[i]));
+   left.fill(0);right.fill(0);
+   if(!--this.warmFrames){
+    M._fluid_synth_all_sounds_off(this.synth,0);
+    // Let the muted probe channel settle before reusing its controllers.
+    this.channels[0]={id:-1,release:currentFrame+sampleRate};
+    if(!(this.peak>.0001))throw Error('MS Basic no produce señal de audio.');
+    this.port.postMessage({type:'ready',presets:[...this.presets],peak:this.peak});
+   }
+  }}catch(e){this.ready=false;this.port.postMessage({type:'error',message:String(e.message||e)});}return true;
  }
 }
 registerProcessor('practica-fluid',PracticaFluidProcessor);
