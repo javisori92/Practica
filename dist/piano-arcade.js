@@ -715,7 +715,7 @@ function arcadeEffects(random=Math.random){
   return {particles,rings,celebrations,combo:t<comboUntil?combo:0,gold:goldActive,goldGlow:goldActive?clamp(1-(t-goldAt)/.7,0,1):0,quality};
  }
  function reset(){particles.length=rings.length=celebrations.length=0;awards.clear();last=null;emission=0;streak=combo=0;comboUntil=goldAt=-Infinity;goldActive=recordSeen=false;quality=1;}
- return {attack,award,seed,step,reset,particles,rings,celebrations};
+ return {attack,award,seed,step,reset,confetti,particles,rings,celebrations};
 }
 function roundedBar(ctx,x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();}
 function neonBar(ctx,x,y,w,h,status,near,gold=false){
@@ -892,12 +892,11 @@ function drawArcadeTrails(ctx,trails,sprites,economy){
  }
  ctx.restore();
 }
-function drawArcadeGlow(ctx,w,h,hit,contacts,fx,sprites,lane={left:0,width:w}){
+// Shared foil rendering: Arcade uses destination-over, while the completed
+// practice score has a transparent temporary overlay on top of its final view.
+function drawCelebrationParticles(ctx,w,h,hit,celebrations,sprites){
  ctx.save();
- // The celebrations are drawn behind the bars: a burst never obscures an
- // upcoming attack. One composite pass, small reused textures, no blur filter.
- ctx.globalCompositeOperation='destination-over';
- for(const p of fx.celebrations){
+ for(const p of celebrations){
   const x=p.x*w,y=hit-4+p.y,fade=Math.min(1,p.life/.22,Math.max(0,-p.y-h*.16)/Math.max(24,h*.065)),alpha=fade*(p.golden?.70:.86);
   if(y<-20||y>hit-20||x<-20||x>w+20||alpha<=0)continue;
   ctx.globalAlpha=alpha;
@@ -911,6 +910,42 @@ function drawArcadeGlow(ctx,w,h,hit,contacts,fx,sprites,lane={left:0,width:w}){
    ctx.restore();
   }
  }
+ ctx.restore();
+}
+function celebrate(container,holdMs=2400){
+ const reduced=()=>root.PracticaAppearance?.reduceMotion?.()??root.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
+ if(!container||container.hidden||document.hidden||reduced())return ()=>{};
+ const canvas=document.createElement('canvas');
+ canvas.className='practice-finish-confetti';canvas.setAttribute('aria-hidden','true');
+ Object.assign(canvas.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none',zIndex:'20'});
+ const ctx=canvas.getContext('2d');if(!ctx)return ()=>{};
+ const fx=arcadeEffects(),sprites=glowSprites();
+ let raf=0,stopped=false,began=null;
+ const stop=()=>{if(stopped)return;stopped=true;if(raf)cancelAnimationFrame(raf);raf=0;canvas.remove();document.removeEventListener('visibilitychange',onVisibility);root.removeEventListener('pagehide',stop)};
+ const onVisibility=()=>{if(document.hidden)stop()};
+ function frame(at){
+  if(stopped)return;
+  if(!container.isConnected||container.hidden||document.hidden||reduced()){stop();return;}
+  const w=container.clientWidth,h=container.clientHeight;
+  if(w<1||h<1){stop();return;}
+  const dpr=Math.max(1,Math.min(2,root.devicePixelRatio||1)),pw=Math.round(w*dpr),ph=Math.round(h*dpr);
+  if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph}
+  if(began===null){began=at;fx.confetti(w,h,false);}
+  const elapsed=(at-began)/1000,particles=fx.step(elapsed,[],0,w,h).celebrations;
+  if(elapsed*1000>=holdMs||!particles.length){stop();return;}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  drawCelebrationParticles(ctx,w,h,h,particles,sprites);
+  raf=requestAnimationFrame(frame);
+ }
+ container.append(canvas);document.addEventListener('visibilitychange',onVisibility);root.addEventListener('pagehide',stop);
+ raf=requestAnimationFrame(frame);return stop;
+}
+function drawArcadeGlow(ctx,w,h,hit,contacts,fx,sprites,lane={left:0,width:w}){
+ ctx.save();
+ // The celebrations are drawn behind the bars: a burst never obscures an
+ // upcoming attack. One composite pass, small reused textures, no blur filter.
+ ctx.globalCompositeOperation='destination-over';
+ drawCelebrationParticles(ctx,w,h,hit,fx.celebrations,sprites);
  if(fx.gold&&sprites.combo){
   // Low-opacity edge wash only. The golden bars keep their original colour,
   // position and contrast; no full-screen flash.
@@ -1385,5 +1420,5 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  }
  return {open,active:()=>d.open};
 }
-return {repairTouchAttack,RULES,MAX_POINTS,MIN_WHITE,arcadePhone,devicePhone,deviceTablet,deviceCapacity,deviceChart,capacityForViewport,TABLET_WHITE,compactRange,compactChart,compactAutomatic,phraseMetricBoundaries,compactWindows,compactWindowFor,validCompactMap,sameCompactMap,foldPitch,phraseOctaves,soundingPitch,fastFloreos,ornamentChart,ornamentEvents,performanceRating,expressiveBacking,melody,monophonicTargets,continuationEvents,countIn,register,challenge,judge,arcadeMeasures,arcadeDifficulty,repeatGeometry,jumpRelease,waitPulseTimes,waitingPulse,waitingFinale,finaleLight,arcadeTrail,drawArcadeTrails,FX_BURN_TIME,arcadeEffects,FX_LIMIT,FX_RINGS,FX_CELEBRATIONS,mount};
+return {repairTouchAttack,RULES,MAX_POINTS,MIN_WHITE,arcadePhone,devicePhone,deviceTablet,deviceCapacity,deviceChart,capacityForViewport,TABLET_WHITE,compactRange,compactChart,compactAutomatic,phraseMetricBoundaries,compactWindows,compactWindowFor,validCompactMap,sameCompactMap,foldPitch,phraseOctaves,soundingPitch,fastFloreos,ornamentChart,ornamentEvents,performanceRating,expressiveBacking,melody,monophonicTargets,continuationEvents,countIn,register,challenge,judge,arcadeMeasures,arcadeDifficulty,repeatGeometry,jumpRelease,waitPulseTimes,waitingPulse,waitingFinale,finaleLight,arcadeTrail,drawArcadeTrails,FX_BURN_TIME,arcadeEffects,FX_LIMIT,FX_RINGS,FX_CELEBRATIONS,celebrate,mount};
 });

@@ -1,3 +1,8 @@
+## 1.1.148
+
+- Confeti lateral de Arcade durante la espera final al completar una práctica, antes de los resultados; respeta la reducción de movimiento y no aparece al terminar manualmente.
+- Separación visual en barras de notas repetidas para distinguir sus ataques, sin modificar tiempos musicales, reproducción ni evaluación.
+
 ## 1.1.147
 
 - Selección de compases desde el visor superior: pulsa Compases y marca el primero y el último. Se resalta la columna completa de todos los instrumentos. Acciones abre las operaciones de copiar, repetir, vaciar, eliminar y pegar.
