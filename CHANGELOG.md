@@ -1,3 +1,7 @@
+## 1.1.170
+
+- Escucha al pulsar, dibujar y mover notas, atajos de teclado, selección con Mayús y copia con Alt y arrastre.
+
 ## 1.1.169
 
 - Más espacio para editar, tamaño de pistas por orientación y doble toque para plegar.
