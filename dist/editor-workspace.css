@@ -174,3 +174,28 @@
 .pse-track-visibility:focus-visible,.pse-tracks-all:focus-visible{outline:2px solid var(--accent,#36734a);outline-offset:1px}
 .pse-overview-head:has(.pse-tracks-all) strong{min-width:32px}
 @media(max-width:680px){.pse-workspace .pse-track-timeline:has(.pse-track-visibility){--pse-track-gutter-px:112px}.pse-button.pse-track-visibility{min-width:25px;width:25px}}
+/* Selecting the measure number makes the whole column the direct editing
+   target. Keep the tool strip in the same header, not a second toolbar. */
+.pse-overview-head[data-measure-selection=true]{overflow-x:hidden;gap:3px}
+.pse-overview-head[data-measure-selection=true]>.pse-track-measures{width:var(--measure-tool,38px);min-width:var(--measure-tool,38px);height:var(--measure-tool,38px);min-height:var(--measure-tool,38px);padding:4px;justify-content:center}
+.pse-overview-head[data-measure-selection=true]>.pse-track-measures .pse-icon-caption{display:none}
+.pse-direct-measure-tools[hidden]{display:none!important}
+.pse-direct-measure-tools{--measure-tool:clamp(32px,9vw,42px);display:flex;align-items:center;justify-content:flex-end;gap:3px;flex:1;min-width:0}
+.pse-overview-head[data-measure-selection=true]{--measure-tool:clamp(32px,9vw,42px)}
+.pse-direct-measure-tools .pse-direct-measure-label{min-width:24px;flex:1 1 auto;text-align:center;font-variant-numeric:tabular-nums;font-size:.73rem}
+.pse-direct-measure-tools .pse-button{width:var(--measure-tool);min-width:var(--measure-tool);height:var(--measure-tool);min-height:var(--measure-tool);padding:3px;display:inline-flex;justify-content:center;align-items:center;flex:none}
+.pse-direct-measure-tools .pse-button svg,.pse-overview-head[data-measure-selection=true]>.pse-track-measures svg{width:19px;height:19px;flex:none}
+.pse-direct-measure-tools .pse-measure-direct-delete{color:#c33d50}
+.pse-direct-measure-tools .pse-measure-direct-cancel{margin-left:1px}
+.pse-direct-measure-tools .pse-button:disabled{opacity:.35}
+@media(min-width:700px){.pse-direct-measure-tools .pse-direct-measure-label{font-size:.86rem;text-align:right;padding-inline:12px}}
+@media(max-height:500px){.pse-direct-measure-tools,.pse-overview-head[data-measure-selection=true]{--measure-tool:32px}}
+@media(max-width:350px){.pse-direct-measure-tools,.pse-overview-head[data-measure-selection=true]{--measure-tool:31px;gap:2px}.pse-direct-measure-tools .pse-direct-measure-label{font-size:.66rem}}
+.pse-direct-measure .pse-body{display:flex;flex-direction:column;min-height:0;gap:10px;padding:12px}
+.pse-direct-measure .pse-body[hidden]{display:none!important}
+.pse-direct-measure .pse-body .pse-note-actions{display:flex;flex-wrap:wrap;gap:8px}
+.pse-direct-measure .pse-body .pse-note-actions>button{flex:1 1 140px;min-height:42px}
+/* A standalone piano's Add track control uses its editor-tool class rather
+   than the ensemble class. Hide all normal header siblings in column mode. */
+.pse-overview-head[data-measure-selection=true]>:not(.pse-track-measures):not(.pse-direct-measure-tools){display:none!important}
+.pse-overview-head[data-measure-selection=true]>.pse-track-measures{flex:0 0 var(--measure-tool)}

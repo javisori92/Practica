@@ -1,3 +1,8 @@
+## 1.1.151
+
+- Selección directa de compases desde el número de la regla: se resalta toda la columna, de arriba abajo. Barra contextual con iconos de copiar, pegar, repetir, vaciar, eliminar y deseleccionar. Rango permite seleccionar varios; las operaciones por pista o mano se mantienen como opción avanzada.
+- Se usa la numeración escrita del MusicXML para las etiquetas y confirmaciones, y el índice real para la edición. Comprobados compases con anacrusa numerada 0 y obras con numeración de inicio distinta de 1. Las operaciones mantienen la confirmación y validación progresiva sin cerrar el editor.
+
 ## 1.1.150
 
 - Gestión de compases: distingue Eliminar compases de todas las pistas (desplaza la música posterior) y Vaciar notas de las pistas elegidas (mantiene la duración). Confirmación dentro del panel existente, progreso visible y validación por pista.

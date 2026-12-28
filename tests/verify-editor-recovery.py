@@ -63,7 +63,7 @@ with sync_playwright() as pw:
   p.wait_for_timeout(80);assert shape(p,wait_drafts(p,1)[0]['xml'])==[['P1',pitch+1],['P2',62]]
   # A structural edit must atomically checkpoint the *whole* document,
   # including the previous edits on both tracks and the shifted measure list.
-  d.locator('.pse-track-measures').click();d.locator('.pse-track-timeline').get_by_role('button',name='Ir al compás 2',exact=True).click();d.locator('.pse-track-range-actions').click()
+  d.locator('.pse-track-measures').click();d.locator('.pse-track-timeline').get_by_role('button',name='Ir al compás 2',exact=True).click();d.locator('.pse-roll-advanced').evaluate('e=>e.open=true');d.get_by_role('button',name='Copiar, pegar y eliminar compases',exact=True).click()
   panel=d.locator('.ew-measure-ops[open]');panel.wait_for();panel.get_by_role('button',name='Eliminar compases',exact=True).click();panel.locator('.pse-measure-decision').get_by_role('button',name='Eliminar compases',exact=True).click();panel.wait_for(state='detached')
   p.wait_for_timeout(120);rec=wait_drafts(p,1)[0];assert p.evaluate('x=>PracticaEditorWorkspace.partsOf(x).map(a=>a.count)',rec['xml'])==[2,2];assert shape(p,rec['xml'])==[['P1',pitch+1],['P2',62]]
   d.get_by_role('button',name='Deshacer',exact=True).click();p.wait_for_function("document.querySelectorAll('.pse-track-measure').length===3");p.wait_for_timeout(120);assert p.evaluate('x=>PracticaEditorWorkspace.partsOf(x).map(a=>a.count)',wait_drafts(p,1)[0]['xml'])==[3,3]

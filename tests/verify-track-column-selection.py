@@ -37,14 +37,14 @@ with sync_playwright() as pw:
   nav.press('Home');tracks.get_by_role('button',name='Ir al compás 2',exact=True).click();tracks.get_by_role('button',name='Clarinete, compás 3',exact=True).click()
   cols=tracks.locator('.pse-column-selected').evaluate_all('xs=>xs.map(e=>Number(e.dataset.column))');assert cols.count(1)==4 and cols.count(2)==4,(w,h,cols)
   assert tracks.locator('.pse-track-pick[aria-pressed=true]').inner_text()=='Flauta'
-  d.locator('.pse-track-range-actions').click();panel=p.locator('.ew-measure-ops[open]');panel.wait_for();assert p.locator('dialog[open]').count()==1
+  d.locator('.pse-roll-advanced').evaluate('e=>e.open=true');d.get_by_role('button',name='Copiar, pegar y eliminar compases',exact=True).click();panel=p.locator('.ew-measure-ops[open]');panel.wait_for();assert p.locator('dialog[open]').count()==1
   assert panel.get_by_label('Desde',exact=True).input_value()=='1' and panel.get_by_label('Hasta',exact=True).input_value()=='2'
   br=panel.bounding_box();assert br['x']>=-1 and br['y']>=-1 and br['x']+br['width']<=w+1 and br['y']+br['height']<=h+1,(w,h,br)
   close=panel.get_by_role('button',name='Cerrar',exact=True);assert close.is_visible();close.click();assert d.locator('.pse-measure-overlay').count()==0
-  assert d.locator('.pse-topbar[inert]').count()==0 and d.locator('.pse-track-range-actions').is_enabled()
+  assert d.locator('.pse-topbar[inert]').count()==0 and d.locator('.pse-measure-direct-copy').is_enabled()
   # Reopen, copy, close and reopen with clipboard; Escape closes sheet only.
-  d.locator('.pse-track-range-actions').click();panel.wait_for();panel.get_by_role('button',name='Copiar',exact=True).click();assert 'Flauta, Clarinete, Oboe' in panel.locator('.pse-measure-copied').inner_text();p.keyboard.press('Escape');assert d.locator('.pse-measure-overlay').count()==0 and d.is_visible()
-  d.locator('.pse-track-range-actions').click();panel.wait_for();panel.get_by_label('Pegar desde').select_option('5');panel.get_by_role('button',name='Pegar e insertar',exact=True).click();panel.wait_for(state='detached');p.wait_for_function("document.querySelectorAll('.pse-track-measure').length===50")
+  d.locator('.pse-roll-advanced').evaluate('e=>e.open=true');d.get_by_role('button',name='Copiar, pegar y eliminar compases',exact=True).click();panel.wait_for();panel.get_by_role('button',name='Copiar',exact=True).click();assert 'Flauta, Clarinete, Oboe' in panel.locator('.pse-measure-copied').inner_text();p.keyboard.press('Escape');assert d.locator('.pse-measure-overlay').count()==0 and d.is_visible()
+  d.locator('.pse-roll-advanced').evaluate('e=>e.open=true');d.get_by_role('button',name='Copiar, pegar y eliminar compases',exact=True).click();panel.wait_for();panel.get_by_label('Pegar desde').select_option('5');panel.get_by_role('button',name='Pegar e insertar',exact=True).click();panel.wait_for(state='detached');p.wait_for_function("document.querySelectorAll('.pse-track-measure').length===50")
   # Undo restores all original measures and the editor still responds.
   d.get_by_role('button',name='Deshacer',exact=True).click();p.wait_for_function("document.querySelectorAll('.pse-track-measure').length===48")
   assert not errors,errors;print('PASS full vertical range, internal visible sheet, Escape/copy/insert/undo',w,h,flush=True);p.close()

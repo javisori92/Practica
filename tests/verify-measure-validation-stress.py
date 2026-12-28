@@ -23,7 +23,7 @@ with sync_playwright() as pw:
  p.on('pageerror',lambda e:errors.append(str(e)));p.set_content(html)
  p.evaluate('(x)=>PracticaEditorWorkspace.open({xml:x,onSave:async(v)=>{window.saved=v.xml}})',xml)
  d=p.locator('.pse-piano-dialog[open]');d.wait_for();tracks=d.locator('.pse-track-timeline');d.locator('.pse-track-measures').click()
- tracks.get_by_role('button',name='Ir al compás 2',exact=True).click();tracks.get_by_role('button',name='Ir al compás 3',exact=True).click();d.locator('.pse-track-range-actions').click()
+ tracks.get_by_role('button',name='Ir al compás 2',exact=True).click();tracks.get_by_role('button',name='Ir al compás 3',exact=True).click();d.locator('.pse-roll-advanced').evaluate('e=>e.open=true');d.get_by_role('button',name='Copiar, pegar y eliminar compases',exact=True).click()
  panel=p.locator('.ew-measure-ops[open]');panel.wait_for();panel.get_by_role('button',name='Eliminar compases',exact=True).click()
  panel.evaluate("""e=>{window.progress=[];const q=e.querySelector('.pse-measure-decision p');const obs=new MutationObserver(()=>{progress.push(q.textContent)});obs.observe(q,{childList:true,subtree:true,characterData:true})}""")
  panel.locator('.pse-measure-decision').get_by_role('button',name='Eliminar compases',exact=True).click();panel.wait_for(state='detached',timeout=90000)

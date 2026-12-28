@@ -44,7 +44,7 @@ with sync_playwright() as pw:
   def dialog():
    
    if p.locator('.pse-track-measures').get_attribute('aria-pressed')!='true':p.locator('.pse-track-measures').click()
-   p.locator('.pse-track-range-actions').click()
+   p.locator('.pse-roll-advanced').evaluate('e=>e.open=true');p.get_by_role('button',name='Copiar, pegar y eliminar compases',exact=True).click()
    return p.get_by_role('dialog',name='Editar compases de varias pistas')
   d=dialog();d.wait_for()
   d.get_by_label('Desde',exact=True).select_option('1');d.get_by_label('Hasta',exact=True).select_option('2');d.get_by_role('checkbox',name='Clarinete').uncheck()

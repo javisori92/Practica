@@ -170,11 +170,15 @@ function* synchronizedMeasurePartSteps(xml,label='Verificando compases'){
  return {rows,count:base.length};
 }
 function synchronizedMeasureParts(xml){const steps=synchronizedMeasurePartSteps(xml);let step;do{step=steps.next();}while(!step.done);return step.value;}
-function copyEnsembleMeasures(xml,start,end,ids){
+function* copyEnsembleMeasureSteps(xml,start,end,ids){
  const {rows,unique}=selectedMeasureParts(xml,ids),api=root.PulsoPianoEditor;
- synchronizedMeasureParts(xml);
- return {parts:new Map(unique.map(id=>[id,api.copyMeasureRange(measurePartModel(xml,id),start,end,'all')])),ids:unique,labels:unique.map(id=>rows.find(r=>r.id===id).name),start,end};
+ yield* synchronizedMeasurePartSteps(xml);
+ const parts=new Map(),labels=[];let startLabel='',endLabel='';
+ for(const [i,id] of unique.entries()){const row=rows.find(r=>r.id===id);yield 'Copiando pista '+(i+1)+' de '+unique.length+' · '+row.name;const model=measurePartModel(xml,id);startLabel=model.measure(start).number;endLabel=model.measure(end).number;parts.set(id,api.copyMeasureRange(model,start,end,'all'));labels.push(row.name);}
+ return {parts,ids:unique,labels,start,end,startLabel,endLabel};
 }
+function copyEnsembleMeasures(xml,start,end,ids){const steps=copyEnsembleMeasureSteps(xml,start,end,ids);let step;do{step=steps.next();}while(!step.done);return step.value;}
+async function copyEnsembleMeasuresResponsive(xml,start,end,ids,progress){const steps=copyEnsembleMeasureSteps(xml,start,end,ids);let step;while(!(step=steps.next()).done){progress(step.value);await new Promise(r=>setTimeout(r,16));}return step.value;}
 function* editEnsembleMeasureSteps(xml,{kind,start,end=start,ids=[],clipboard=null}){
  yield 'Verificando que las pistas tienen los mismos compases…';
  const {rows,count}=yield* synchronizedMeasurePartSteps(xml),api=root.PulsoPianoEditor;
@@ -227,11 +231,12 @@ async function open(options={}){
  settings.append(summary,fields);bottom.append(edit,listen,und,red,settings);
  let measureClipboard=null;
  const editMeasures=button('Editar compases…',openMeasureOps);fields.append(editMeasures);
- function openMeasureOps(selectedRange=null){
+ function openMeasureOps(selectedRange=null,directKind=null){
   if(busy||doc().querySelector('.ew-measure-ops[open]'))return;
   const panel=el('div','pse-dialog pse-measure-ops ew-measure-ops');panel.setAttribute('aria-label','Editar compases de varias pistas');
   const head=el('header','pse-header'),heading=el('h2','','Compases'),main=el('main','pse-body'),err=el('p','pse-message');err.setAttribute('role','status');
-  const rows=partsOf(xml).filter(p=>p.id!==guidePartId()),count=Math.min(...rows.map(p=>p.count)),bars=Array.from({length:count},(_,i)=>[i,root.PracticaScoreFiles?.hasOptionalPickup?.(xml)&&i===0?'Anacrusa · compás 0':'Compás '+(root.PracticaScoreFiles?.hasOptionalPickup?.(xml)?i:i+1)]);
+  const allRows=partsOf(xml),rows=directKind?allRows:allRows.filter(p=>p.id!==guidePartId()),count=Math.min(...rows.map(p=>p.count)),writtenNumbers=partMeter(project(xml,selection)).map((r,i)=>r[0]||String(i+1));
+  const bars=Array.from({length:count},(_,i)=>[i,root.PracticaScoreFiles?.hasOptionalPickup?.(xml)&&i===0?'Anacrusa · compás '+writtenNumbers[i]:'Compás '+writtenNumbers[i]]);
   let from=Math.min(Array.isArray(selectedRange)?selectedRange[0]:measure,count-1),to=Math.min(Array.isArray(selectedRange)?selectedRange[1]:from,count-1),destination=from,working=false,chosen=new Set(rows.map(r=>r.id));
   let unmount=null,operation=null;const leave=()=>{if(working||operation&&!operation.cancel())return;unmount?.();};
   head.append(heading,button('Cerrar',leave,'pse-button'));
@@ -246,12 +251,13 @@ async function open(options={}){
   const toggleAll=flag=>{chosen=flag?new Set(rows.map(r=>r.id)):new Set();for(const box of inputs.values())box.checked=flag;update();};
   all.append(button('Todas',()=>toggleAll(true),'pse-button'),button('Ninguna',()=>toggleAll(false),'pse-button'));
   const details=el('p','pse-copy'),copied=el('strong','pse-measure-copied'),targetField=field('Pegar desde',[...bars,[count,'Al final de la partitura']],destination,v=>{destination=v;update();}),sourceButtons=el('div','pse-note-actions'),targetButtons=el('div','pse-note-actions');
-  const copy=button('Copiar',()=>{try{measureClipboard=copyEnsembleMeasures(xml,from,to,[...chosen]);err.classList.remove('pse-error');err.textContent='Fragmento de la obra copiado.';update();}catch(e){fail(e);}},'pse-button pse-primary');
+  function copyComplete(clip){measureClipboard=clip;err.classList.remove('pse-error');err.textContent='Fragmento de la obra copiado.';update();current?.refreshMeasureSelection();}
+  const copy=button('Copiar',()=>{try{copyComplete(copyEnsembleMeasures(xml,from,to,[...chosen]));}catch(e){fail(e);}},'pse-button pse-primary');
   const remove=button('Eliminar compases',()=>askRemoval('delete',remove),'pse-button'),clear=button('Vaciar notas',()=>askRemoval('clear',clear),'pse-button'),repeat=button('Repetir',()=>apply('repeat'),'pse-button'),replace=button('Pegar y reemplazar',()=>apply('replace'),'pse-button'),insert=button('Pegar e insertar',()=>apply('insert'),'pse-button');
   function fail(e){err.classList.add('pse-error');err.textContent=e.message||String(e);}
   function update(){
    details.textContent=(to-from+1)+' '+(from===to?'compás':'compases')+' · '+chosen.size+' '+(chosen.size===1?'pista':'pistas');
-   copied.textContent=measureClipboard?'Copiado: compás '+(measureClipboard.start+1)+(measureClipboard.end===measureClipboard.start?'':'–'+(measureClipboard.end+1))+' · '+measureClipboard.labels.join(', '):'Todavía no hay compases copiados.';
+   copied.textContent=measureClipboard?'Copiado: compás '+measureClipboard.startLabel+(measureClipboard.end===measureClipboard.start?'':'–'+measureClipboard.endLabel)+' · '+measureClipboard.labels.join(', '):'Todavía no hay compases copiados.';
    copy.disabled=clear.disabled=repeat.disabled=working||!chosen.size;
    const reservedPickup=from===0&&root.PracticaScoreFiles?.hasOptionalPickup?.(xml);
    remove.disabled=working||chosen.size!==rows.length||to-from+1===count||!!reservedPickup;
@@ -269,7 +275,7 @@ async function open(options={}){
    const start=kind==='repeat'?to+1:['delete','clear'].includes(kind)?from:destination;
    working=true;update();stopPreview();
    try{
-    const fragment=kind==='repeat'?copyEnsembleMeasures(xml,from,to,[...chosen]):measureClipboard;
+    const fragment=kind==='repeat'?await copyEnsembleMeasuresResponsive(xml,from,to,[...chosen],progress):measureClipboard;
     const next=await editEnsembleMeasuresResponsive(xml,{kind:kind==='repeat'?'insert':kind,start,end:to,ids:kind==='delete'?partsOf(xml).map(p=>p.id):[...chosen],clipboard:fragment},progress);
     progress('Actualizando la partitura completa…');await new Promise(r=>setTimeout(r,16));
     // Keep the old document and undo state until the complete operation and
@@ -285,7 +291,19 @@ async function open(options={}){
   sourceButtons.append(copy,repeat,remove,clear);targetButtons.append(replace,insert);
   source.append(el('h3','','Seleccionar compases'),range,el('h3','','Pistas'),all,tracks,details,sourceButtons);
   target.append(el('h3','','Pegar compases'),copied,targetField,targetButtons,el('p','pse-copy','Reemplazar modifica solo las pistas copiadas. Insertar desplaza todos los instrumentos y deja en silencio las pistas no copiadas. Eliminar compases requiere seleccionar todas las pistas; Vaciar notas conserva los compases.'));
-  main.append(source,target,err);panel.append(head,main);operation=root.PulsoPianoEditor.measureOperationPanel(panel,main,err);update();unmount=root.PulsoPianoEditor.mountMeasurePanel(panel,current?.element||dlg,leave);
+  main.append(source,target,err);panel.append(head,main);operation=root.PulsoPianoEditor.measureOperationPanel(panel,main,err,directKind?()=>unmount?.():null);update();unmount=root.PulsoPianoEditor.mountMeasurePanel(panel,current?.element||dlg,leave);
+  if(directKind){
+   panel.classList.add('pse-direct-measure');
+   const label=writtenNumbers[from]+(from===to?'':'–'+writtenNumbers[to]);heading.textContent=directKind==='paste'?'Pegar en compás '+writtenNumbers[destination]:'Compás '+label;
+   if(directKind==='paste'){main.replaceChildren(copied,targetButtons,err);}
+   else{main.replaceChildren(err);
+    if(directKind==='copy')operation.run('Copiando compases…',async progress=>{const clip=await copyEnsembleMeasuresResponsive(xml,from,to,[...chosen],progress);copyComplete(clip);unmount?.();current?.message('Compás '+label+' copiado. Selecciona dónde pegar.');});
+    else if(directKind==='delete'&&!remove.disabled)askRemoval('delete',remove);
+    else if(directKind==='clear')askRemoval('clear',clear);
+    else if(directKind==='repeat'&&!repeat.disabled)apply('repeat');
+    else fail(Error('Esta operación no está disponible para los compases seleccionados.'));
+   }
+  }
  }
 
  body.append(timeline,info);dlg.append(head,tabs,status,body,bottom);doc().body.append(dlg);
@@ -344,7 +362,7 @@ async function open(options={}){
    if(current){current.handover();current=null;}else if(dlg.open){childOpen=true;dlg.close('edit');}
    selection=id;measure=Math.max(0,Math.min(partsOf(xml).find(p=>p.id===id).count-1,at));childOpen=true;
    const context={id,name:partsOf(xml).find(p=>p.id===id)?.name,rows:trackRows,playback:rollPlayback,isTrackVisible:v=>v===selection||rollTracks.has(v),toggleTrack:toggleRollTrack,setTracks:setRollTracks,allTracksVisible:()=>rollTrackIds().every(v=>v===selection||rollTracks.has(v)),dirty:()=>dirty,checkpoint:checkpointDocument,discardDraft:()=>draftHandle?.clear(),canUndo:()=>undo.length>0,canRedo:()=>redo.length>0,
-    setTitle:v=>{if(v.trim()){name.value=v.trim();dirty=true;}},canExportNative:!!options.onExportNative,canExportHtml:!!options.onExportHtml,exportDocument:exportDocumentDirect,selectTrack:(v,m,staff)=>switchPart(v,m,{staff}).catch(e=>current?.message(e.message,true)),addTrack:addInstrumentDirect,removeTrack:removeInstrumentDirect,addMeasure:addMeasureDirect,measureOps:async (m,range)=>{try{await commitCurrent();measure=m;openMeasureOps(range);}catch(e){current?.message(e.message,true);}},undo:()=>swapDirect(undo,redo),redo:()=>swapDirect(redo,undo),arcade:arcadeDirect};
+    setTitle:v=>{if(v.trim()){name.value=v.trim();dirty=true;}},canExportNative:!!options.onExportNative,canExportHtml:!!options.onExportHtml,exportDocument:exportDocumentDirect,selectTrack:(v,m,staff)=>switchPart(v,m,{staff}).catch(e=>current?.message(e.message,true)),addTrack:addInstrumentDirect,removeTrack:removeInstrumentDirect,addMeasure:addMeasureDirect,hasMeasureClipboard:()=>!!measureClipboard,measureOps:async (m,range,directKind)=>{if(busy||transitioning)return;busy=true;const host=current?.element;if(host)host.dataset.saving='true';try{await commitCurrent();measure=m;busy=false;if(host)delete host.dataset.saving;openMeasureOps(range,directKind);}catch(e){current?.message(e.message,true);}finally{busy=false;if(host)delete host.dataset.saving;}},undo:()=>swapDirect(undo,redo),redo:()=>swapDirect(redo,undo),arcade:arcadeDirect};
    current=api.open({xml:part,mono:!api.candidate(part),partDraft:true,partLabel:context.name,initialMeasure:measure,initialStaff:staff,durationPreference:viewState||options.durationPreference,initialTitle:name.value,commonMeterTempo:true,fixedMeasureCount:true,workspace:context,keepOpenAfterSave:options.keepOpenAfterSave!==false,saveLabel:options.saveLabel||'Guardar copia',onSave:async v=>{if(current?.snapshot().dirty)await refresh(merge(xml,id,v.xml));await saveDocument();},onSaveFile:options.onSaveFile?async()=>{await commitCurrent();return options.onSaveFile({xml:root.PracticaScoreFiles?.finalizePickup?.(xml)||xml,title:name.value});}:undefined,onClose:reason=>{if(current?.element?.isConnected)return;current=null;childOpen=false;closing=true;draftHandle?.detach();dlg.remove();options.onClose?.(reason);}});
    if(viewState){current.restore({...viewState,sameTrack:selection===viewState.track});if(at!==viewState.measure)current.seek(measure);}
    if(status.textContent)current.message(status.textContent);
