@@ -345,3 +345,26 @@ html[data-appearance=dark] .pse-dialog.pse-reference-editor .pse-button[aria-pre
 html[data-appearance=dark] .pse-dialog.pse-reference-editor .pse-track-measure{color:var(--ref-muted)}
 html[data-appearance=dark] .pse-dialog.pse-reference-editor .pse-button:hover:not(:disabled):not(.pse-primary){background:#354a70;color:#f4f6fb}
 html[data-appearance=dark] .pse-dialog.pse-reference-editor .pse-roll-keyboard{background:var(--ref-key-white)}
+
+/* Common written navigation strip, directly below the measure ruler. */
+.pse-dialog.pse-reference-editor .pse-navmarks-row{position:sticky;top:var(--ref-ruler,31px);z-index:5;flex:0 0 42px;min-height:42px;height:42px;background:var(--ref-bg);border-bottom:1px solid var(--ref-line)}
+.pse-dialog.pse-reference-editor .pse-navmarks-row .pse-track-side{background:var(--ref-bg);padding:0 4px;justify-content:center}
+.pse-dialog.pse-reference-editor .pse-navmarks-side{font-size:11px;min-width:0;height:32px;min-height:32px;padding:0 4px}
+.pse-dialog.pse-reference-editor .pse-navmarks-row .pse-track-lane{height:42px}
+.pse-dialog.pse-reference-editor .pse-navmarks-badge,.pse-dialog.pse-reference-editor .pse-navmarks-volta{position:absolute;min-width:0;max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;font:650 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;height:20px;min-height:20px;padding:1px 3px;border:0;border-radius:4px;background:transparent;color:var(--ref-ink);text-align:center;z-index:3}
+.pse-dialog.pse-reference-editor .pse-navmarks-badge{top:0;background:color-mix(in srgb,var(--ref-blue) 10%,var(--ref-paper));border:1px solid var(--ref-line)}
+.pse-dialog.pse-reference-editor .pse-navmarks-volta{top:21px;border-top:2px solid #b7791f;border-left:1px solid #b7791f;border-right:1px solid #b7791f;border-radius:0;text-align:left;background:color-mix(in srgb,#b7791f 10%,var(--ref-paper));color:var(--ref-ink)}
+.pse-dialog.pse-reference-editor .pse-navmarks-panel{width:min(440px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:var(--ref-paper);color:var(--ref-ink);border:1px solid var(--ref-line);border-radius:16px;box-shadow:0 16px 70px #16274438;padding:16px;display:grid;gap:12px}
+.pse-dialog.pse-reference-editor .pse-navmarks-panel h2{margin:0;font-size:17px}
+.pse-dialog.pse-reference-editor .pse-navmarks-panel p{margin:0;font-size:13px;line-height:1.35;color:var(--ref-muted)}
+.pse-dialog.pse-reference-editor .pse-navmarks-list{display:flex;flex-wrap:wrap;gap:5px}
+.pse-dialog.pse-reference-editor .pse-navmarks-list strong{flex-basis:100%}
+.pse-dialog.pse-reference-editor .pse-navmarks-panel .pse-button{border:1px solid var(--ref-line);font-size:13px;white-space:normal;line-height:1.1;min-height:40px;height:auto;padding:7px 10px}
+.pse-dialog.pse-reference-editor .pse-navmarks-form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pse-dialog.pse-reference-editor .pse-navmarks-form label{display:grid;gap:4px;min-width:0;font-size:12px}
+.pse-dialog.pse-reference-editor .pse-navmarks-form :is(select,input){width:100%;min-height:42px;min-width:0;border:1px solid var(--ref-line);border-radius:8px;background:var(--ref-bg);color:var(--ref-ink);font:inherit;padding:5px}
+.pse-dialog.pse-reference-editor .pse-navmarks-message{color:#c53744!important;min-height:16px}
+.pse-dialog.pse-reference-editor .pse-navmarks-message:empty{display:none}
+.pse-dialog.pse-reference-editor .pse-navmarks-actions{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.pse-dialog.pse-reference-editor .pse-navmarks-actions .pse-danger{color:#c53744}
+@media(max-height:520px){.pse-dialog.pse-reference-editor .pse-navmarks-row{height:36px;min-height:36px;flex-basis:36px}.pse-dialog.pse-reference-editor .pse-navmarks-row .pse-track-lane{height:36px}.pse-dialog.pse-reference-editor .pse-navmarks-badge,.pse-dialog.pse-reference-editor .pse-navmarks-volta{height:17px;min-height:17px;font-size:10px}.pse-dialog.pse-reference-editor .pse-navmarks-volta{top:18px}}

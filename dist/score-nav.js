@@ -297,3 +297,87 @@
  window.PulsoScoreNav=Object.freeze({analyze,rhythmMatches,visitsFromNative,unfold,visitAt,writtenBeat,playbackBeat,prepareOracleXml});
 
 })();
+
+/* Written navigation editor. Kept independent of the playback route resolver:
+   only barline/ending and exact navigation directions are touched. */
+(function(root){
+'use strict';
+const kids=(n,k)=>Array.from(n?.children||[]).filter(e=>!k||e.localName===k);
+const child=(n,k)=>kids(n,k)[0],text=(n,k)=>child(n,k)?.textContent?.trim()||'';
+const parse=x=>{const d=typeof x==='string'?new DOMParser().parseFromString(x,'application/xml'):x.cloneNode(true);if(d.querySelector('parsererror')||d.documentElement.localName!=='score-partwise')throw Error('MusicXML no compatible.');return d;};
+const serialize=d=>new XMLSerializer().serializeToString(d);
+const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' ');
+const JUMP={segno:['Segno','segno'],coda:['Coda','coda'],dc:['D.C.','dacapo'],ds:['D.S.','dalsegno'],'dc-fine':['D.C. al Fine','dacapo'],'ds-fine':['D.S. al Fine','dalsegno'],'dc-coda':['D.C. al Coda','dacapo'],'ds-coda':['D.S. al Coda','dalsegno'],'to-coda':['A la Coda','tocoda'],fine:['Fine','fine']};
+function wordKind(value){const s=norm(value).replace(/\.$/,'');if(['segno','coda','fine','fin'].includes(s))return s==='fin'?'fine':s;if(/^(?:to\s+coda|a\s+(?:la\s+)?coda)$/.test(s))return 'to-coda';const a=/^(d\s*\.?\s*[cs]\.?|da\s+capo|dal\s+segno)(?:\s+al\s+(fine|(?:la\s+)?coda))?$/.exec(s);if(!a)return null;return (/s\.?$|segno$/.test(a[1].trim())?'ds':'dc')+(a[2]?(a[2].includes('fine')?'-fine':'-coda'):'');}
+const make=(p,k,v)=>{const a=p.ownerDocument.createElementNS(p.namespaceURI,k);if(v!==undefined)a.textContent=String(v);return a;};
+const add=(p,k,v)=>{const a=make(p,k,v);p.append(a);return a;};
+const keyOf=m=>[m.kind,m.start,m.end,m.number||'',m.times||'',m.arg||''].join('|');
+const isFirst=m=>m.kind==='volta'&&String(m.number).split(',').includes('1');
+function relatedVoltas(marks,repeat){let result=marks.filter(m=>isFirst(m)&&repeat.start<=m.start&&m.start<=repeat.end&&m.end===repeat.end);for(let i=0;i<result.length;i++){const end=result[i].end;for(const m of marks)if(m.kind==='volta'&&!isFirst(m)&&m.start===end+1&&!result.includes(m))result.push(m);}return result;}
+function dependentVoltas(marks,mark){if(mark.kind==='repeat')return relatedVoltas(marks,mark);if(isFirst(mark)){const repeat=marks.find(r=>r.kind==='repeat'&&relatedVoltas(marks,r).includes(mark));return repeat?relatedVoltas(marks,repeat).filter(m=>m.id!==mark.id):[];}return [];}
+function inventory(d){
+ const parts=kids(d.documentElement,'part'),count=kids(parts[0],'measure').length,numbers=kids(parts[0],'measure').map((m,i)=>m.getAttribute('number')||String(i+1));
+ const all=new Map(),errors=new Set(),ends=new Map();
+ const push=(mark,ref)=>{const key=keyOf(mark),existing=all.get(key);if(!existing)all.set(key,{...mark,id:key,refs:ref?[ref]:[]});else if(ref&&!existing.refs.some(r=>r.node===ref.node))existing.refs.push(ref);};
+ // Gather events by exact written boundary, independently of duplicated parts.
+ const events=new Map(),event=(k,i,v,b,node)=>{const key=[k,i,v].join('|');if(!events.has(key))events.set(key,{k,i,v,refs:[]});events.get(key).refs.push({node,bar:b});};
+ for(const part of parts){const measures=kids(part,'measure');if(measures.length!==count)errors.add('Las pistas no tienen los mismos compases.');
+  for(const [i,m] of measures.entries()){
+   for(const b of kids(m,'barline')){const loc=b.getAttribute('location')||'right';for(const r of kids(b,'repeat')){const dir=r.getAttribute('direction'),start=dir==='forward',index=i+(start&&loc==='right'?1:!start&&loc==='left'?-1:0),times=start?'':(r.getAttribute('times')||'2');if(dir!=='forward'&&dir!=='backward'||loc==='middle'||index<0||index>=count){errors.add('Barra de repetición interna o inválida en compás '+numbers[i]);continue;}event(start?'repeat-start':'repeat-end',index,times,b,r);}
+    for(const e of kids(b,'ending')){const type=e.getAttribute('type'),num=e.getAttribute('number')||'',start=type==='start',index=i+(start&&loc==='right'?1:!start&&loc==='left'?-1:0);if(!['start','stop','discontinue'].includes(type)||!/^\d+(?:\s*,\s*\d+)*$/.test(num)||index<0||index>=count){errors.add('Casilla no compatible en compás '+numbers[i]);continue;}event(start?'volta-start':'volta-end',index,num.replace(/\s/g,''),b,e);}
+   }
+   for(const direction of kids(m,'direction')){const words=[...direction.querySelectorAll('direction-type > words')],symbols=[...direction.querySelectorAll('direction-type > segno,direction-type > coda')],sounds=kids(direction,'sound');const kinds=new Map();for(const w of words){const k=wordKind(w.textContent);if(k)kinds.set(k,{node:w});}
+    for(const sy of symbols)if(!kinds.has(sy.localName))kinds.set(sy.localName,{node:sy});
+    for(const so of sounds)for(const [kind,[,attr]] of Object.entries(JUMP)){if(kind.includes('-fine')||kind.endsWith('-coda')&&kind!=='to-coda')continue;const val=so.getAttribute(attr);if(!val||val==='no')continue;const word=[...kinds.keys()].find(k=>JUMP[k]?.[1]===attr)||kind;push({kind:word,start:i,end:i,arg:['segno','coda','ds','ds-fine','ds-coda','to-coda'].includes(word)?val:''},{node:so,attr,direction});}
+    for(const [kind,{node}] of kinds){const existing=[...all.values()].find(x=>x.kind===kind&&x.start===i&&x.refs.some(r=>r.direction===direction&&r.attr));if(existing)existing.refs.push({node,direction});else push({kind,start:i,end:i,arg:''},{node,direction});}
+   }
+   for(const so of kids(m,'sound'))for(const [kind,[,attr]] of Object.entries(JUMP)){if(!['segno','coda','dc','ds','to-coda','fine'].includes(kind))continue;const val=so.getAttribute(attr);if(val&&val!=='no')push({kind,start:i,end:i,arg:['segno','coda','ds','to-coda'].includes(kind)?val:''},{node:so,attr});}
+  }
+ }
+ for(const a of events.values())if(a.k==='repeat-end'&&[...events.values()].some(b=>b!==a&&b.k===a.k&&b.i===a.i&&b.v!==a.v))errors.add('Las pistas discrepan en las pasadas de repetición del compás '+numbers[a.i]);
+ const list=[...events.values()].sort((a,b)=>a.i-b.i||Number(a.k.endsWith('end'))-Number(b.k.endsWith('end'))),rs=[],vs=new Map();
+ for(const ev of list){
+  if(ev.k==='repeat-start')rs.push(ev);
+  else if(ev.k==='repeat-end'){const start=rs.pop();const times=Number(ev.v);if(!Number.isInteger(times)||times<2||times>32)errors.add('Número de repeticiones inválido en compás '+numbers[ev.i]);const mark={kind:'repeat',start:start?.i??0,end:ev.i,times,implicit:!start},key=keyOf(mark);all.set(key,{...mark,id:key,refs:[...(start?.refs||[]),...ev.refs]});}
+  else if(ev.k==='volta-start'){if(vs.has(ev.v))errors.add('Casilla '+ev.v+' iniciada dos veces.');vs.set(ev.v,ev);}
+  else if(ev.k==='volta-end'){const start=vs.get(ev.v);if(!start){errors.add('Casilla '+ev.v+' sin inicio en compás '+numbers[ev.i]);continue;}vs.delete(ev.v);const mark={kind:'volta',start:start.i,end:ev.i,number:ev.v,discontinue:ev.refs.some(r=>r.node.getAttribute('type')==='discontinue')},key=keyOf(mark);all.set(key,{...mark,id:key,refs:[...start.refs,...ev.refs]});}
+ }
+ for(const v of rs){errors.add('Inicio de repetición sin cierre en compás '+numbers[v.i]);const mark={kind:'repeat-start',start:v.i,end:v.i};all.set(keyOf(mark),{...mark,id:keyOf(mark),refs:v.refs});}
+ for(const v of vs.values()){errors.add('Casilla '+v.v+' sin cierre en compás '+numbers[v.i]);const mark={kind:'volta-start',number:v.v,start:v.i,end:v.i};all.set(keyOf(mark),{...mark,id:keyOf(mark),refs:v.refs});}
+ // Merge visual duplicate without playback attr into its structured equivalent.
+ for(const mark of [...all.values()])if(!mark.arg&&JUMP[mark.kind]){const matching=[...all.values()].filter(x=>x.kind===mark.kind&&x.start===mark.start&&x.arg);if(matching.length===1){matching[0].refs.push(...mark.refs);all.delete(mark.id);}}
+ const marks=[...all.values()].sort((a,b)=>a.start-b.start||a.end-b.end||a.kind.localeCompare(b.kind));
+ const owned=new Set(marks.filter(m=>m.kind==='repeat').flatMap(r=>relatedVoltas(marks,r).map(v=>v.id)));
+ for(const mark of marks.filter(m=>m.kind==='volta'))if(!owned.has(mark.id))errors.add('La casilla '+mark.number+' del compás '+numbers[mark.start]+' no pertenece a una repetición válida.');
+ const targets=(kind,mark,reverse)=>marks.filter(m=>m.kind===kind&&(!mark.arg||!m.arg||mark.arg===m.arg)&&(reverse?m.start<=mark.start:m.start>mark.start));
+ for(const mark of marks){if(mark.kind.startsWith('ds')&&targets('segno',mark,true).length!==1)errors.add('D.S. del compás '+numbers[mark.start]+' necesita un único Segno anterior.');
+  if(mark.kind==='to-coda'&&targets('coda',mark,false).length!==1)errors.add('Salto a Coda del compás '+numbers[mark.start]+' necesita una Coda posterior.');
+  if(mark.kind.endsWith('-fine')&&!marks.some(m=>m.kind==='fine'&&m.start<mark.start))errors.add('El salto del compás '+numbers[mark.start]+' necesita un Fine anterior.');
+  if(mark.kind.endsWith('-coda')&&mark.kind!=='to-coda'&&!marks.some(m=>m.kind==='to-coda'&&m.start<mark.start&&targets('coda',m,false).some(x=>x.start>mark.start)))errors.add('El salto del compás '+numbers[mark.start]+' necesita un salto a Coda anterior y una Coda posterior.');
+ }
+ return {parts,count,numbers,marks,errors:[...errors]};
+}
+function list(x){const inv=inventory(parse(x));return {count:inv.count,numbers:inv.numbers,marks:inv.marks.map(({refs,...m})=>({...m,dependentCount:dependentVoltas(inv.marks,m).length})),errors:inv.errors};}
+function cleanup(ref){const {node,attr,direction,bar}=ref;if(!node?.parentNode)return;if(attr){node.removeAttribute(attr);if(!node.attributes.length&&!node.children.length)node.remove();}else node.remove();if(bar){if(node.localName==='repeat'&&!bar.querySelector('repeat,ending')&&kids(bar).every(n=>n.localName==='bar-style')&&['light-heavy','heavy-light'].includes(text(bar,'bar-style'))){child(bar,'bar-style')?.remove();}if(!kids(bar).length)bar.remove();}if(direction){for(const x of kids(direction,'direction-type'))if(!kids(x).length)x.remove();if(!kids(direction).some(x=>x.localName==='direction-type'||x.localName==='sound'||x.localName==='listening'))direction.remove();}}
+function boundary(m,location){let b=kids(m,'barline').find(e=>(e.getAttribute('location')||'right')===location);if(!b){b=make(m,'barline');b.setAttribute('location',location);if(location==='left')m.insertBefore(b,kids(m).find(e=>!['print','attributes','grouping','link','bookmark'].includes(e.localName))||null);else m.append(b);}return b;}
+function insertRepeat(m,location,dir,times){const b=boundary(m,location);if(child(b,'repeat'))throw Error('Ya hay una repetición en esa barra.');const r=add(b,'repeat');r.setAttribute('direction',dir);if(dir==='backward')r.setAttribute('times',String(times));if(!child(b,'bar-style')){const style=make(b,'bar-style',dir==='forward'?'heavy-light':'light-heavy');b.insertBefore(style,b.firstChild);}}
+function insertVolta(m,location,type,number){const b=boundary(m,location);if(child(b,'ending'))throw Error('Ya hay una casilla en esa barra.');const e=make(b,'ending',type==='start'?number+'.':undefined);e.setAttribute('number',number);e.setAttribute('type',type);b.insertBefore(e,child(b,'repeat')||null);}
+function durationAt(part,index){let div=1,pos=0,extent=0;for(const m of kids(part,'measure').slice(0,index+1)){pos=extent=0;let last=0;for(const node of kids(m)){if(node.localName==='attributes')div=Number(text(node,'divisions'))||div;else if(node.localName==='note'&&!child(node,'grace')){let duration=Number(text(node,'duration'))||0;if(!child(node,'chord')){last=pos;pos+=duration;}extent=Math.max(extent,last+duration,pos);}else if(['forward','backup'].includes(node.localName)){pos+=(node.localName==='forward'?1:-1)*Number(text(node,'duration'));extent=Math.max(extent,pos);}}}return {pos,extent,div};}
+function ensureTargetSound(inv,kind,arg){const matches=inv.marks.filter(m=>m.kind===kind&&(!m.arg||m.arg===arg));if(matches.length!==1)return;const m=matches[0];if(m.arg)return;const ref=m.refs.find(r=>r.direction);if(!ref)return;const so=child(ref.direction,'sound')||add(ref.direction,'sound');so.setAttribute(kind,arg);}
+function insertJump(inv,kind,index,arg){const [label,attr]=JUMP[kind]||[];if(!attr)throw Error('Marca no compatible.');const part=inv.parts[0],m=kids(part,'measure')[index],early=['segno','coda'].includes(kind),d=make(m,'direction');d.setAttribute('placement','above');const dt=add(d,'direction-type');if(early)add(dt,kind);else add(dt,'words',label);
+ if(early){m.insertBefore(d,kids(m).find(x=>['note','backup','forward','direction','sound','barline'].includes(x.localName)&&!(x.localName==='barline'&&x.getAttribute('location')==='left'))||null);}else{const {pos,extent}=durationAt(part,index),delta=extent-pos;if(delta){const off=add(d,'offset',delta);off.setAttribute('sound','yes');}m.insertBefore(d,kids(m,'barline').find(b=>(b.getAttribute('location')||'right')==='right')||null);}
+ if(kind.startsWith('ds'))ensureTargetSound(inv,'segno',arg||'segno');if(kind==='to-coda')ensureTargetSound(inv,'coda',arg||'coda');const value=kind==='segno'||kind==='coda'?(arg||kind):kind.startsWith('ds')?(arg||'segno'):kind==='to-coda'?(arg||'coda'):'yes';add(d,'sound').setAttribute(attr,value);
+}
+function edit(x,{removeId=null,kind=null,start=0,end=start,times=2,number='1',arg=''}={}){
+ const d=parse(x),before=inventory(d);if(!before.count)throw Error('No hay compases.');if(before.parts.some(p=>kids(p,'measure').length!==before.count))throw Error('Las pistas no tienen compases sincronizados.');
+ if(removeId){const old=before.marks.find(m=>m.id===removeId);if(!old)throw Error('La marca ya no existe.');for(const ref of old.refs)cleanup(ref);if(!kind)for(const m of dependentVoltas(before.marks,old))for(const ref of m.refs)cleanup(ref);}
+ if(kind){if(!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<start||end>=before.count)throw Error('Selecciona compases válidos.');
+  if(kind==='repeat'){if(!Number.isInteger(times)||times<2||times>32)throw Error('Selecciona entre 2 y 32 pasadas.');const others=inventory(d).marks.filter(m=>m.kind==='repeat');if(others.some(m=>m.start===start||m.end===end||(m.start<start&&start<=m.end&&m.end<end)||(start<m.start&&m.start<=end&&end<m.end)))throw Error('La repetición cruza o comparte una barra con otra repetición.');for(const p of before.parts){const ms=kids(p,'measure');insertRepeat(ms[start],'left','forward');insertRepeat(ms[end],'right','backward',times);}}
+  else if(kind==='volta'){number=String(number);if(!['1','2'].includes(number))throw Error('Elige primera o segunda casilla.');if(inventory(d).marks.some(m=>m.kind==='volta'&&start<=m.end&&m.start<=end))throw Error('La casilla se superpone a otra casilla.');for(const p of before.parts){const ms=kids(p,'measure');insertVolta(ms[start],'left','start',number);insertVolta(ms[end],'right','stop',number);}}
+  else if(JUMP[kind]){const inv=inventory(d);if(inv.marks.some(m=>m.kind===kind&&m.start===start))throw Error('Ya existe esa indicación en el compás.');if(kind.startsWith('ds')&&!arg){const dest=inv.marks.filter(m=>m.kind==='segno'&&m.start<=start);if(dest.length===1)arg=dest[0].arg||'segno';}if(kind==='to-coda'&&!arg){const dest=inv.marks.filter(m=>m.kind==='coda'&&m.start>start);if(dest.length===1)arg=dest[0].arg||'coda';}insertJump(inv,kind,start,arg);}
+  else throw Error('Marca no compatible.');
+ }
+ const after=inventory(d),fresh=after.errors.filter(x=>!before.errors.includes(x));if(fresh.length)throw Error(fresh[0]);return serialize(d);
+}
+root.PracticaNavigationEdit=Object.freeze({list,edit,JUMP});
+})(globalThis);

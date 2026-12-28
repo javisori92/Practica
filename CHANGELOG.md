@@ -1,3 +1,8 @@
+## 1.1.156
+
+- Editor de partituras: las repeticiones, casillas y saltos se muestran en una franja compartida bajo la regla superior. Permite gestionarlos con validación de destinos y dependencias, sin modificar las notas, y deshacer los cambios.
+- Desplegar repeticiones: crea y guarda una copia independiente siguiendo el recorrido comprobado por el motor MuseScore, con todas las pistas sincronizadas. Conserva el original y el borrador; comprueba el límite de compases y los metadatos de Arcade.
+
 ## 1.1.155
 
 - Piano roll: escribir notas en los huecos ahora sustituye únicamente la parte ocupada del silencio escrito, sin modificar las notas contiguas ni las otras voces. Si la figura elegida o recordada es demasiado larga, se utiliza la figura válida más larga que quepa en el hueco. Los silencios con indicaciones protegidas y los solapamientos reales siguen protegidos. Copiar, pegar y repetir conservan los fragmentos restantes de silencio.
