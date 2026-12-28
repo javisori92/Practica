@@ -6,9 +6,9 @@ function section(start,end){
  assert(a>=0&&b>a);
  return html.slice(a,b);
 }
-const ctx=vm.createContext({});
+const ctx=vm.createContext({cap:(v,min,max)=>Math.max(min,Math.min(v,max))});
 vm.runInContext(section('const playbackWindows=', 'function playerTime(')+
- section('function presentationTime(', 'function animate(')+
+ section('function playbackPosition(', 'function animate(')+
  section('function scrollPaper(', 'function followContinuous('),ctx);
 
 // Real-time attacks and releases must still match a full timeline scan,
@@ -21,20 +21,27 @@ for(const beat of [0,1.25,888.01,123,122.99999999,1249.75,1300,0]){
  assert(end-first<260);
  assert.deepEqual(list.slice(first,end).filter(n=>n.beat+n.duration>=beat-1),list.filter(n=>n.beat+n.duration>=beat-1&&n.beat<=beat+4));
 }
+// The visual transport must track audio output even when a frame is late,
+// playback resumes in the middle of a note or the tempo is changed.
 for(const hz of [60,90,120]){
- const session={start:1};
- let last=0;
- for(let i=0;i<5*hz;i++){
-  const t=i/hz;
-  const visual=ctx.presentationTime(session,Math.round(t*50)/50,t*1000);
-  assert(Math.abs(t-visual)<.011);
-  if(i)assert(Math.abs(visual-last-1/hz)<.003);
-  last=visual;
+ for(const bpm of [60,120,125,180]){
+  const source=[{beat:7,duration:3}],from=8,outputStart=12;
+  const h={from,to:100,outputStart,start:outputStart-from*60/bpm,beatAt:t=>t*bpm/60};
+  assert.equal(ctx.playbackPosition(h,11.86),from);
+  assert.equal(ctx.soundingNotes(h,source,from).length,0);
+  h.audibleStarted=true;
+  assert.equal(ctx.soundingNotes(h,source,from).length,1);
+  for(let i=0;i<5*hz;i++){
+   const t=i/hz+(i>=hz?.137:0);
+   const beat=ctx.playbackPosition(h,outputStart+t);
+   assert(Math.abs(beat-(from+t*bpm/60))<1e-10);
+  }
+  assert.equal(ctx.playbackPosition(h,200),h.to);
  }
- assert.equal(ctx.presentationTime(session,7,7000),7);
- session.start=2;
- assert.equal(ctx.presentationTime(session,7.035,7016),7.035);
 }
+assert(!html.includes('presentationTime('));
+assert(html.includes('h.audibleStarted=audible>=h.outputStart;'));
+assert(html.includes('timeBeat=playbackPosition(h,audible);'));
 const paper={style:{}},outer={pos:0,get scrollLeft(){return this.pos},set scrollLeft(v){this.pos=Math.round(v)}};
 for(const x of [0,.1,.25,.5,.75,1,7.4,7.05,0]){
  ctx.scrollPaper(outer,paper,x);

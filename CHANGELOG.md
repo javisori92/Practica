@@ -1,3 +1,8 @@
+## 1.1.162
+
+- Sincronización de las barras y la partitura con el reloj de salida del audio. Se mantienen las mejoras de dibujo y de búsqueda de notas de la versión anterior.
+- El teclado y los destellos de las barras esperan al inicio de la reproducción, incluso al retomar una obra a mitad de compás. Las pausas y los cambios de tempo toman la posición audible en el momento de pulsar.
+
 ## 1.1.161
 
 - Reproducción más fluida en partitura y barras. Interpolación del reloj visual, desplazamiento con precisión inferior a un píxel y búsqueda de notas visibles sin recorrer toda la obra en cada fotograma.
