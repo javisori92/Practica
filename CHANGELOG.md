@@ -1,3 +1,9 @@
+## 1.1.164
+
+- Interpretación expresiva automática: pedal compartido guiado por compás, bajos y armonía, con prioridad para pedal escrito y articulaciones, y decaimiento en los silencios conjuntos.
+- Acentos métricos naturales, balance entre voces del mismo pentagrama y legato en pasajes sin articulaciones escritas; se conserva el nivel base de los matices y la interpretación MIDI registrada. La opción también está disponible para instrumentos distintos del piano y conjuntos.
+- Editor Arcade: las voces internas de un mismo instrumento y pentagrama se muestran en una pista común, manteniendo referencias de origen y edición independiente.
+
 ## 1.1.163
 
 - Vista superior de pistas en los editores normal y Arcade: compases con anchura legible de forma predeterminada; cuando se reduce el zoom, las etiquetas se espacian automáticamente para evitar solapamientos. Se conservan todos los destinos de compás.

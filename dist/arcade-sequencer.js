@@ -156,25 +156,32 @@ async function open(options,V){
  const initialSource=sourceRows.find(r=>r.id===options.initialTrackId)||sourceRows.find(r=>r.id===savedCfg?.trackId)||(!V.requiresVoice(piece)?sourceRows.find(r=>String(r.t.xmlStaff)==='1'):null)||sourceRows.find(r=>r.index===V.suggestion(piece))||sourceRows[0];
  let existing=savedCfg?.kind!=='source'&&savedCfg?sourceRows.find(r=>r.id===savedCfg.trackId):null;
  let model=existing?.t.xmlPart?{doc:V.parseDoc(sourceXml),id:existing.t.xmlPart}:null;
- let source=sourceRows.filter(r=>r!==existing),originalRows=[],srcById=new Map(),palette=new Map();const transpose=t=>Number(options.transpose?options.transpose(piece,t):t.transpose)||0;
+ let source=sourceRows.filter(r=>r!==existing),originalRows=[],srcById=new Map(),rawById=new Map(),palette=new Map();const transpose=t=>Number(options.transpose?options.transpose(piece,t):t.transpose)||0;
  let count=0;const nextId=()=> 'a'+(++count);
  const sourceNote=(r,n,j)=>({...n,uid:'s'+r.index+'-'+j,row:r.id,midi:n.midi+transpose(r.t),keyFifths:options.keyShift?options.keyShift(n.keyFifths,transpose(r.t)):n.keyFifths,cuts:[{trackId:r.id,eventId:V.eventId(n,r.t,r.index,j),midi:n.midi,start:n.beat,end:n.beat+n.duration,lo:n.beat,hi:n.beat+n.duration}]});
  function rebuildRows(){
   sourceRows=V.choices(piece);existing=savedCfg?.kind!=='source'&&savedCfg?sourceRows.find(r=>r.id===savedCfg.trackId):null;
   source=sourceRows.filter(r=>r!==existing&&(!sourceOnly||!/^PraticaArcadeMelody\d*$/.test(r.t.xmlPart||'')));model=existing?.t.xmlPart?{doc:V.parseDoc(sourceXml),id:existing.t.xmlPart}:null;
   measureLabels=labels(sourceXml);edges=V.boundaries(piece);end=edges.at(-1);
-  palette=new Map(source.map((r,i)=>[r.id,COLORS[i%COLORS.length]]));palette.set(ARC,'#e48329');
-  originalRows=source.map(r=>({...r,name:r.t.name||'Pista '+(r.index+1),notes:r.t.notes.map((n,j)=>sourceNote(r,n,j)).filter(n=>n.midi>=12&&n.midi<=127&&!r.t.percussion)}));
+  // MusicXML voice numbers distinguish contrapuntal strands, not instruments.
+  // Retain every original stable source ID for Arcade reservations; only the
+  // sequencer lanes are grouped by part and staff. MIDI/legacy tracks stay apart.
+  rawById=new Map(source.map(r=>[r.id,{...r,notes:r.t.notes.map((n,j)=>sourceNote(r,n,j)).filter(n=>n.midi>=12&&n.midi<=127&&!r.t.percussion)}]));
+  const groups=new Map(),staffs=new Map();
+  for(const r of source){if(!r.t.xmlPart)continue;const set=staffs.get(r.t.xmlPart)||new Set();set.add(String(r.t.xmlStaff||1));staffs.set(r.t.xmlPart,set);}
+  for(const r of source){const t=r.t,key=t.xmlPart?JSON.stringify(['staff',t.xmlPart,String(t.xmlStaff||1)]):r.id,g=groups.get(key)||{...r,sources:[],notes:[]};g.sources.push(r);g.notes.push(...rawById.get(r.id).notes.map(n=>({...n,row:g.id,sourceRow:r.id,sourceVoice:String(t.xmlVoice||1)})));groups.set(key,g);}
+  originalRows=[...groups.values()].map(g=>{const t=g.t,part=t.xmlPart&&piece.layoutInfo?.find(x=>x.xmlPart===t.xmlPart),multiStaff=t.xmlPart&&(staffs.get(t.xmlPart)?.size>1||part?.staves?.length>1);const base=part?.name||String(t.name||'Pista '+(g.index+1)).replace(/ · pentagrama \d+ \/ voz \d+$/,'');return {...g,name:multiStaff?base+' · pentagrama '+(t.xmlStaff||1):base,notes:sort(g.notes)};});
+  palette=new Map(originalRows.map((r,i)=>[r.id,COLORS[i%COLORS.length]]));palette.set(ARC,'#e48329');
   for(const [j,t] of (piece.playbackOnlyTracks||[]).entries()){const id='@percussion:'+j;palette.set(id,'#87939d');originalRows.push({id,t,name:t.name||'Percusión',notes:(t.notes||[]).filter(n=>Number.isInteger(n.midi)&&n.midi>=12&&n.midi<=127).map((n,i)=>({...n,uid:'p'+j+'-'+i,row:id,cuts:[],percussion:true}))});}
   srcById=new Map(originalRows.map(r=>[r.id,r]));
  }
  rebuildRows();
- const allFromTracks=rs=>{const rows=rs.flatMap(r=>srcById.get(r.id)?.notes||[]),chosen=root.PracticaArcade?.melody&&root.PracticaArcade?.monophonicTargets?root.PracticaArcade.monophonicTargets(root.PracticaArcade.melody(rows,[]).targets).targets:V.upper(rows);return sort(chosen.map(n=>({...segment(rows.find(x=>x.uid===n.uid)||n,n.beat,n.beat+n.duration),uid:nextId(),row:ARC})));};
+ const allFromTracks=rs=>{const rows=rs.flatMap(r=>r.notes||rawById.get(r.id)?.notes||[]),chosen=root.PracticaArcade?.melody&&root.PracticaArcade?.monophonicTargets?root.PracticaArcade.monophonicTargets(root.PracticaArcade.melody(rows,[]).targets).targets:V.upper(rows);return sort(chosen.map(n=>({...segment(rows.find(x=>x.uid===n.uid)||n,n.beat,n.beat+n.duration),uid:nextId(),row:ARC})));};
  const allFromTrack=r=>allFromTracks([r]);
  let independent=[],legacy=savedCfg?.kind==='legacy',notes;
  function loadGuide(){
   if(!existing)throw Error('La melodía Arcade no se encuentra en el documento editado.');
-  const used=new Set();notes=sort(existing.t.notes.map(n=>{const cuts=(savedCfg?.cuts||[]).filter(c=>!used.has(cutKey(c))&&Math.abs(c.lo-n.beat)<EPS&&c.hi<=n.beat+n.duration+EPS&&(c.midi+transpose(srcById.get(c.trackId)?.t||{})===n.midi));cuts.forEach(c=>used.add(cutKey(c)));return {...n,uid:nextId(),row:ARC,cuts};}));
+  const used=new Set();notes=sort(existing.t.notes.map(n=>{const cuts=(savedCfg?.cuts||[]).filter(c=>!used.has(cutKey(c))&&Math.abs(c.lo-n.beat)<EPS&&c.hi<=n.beat+n.duration+EPS&&(c.midi+transpose(rawById.get(c.trackId)?.t||{})===n.midi));cuts.forEach(c=>used.add(cutKey(c)));return {...n,uid:nextId(),row:ARC,cuts};}));
   independent=(savedCfg?.cuts||[]).filter(c=>!used.has(cutKey(c)));
  }
  if(sourceOnly)notes=[];else if(existing)loadGuide();else{const requested=Array.isArray(options.initialTrackIds)?source.filter(r=>options.initialTrackIds.includes(r.id)):[];notes=requested.length?allFromTracks(requested):allFromTrack(initialSource);}
@@ -410,7 +417,7 @@ async function open(options,V){
   // Row borders are absolute too: CSS repeating gradients round fractional tiles.
   const firstRow=Math.max(0,Math.floor(top/rowHeight)),lastRow=Math.min(topPitch-bottomPitch+1,Math.ceil(bottom/rowHeight));
   for(let i=firstRow;i<=lastRow;i++){if([1,3,6,8,10].includes((topPitch-i)%12)){const stripe=el('span','as-roll-pitch-stripe');stripe.style.top=(i*rowHeight)+'px';stripe.style.height=rowHeight+'px';gridLines.prepend(stripe);}const line=el('span','as-roll-pitch-line');line.style.top=(i*rowHeight)+'px';line.dataset.row=String(i);gridLines.append(line);}
-  noteLayer.replaceChildren();for(const n of visualNotes()){const y=rowY(n.midi);if(!overlap(n,lo,hi)||y<top||y>bottom)continue;const b=el('button','as-note'+(chosen.has(n.uid)?' as-picked':'')+(n.row===ARC?' as-arc':' as-source'),noteName(n.midi));b.type='button';b.dataset.uid=n.uid;if(n.row===ARC&&layout){b.classList.toggle('as-compact-outside',!projected()&&(n.midi<layout.lo||n.midi>layout.hi));b.classList.toggle('as-compact-shifted',projected()&&n.originalMidi!==n.midi);}b.style.cssText='left:'+n.beat*px+'px;top:'+y+'px;width:'+Math.max(3,n.duration*px-1)+'px;height:'+(rowHeight-3)+'px;--note-color:'+palette.get(n.row);b.setAttribute('aria-label',noteName(n.midi)+' · '+(n.row===ARC?'Arcade':srcById.get(n.row)?.name)+' · pulso '+fmt(n.beat));b.setAttribute('aria-pressed',String(chosen.has(n.uid)));b.title=b.getAttribute('aria-label')+(projected()&&n.row===ARC?' · Suena '+noteName(n.originalMidi):'');if(n.row===ARC&&!projected()&&!draftLayout){const start=el('span','as-resize-start'),handle=el('span','as-resize');for(const h of [start,handle])h.setAttribute('aria-hidden','true');b.append(start,handle);}b.onpointerdown=e=>noteDown(e,n,b);b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectNote(n,e.shiftKey);}};noteLayer.append(b);}
+  noteLayer.replaceChildren();for(const n of visualNotes()){const y=rowY(n.midi);if(!overlap(n,lo,hi)||y<top||y>bottom)continue;const b=el('button','as-note'+(chosen.has(n.uid)?' as-picked':'')+(n.row===ARC?' as-arc':' as-source'),noteName(n.midi));b.type='button';b.dataset.uid=n.uid;if(n.row!==ARC&&n.sourceVoice){b.dataset.sourceVoice=n.sourceVoice;b.dataset.sourceTrack=n.sourceRow;}if(n.row===ARC&&layout){b.classList.toggle('as-compact-outside',!projected()&&(n.midi<layout.lo||n.midi>layout.hi));b.classList.toggle('as-compact-shifted',projected()&&n.originalMidi!==n.midi);}b.style.cssText='left:'+n.beat*px+'px;top:'+y+'px;width:'+Math.max(3,n.duration*px-1)+'px;height:'+(rowHeight-3)+'px;--note-color:'+palette.get(n.row);b.setAttribute('aria-label',noteName(n.midi)+' · '+(n.row===ARC?'Arcade':srcById.get(n.row)?.name)+' · pulso '+fmt(n.beat));b.setAttribute('aria-pressed',String(chosen.has(n.uid)));b.title=b.getAttribute('aria-label')+(n.row!==ARC&&srcById.get(n.row)?.sources?.length>1?' · voz '+n.sourceVoice:'')+(projected()&&n.row===ARC?' · Suena '+noteName(n.originalMidi):'');if(n.row===ARC&&!projected()&&!draftLayout){const start=el('span','as-resize-start'),handle=el('span','as-resize');for(const h of [start,handle])h.setAttribute('aria-hidden','true');b.append(start,handle);}b.onpointerdown=e=>noteDown(e,n,b);b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectNote(n,e.shiftKey);}};noteLayer.append(b);}
    rangeLayer.hidden=!range;if(range){rangeLayer.style.left=range[0]*px+'px';rangeLayer.style.width=(range[1]-range[0])*px+'px';}paintDrag(gesture);drawCursors();}
  function buildRoll(){if(scrollCenter||topPitch===127&&bottomPitch===12)updatePitch();const height=(topPitch-bottomPitch+1)*rowHeight;keys.replaceChildren();for(let m=topPitch;m>=bottomPitch;m--){const key=el('div','as-key'+([1,3,6,8,10].includes(m%12)?' black':''),noteName(m));key.style.height=rowHeight+'px';key.style.top=rowY(m)+'px';const layout=active===ARC?displayedLayout():null;if(layout&&m>=layout.lo&&m<=layout.hi)key.classList.add('as-compact-key');keys.append(key);}// Keep equal scroll extent to the track overview despite the slim piano keys.
  rollContent.style.cssText='width:'+(layoutWidth+gutter())+'px;height:'+height+'px';gridCanvas.style.cssText='width:'+layoutWidth+'px;height:'+height+'px;--as-row:'+rowHeight+'px;--as-beat:'+px+'px;--as-step:'+Math.max(2,px*step)+'px';if(scrollCenter){const first=visualNotes().find(n=>n.beat>=cursor-EPS)||visualNotes()[0];roll.scrollTop=Math.max(0,rowY(first?.midi||64)-roll.clientHeight*.46);scrollCenter=false;}drawRoll();}
@@ -455,11 +462,11 @@ async function open(options,V){
   return audibleRows().filter(n=>canHear(n.row)&&mixOf(n.row).volume>0);
  }
  function audibleRows(){
-  const timbre=n=>n.row===ARC?'piano':root.PracticaEnsemble?.noteTimbre(n,srcById.get(n.row)?.t||{})||srcById.get(n.row)?.t.soundInstrument||'piano';
+  const timbre=n=>n.row===ARC?'piano':root.PracticaEnsemble?.noteTimbre(n,(rawById.get(n.sourceRow)||srcById.get(n.row))?.t||{})||(rawById.get(n.sourceRow)||srcById.get(n.row))?.t.soundInstrument||'piano';
   if(sourceOnly)return originalRows.filter(r=>mix||visible.has(r.id)).flatMap(r=>r.notes.map(n=>({...n,timbre:timbre(n)})));
   if(!mix&&!visible.has(ARC))return visibleNotes().map(n=>({...n,timbre:timbre(n)}));
   const byEvent=new Map();for(const c of (canHear(ARC)?effectiveCuts():[])){const key=c.trackId+'|'+c.eventId,rows=byEvent.get(key)||[];rows.push(c);byEvent.set(key,rows);}
-  return [...(canHear(ARC)?notes.map(n=>({...n,row:ARC,timbre:'piano'})):[]),...originalRows.filter(r=>mix||visible.has(r.id)).flatMap(r=>r.notes.flatMap(n=>V.cutNote(n,byEvent.get(r.id+'|'+n.cuts[0]?.eventId)||[]).map(n=>({...n,timbre:timbre(n)}))))];
+  return [...(canHear(ARC)?notes.map(n=>({...n,row:ARC,timbre:'piano'})):[]),...originalRows.filter(r=>mix||visible.has(r.id)).flatMap(r=>r.notes.flatMap(n=>V.cutNote(n,byEvent.get((n.cuts[0]?.trackId||r.id)+'|'+n.cuts[0]?.eventId)||[]).map(n=>({...n,timbre:timbre(n)}))))];
  }
  function silence(){epoch++;clearInterval(audioTimer);cancelAnimationFrame(raf);audioTimer=null;raf=0;for(const a of scheduled){try{a.o.stop();}catch{}try{a.o.disconnect();a.v?.disconnect();}catch{}}scheduled=[];playing=false;playPending=false;refreshButtons();}
  function nowBeat(){return playing&&ctx?clamp(clock.beatAt(ctx.currentTime-origin),0,end):cursor;}
