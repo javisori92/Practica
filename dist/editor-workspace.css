@@ -416,3 +416,10 @@ html[data-appearance=dark] .pse-local-panel{background:#19263c;color:#eef3ff;col
 @media(max-width:350px){.pse-dialog.pse-reference-editor .pse-navigation .pse-transport-play{--pse-play-size:32px}}
 @media(max-height:520px){.pse-dialog.pse-reference-editor .pse-navigation .pse-transport-play{--pse-play-size:35px}}
 .pse-dialog.pse-reference-editor .pse-measure-number{background:var(--ref-bg);padding-inline:2px}
+.pse-reference-editor .pse-context-tools{display:grid;gap:6px}
+.pse-reference-editor .pse-context-tools .pse-selection-tools:not([hidden]),.pse-reference-editor .pse-transfer:not([hidden]){display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pse-reference-editor .pse-transfer .pse-button{flex:1}
+.pse-reference-editor .pse-tool-group[open]>summary{color:#3478ed}
+.pse-reference-editor .pse-tool-group>section{padding-block:5px}
+.pse-dialog.pse-reference-editor .pse-roll-edit-actions button[hidden],.pse-dialog.pse-reference-editor .pse-roll-advanced-content button[hidden]{display:none!important}
+.pse-dialog.pse-reference-editor .pse-roll-edit-actions .pse-context-repeat{font-size:17px;font-weight:650;color:#3478ed}

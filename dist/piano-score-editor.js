@@ -1014,7 +1014,7 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
  if(workspace){addMeasureBtn.disabled=false;addMeasureBtn.hidden=false;addMeasureBtn.onclick=()=>workspace.addMeasure();}
  editorIcon(addDirect,'note','Añadir nota',{caption:'Nota'});editorIcon(changePointBtn,'properties','Propiedades del compás y tempo',{caption:'Cambios'});editorIcon(addMeasureBtn,'measure','Añadir compás',{caption:'Añadir compás'});
  const advanced=n('details','','pse-roll-advanced'),advancedContent=n('div','','pse-roll-advanced-content'),advancedActions=n('div','','pse-roll-advanced-actions'),advancedSummary=editorIcon(n('summary'),'view','Opciones de vista, rejilla y partitura',{caption:'Más opciones'});
- advancedSummary.textContent='⋯';advancedSummary.setAttribute('aria-label','Más opciones');advanced.append(advancedSummary,advancedContent);const closeTools=button('Cerrar',()=>{advanced.open=false;},'pse-close-tools');advancedContent.prepend(closeTools);const compactPreview=button('Vista de partitura',()=>{changeView(viewMode==='bars'?'staff':'bars');compactPreview.textContent=viewMode==='bars'?'Vista de partitura':'Volver a barras';advanced.open=false;},'pse-preview-compact');advancedActions.append(addMeasureBtn,changePointBtn,pointCaption,compactPreview);
+ advancedSummary.textContent='⋯';advancedSummary.setAttribute('aria-label','Más opciones');advanced.append(advancedSummary,advancedContent);const closeTools=button('Cerrar',()=>{advanced.open=false;},'pse-close-tools');advancedContent.prepend(closeTools);const compactPreview=button('Vista de partitura',()=>{changeView(viewMode==='bars'?'staff':'bars');compactPreview.textContent=viewMode==='bars'?'Vista de partitura':'Volver a barras';advanced.open=false;},'pse-preview-compact');advancedActions.append(addMeasureBtn,changePointBtn,pointCaption);
  const toolSection=(title,body)=>{const section=n('section','','pse-tool-section');section.append(n('h3',title,'pse-tool-heading'),body);return section;};
  const durationSetting=n('label','','pse-duration-setting'),reuseBox=n('input','','',{type:'checkbox','aria-label':'Reutilizar última duración'});reuseBox.checked=reuseDuration;durationSetting.append(reuseBox,n('span','Reutilizar última duración'));reuseBox.onchange=()=>{reuseDuration=reuseBox.checked;try{root.localStorage?.setItem(durationKey,String(reuseDuration))}catch{}updateDuration();};advancedContent.append(toolSection('Vista y zoom',zoomTools),toolSection('Partitura',advancedActions),toolSection('Escritura',durationSetting));
  // A separate compact sheet keeps the piano-roll itself free of permanent controls.
@@ -1553,7 +1553,7 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
   if(!reviewMode&&root.PracticaNavigationEdit)advancedActions.append(button('Marcas de navegación…',()=>{advanced.open=false;openNavigationMarks(mi);},'pse-navmarks-open'));
   if(workspace){advancedActions.append(button('Arcade',()=>workspace.arcade(),'pse-track-arcade'));}
   const allTracksButton=workspace?.setTracks?button('Todas',()=>{pauseTransport({announce:false});workspace.setTracks(!workspace.allTracksVisible());render();refreshTransport();},'pse-tracks-all'):null;if(allTracksButton){advancedActions.append(allTracksButton);}
-  overview.setAttribute('aria-label','Pistas y compases · pellizca para ampliar o reducir');overview.append(overviewBoard);split.append(grip);quick.append(quickLabel,quickRange);lowerHead.append(activeLabel);advancedActions.append(addTools);
+  overview.setAttribute('aria-label','Pistas y compases · pellizca para ampliar o reducir');overview.append(overviewBoard);split.append(grip);quick.append(quickLabel,quickRange);lowerHead.append(activeLabel);durationSetting.after(addTools);
  // Staff identity is independent from visibility, selection and audition.
  const mixState=workspace?.trackMix||new Map();
  const partKey=workspace?.id||'local';
@@ -1783,20 +1783,35 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
   transfers.append(button('Mover a pista…',()=>{advanced.open=false;sendNotes(false);}),button('Copiar a pista…',()=>{advanced.open=false;sendNotes(true);}));
   advancedContent.insertBefore(transfers,closeTools.nextSibling);
  }
+ // Keep the command instances and their state when changing context.
+ const contextRepeat=button('Repetir',repeatNotes,'pse-context-repeat');
+ contextRepeat.title='Repetir nota, acorde o selección';contextRepeat.setAttribute('aria-label',contextRepeat.title);
+ editButtons.insertBefore(contextRepeat,deleteBtn);
+ loopBtn.title='Bucle de reproducción';loopBtn.setAttribute('aria-label',loopBtn.title);
+ transportOptions.title='Mostrar u ocultar pistas';
+ advancedSummary.setAttribute('aria-label','Herramientas del editor');
+ const prefs=n('div','','pse-roll-advanced-actions');
+ prefs.append(help);advancedContent.append(toolSection('Preferencias',prefs));
  const groups=new Map();
  for(const section of advancedContent.querySelectorAll(':scope > .pse-tool-section')){
   const heading=section.querySelector('h3');if(!heading||section.hidden)continue;
-  const name=({'Entrada manual (opcional)':'Escritura','Grupos irregulares':'Rejilla y grupos irregulares','Propiedades musicales':'Partitura'})[heading.textContent]||heading.textContent;
+  const label=heading.textContent;
+  if(label==='Ayuda'){section.remove();continue;}
+  if(label==='Selección de notas'||label==='Repetir'){section.remove();continue;}
+  const name=({'Vista y zoom':'Vista','Zoom de pistas':'Vista','Entrada manual (opcional)':'Escritura','Grupos irregulares':'Escritura','Rejilla y grupos irregulares':'Escritura','Propiedades musicales':'Partitura','Arcade':'Partitura'})[label]||label;
   if(groups.has(name)){groups.get(name).append(section);heading.hidden=true;continue;}
   const details=n('details','','pse-tool-group'),summary=n('summary',name);groups.set(name,details);
   section.replaceWith(details);details.append(summary,section);heading.hidden=true;
  }
- advanced.addEventListener('toggle',()=>{if(!advanced.open)return;
-  for(const group of advancedContent.querySelectorAll('.pse-tool-group')){
-   const text=group.firstChild.textContent;
-   group.hidden=text==='Selección de notas'&&selectionTools.hidden;
-  }
+ const contextTools=n('div','','pse-context-tools');
+ contextTools.append(selectionTools,repeatNoteBtn);
+ advancedContent.insertBefore(contextTools,closeTools.nextSibling);
+ if(allTracksButton)groups.get('Vista')?.append(allTracksButton);
+ if(!reviewMode)groups.get('Escritura')?.append(recordButton);
+ for(const group of groups.values())group.addEventListener('toggle',()=>{
+  if(group.open)for(const other of groups.values())if(other!==group)other.open=false;
  });
+ advanced.addEventListener('toggle',()=>{if(advanced.open)advancedContent.scrollTop=0;});
  structure.addEventListener('toggle',()=>{if(structure.open){const g=structure.closest('.pse-tool-group');if(g)g.open=true;}});
 
  function openUnfoldCopy(){
@@ -1850,7 +1865,17 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
  function goto(i,seek=true){pauseTransport({clear:true,announce:false});mi=Math.max(0,Math.min(score.measures.length-1,i));selected=-1;if(!editAnchor||editAnchor.measure!==mi)selectPoint({measure:mi,tick:0});render();if(seek)seekRoll(mi)}
  function seekReview(r){if(!r)return;mi=r.measureIndex;selected=r.notes[0]?.index||0;render();seekRoll(mi);const e=score.measure(mi).notes[selected];if(e&&!e.rest)grid.scrollTop=Math.max(0,pitchY(e.midi)+rowHeight()/2-grid.clientHeight/2);}
  function renderReview(m,event){reviewBar.hidden=!reviewMode;reviewBar.replaceChildren();if(!reviewMode)return;const rows=reviewRows(),local=rows.find(r=>r.measureIndex===mi);save.disabled=busy||typeof onSave!=='function'||rows.length>0;const count=rows.reduce((n,r)=>n+r.notes.length,0);reviewBar.append(n('strong',rows.length?'Revisión: '+count+' notas · '+rows.length+' compases pendientes':'Revisión de reconocimiento terminada'));if(!rows.length)return;const actions=n('div','','pse-note-actions');actions.append(button('Siguiente aviso',()=>{const r=rows.find(r=>r.measureIndex>mi)||rows[0];seekReview(r)}));if(isReviewNote(event))actions.append(button('Confirmar nota',()=>mutate((mm,a)=>omr.confirmNote(a.node))));if(local)actions.append(button('Confirmar compás',()=>mutate(mm=>omr.confirmMeasure(mm.node))));reviewBar.append(actions);if(local){for(const reason of local.reasons)reviewBar.append(n('p',reason,'pse-copy'));if(local.missing)reviewBar.append(n('p',local.missing+' evento(s) de la otra lectura no coinciden. No se han añadido automáticamente.','pse-copy'));const src=reviewPages[omr.pageIndex(score.doc,local)];if(typeof src==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src)){const details=n('details','','pse-omr-original');details.append(n('summary','Ver página original'),n('img','','',{src,alt:'Página original'}));reviewBar.append(details);}}}
- function render(selectionOnly=false){if(closed)return;activeLabel.textContent=mono?(workspace?.name||localInstrumentName()):(addStaff===1?'Derecha':'Izquierda');headerText.querySelector('.pse-eyebrow').textContent='Partitura · '+(workspace?.name||localInstrumentName());activeLabel.style.setProperty('--track-color',mono?activeTrackColor():addStaff===1?'#3478ed':'#925ed7');updateDuration();checkpointDraft();createGuideBtn.disabled=busy||!score.measures.some(m=>m.notes.some(e=>!e.rest&&e.staff===1));createGuideBtn.title=createGuideBtn.disabled?'Añade una nota en mano derecha primero':'Genera la melodía superior de la mano derecha';transfers.hidden=!selectedEvents().some(x=>!x.e.rest);selectionTools.hidden=!multi&&!clipboard.length;selectionCount.textContent=multi?selection.size+' seleccionadas':clipboard.length+' copiadas';copyButton.disabled=multi?!selection.size:selected<0;pasteButton.disabled=!clipboard.length;downOct.disabled=upOct.disabled=multi?!selection.size:selected<0;const m=score.measure(mi);selected=selected<0||!m.notes.length?-1:Math.min(selected,m.notes.length-1);const event=multi?undefined:m.notes[selected];renderTuplet(m,event);renderReview(m,event);
+ function render(selectionOnly=false){if(closed)return;activeLabel.textContent=mono?(workspace?.name||localInstrumentName()):(addStaff===1?'Derecha':'Izquierda');headerText.querySelector('.pse-eyebrow').textContent='Partitura · '+(workspace?.name||localInstrumentName());activeLabel.style.setProperty('--track-color',mono?activeTrackColor():addStaff===1?'#3478ed':'#925ed7');updateDuration();checkpointDraft();createGuideBtn.disabled=busy||!score.measures.some(m=>m.notes.some(e=>!e.rest&&e.staff===1));createGuideBtn.title=createGuideBtn.disabled?'Añade una nota en mano derecha primero':'Genera la melodía superior de la mano derecha';transfers.hidden=!selectedEvents().some(x=>!x.e.rest);const hasNotes=selectedEvents().some(x=>!x.e.rest);
+  selectionTools.hidden=!multi&&!hasNotes;
+  selectMeasure.hidden=selectHand.hidden=!multi;
+  quickMeasures.hidden=true;
+  contextRepeat.hidden=!hasNotes||reviewMode;
+  repeatNoteBtn.hidden=!contextRepeat.hidden||reviewMode;
+  pasteButton.hidden=!contextRepeat.hidden&&!clipboard.length;
+  contextRepeat.textContent=multi&&selection.size>1?'×2':'⧉';
+  contextRepeat.title=multi?'Repetir selección':'Repetir nota o acorde';
+  advancedSummary.title=hasNotes?'Acciones de selección y herramientas':'Herramientas del editor';
+  selectionCount.textContent=multi?selection.size+' seleccionadas':hasNotes?'Nota seleccionada':clipboard.length+' copiadas';copyButton.disabled=multi?!selection.size:selected<0;pasteButton.disabled=!clipboard.length;downOct.disabled=upOct.disabled=multi?!selection.size:selected<0;const m=score.measure(mi);selected=selected<0||!m.notes.length?-1:Math.min(selected,m.notes.length-1);const event=multi?undefined:m.notes[selected];renderTuplet(m,event);renderReview(m,event);
   for(const [staff,b] of handButtons)b.setAttribute('aria-pressed',String((addMode||!event?addStaff:event.staff)===staff));undoBtn.disabled=!history.length&&!workspace?.canUndo();redoBtn.disabled=!future.length&&!workspace?.canRedo();deleteBtn.disabled=multi?!selection.size:!event;zoomCaption();
   if(selectionOnly!==true||!navigation.firstChild){const prev=editorIcon(button('Anterior',()=>transportJump(-1)),'back','Compás anterior',{iconOnly:true}),next=editorIcon(button('Siguiente',()=>transportJump(1)),'next','Compás siguiente',{iconOnly:true});const chooser=field('Compás',score.measures.map(z=>[z.index,'Compás '+z.number]),transportMeasure(),v=>transportSeek(+v));navigation.replaceChildren(firstBeatBtn,prev,transportPlayBtn,transportStopBtn,next,chooser);chooser.classList.add('pse-transport-chooser');}refreshTransport();
   const point=editAnchor?.measure===mi?Math.min(editAnchor.tick,(m.partial?m.total:m.expected)-1):event?.at||0;selectPoint({measure:mi,tick:point});const ton=keys(),keyval=m.fifths+':'+m.mode;if(m.mode==='unspecified')ton.unshift([keyval,'Armadura original · '+(m.fifths===0?'sin alteraciones':Math.abs(m.fifths)+(m.fifths<0?' bemoles':' sostenidos'))]);settings.replaceChildren(field('Tonalidad del compás',ton,keyval,v=>{const [f,k]=v.split(':');if(k!=='unspecified')mutate(mm=>applyKey(mm,+f,k),{key:true})}),field(mono?'Clave':'Clave · mano derecha',mono?[['G2','𝄞 Sol'],['F4','𝄢 Fa'],['C3','Do en 3ª'],['C4','Do en 4ª']]:[['G2','𝄞 Sol'],['F4','𝄢 Fa']],clefAt(m,1,point),v=>mutate(mm=>applyClef(mm,1,v,point))),...(mono?[]:[field('Clave · mano izquierda',[['G2','𝄞 Sol'],['F4','𝄢 Fa']],clefAt(m,2,point),v=>mutate(mm=>applyClef(mm,2,v,point)))]));

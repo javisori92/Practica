@@ -1,3 +1,7 @@
+## 1.1.168
+
+- Herramientas agrupadas en Vista, Partitura, Escritura y Preferencias y acciones de selección contextuales.
+
 ## 1.1.167
 
 - Piano roll por ventanas, historial compartido, transferencia por lotes y cursores sincronizados.
