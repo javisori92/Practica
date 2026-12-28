@@ -165,17 +165,37 @@ function overlap(m,n,start,duration,exclude){if(start<0||start+duration>(m.parti
 function relocate(m,n,onset,duration=n.duration){if(!n||n.lock||!int(onset,0,m.expected)||!int(duration,1,m.expected))throw Error('Edición temporal no disponible en esta nota.');const g=n.group,move=onset!==n.at;if(move&&g.members.some(x=>x.lock))throw Error('No se mueve un acorde con ligaduras o adornos.');if(duration!==n.duration&&(!durationSpec(duration,m.div)||n.rest&&one(n.node,'rest')?.getAttribute('measure')==='yes'))throw Error('Duración no representable; conserva la figura original.');const lead=g.lead,newLead=n===lead?duration:lead.duration;if(g.members.some(x=>(x===n?duration:x.duration)>newLead))throw Error('Una nota del acorde no puede durar más que su nota inicial.');const exclude=new Set(g.members);for(const q of g.members){if(overlap(m,q,onset,q===n?duration:q.duration,exclude))throw Error('La edición solaparía otra nota o un silencio de esa voz, o saldría del compás.');}
  if(move||duration!==n.duration)for(const a of g.members)clearBeamHints(m,a);const next=g.members.at(-1).node.nextElementSibling;tickShift(m,onset-g.at,lead.node);if(duration!==n.duration)setDuration(n,duration,m.div);tickShift(m,g.at+lead.duration-(onset+newLead),next);}
 function deleteNote(m,n){if(!n||n.lock||n.group.members.some(x=>x.lock))throw Error('No se borra una nota vinculada.');const g=n.group;clearBeamHints(m,n);if(g.lead!==n){n.node.remove();return;}const next=g.members.at(-1).node.nextElementSibling;if(g.members.length>1){const nextLead=g.members[1];one(nextLead.node,'chord')?.remove();tickShift(m,n.duration-nextLead.duration,next);}else tickShift(m,n.duration,next);n.node.remove();}
+// Editing a piano-roll gap may land on written MusicXML rests, which are
+// intentionally not shown as bars. Replace only the interval covered by the
+// new note, preserving the original cursor, all other voices and directions.
+function replaceableRest(n){return n.rest&&!n.lock&&n.group.members.length===1&&!n.node.querySelector('notations,lyric,play,listen,footnote,level');}
+function insertionRests(m,staff,voice,onset,duration,rest=false){
+ const written=m.streams.get(staff+':'+voice)||[];
+ return written.filter(n=>replaceableRest(n)&&(!rest||fullMeasureRest(m,n))&&n.at<onset+duration&&onset<n.at+n.duration);
+}
+function restFragment(m,original,ticks,before){
+ const figures=DURS.map(d=>d[2]*m.div).filter(d=>Number.isSafeInteger(d)&&d>0).sort((a,b)=>b-a);
+ let remaining=ticks;
+ while(remaining>0){
+  const len=figures.find(d=>d<=remaining);
+  if(!len){tickShift(m,remaining,before);break;}
+  const x=original.node.cloneNode(true);x.removeAttribute('id');x.removeAttribute('data-practica-last-insert');x.removeAttribute('data-practica-temporary-paste');setDuration({node:x},len,m.div);m.node.insertBefore(x,before);remaining-=len;
+ }
+}
+function consumeInsertionRest(m,n,onset,duration){
+ const before=n.node,lo=Math.max(n.at,onset),hi=Math.min(n.at+n.duration,onset+duration);
+ restFragment(m,n,lo-n.at,before);tickShift(m,hi-lo,before);restFragment(m,n,n.at+n.duration-hi,before);n.node.remove();
+}
 function addNote(m,{midi,rest=false,staff,voice,onset,duration,spelling}){
  if(!int(staff,1,2)||!/^\d{1,4}$/.test(String(voice))||!int(onset,0,m.expected)||!int(duration,1,m.expected)||!durationSpec(duration,m.div))throw Error('Completa pentagrama, voz, tiempo y figura.');voice=String(voice);
  const id=staff+':'+voice,existing=(m.streams.get(id)||[]),group=existing.find(n=>n.at===onset&&!n.rest)?.group;
  if(m.mono&&(staff!==1||!m.polyStaff&&voice!==m.monoVoice))throw Error('Solo se admite una voz.');
  const isChord=(!m.mono||m.polyStaff)&&!rest&&group&&duration===group.lead.duration&&group.members.every(n=>n.duration===duration)&&!group.members.some(n=>n.lock)&&!group.members.some(n=>n.staff===staff&&n.midi===midi);
- const fullRest=existing.length===1&&existing[0].rest&&one(existing[0].node,'rest')?.getAttribute('measure')==='yes'&&existing[0].at===0&&existing[0].duration===m.expected&&!existing[0].lock?existing[0]:null;
- if(!isChord&&overlap(m,{staff,voice},onset,duration,new Set(fullRest?[fullRest]:[])))throw Error('La nueva nota o silencio ocupa tiempo ya escrito en esa voz.');
- if(!isChord&&fullRest)deleteNote(m,fullRest);
+ const rests=insertionRests(m,staff,voice,onset,duration,rest);
+ if(!isChord&&overlap(m,{staff,voice},onset,duration,new Set(rests)))throw Error('La nueva nota coincide con otra nota o un silencio protegido de esa voz, o no cabe en el compás.');
  const after=isChord?group.members.at(-1).node.nextElementSibling:all(m.node,'barline').find(b=>(b.getAttribute('location')||'right')==='right')||null;
  const x=make(m.node,'note');if(isChord)add(x,'chord');if(rest)add(x,'rest');else{const p=spelling||spellMidi(midi,m.fifths);if(midiOf(p)!==midi)throw Error('La escritura no coincide con la tecla elegida.');const q=add(x,'pitch');add(q,'step',p.step);if(p.alter)add(q,'alter',p.alter);add(q,'octave',p.octave);}setDuration({node:x},duration,m.div);const voiceNode=make(x,'voice',voice);x.insertBefore(voiceNode,one(x,'type'));add(x,'staff',staff);
- if(!isChord)tickShift(m,onset-m.cursor,after);m.node.insertBefore(x,after);if(!isChord)tickShift(m,m.cursor-(onset+duration),after);return kids(m.node).filter(a=>a.localName==='note').indexOf(x);
+ if(!isChord){for(const r of rests)consumeInsertionRest(m,r,onset,duration);tickShift(m,onset-m.cursor,after);}m.node.insertBefore(x,after);if(!isChord)tickShift(m,m.cursor-(onset+duration),after);return kids(m.node).filter(a=>a.localName==='note').indexOf(x);
 }
 // Exact MusicXML tuplets: written figure and physical time are independent.
 const TUPLET_RATIOS={'3:2':[3,2],'5:4':[5,4],'7:4':[7,4]};
@@ -458,8 +478,14 @@ function voiceCanAdd(m,staff,voice,onset,duration,midi){
  const notes=m.streams.get(staff+':'+voice)||[];
  const group=notes.find(n=>n.at===onset&&!n.rest)?.group;
  if((!m.mono||m.polyStaff)&&group&&duration===group.lead.duration&&group.members.every(n=>n.duration===duration)&&!group.members.some(n=>n.lock)&&!group.members.some(n=>n.staff===staff&&n.midi===midi))return true;
- const rest=notes.length===1&&notes[0].rest&&one(notes[0].node,'rest')?.getAttribute('measure')==='yes'&&notes[0].at===0&&notes[0].duration===m.expected&&!notes[0].lock?notes[0]:null;
- return !overlap(m,{staff,voice},onset,duration,new Set(rest?[rest]:[]));
+ return !overlap(m,{staff,voice},onset,duration,new Set(insertionRests(m,staff,voice,onset,duration)));
+}
+function fitInsertionDuration(m,staff,voice,onset,preferred){
+ const limit=m.partial?m.total:m.expected,events=m.streams.get(staff+':'+voice)||[];
+ let end=limit;
+ for(const n of events){if(replaceableRest(n)||n.at+n.duration<=onset)continue;if(n.at<=onset)return 0;end=Math.min(end,n.at);}
+ const available=Math.min(preferred,end-onset);
+ return DURS.map(d=>d[2]*m.div).find(d=>Number.isSafeInteger(d)&&d>0&&d<=available)||0;
 }
 function gridVoiceChoices(score,m,staff,preferred,onset,duration,midi){
  preferred=String(preferred);
@@ -900,7 +926,6 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
  function pasteAt(rows,base,{repeat=false}={}){if(!rows.length)return;const tl=makeTimeline(score);let pasted=null;const marker='data-practica-temporary-paste';
   if(repeat){try{for(const e of rows){const beat=base+e.offset,t=tl.measures.find(z=>beat>=z.start-EPS&&beat<z.end-EPS);if(!t||beat+e.duration>t.end+EPS)throw Error('La repetición no cabe exactamente. Añade un compás o elige otro fragmento.');const m=score.measure(t.m.index),onset=(beat-t.start)*m.div,duration=e.duration*m.div;const existing=m.notes.filter(n=>!n.rest&&n.staff===e.staff&&String(n.voice)===String(e.voice));if(existing.some(n=>n.at<onset+duration-EPS&&n.at+n.duration>onset+EPS))throw Error('Ya hay música escrita donde se repetiría el fragmento. No se ha modificado nada.');}}catch(e){setStatus(e.message,true);return;}}
   mutate(()=>{let last=null;for(const e of rows){const beat=base+e.offset,t=tl.measures.find(z=>beat>=z.start-EPS&&beat<z.end-EPS);if(!t)throw Error('El fragmento no cabe en la partitura.');let m=score.measure(t.m.index);const onset=(beat-t.start)*m.div,duration=e.duration*m.div;if(Math.abs(onset-Math.round(onset))>EPS||Math.abs(duration-Math.round(duration))>EPS)throw Error('La rejilla no conserva exactamente el fragmento.');
-    if(repeat){const rests=m.notes.filter(n=>n.rest&&n.staff===e.staff&&String(n.voice)===String(e.voice)&&n.at<onset+duration-EPS&&n.at+n.duration>onset+EPS);for(const rest of rests){if(rest.lock)throw Error('La repetición coincide con un silencio protegido.');deleteNote(m,rest);}if(rests.length){score=reparse(serialize(score));m=score.measure(t.m.index);}}
     const i=addNote(m,{...e,onset:Math.round(onset),duration:Math.round(duration)});kids(m.node).filter(a=>a.localName==='note')[i].setAttribute(marker,'1');score=reparse(serialize(score));fixAccidentals(score,m.index);score=reparse(serialize(score));last={measure:m.index,index:i};}
    pasted=new Set();for(const mm of score.measures)for(const e of mm.notes)if(e.node.hasAttribute(marker)){e.node.removeAttribute(marker);pasted.add(mm.index+':'+e.index);}return last;
   },{});if(pasted?.size>1){multi=true;selection=pasted;selected=-1;selectionButton.setAttribute('aria-pressed','true');grid.classList.add('pse-roll-select-active');render();}if(pasted?.size&&repeat)setStatus('Fragmento repetido.');}
@@ -1209,11 +1234,21 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
  }
  function selectPoint(cell){if(!cell)return;editAnchor={measure:cell.measure,tick:cell.tick};const m=score.measure(cell.measure);pointCaption.textContent='Compás '+m.number+' · tiempo '+beatLabel(cell.tick,m.div);if(rollView){rollView.querySelector('[data-edit-point]')?.remove();const span=makeTimeline(score).measures[cell.measure];if(span){const x=(span.start+cell.tick/m.div)*pxBeat();rollView.append(s('line',{x1:x,x2:x,y1:0,y2:rollHeight(),stroke:'#6745cf','stroke-width':1.5,'data-edit-point':'true','pointer-events':'none'}));}}}
  function placeFromGrid(p,clicked=null){if(tupletRatio){tupletBox.open=true;advanced.open=true;tupletBox.scrollIntoView({block:"nearest"});setStatus("Introduce el grupo completo para conservar la duración exacta.");return;}
-  const position=cellAtPoint(p);if(!position)return;selectPoint(position);mi=position.measure;const m=score.measure(mi),figure=reuseDuration&&lastDuration!==null?lastDuration:addFigure,duration=figure*m.div;
-  if(!Number.isSafeInteger(duration)||position.tick+duration>(m.partial?m.total:m.expected)){setStatus('La figura elegida no cabe en este punto del compás. Elige una duración menor.',true);render();return;}
-  const staff=mono?1:clicked?.staff||addStaff,voice=mono&&!polyStaff?score.monoVoice:clicked?.voice||String(addVoice),note={midi:position.midi,staff,onset:position.tick,duration};
+  const position=cellAtPoint(p);if(!position)return;selectPoint(position);mi=position.measure;const m=score.measure(mi),figure=reuseDuration&&lastDuration!==null?lastDuration:addFigure,preferred=figure*m.div;let duration=preferred;
+  const staff=mono?1:clicked?.staff||addStaff;let voice=mono&&!polyStaff?score.monoVoice:clicked?.voice||String(addVoice);
+  const playing=m.notes.filter(n=>n.staff===staff&&!n.rest&&n.at<=position.tick&&position.tick<n.at+n.duration);
+  if(!playing.length){
+   // A click in a blank time interval must not launch a new independent voice
+   // just because the preferred (or remembered) figure extends into a later note.
+   if(!mono||polyStaff)voice=gridVoiceChoices(score,m,staff,voice,position.tick,1,position.midi).primary;
+   duration=fitInsertionDuration(m,staff,voice,position.tick,preferred);
+  }else if(!Number.isSafeInteger(duration)||position.tick+duration>(m.partial?m.total:m.expected)){
+   duration=DURS.map(d=>d[2]*m.div).find(d=>Number.isSafeInteger(d)&&d>0&&d<=Math.min(preferred,(m.partial?m.total:m.expected)-position.tick))||0;
+  }
+  if(!duration||!Number.isSafeInteger(duration)){setStatus('No cabe una figura en este punto. Amplía la rejilla o selecciona otra posición.',true);render();return;}
+  const note={midi:position.midi,staff,onset:position.tick,duration};
   const insert=v=>mutate(mm=>({measure:mi,index:addTrackedNote(mm,{...note,voice:String(v)})}),{accidentals:true});
-  if(mono&&!polyStaff){insert(voice);return;}
+  if(mono&&!polyStaff||!playing.length){insert(voice);return;}
   const choose=gridVoiceChoices(score,m,staff,voice,position.tick,duration,position.midi);
   // Same attack and duration form a chord. Different rhythms stay in another
   // voice, even when the new note could technically fit inside a longer chord.

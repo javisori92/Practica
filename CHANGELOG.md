@@ -1,3 +1,7 @@
+## 1.1.155
+
+- Piano roll: escribir notas en los huecos ahora sustituye únicamente la parte ocupada del silencio escrito, sin modificar las notas contiguas ni las otras voces. Si la figura elegida o recordada es demasiado larga, se utiliza la figura válida más larga que quepa en el hueco. Los silencios con indicaciones protegidas y los solapamientos reales siguen protegidos. Copiar, pegar y repetir conservan los fragmentos restantes de silencio.
+
 ## 1.1.154
 
 - Editores de partituras y Arcade rediseñados con la distribución, tipografía, colores y tamaños de la maqueta aprobada: cabecera, transporte de una fila, pistas continuas, separador, herramientas contextuales, piano roll y pie.
