@@ -1,3 +1,9 @@
+## 1.1.142
+
+- Grabadora: contactos táctiles independientes y tiempos corregidos únicamente ante eventos obsoletos; se bloquean selección de texto y menús del sistema sobre teclas. Acordes y sueltas escalonadas mantienen la duración real de cada nota.
+- Teclado de Grabadora: 12 teclas blancas por defecto en móvil vertical, proporción de Arcade; tirador fino sin rótulo, ajuste de tamaño proporcional entre límites y desplazamiento del registro, incluso en reproducción cuando no hay contactos activos.
+- Editor de partituras: captura táctil de acordes independiente, sin selección de texto ni cancelación por eventos duplicados.
+
 ## 1.1.141
 
 - Grabadora de piano: transporte fijo y compacto, paneles de ajustes y grabaciones independientes y plegables. Se mantienen los flujos de importación, guardado, exportación, reproducción, práctica y edición de manos.

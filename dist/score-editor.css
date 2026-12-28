@@ -252,3 +252,6 @@
 .pse-piano-dialog .pse-roll-advanced .pse-roll-add-tools .pse-button{flex:1 1 auto;min-width:44px}
 .pse-piano-dialog .pse-piano-structure>.pse-copy{grid-column:1/-1;margin:4px 0}
 @media(min-width:701px){.pse-piano-dialog .pse-footer-row{margin-left:auto}}
+
+/* Do not invoke iOS selection/callout while holding the playable editor keys. */
+.pse-record-keyboard,.pse-record-keyboard .pse-rec-key{touch-action:none;user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important;-webkit-user-drag:none;-webkit-tap-highlight-color:transparent}

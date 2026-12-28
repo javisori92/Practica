@@ -85,3 +85,14 @@ html[data-appearance=dark] #pianoFreeDialog .pf-head .pf-tool[aria-expanded=true
 html[data-appearance=dark] #pianoFreeDialog .pf-head .pf-tool.primary{
  background:var(--ruta-coral,#ff8567);color:#18243a
 }
+
+/* iOS must not show text selection/callouts when holding a piano contact. */
+#pianoFreeDialog #pfKeyboard,#pianoFreeDialog #pfKeyboard *,#pianoFreeDialog .pf-register,#pianoFreeDialog .pf-register *{
+ -webkit-touch-callout:none!important;-webkit-user-select:none!important;user-select:none!important;touch-action:none
+}
+#pianoFreeDialog .pf-register{min-height:26px;height:26px;gap:4px}
+#pianoFreeDialog .pf-register button{min-height:26px;height:26px;min-width:44px;background:transparent;color:#a0aec0;font-size:18px;border:0}
+#pianoFreeDialog #pfGrip{min-height:26px;height:26px;padding:0;gap:0}
+#pianoFreeDialog .pf-grip-handle{height:4px;width:44px}
+#pianoFreeDialog .pf-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
+#pianoFreeDialog #pfKeyboard{max-height:none;box-sizing:content-box}

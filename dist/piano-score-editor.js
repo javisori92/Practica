@@ -660,7 +660,7 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
    apply.hidden=phase!=='review';mix.hidden=mono||phase!=='mix';discard.hidden=!review;keyboard.hidden=source!=='touch'||review;touchRange.querySelector('select').disabled=!idle;touchSpan.querySelector('select').disabled=!idle;keyTools.hidden=taking;
    if(idle){pulse.textContent='Preparado';noteCount.textContent='0 notas';}cancel.textContent=taking?'Cancelar grabación':'Cerrar';
   }
-  function stopSounds(){for(const x of clicks)try{x.stop()}catch{}clicks=[];for(const x of pendingNodes.values())try{x.stop()}catch{}pendingNodes.clear();}
+  function stopSounds(){for(const x of clicks)try{x.stop()}catch{}clicks=[];for(const x of pendingNodes.values())try{x.stop()}catch{}pendingNodes.clear();contacts.clear();paintContacts();}
   function teardown(){if(timer!==null){clearInterval(timer);timer=null;}midi?.stop();midi=null;mic?.stop();mic=null;stopSounds();if(audio){try{audio.close()?.catch(()=>{})}catch{}audio=null;}}
   function closeRecording(){capture?.cancel();capture=null;teardown();recordCleanup=null;recordDialog=null;try{r.close()}catch{}r.remove();}
   recordCleanup=closeRecording;r.addEventListener('cancel',e=>{e.preventDefault();closeRecording()});r.addEventListener('close',()=>{if(recordDialog===r)closeRecording()});
@@ -725,17 +725,43 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
   let touchBase=60,octaves=matchMedia('(max-width:550px)').matches?1:2;
   const touchRange=field('Registro táctil',[[48,'Desde Do3'],[60,'Desde Do4'],[36,'Desde Do2'],[72,'Desde Do5']],touchBase,v=>{touchBase=+v;buildKeys(touchBase)}),touchSpan=field('Octavas táctiles',[[1,'Una octava'],[2,'Dos octavas']],octaves,v=>{octaves=+v;buildKeys(touchBase)});
   const keysBox=n('div','','pse-record-keyboard'),keyTools=n('div','','pse-fields');keyTools.append(touchRange,touchSpan);keyboard.append(keyTools,keysBox);
-  function touchTime(event){
-   const perf=root.performance.now(),now=audio?.currentTime,at=event?.timeStamp;
-   return Number.isFinite(now)&&Number.isFinite(at)&&at>=0&&Math.abs(at-perf)<60000?now+(at-perf)/1000:now;
+  // Use native Touch Events on touch devices, the same independent finger
+  // identity strategy used by Arcade. In Safari the secondary PointerEvent
+  // can be cancelled or lose capture while the physical finger stays down.
+  const nativeTouch='ontouchstart' in root&&Number(root.navigator?.maxTouchPoints)>0,contacts=new Map();
+  const taking=()=>audio&&capture&&(phase==='recording'||phase==='count');
+  const fromNativeTouch=e=>nativeTouch&&e.pointerType==='touch';
+  function touchTime(event,contact=null){
+   const perf=root.performance.now(),now=audio?.currentTime;let at=Number(event?.timeStamp);
+   if(at>1e12)at-=root.performance.timeOrigin||0;
+   let t=Number.isFinite(now)&&Number.isFinite(at)&&at>=0&&Math.abs(at-perf)<60000?now+(at-perf)/1000:now;
+   // Safari may duplicate an old timestamp. Never replace a genuine short
+   // attack; only repair a stale stamp when the contact visibly remained held.
+   if(contact&&Number.isFinite(now)&&t<=contact.start&&now-contact.start>.035)t=now;
+   if(!contact&&Number.isFinite(now)&&now-t>.1&&[...contacts.values()].some(p=>p.stamp===event?.timeStamp))t=now;
+   return t;
   }
+  function keyAt(point){const el=document.elementFromPoint(point.clientX,point.clientY)?.closest('.pse-rec-key');return el&&keysBox.contains(el)?el:null;}
+  function paintContacts(){const keys=new Set([...contacts.values()].map(p=>p.key));for(const key of keysBox.querySelectorAll('.pse-rec-key'))key.classList.toggle('down',keys.has(key));}
+  function down(id,key,event){
+   if(!taking()||!key||contacts.has(id))return;
+   const m=+key.dataset.midi,tag='touch:'+id,t=touchTime(event);if(!Number.isFinite(t)||t<startTime-.025)return;
+   contacts.set(id,{key,m,tag,start:t,stamp:event?.timeStamp});capture.on(m,t,tag);paintContacts();
+   if(t>=startTime){try{const sampled=root.PulsoTimbres?.play(audio,m,t,.3,'key',true,null,root.PracticaOutput?.output(audio)||audio.destination,'piano');if(sampled?.o){pendingNodes.set(tag,{stop:()=>{const end=audio?.currentTime||t;sampled.v.gain.cancelScheduledValues(end);sampled.v.gain.setTargetAtTime(.0001,end,.023);sampled.o.stop(end+.1)}});return}const osc=audio.createOscillator(),gain=audio.createGain();osc.frequency.value=440*2**((m-69)/12);gain.gain.value=.045;osc.connect(gain);gain.connect(root.PracticaOutput?.output(audio)||audio.destination);osc.start();pendingNodes.set(tag,osc)}catch{}}
+  }
+  function up(id,event){const p=contacts.get(id);if(!p)return;contacts.delete(id);capture?.off(p.m,touchTime(event,p),p.tag);const osc=pendingNodes.get(p.tag);if(osc){try{osc.stop()}catch{}pendingNodes.delete(p.tag)}paintContacts();}
+  keysBox.addEventListener('pointerdown',e=>{if(!taking()||fromNativeTouch(e)||(e.pointerType!=='touch'&&e.button!==0))return;const key=keyAt(e);if(!key)return;e.preventDefault();try{keysBox.setPointerCapture(e.pointerId)}catch{}down('p'+e.pointerId,key,e)});
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])keysBox.addEventListener(type,e=>{if(!fromNativeTouch(e))up('p'+e.pointerId,e)});
+  keysBox.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();if(!nativeTouch)return;for(const point of Array.from(e.changedTouches||[]))down('t'+point.identifier,keyAt(point),e)},{passive:false});
+  keysBox.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+  for(const type of ['touchend','touchcancel'])keysBox.addEventListener(type,e=>{if(e.cancelable)e.preventDefault();if(nativeTouch)for(const point of Array.from(e.changedTouches||[]))up('t'+point.identifier,e)},{passive:false});
+  for(const type of ['contextmenu','selectstart','gesturestart','gesturechange','gestureend','dragstart'])keysBox.addEventListener(type,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+  keysBox.addEventListener('keydown',e=>{if(e.target.matches('.pse-rec-key')&&(e.key===' '||e.key==='Enter')){e.preventDefault();if(!e.repeat)down('k'+e.target.dataset.midi,e.target,e)}});
+  keysBox.addEventListener('keyup',e=>{if(e.target.matches('.pse-rec-key')&&(e.key===' '||e.key==='Enter')){e.preventDefault();up('k'+e.target.dataset.midi,e)}});
   function buildKeys(base){
    keysBox.replaceChildren();let white=0;const whites=octaves*7+1;for(let m=base;m<=base+octaves*12;m++){const dark=[1,3,6,8,10].includes(m%12),key=n('button','','pse-rec-key '+(dark?'black':'white'),{type:'button','aria-label':pitchName(spellMidi(m,0)),'data-midi':m});
     if(dark){key.style.left=((white-.30)/whites*100)+'%';key.style.width=(.60/whites*100)+'%';}else{key.style.left=(white++/whites*100)+'%';key.style.width=(100/whites)+'%';}
-    key.onpointerdown=e=>{if(!audio||!capture||phase!=='recording'&&phase!=='count')return;e.preventDefault();try{key.setPointerCapture(e.pointerId)}catch{}const tag='touch:'+e.pointerId,t=touchTime(e);capture.on(m,t,tag);
-     if(t>=startTime){key.classList.add('down');try{const sampled=root.PulsoTimbres?.play(audio,m,t,.3,'key',true,null,root.PracticaOutput?.output(audio)||audio.destination,'piano');if(sampled?.o){pendingNodes.set(tag,{stop:()=>{const end=audio?.currentTime||t;sampled.v.gain.cancelScheduledValues(end);sampled.v.gain.setTargetAtTime(.0001,end,.023);sampled.o.stop(end+.1)}});return}const osc=audio.createOscillator(),gain=audio.createGain();osc.frequency.value=440*2**((m-69)/12);gain.gain.value=.045;osc.connect(gain);gain.connect(root.PracticaOutput?.output(audio)||audio.destination);osc.start();pendingNodes.set(tag,osc)}catch{}}};
-    const release=e=>{const tag='touch:'+e.pointerId;capture?.off(m,touchTime(e),tag);key.classList.remove('down');const osc=pendingNodes.get(tag);if(osc){try{osc.stop()}catch{}pendingNodes.delete(tag)}};
-    key.onpointerup=release;key.onpointercancel=release;key.onlostpointercapture=release;keysBox.append(key);
+    keysBox.append(key);
    }
   }
   buildKeys(60);update();r.showModal();

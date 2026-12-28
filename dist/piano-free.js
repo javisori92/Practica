@@ -40,6 +40,30 @@ function hands(input){
  }
  return notes;
 }
+// Prefer native touch identities on touch screens. Safari sometimes repeats a
+// held contact's timestamp on a later event; only repair stale repeated or
+// non-monotonic timestamps, preserving genuine near-simultaneous attacks.
+function recorderContactTime(rawAt,receivedAt,stamp,stamps=[],startAt=null,latencies=[]){
+ if(!Number.isFinite(rawAt)||rawAt>receivedAt)rawAt=receivedAt;
+ const sample=latencies.filter(n=>Number.isFinite(n)&&n>=0&&n<=.06).sort((a,b)=>a-b);
+ const lag=Math.min(.035,sample.length?sample[Math.floor(sample.length/2)]:.015);
+ const stale=receivedAt-rawAt>.10&&(stamps.includes(stamp)||startAt!==null&&rawAt<=startAt);
+ let at=stale?receivedAt-lag:rawAt;
+ if(startAt!==null&&at<=startAt&&receivedAt>startAt)at=Math.min(receivedAt,Math.max(startAt+.001,receivedAt-lag));
+ return at;
+}
+// Mobile portrait uses the same 12-white-key geometry as Arcade (4.3:1).
+// Resize by changing the number of whole keys, not by stretching their shape.
+function recorderGeometry(width,stageHeight,phone){
+ const ratio=phone?4.3:3.35;
+ width=Math.max(1,width);stageHeight=Math.max(1,stageHeight);
+ const heightCap=Math.min(stageHeight*.48,phone?250:300),heightFloor=Math.min(70,heightCap);
+ const minCount=Math.min(75,Math.max(phone?8:10,Math.ceil(width*ratio/Math.max(1,heightCap))));
+ const maxCount=Math.min(75,Math.max(minCount,Math.min(phone?32:48,Math.floor(width/22),Math.floor(width*ratio/Math.max(1,heightFloor)))));
+ const standard=phone?12:Math.max(12,Math.floor(width/56));
+ const defaultCount=Math.max(minCount,Math.min(maxCount,standard));
+ return {ratio,minCount,maxCount,defaultCount};
+}
 function capture(input,anchor){
  const held=new Map(),notes=[],pedal=[];let seq=0;
  function on(m,t,tag,v=null,ch=null){
@@ -87,11 +111,12 @@ function mount({profile,getAudio,sound,click,release,stopSound,canOpen,palette})
  const tool=(id,name,svg,cls='secondary',extra='')=>`<button id="${id}" aria-label="${name}" title="${name}" type="button" class="button ${cls} pf-tool" ${extra}>${svg}<span>${name}</span></button>`;
  d.innerHTML=`<header class="pf-head"><div class="pf-heading"><div class="overline">PIANO · GRABACIÓN</div><h2 id="pfHeading">Grabadora</h2></div><div class="pf-transport" role="group" aria-label="Grabación y reproducción">${tool('pfRecord','Grabar',icon('<circle cx="12" cy="12" r="7"/>',true),'primary')}${tool('pfStop','Detener',icon('<rect x="6" y="6" width="12" height="12" rx="1"/>',true),'secondary','disabled')}${tool('pfPlay','Escuchar',icon('<path d="M7 4l13 8L7 20z"/>',true))}</div><div class="pf-tools" role="group" aria-label="Herramientas de grabadora">${tool('pfFolder','Grabaciones',icon('<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),'plain','aria-controls="pfLibraryPanel" aria-expanded="false"')}${tool('pfMenu','Ajustes',icon('<path d="M4 6h16M4 12h16M4 18h16"/>'),'plain','aria-controls="pfSettingsPanel" aria-expanded="false"')}${tool('pfClose','Cerrar',icon('<path d="M6 6l12 12M18 6L6 18"/>'),'plain')}</div></header>
  <section class="pf-actions" hidden><section id="pfSettingsPanel" class="pf-panel" aria-label="Ajustes de grabadora" hidden><h3 class="pf-panel-title">Grabación</h3><div class="pf-row pf-recording-settings"><label>Entrada <select id="pfInput" aria-label="Entrada del grabador"><option value="touch">Piano táctil</option><option value="midi">Piano USB MIDI</option></select></label><button id="pfMidiConnect" type="button" class="button secondary" hidden>Conectar MIDI</button><select id="pfMidiDevices" aria-label="Teclado MIDI" hidden></select></div><div class="pf-fields pf-timing-fields"><label>Modo de grabación<select id="pfTiming"><option value="free">Libre · tiempo real (ms)</option><option value="tempo">Con metrónomo</option></select></label><label id="pfBpmField" hidden>Tempo (ppm)<input id="pfBpm" type="number" inputmode="numeric" min="30" max="240" step="1" value="100"></label><label id="pfBeatsField" hidden>Compás<select id="pfBeats"><option value="2">2/4</option><option value="3">3/4</option><option value="4" selected>4/4</option></select></label><label class="pf-check"><input id="pfKeyNames" type="checkbox" checked> Nombres de teclas</label></div><p id="pfTimingHint" class="pf-hint">Se graban los tiempos tal como los tocas, sin cuantizar.</p><div id="pfDetails"><h3 class="pf-panel-title">Datos y reproducción</h3><div class="pf-fields"><label>Título<input id="pfTitle" maxlength="140"></label><label>Subtítulo<input id="pfSubtitle" maxlength="140"></label><label>Autor<input id="pfComposer" maxlength="100"></label><label>Intérprete<input id="pfPerformer" maxlength="100"></label><label>Manos<select id="pfHand"><option value="both">Ambas manos</option><option value="right">Mano derecha</option><option value="left">Mano izquierda</option></select></label><label>Velocidad de reproducción<select id="pfRate"><option value=".5">50%</option><option value=".75">75%</option><option value="1" selected>100% · original</option><option value="1.25">125%</option></select></label><label class="pf-check" id="pfPlayClickField" hidden><input id="pfPlayClick" type="checkbox"> Metrónomo al escuchar o practicar</label><label><input id="pfVelocity" type="checkbox"> Evaluar intensidad (MIDI)</label><label><input id="pfPedal" type="checkbox"> Evaluar pedal (MIDI)</label><label>Nota<select id="pfNote" aria-label="Nota para editar"></select></label><label>Mano de la nota<select id="pfNoteHand"><option value="right">Derecha</option><option value="left">Izquierda</option></select></label></div><small>La mano se propone por registro y contexto; puedes corregirla. Se conservan los tiempos y no se genera partitura.</small></div></section><section id="pfLibraryPanel" class="pf-panel" aria-label="Grabaciones guardadas" hidden><h3 class="pf-panel-title">Grabaciones</h3><div class="pf-row pf-library-row"><select id="pfLibrary" aria-label="Grabaciones guardadas"></select><div class="pf-file-actions"><button id="pfImport" class="button plain" type="button">Importar</button><button id="pfExport" class="button plain" type="button">Exportar</button><button id="pfSave" class="button primary" type="button">Guardar</button><button id="pfPractice" class="button secondary" type="button">Practicar</button><button id="pfDelete" type="button" class="button plain">Eliminar grabación</button></div><input id="pfFile" type="file" accept=".record,application/json" hidden></div></section>
- </section><div class="pf-stage"><div class="pf-status"><span id="pfStatus" role="status">Toca para improvisar. Graba cuando quieras conservar tu interpretación.</span><time id="pfClock">0,00 s</time></div><canvas id="pfCanvas" aria-label="Barras de notas ascendentes durante la grabación y descendentes durante la práctica"></canvas><div class="pf-register"><button id="pfLower" type="button" aria-label="Registro más grave">‹</button><div id="pfGrip" role="slider" tabindex="0" aria-label="Altura y registro del teclado" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" title="Arrastra arriba o abajo para ajustar la altura; a los lados para recorrer el teclado"><span class="pf-grip-handle" aria-hidden="true"></span><span id="pfRange"></span></div><button id="pfHigher" type="button" aria-label="Registro más agudo">›</button></div><div id="pfKeyboard" aria-label="Teclado táctil"></div></div>`;
+ </section><div class="pf-stage"><div class="pf-status"><span id="pfStatus" role="status">Toca para improvisar. Graba cuando quieras conservar tu interpretación.</span><time id="pfClock">0,00 s</time></div><canvas id="pfCanvas" aria-label="Barras de notas ascendentes durante la grabación y descendentes durante la práctica"></canvas><div class="pf-register"><button id="pfLower" type="button" aria-label="Registro más grave">‹</button><div id="pfGrip" role="slider" tabindex="0" aria-label="Altura y registro del teclado" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" title="Arrastra arriba o abajo para ajustar la altura; a los lados para recorrer el teclado"><span class="pf-grip-handle" aria-hidden="true"></span><span id="pfRange" class="pf-sr-only" aria-hidden="true"></span></div><button id="pfHigher" type="button" aria-label="Registro más agudo">›</button></div><div id="pfKeyboard" aria-label="Teclado táctil"></div></div>`;
  document.body.append(d);
- const canvas=$('pfCanvas'),keys=$('pfKeyboard'),el=id=>$(id),repo=repository(root.localStorage,profile.id);let mode='idle',current=null,dirty=false,cap=null,midi=null,input='touch',audio=null,epoch=0,anchor=0,startIndex=0,frame=0,guideNodes=[],lo=48,hi=72,layout=[],pressed=new Map(),deferred=new Map(),pedals=new Map(),recent=[],pointer=new Map(),history=[],rate=1,played=[],pending=null;
+ const canvas=$('pfCanvas'),keys=$('pfKeyboard'),el=id=>$(id),repo=repository(root.localStorage,profile.id);let mode='idle',current=null,dirty=false,cap=null,midi=null,input='touch',audio=null,epoch=0,anchor=0,startIndex=0,frame=0,guideNodes=[],lo=48,hi=67,layout=[],pressed=new Map(),deferred=new Map(),pedals=new Map(),recent=[],pointer=new Map(),history=[],rate=1,played=[],pending=null;
  let activeTiming={mode:'free'},audioAnchor=0,metroIndex=0,metroEnabled=false,scheduleTimer=0,playPlan=[];
- let visualPalette={left:'#54a9ff',right:'#50d49a'},gripDrag=null,keyboardHeight=null;
+ let visualPalette={left:'#54a9ff',right:'#50d49a'},gripDrag=null,preferredCount=null,lastGeometryWidth=0,lastGeometryHeight=0;
+ const touchLatencies=[],recentTouchStamps=[],nativeTouch='ontouchstart' in root&&Number(root.navigator?.maxTouchPoints)>0;
  const whitePitches=Array.from({length:128},(_,m)=>m).filter(m=>!black(m));
  const clock=()=>performance.now()/1000,eventTime=e=>{const now=performance.now(),raw=Number(e?.timeStamp),at=raw>1e12?raw-(performance.timeOrigin||0):raw;return Number.isFinite(at)&&at>0&&Math.abs(now-at)<60000?at/1000:now/1000}, say=x=>el('pfStatus').textContent=x, hcolor=h=>visualPalette[h==='left'?'left':'right'], heldId=tag=>'piano-free:'+tag;
  const prefsKey='practica.piano-free.options.v1.'+encodeURIComponent(profile.id);
@@ -110,13 +135,13 @@ function mount({profile,getAudio,sound,click,release,stopSound,canOpen,palette})
  function elapsed(){return mode==='play'&&audio?audio.currentTime-audioAnchor:clock()-anchor}
  function toneOn(m,tag,v){if(!audio){audio=getAudio();audio?.resume?.().catch(()=>{})}if(audio)sound(m,audio.currentTime,.25,heldId(tag),v)}
  function toneOff(tag){release(heldId(tag))}
- function stopKeys(){for(const tag of [...pressed.keys(),...deferred.keys()])toneOff(tag);pressed.clear();deferred.clear();pointer.clear();pedals.clear();paintKeys()}
+ function stopKeys(){for(const tag of [...pressed.keys(),...deferred.keys()])toneOff(tag);pressed.clear();deferred.clear();pointer.clear();touchLatencies.length=0;recentTouchStamps.length=0;pedals.clear();for(const k of layout)delete k.b.dataset.keyboardHeld;paintKeys()}
  function noteOn(m,t,tag,v=null,ch=null){
   if(mode==='play'||mode==='pending')return;
   if(pressed.has(tag))noteOff(m,t,tag);if(deferred.has(tag)){toneOff(tag);deferred.delete(tag)}
   pressed.set(tag,{midi:m,at:t,velocity:v,channel:ch});toneOn(m,tag,v);
   if(cap&&(mode==='record'||mode==='practice'))cap.on(m,t,tag,v,ch);
-  if((mode==='idle'||mode==='record')&&(m<lo||m>hi)&&input==='midi'){setRange(Math.max(0,m-12),Math.min(127,m+12))}
+  if((mode==='idle'||mode==='record')&&(m<lo||m>hi)&&input==='midi'){setRange(m,m)}
   paintKeys();
  }
  function noteOff(m,t,tag,offVelocity=null){
@@ -128,40 +153,86 @@ function mount({profile,getAudio,sound,click,release,stopSound,canOpen,palette})
   if(![64,120,121,123].includes(cc))return;if(cc===64&&cap)cap.cc(channel,value,t);pedals.set(channel,cc===64&&value>=64);
   if(cc!==64||value<64)for(const [tag,n] of deferred)if(n.channel===channel){toneOff(tag);deferred.delete(tag)}
  }
- function setRange(a,b){
-  lo=Math.max(0,Math.min(115,Math.round(a)));hi=Math.max(lo+12,Math.min(127,Math.round(b)));
-  while(black(lo)&&lo>0)lo--;while(black(hi)&&hi<127)hi++;
-  const all=Array.from({length:hi-lo+1},(_,i)=>lo+i),whites=all.filter(m=>!black(m)),w=1/whites.length;
-  layout=[];let wi=0;
-  keys.replaceChildren();for(const m of all){const dark=black(m),x=dark?wi*w-w*.31:wi*w,width=dark?w*.62:w;if(!dark)wi++;const b=document.createElement('button');b.type='button';b.className='pf-key '+(dark?'black':'white');b.dataset.midi=m;b.setAttribute('aria-label',name(m));b.style.left=(x*100)+'%';b.style.width=(width*100)+'%';if(!dark)b.textContent=name(m);keys.append(b);layout.push({m,x,w:width,b})}keys.style.setProperty('--pf-white-count',whites.length);el('pfRange').textContent=name(lo)+' – '+name(hi);paintKeys();
+ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+ function keyGeometry(){
+  const width=keys.clientWidth||d.clientWidth||root.innerWidth||390,stageHeight=keys.getBoundingClientRect().height+canvas.getBoundingClientRect().height;
+  const phone=typeof root.PracticaArcade?.devicePhone==='function'?root.PracticaArcade.devicePhone():Math.min(root.screen?.width||width,root.screen?.height||root.innerHeight||844)<600;
+  return {width,stageHeight,...recorderGeometry(width,stageHeight||root.innerHeight||844,phone)};
  }
- // The rail is independent of the playable keys. Horizontal dragging moves
- // the visible white-key window by integral pitches and never sends input.
- function canPan(){return input==='touch'&&(mode==='idle'||mode==='record')&&!pressed.size}
+ function whiteIndex(m,upper=false){
+  const i=whitePitches.findIndex(v=>v>=m);
+  return i<0?whitePitches.length-1:upper||whitePitches[i]===m?i:Math.max(0,i-1);
+ }
  function whiteWindow(start,count){
-  const maxStart=Math.max(0,Math.min(whitePitches.length-count,whitePitches.findIndex(m=>m>115)-1));
-  const first=Math.max(0,Math.min(maxStart,start));
-  setRange(whitePitches[first],whitePitches[first+count-1]);
+  const g=keyGeometry();count=clamp(Math.round(count),g.minCount,g.maxCount);
+  const first=clamp(Math.round(start),0,whitePitches.length-count);
+  lo=whitePitches[first];hi=whitePitches[first+count-1];
+  const all=Array.from({length:hi-lo+1},(_,i)=>lo+i),w=1/count;
+  layout=[];let wi=0;
+  keys.replaceChildren();for(const m of all){const dark=black(m),x=dark?wi*w-w*.31:wi*w,width=dark?w*.62:w;if(!dark)wi++;const b=document.createElement('button');b.type='button';b.className='pf-key '+(dark?'black':'white');b.dataset.midi=m;b.setAttribute('aria-label',name(m));b.style.left=(x*100)+'%';b.style.width=(width*100)+'%';if(!dark)b.textContent=name(m);keys.append(b);layout.push({m,x,w:width,b})}
+  keys.style.setProperty('--pf-white-count',count);
+  keys.style.setProperty('--pf-key-height',(g.width/count*g.ratio)+'px');
+  el('pfRange').textContent=name(lo)+' – '+name(hi);
+  const grip=el('pfGrip');grip.setAttribute('aria-valuenow',String(Math.round((g.maxCount-count)/Math.max(1,g.maxCount-g.minCount)*100)));grip.setAttribute('aria-valuetext','Teclado de '+count+' teclas blancas · '+el('pfRange').textContent);
+  lastGeometryWidth=g.width;lastGeometryHeight=g.stageHeight;paintKeys();
  }
- function heightBounds(){const total=keys.getBoundingClientRect().height+canvas.getBoundingClientRect().height;return {min:Math.min(70,Math.max(32,total-35)),max:Math.max(32,total-65)}}
- function resizeKeys(value){const {min,max}=heightBounds();keyboardHeight=Math.max(min,Math.min(Math.max(min,max),value));keys.style.setProperty('--pf-key-height',keyboardHeight+'px');const percent=Math.round(keyboardHeight/Math.max(1,keyboardHeight+canvas.clientHeight)*100);el('pfGrip').setAttribute('aria-valuenow',String(percent));el('pfGrip').setAttribute('aria-valuetext','Altura del teclado: '+Math.round(keyboardHeight)+' píxeles · '+el('pfRange').textContent);}
+ function setRange(a,b,count=null){
+  const g=keyGeometry();
+  count=count??preferredCount??g.defaultCount;count=clamp(count,g.minCount,g.maxCount);
+  const left=whiteIndex(a),right=whiteIndex(b,true),center=(left+right)/2;
+  whiteWindow(Math.round(center-(count-1)/2),count);
+ }
+ function canPan(){return mode!=='pending'&&!pressed.size}
+ function resizeKeys(value){
+  const g=keyGeometry(),count=clamp(Math.round(g.width*g.ratio/Math.max(1,value)),g.minCount,g.maxCount);
+  preferredCount=count;setRange(lo,hi,count);
+ }
  const grip=el('pfGrip');
- grip.addEventListener('pointerdown',e=>{if(e.button!==0||gripDrag||pressed.size||mode==='pending')return;try{grip.setPointerCapture(e.pointerId)}catch{return}e.preventDefault();gripDrag={id:e.pointerId,x:e.clientX,y:e.clientY,start:whitePitches.indexOf(lo),count:layout.filter(k=>!black(k.m)).length,width:keys.clientWidth,height:keys.getBoundingClientRect().height,axis:null,last:0};});
+ grip.addEventListener('pointerdown',e=>{if(e.button!==0||gripDrag||pressed.size||mode==='pending')return;try{grip.setPointerCapture(e.pointerId)}catch{}e.preventDefault();gripDrag={id:e.pointerId,x:e.clientX,y:e.clientY,start:whitePitches.indexOf(lo),count:layout.filter(k=>!black(k.m)).length,width:keys.clientWidth,height:keys.getBoundingClientRect().height,axis:null,last:0};});
  grip.addEventListener('pointermove',e=>{const g=gripDrag;if(!g||g.id!==e.pointerId||pressed.size)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;if(!g.axis){if(Math.max(Math.abs(dx),Math.abs(dy))<6)return;g.axis=Math.abs(dx)>Math.abs(dy)?'x':'y'}e.preventDefault();if(g.axis==='x'&&canPan()){const n=Math.round(-dx/Math.max(1,g.width/g.count));if(n!==g.last){g.last=n;whiteWindow(g.start+n,g.count)}}else if(g.axis==='y'){resizeKeys(g.height-dy)}});
  for(const ev of ['pointerup','pointercancel','lostpointercapture'])grip.addEventListener(ev,e=>{if(gripDrag?.id===e.pointerId)gripDrag=null});
  grip.addEventListener('keydown',e=>{if(pressed.size||mode==='pending')return;if(['ArrowLeft','ArrowRight'].includes(e.key)&&canPan()){e.preventDefault();whiteWindow(whitePitches.indexOf(lo)+(e.key==='ArrowRight'?1:-1),layout.filter(k=>!black(k.m)).length)}else if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();resizeKeys(keys.getBoundingClientRect().height+(e.key==='ArrowUp'?15:-15));}});
- if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(d.open&&keyboardHeight!==null){const {min,max}=heightBounds();if(keyboardHeight>max+1||keyboardHeight<min-1)resizeKeys(keyboardHeight)}}).observe(d);
- function fitRecord(){const ns=selectedNotes();if(!ns.length)return;let a=Math.min(...ns.map(n=>n.midi)),b=Math.max(...ns.map(n=>n.midi)),mid=(a+b)/2;setRange(Math.min(a,Math.floor(mid)-12),Math.max(b,Math.ceil(mid)+12))}
+ // Recompute only when the available canvas/keyboard size or width changes.
+ // A panel resize while touching keys must never rebuild their contact targets.
+ function reflowKeys(){if(!d.open||pressed.size||gripDrag)return;const g=keyGeometry();if(Math.abs(g.width-lastGeometryWidth)<1&&Math.abs(g.stageHeight-lastGeometryHeight)<3)return;const count=clamp(preferredCount??g.defaultCount,g.minCount,g.maxCount),actual=layout.filter(k=>!black(k.m)).length;if(count===actual){keys.style.setProperty('--pf-key-height',(g.width/count*g.ratio)+'px');lastGeometryWidth=g.width;lastGeometryHeight=g.stageHeight;return;}setRange(lo,hi,count);}
+ if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(reflowKeys);observer.observe(d);observer.observe(canvas);}
+ function fitRecord(){const ns=selectedNotes();if(!ns.length)return;let a=Math.min(...ns.map(n=>n.midi)),b=Math.max(...ns.map(n=>n.midi)),g=keyGeometry(),span=whiteIndex(b,true)-whiteIndex(a)+1;setRange(a,b,Math.max(preferredCount??g.defaultCount,span))}
  function paintKeys(){
   const down=new Set([...pressed.values()].map(n=>n.midi)),lit=new Map(),t=elapsed()*rate;
   if(mode==='play'||mode==='practice')for(const n of selectedNotes())if(n.start<=t&&n.end>t){const previous=lit.get(n.midi);lit.set(n.midi,previous&&previous!==n.hand?'both':n.hand)}
   for(const k of layout){const hand=lit.get(k.m)|| (k.m<60?'left':'right');k.b.classList.toggle('down',down.has(k.m));k.b.style.setProperty('--key-light',hand==='both'?'linear-gradient(90deg,'+hcolor('left')+' 50%,'+hcolor('right')+' 50%)':hcolor(hand));k.b.classList.toggle('lit',lit.has(k.m))}
  }
- function onPointer(e){if(input!=='touch'||mode==='play'||mode==='pending'||pointer.has(e.pointerId))return;e.preventDefault();const n=document.elementFromPoint(e.clientX,e.clientY)?.closest('#pfKeyboard .pf-key');if(!n)return;const m=+n.dataset.midi,tag='touch:'+e.pointerId,at=eventTime(e);pointer.set(e.pointerId,m);noteOn(m,at,tag)}
- // Keep the initiating key until release, even if a finger slides.
- keys.onpointerdown=e=>{if(e.button!==0)return;try{keys.setPointerCapture(e.pointerId)}catch{return}onPointer(e)};
- for(const ev of ['pointerup','pointercancel','lostpointercapture'])keys.addEventListener(ev,e=>{if(pointer.has(e.pointerId)){noteOff(pointer.get(e.pointerId),eventTime(e),'touch:'+e.pointerId);pointer.delete(e.pointerId)}});
- keys.addEventListener('contextmenu',e=>e.preventDefault());
+ function keyAt(point){const n=document.elementFromPoint(point.clientX,point.clientY)?.closest('#pfKeyboard .pf-key');return n?Number(n.dataset.midi):null}
+ function knownStamps(){return [...recentTouchStamps,...[...pointer.values()].flatMap(p=>[p.startStamp,p.lastStamp])]}
+ function rememberStamp(e){if(Number.isFinite(e?.timeStamp)){recentTouchStamps.push(e.timeStamp);if(recentTouchStamps.length>32)recentTouchStamps.shift()}}
+ function contactTime(e,id,ending=false,priorStamps=null,receivedAt=null){
+  const stamp=Number(e?.timeStamp),raw=eventTime(e),receipt=receivedAt??clock(),own=pointer.get(id);
+  const stamps=priorStamps??knownStamps();
+  const at=recorderContactTime(raw,receipt,stamp,stamps,ending?own?.at??null:null,touchLatencies);
+  if(at===raw&&receipt-raw>=0&&receipt-raw<=.06){touchLatencies.push(receipt-raw);if(touchLatencies.length>32)touchLatencies.shift()}
+  return {at,stamp};
+ }
+ function contactDown(id,m,e,stamps=null,receipt=null){
+  if(input!=='touch'||mode==='play'||mode==='pending'||pointer.has(id)||m===null)return;
+  const {at,stamp}=contactTime(e,id,false,stamps,receipt);pointer.set(id,{m,at,startStamp:stamp,lastStamp:stamp});noteOn(m,at,'touch:'+id);
+ }
+ function contactUp(id,e,stamps=null,receipt=null){
+  const key=pointer.get(id);if(!key)return;
+  const {at}=contactTime(e,id,true,stamps,receipt);pointer.delete(id);noteOff(key.m,at,'touch:'+id);if(!pressed.size)reflowKeys();
+ }
+ const fromNativeTouch=e=>nativeTouch&&e.pointerType==='touch';
+ // Native Touch Events are authoritative for independent fingers; a
+ // duplicate or cancelled PointerEvent may not end a native contact.
+ keys.addEventListener('pointerdown',e=>{if(fromNativeTouch(e)||(e.pointerType!=='touch'&&e.button!==0))return;const m=keyAt(e);if(m===null)return;if(e.cancelable)e.preventDefault();try{keys.setPointerCapture(e.pointerId)}catch{}contactDown('p'+e.pointerId,m,e);rememberStamp(e)});
+ keys.addEventListener('pointermove',e=>{if(!fromNativeTouch(e)){const p=pointer.get('p'+e.pointerId);if(p)p.lastStamp=e.timeStamp}});
+ for(const ev of ['pointerup','pointercancel','lostpointercapture'])keys.addEventListener(ev,e=>{if(!fromNativeTouch(e)){contactUp('p'+e.pointerId,e);rememberStamp(e)}});
+ keys.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();if(!nativeTouch)return;const stamps=knownStamps(),receipt=clock();for(const point of Array.from(e.changedTouches||[])){contactDown('t'+point.identifier,keyAt(point),e,stamps,receipt)}rememberStamp(e)},{passive:false});
+ keys.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault();if(!nativeTouch)return;for(const point of Array.from(e.changedTouches||[])){const p=pointer.get('t'+point.identifier);if(p)p.lastStamp=e.timeStamp}},{passive:false});
+ for(const ev of ['touchend','touchcancel'])keys.addEventListener(ev,e=>{if(e.cancelable)e.preventDefault();if(!nativeTouch)return;const stamps=knownStamps(),receipt=clock();for(const point of Array.from(e.changedTouches||[]))contactUp('t'+point.identifier,e,stamps,receipt);rememberStamp(e)},{passive:false});
+ for(const ev of ['contextmenu','selectstart','gesturestart','gesturechange','gestureend','dragstart'])for(const area of [keys,grip])area.addEventListener(ev,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+ keys.addEventListener('keydown',e=>{if(!e.target.matches('.pf-key')||![' ','Enter'].includes(e.key))return;e.preventDefault();if(!e.repeat&&!e.target.dataset.keyboardHeld){e.target.dataset.keyboardHeld='1';contactDown('k'+e.target.dataset.midi,+e.target.dataset.midi,e)}});
+ keys.addEventListener('keyup',e=>{if(!e.target.matches('.pf-key')||![' ','Enter'].includes(e.key))return;e.preventDefault();delete e.target.dataset.keyboardHeld;contactUp('k'+e.target.dataset.midi,e)});
+ // Accessibility activation without a preceding keyboard press.
  keys.addEventListener('click',e=>{if(!e.detail&&input==='touch'&&e.target.matches('.pf-key')){const m=+e.target.dataset.midi,tag='access:'+m;noteOn(m,eventTime(e),tag);setTimeout(()=>noteOff(m,clock(),tag),180)}});
  function selectedNotes(){const h=el('pfHand').value;return (current?.notes||[]).filter(n=>h==='both'||n.hand===h)}
  function glassBar(c,x,y,width,height,hand,active){
@@ -190,12 +261,12 @@ function mount({profile,getAudio,sound,click,release,stopSound,canOpen,palette})
   syncTiming();sync();
  }
  const actions=d.querySelector('.pf-actions');let panel='';
- function showPanel(next,focusBack=false){const previous=panel;panel=next;actions.hidden=!panel;for(const [id,key] of [['pfMenu','settings'],['pfFolder','library']]){el(id).setAttribute('aria-expanded',String(panel===key));el(key==='settings'?'pfSettingsPanel':'pfLibraryPanel').hidden=panel!==key;}if(panel)actions.scrollTop=0;else if(focusBack&&previous)el(previous==='settings'?'pfMenu':'pfFolder').focus({preventScroll:true});}
+ function showPanel(next,focusBack=false){const previous=panel;panel=next;actions.hidden=!panel;for(const [id,key] of [['pfMenu','settings'],['pfFolder','library']]){el(id).setAttribute('aria-expanded',String(panel===key));el(key==='settings'?'pfSettingsPanel':'pfLibraryPanel').hidden=panel!==key;}if(panel)actions.scrollTop=0;else if(focusBack&&previous)el(previous==='settings'?'pfMenu':'pfFolder').focus({preventScroll:true});reflowKeys();}
  el('pfMenu').onclick=()=>showPanel(panel==='settings'?'':'settings');el('pfFolder').onclick=()=>showPanel(panel==='library'?'':'library');
  function sync(){const busy=mode!=='idle',ready=!!current?.notes?.length,selected=!!el('pfNote').value;d.dataset.mode=mode;
   if(busy&&panel)showPanel('');el('pfMenu').disabled=el('pfFolder').disabled=busy;el('pfFolder').toggleAttribute('data-unsaved',dirty);const fileLabel=dirty?'Grabaciones · cambios sin guardar':'Grabaciones';el('pfFolder').title=fileLabel;el('pfFolder').setAttribute('aria-label',fileLabel);
   for(const id of ['pfInput','pfMidiConnect','pfMidiDevices','pfLibrary','pfImport','pfHand','pfRate','pfTitle','pfSubtitle','pfComposer','pfPerformer','pfTiming','pfBpm','pfBeats','pfKeyNames','pfPlayClick'])el(id).disabled=busy;
-  for(const id of ['pfLower','pfHigher'])el(id).disabled=mode==='play'||mode==='practice'||mode==='pending';
+  for(const id of ['pfLower','pfHigher'])el(id).disabled=mode==='pending';
   el('pfRecord').disabled=busy||input==='midi'&&!midi;el('pfStop').disabled=!busy;el('pfPlay').disabled=busy||!ready||!selectedNotes().length;el('pfPractice').disabled=busy||!ready||!selectedNotes().length||input==='midi'&&!midi;
   el('pfSave').disabled=busy||!ready||!dirty;el('pfExport').disabled=busy||!ready;el('pfDelete').disabled=busy||!history.some(r=>r.id===current?.id);el('pfNote').disabled=busy||!ready;el('pfNoteHand').disabled=busy||!selected;el('pfVelocity').disabled=el('pfPedal').disabled=busy||current?.input!=='midi'||input!=='midi';
   el('pfMidiConnect').hidden=input!=='midi';el('pfMidiDevices').hidden=input!=='midi'||!el('pfMidiDevices').options.length;keys.dataset.input=input;
@@ -254,7 +325,7 @@ function mount({profile,getAudio,sound,click,release,stopSound,canOpen,palette})
   else say(old==='practice'?'Práctica detenida sin puntuación.':'Reproducción detenida.');refresh();draw()
  }
  el('pfRecord').onclick=()=>start('record');el('pfStop').onclick=()=>stop();el('pfPlay').onclick=()=>start('play');el('pfPractice').onclick=()=>start('practice');
- el('pfLower').onclick=()=>{if(pressed.size)return;setRange(Math.max(0,lo-12),Math.max(12,hi-12))};el('pfHigher').onclick=()=>{if(pressed.size)return;setRange(Math.min(115,lo+12),Math.min(127,hi+12))};
+ el('pfLower').onclick=()=>{if(!canPan())return;whiteWindow(whitePitches.indexOf(lo)-7,layout.filter(k=>!black(k.m)).length)};el('pfHigher').onclick=()=>{if(!canPan())return;whiteWindow(whitePitches.indexOf(lo)+7,layout.filter(k=>!black(k.m)).length)};
  for(const [id,key] of [['pfTitle','title'],['pfSubtitle','subtitle'],['pfComposer','composer'],['pfPerformer','performer']])el(id).oninput=()=>{if(current){current[key]=el(id).value;dirty=true;sync()}};
  el('pfNote').onchange=()=>{const n=current?.notes.find(n=>n.id===el('pfNote').value);if(n)el('pfNoteHand').value=n.hand;sync()};
  el('pfNoteHand').onchange=()=>{const selected=el('pfNote').value,n=current?.notes.find(n=>n.id===selected);if(n){n.hand=el('pfNoteHand').value;dirty=true;refresh();el('pfNote').value=selected;sync()}};
@@ -265,8 +336,8 @@ function mount({profile,getAudio,sound,click,release,stopSound,canOpen,palette})
  el('pfFile').onchange=async()=>{const f=el('pfFile').files[0];el('pfFile').value='';if(!f||mode!=='idle'||dirty&&!confirm('¿Descartar cambios sin guardar?'))return;const request=pending={};mode='pending';sync();try{if(f.size>LIMIT)throw Error('Archivo demasiado grande.');let r=parse(await f.text());if(pending!==request||!d.open)return;if(history.some(n=>n.id===r.id)){if(!confirm('Ya existe esta grabación. ¿Conservar ambas como copias independientes?'))return;r={...r,id:uid()}}current=r;el('pfRate').value='1';dirty=true;fitRecord();refresh();say('Archivo abierto. Pulsa Guardar para conservarlo.')}catch(e){if(pending===request)say(e.message)}finally{if(pending===request){pending=null;mode='idle';sync()}}};
  el('pfExport').onclick=()=>{try{const r=validate(current),a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(r)],{type:'application/json;charset=utf-8'}));a.href=u;a.download=(r.title.replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,100)||'grabacion')+'.record';d.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);say('Archivo exportado con tiempos originales.')}catch(e){say(e.message)}};
  function close(){if(mode!=='idle')stop();showPanel('');d.close()}
- trigger.hidden=false;trigger.onclick=()=>{if(canOpen&&!canOpen())return;visualPalette=palette?.()||{left:'#54a9ff',right:'#50d49a'};audio=getAudio();audio?.resume?.().catch(()=>{});setRange(lo,hi);refresh();showPanel('');d.showModal();if(dirty)say('Borrador conservado en esta sesión. Guarda o exporta para conservarlo al cerrar la aplicación.');loop()};
+ trigger.hidden=false;trigger.onclick=()=>{if(canOpen&&!canOpen())return;visualPalette=palette?.()||{left:'#54a9ff',right:'#50d49a'};audio=getAudio();audio?.resume?.().catch(()=>{});refresh();showPanel('');d.showModal();setRange(lo,hi);if(dirty)say('Borrador conservado en esta sesión. Guarda o exporta para conservarlo al cerrar la aplicación.');loop()};
  el('pfClose').onclick=close;d.oncancel=e=>{e.preventDefault();if(panel)showPanel('',true);else close()};d.onclose=()=>{if(mode!=='idle')stop();++epoch;midi?.stop();midi=null;stopKeys();cancelAnimationFrame(frame);recent=[]};document.addEventListener('visibilitychange',()=>{if(document.hidden&&d.open){stop();stopKeys()}});root.addEventListener?.('pagehide',()=>{if(d.open){stop();midi?.stop();stopKeys()}});
 }
-const api={FORMAT,VERSION,validate,parse,hands,capture,soundedEnd,score,repository,mount,timingSettings,schedulePlan};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PracticaPianoFree=api;
+const api={FORMAT,VERSION,validate,parse,hands,capture,soundedEnd,score,repository,mount,timingSettings,schedulePlan,recorderContactTime,recorderGeometry};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PracticaPianoFree=api;
 })(typeof globalThis==='undefined'?window:globalThis);
