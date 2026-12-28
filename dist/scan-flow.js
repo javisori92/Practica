@@ -119,7 +119,7 @@
   return new XMLSerializer().serializeToString(root);
  }
  async function editor({xml,warnings=[],files=[],allowReturn=false,scanInst='',initialTitle,preferBars=false,tempoChoices=[],edited=false,pieceId=null}){
-  if(!window.PulsoEditor?.open)throw Error('No se pudo cargar el editor de partituras.');
+  if(edited?!window.PracticaEditorWorkspace?.open:!window.PulsoEditor?.open)throw Error('No se pudo cargar el editor actual. Recarga Práctica.');
   editorReturn=allowReturn;
   let saved=false;const editorSession=edited?{}:null;
   const onSave=async (value)=>{
@@ -127,7 +127,7 @@
    if(!content)throw Error('No se recibió la partitura revisada.');
    if(edited||value?.piano||value?.monoRoll){if(!bridge.saveEdited)throw Error('No se puede guardar una edición en esta versión.');await bridge.saveEdited(content,value.title,editorSession);}else await bridge.save(content,scanInst);saved=true;editorReturn=false;reset();
   };
-  await (window.PracticaEditorWorkspace||window.PulsoEditor).open({xml,pages:files,warnings,forceReview:files.length>0,initialTitle,preferBars,tempoChoices,keepOpenAfterSave:edited,recoveryContext:edited?{editorSession}:undefined,onSave,onSaveFile:({xml,title})=>window.PracticaScoreFiles.saveAs(xml,{title}),onExportNative:({xml})=>bridge.exportDraft(xml,'mscz'),onExportHtml:({xml})=>exportAs(xml,'html'),
+  await (edited?window.PracticaEditorWorkspace:(window.PracticaEditorWorkspace||window.PulsoEditor)).open({xml,pages:files,warnings,forceReview:files.length>0,initialTitle,preferBars,tempoChoices,keepOpenAfterSave:edited,recoveryContext:edited?{editorSession}:undefined,onSave,onSaveFile:({xml,title})=>window.PracticaScoreFiles.saveAs(xml,{title}),onExportNative:({xml})=>bridge.exportDraft(xml,'mscz'),onExportHtml:({xml})=>exportAs(xml,'html'),
    onClose:()=>{if(edited&&pieceId){bridge.reopenSheet?.(pieceId);return;}if(editorReturn&&!saved&&!dialog.open)dialog.showModal();else if(!saved)reset();}
   });
   if(dialog.open)dialog.close();
@@ -160,10 +160,12 @@
   }catch(error){status(error?.message||'No se pudo editar este archivo.');}
  };
  $('scanEditSaved').onclick=async()=>{
+  const action=$('scanEditSaved');if(action.disabled)return;action.disabled=true;let draft=null;
   try{
-   const draft=await bridge.original();$('sheetViewer').close();
+   draft=await bridge.original();$('sheetViewer').close();
    await editor({...draft,preferBars:true,edited:true});
-  }catch(error){bridge.tell(error?.message||'No se pudo abrir la partitura en el editor.');}
+  }catch(error){bridge.tell(error?.message||'No se pudo abrir la partitura en el editor.');if(draft?.pieceId&&!$('sheetViewer').open)bridge.reopenSheet?.(draft.pieceId);}
+  finally{action.disabled=false;}
  };
 }
  const startWhenReady=()=>Promise.resolve(window.PracticaAppReady).then(boot);

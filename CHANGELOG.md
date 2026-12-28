@@ -1,3 +1,10 @@
+## 1.1.153
+
+- Editar partitura abre directamente el editor de pistas y barras a pantalla completa, sin la pista auxiliar de Arcade. Admite acordes y voces independientes en pentagramas individuales. Las partidas con elementos no editables se mantienen como vista protegida, evitando el editor antiguo y la modificación del original.
+- Distribución compacta en iPad y ordenador: desplazamiento rápido sobre las pistas, herramientas centrales en una línea, rango Arcade en un pie estrecho y Ajustar melodía solo cuando hay notas fuera del rango.
+- Actualizaciones coherentes: una versión completa de la aplicación permanece disponible durante la edición, sin mezclar sus archivos con otros. La nueva versión se activa al cerrar las ventanas anteriores.
+- Práctica: los destellos y las partículas se desvanecen naturalmente mientras se muestra el confeti final, sin reiniciar la puntuación ni el audio.
+
 ## 1.1.152
 
 - Grabadora de piano: al terminar una toma aparece automáticamente la vista de barras lista para escuchar desde el principio. Play/Pausa integrado y reanudación desde la posición exacta; arrastre vertical para recorrer la toma y Detener para volver al inicio.

@@ -1,5 +1,6 @@
-// Network-first for the public app; never intercept requests outside this app.
-const CACHE = 'practica-static-v1.1.152';
+// Pin the public app shell to one installed release; never intercept outside this app.
+const CACHE = 'practica-static-v1.1.153';
+const RELEASE = CACHE.slice('practica-static-v'.length);
 const ENGINE_CACHE = 'practica-engine-v1.2.1';
 const BASE = new URL(self.registration.scope);
 const SHELL = [
@@ -9,11 +10,40 @@ const SHELL = [
   'piano-timing.js','piano-midi.js','midi-output.js','score-nav.js','omr-review.js','editor-recovery.js','piano-score-editor.js','score-editor.js','score-files.js','photo-omr.js','scan-flow.js','audiveris-scan.js','users-store.js',
   'practica-backup.js','device-backup.js','device-backup.css','recital-recordings.js','recital-recordings.css','users-ui.js','import-revisions.js','catalog-store.js','score-metadata.js','score-difficulty.js','score-cache.js','score-intro.css','Pulso-demo.mid'
 ];
+const shellURL = file => new URL(file,BASE).href;
+const shellRequest = file => new Request(shellURL(file), {cache:'reload'});
+const versionMarker = '<meta name="application-version" content="'+RELEASE+'">';
+async function verifyRelease(response) {
+  if (!response || !response.ok || !(await response.text()).includes(versionMarker))
+    throw new Error('Public app release not ready: '+RELEASE);
+}
+// Never refresh parts of an active shell. Installation is the only time a
+// complete replacement is fetched. Verify the app version before / after
+// downloading to catch a deployment changing during installation.
+let restoringShell;
+async function primeShell() {
+  await verifyRelease(await fetch(shellRequest('index.html')));
+  const cache = await caches.open(CACHE);
+  await cache.addAll(SHELL.map(shellRequest));
+  try {
+    await verifyRelease(await cache.match(shellURL('index.html')));
+    await verifyRelease(await fetch(shellRequest('index.html')));
+  } catch (error) {
+    await caches.delete(CACHE);
+    throw error;
+  }
+}
+function restoreShell() {
+  if (!restoringShell) restoringShell = primeShell().finally(() => { restoringShell = null; });
+  return restoringShell;
+}
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL.map(file => new Request(new URL(file,BASE),{cache:'reload'})))));
+  event.waitUntil(restoreShell());
 });
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => (key.startsWith('practica-static-') && key !== CACHE)||(key.startsWith('practica-engine-')&&key!==ENGINE_CACHE)).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+  // Default waiting lifecycle deliberately retained. An editing session
+  // must not be switched to a new worker or reloaded mid-edit.
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => (key.startsWith('practica-static-') && key !== CACHE)||(key.startsWith('practica-engine-')&&key!==ENGINE_CACHE)).map(key => caches.delete(key)))));
 });
 self.addEventListener('fetch', event => {
   const request = event.request, url = new URL(request.url);
@@ -46,6 +76,21 @@ self.addEventListener('fetch', event => {
   const labNavigation = request.mode === 'navigate' && (relative === 'lab/' || relative === 'lab/index.html');
   if (!navigation && !labNavigation && !SHELL.includes(relative) && !/^(?:sounds|engraving|piano-model|lab)\/[\w./-]+$/.test(relative)) return;
   const key = new URL(navigation ? 'index.html' : labNavigation ? 'lab/index.html' : relative, BASE).href;
+  if (navigation || SHELL.includes(relative)) {
+    event.respondWith((async () => {
+      let saved = await (await caches.open(CACHE)).match(key);
+      if (saved) return saved;
+      // Recover evicted storage only as a complete, matching release;
+      // never fall back to a possibly newer or older individual script.
+      try {
+        await restoreShell();
+        saved = await (await caches.open(CACHE)).match(key);
+        if (saved) return saved;
+      } catch (_) { /* browser can install the next complete release */ }
+      if (navigation) return new Response('No se puede cargar esta versión de Práctica. Comprueba la conexión, cierra la aplicación por completo y vuelve a abrirla.', {status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+      return new Response('', {status:503});
+    })());return;
+  }
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {

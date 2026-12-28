@@ -166,10 +166,10 @@
   by('scoreFilesClose').onclick=close;dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
   async function openEditor(xml,initialTitle,draft=null,recoveryRecord=null){
    const context=recoveryRecord?.context||{draftSource:draft?.draftSource||null,reconstructed:!!draft?.reconstructed};const editorSession=context.editorSession||(context.editorSession={});
-   if(!root.PulsoEditor?.open)throw Error('El editor no está disponible. Recarga Práctica.');
-   // Validate supported structure before closing the file menu.
-   if(!root.PracticaEditorWorkspace?.hasParts(xml)&&!root.PulsoPianoEditor?.monoCandidate(xml))root.PulsoEditor.parse(xml);
-   await (root.PracticaEditorWorkspace||root.PulsoEditor).open({xml,initialTitle,preferBars:true,initialDirty:!!recoveryRecord,initialMeasure:recoveryRecord?.measure||0,initialTrackId:recoveryRecord?.track,initialStaff:recoveryRecord?.staff||1,recoveryRecord,recoveryContext:context,saveLabel:'Guardar en repertorio',keepOpenAfterSave:true,onSave:async value=>draft?bridge.saveImportedDraft(value.xml,value.title,draft.draftSource,editorSession):bridge.saveEdited(value.xml,value.title,editorSession),onClose:reason=>{if(reason!=='saved'&&!dialog.open){screen(false);dialog.showModal();checkRecovery()}},onSaveFile:({xml,title})=>saveAs(xml,{title}),onExportNative:({xml})=>bridge.exportDraft(xml,'mscz'),onExportHtml:async({xml,title})=>{const blob=await bridge.exportDraft(xml,'html');const a=d.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=stem(title)+'.html';d.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),12000)}});
+   if(!root.PracticaEditorWorkspace?.open)throw Error('El editor actual no está disponible. Recarga Práctica.');
+   // A normal score always goes directly to the modern workspace. Unsupported
+   // notation is opened in its protected visual view, never the old editor.
+   await root.PracticaEditorWorkspace.open({xml,initialTitle,preferBars:true,initialDirty:!!recoveryRecord,initialMeasure:recoveryRecord?.measure||0,initialTrackId:recoveryRecord?.track,initialStaff:recoveryRecord?.staff||1,recoveryRecord,recoveryContext:context,saveLabel:'Guardar en repertorio',keepOpenAfterSave:true,onSave:async value=>draft?bridge.saveImportedDraft(value.xml,value.title,draft.draftSource,editorSession):bridge.saveEdited(value.xml,value.title,editorSession),onClose:reason=>{if(reason!=='saved'&&!dialog.open){screen(false);dialog.showModal();checkRecovery()}},onSaveFile:({xml,title})=>saveAs(xml,{title}),onExportNative:({xml})=>bridge.exportDraft(xml,'mscz'),onExportHtml:async({xml,title})=>{const blob=await bridge.exportDraft(xml,'html');const a=d.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=stem(title)+'.html';d.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),12000)}});
    dialog.close();
    if(draft?.reconstructed){
     const editor=d.querySelector('.pse-dialog[open] .pse-body');
