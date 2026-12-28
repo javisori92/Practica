@@ -239,7 +239,7 @@
    part.replaceChildren();
    for(const [j,v] of visits.entries()){
     if(!measures[v.index])throw Error('Compás de destino ausente.');
-    const m=measures[v.index].cloneNode(true),prior=visits[j-1],next=visits[j+1],jumpBefore=!!prior&&v.index!==prior.index+1,jumpAfter=!!next&&next.index!==v.index+1;
+    const m=measures[v.index].cloneNode(true),prior=visits[j-1],next=visits[j+1],jumpBefore=prior?v.index!==prior.index+1:v.index>0,jumpAfter=!!next&&next.index!==v.index+1;
     removeNavigation(m);m.setAttribute('number',String(j+1));
     if(repeatRight.has(v.index)||next&&repeatLeft.has(next.index))markDouble(m);
     const visitPass=endings[v.index]?.length?endings[v.index][Math.min(v.pass-1,endings[v.index].length-1)]:v.pass;

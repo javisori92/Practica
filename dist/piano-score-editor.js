@@ -874,7 +874,7 @@ function measureOperationPanel(panel,body,error,onDirectCancel=null){
  back.onclick=()=>cancel();accept.onclick=()=>{const fn=task;if(fn)fn();};
  return {confirm,run,cancel};
 }
-function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initialMeasure=0,initialTitle,mono=false,polyStaff=false,tempoChoices=[],partDraft=false,partLabel="",commonMeterTempo=false,fixedMeasureCount=false,saveLabel='Guardar copia',reviewPlan=null,reviewPages=[],workspace=null,initialStaff=1,durationPreference=null,initialDirty=false,draftHandle=null,keepOpenAfterSave=true}={}){
+function open({xml,onSave,practice,onSaveFile,onExportNative,onExportHtml,onClose,initialMeasure=0,initialTitle,mono=false,polyStaff=false,tempoChoices=[],partDraft=false,partLabel="",commonMeterTempo=false,fixedMeasureCount=false,saveLabel='Guardar copia',reviewPlan=null,reviewPages=[],workspace=null,initialStaff=1,durationPreference=null,initialDirty=false,draftHandle=null,keepOpenAfterSave=true}={}){
  if(root.PulsoEditor?.isOpen?.()||document.querySelector('.pse-dialog[open]'))throw Error('Ya hay una partitura abierta en el editor.');
  const reparse=x=>parse(x,{mono,polyStaff,tempoChoices});const durationKey='practica.editor.reuseDuration.v1',savedReuse=()=>{try{return root.localStorage?.getItem(durationKey)==='true'}catch{return false}};
  let score=normalizeEditingDivisions(reparse(xml),1680),mi=Math.max(0,Math.min(score.measures.length-1,Number(initialMeasure)||0)),selected=-1,dirty=!!initialDirty,busy=false,history=[],future=[],closed=false;
@@ -1988,9 +1988,34 @@ function open({xml,onSave,onSaveFile,onExportNative,onExportHtml,onClose,initial
   }));
   panel.show();
  }
+ const saveExercise=workspace?.exercise||(!partDraft&&onSave&&root.PracticaEditorWorkspace?.saveExercise?((title,a,b)=>root.PracticaEditorWorkspace.saveExercise(serialize(score),title,a,b,onSave)):null);
+ const practiceCopy=workspace?.practice||practice;
+ async function exercise(range){
+  if(!saveExercise||busy)return;
+  advanced.open=false;
+  const [a,b]=range,t=root.prompt('Ejercicio independiente · todas las pistas, sin repeticiones',titleInput.value.trim()+' · cc. '+(a+1)+'–'+(b+1))?.trim();
+  if(!t)return;
+  busy=true;dlg.dataset.saving='true';pauseTransport({clear:true,announce:false});
+  try{
+   const piece=await saveExercise(t,a,b);
+   setStatus('Ejercicio guardado en el repertorio. Se conserva la obra completa.');
+   if(piece?.id&&practiceCopy&&!dirty&&!workspace?.dirty()){
+    const panel=editorPanel('Ejercicio guardado');
+    panel.action('Cerrar editor y practicar',()=>{practiceCopy(piece);requestClose();});panel.show();
+   }
+  }catch(e){setStatus(e.message,true);}finally{busy=false;delete dlg.dataset.saving;}
+ }
+ function exerciseSelection(){
+  const indices=selectedEvents().filter(x=>!x.e.rest).map(x=>x.m.index);
+  if(indices.length)exercise([Math.min(...indices),Math.max(...indices)]);
+ }
  const noteActions=n('div','','pse-roll-advanced-actions');
  if(!reviewMode)noteActions.append(button('Intensidad y ritmo…',editExpression));
  noteActions.append(button('Similares…',similar),button('Encuadrar · F',fitSelection),button('Escuchar selección',()=>auditionSelection()));
+ if(saveExercise&&!reviewMode){
+  noteActions.append(button('Ejercicio por compases…',exerciseSelection));
+  measureTools.insertBefore(button('Ejercicio…',()=>exercise(measureRange)),directCancel);
+ }
  measureTools.insertBefore(button('Escuchar',()=>auditionSelection(measureRange)),directCancel);
  const contextTools=n('div','','pse-context-tools');
  contextTools.append(selectionTools,noteActions,repeatNoteBtn);

@@ -1,3 +1,7 @@
+## 1.1.173
+
+- Ejercicios independientes por compases, edición junto a la melodía y exportación con extensión propia.
+
 ## 1.1.172
 
 - Intensidad por nota, gradaciones, cuantización, referencias y salida compartida con compensación de picos.

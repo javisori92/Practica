@@ -121,14 +121,14 @@
  async function editor({xml,warnings=[],files=[],allowReturn=false,scanInst='',initialTitle,preferBars=false,tempoChoices=[],edited=false,pieceId=null,returnTo=null}){
   if(edited?!window.PracticaEditorWorkspace?.open:!window.PulsoEditor?.open)throw Error('No se pudo cargar el editor actual. Recarga Práctica.');
   editorReturn=allowReturn;
-  let saved=false;const editorSession=edited?{}:null;
+  let saved=false,nextPractice=null;const editorSession=edited?{}:null;
   const onSave=async (value)=>{
-   const content=typeof value==='string'?value:value?.xml;
+   let result;const content=typeof value==='string'?value:value?.xml;
    if(!content)throw Error('No se recibió la partitura revisada.');
-   if(edited||value?.piano||value?.monoRoll){if(!bridge.saveEdited)throw Error('No se puede guardar una edición en esta versión.');await bridge.saveEdited(content,value.title,value.saveAs?{}:editorSession);}else await bridge.save(content,scanInst);saved=true;editorReturn=false;reset();
+   if(edited||value?.piano||value?.monoRoll){if(!bridge.saveEdited)throw Error('No se puede guardar una edición en esta versión.');result=await bridge.saveEdited(content,value.title,value.saveAs?{}:editorSession);}else await bridge.save(content,scanInst);saved=true;editorReturn=false;reset();return result;
   };
-  await (edited?window.PracticaEditorWorkspace:(window.PracticaEditorWorkspace||window.PulsoEditor)).open({xml,pages:files,warnings,forceReview:files.length>0,initialTitle,preferBars,tempoChoices,keepOpenAfterSave:edited,recoveryContext:edited?{editorSession}:undefined,onSave,onSaveFile:({xml,title})=>window.PracticaScoreFiles.saveAs(xml,{title}),onExportNative:({xml})=>bridge.exportDraft(xml,'mscz'),onExportHtml:({xml})=>exportAs(xml,'html'),
-   onClose:()=>{if(edited&&typeof returnTo==='function'){returnTo();return;}if(edited&&pieceId){bridge.reopenSheet?.(pieceId);return;}if(editorReturn&&!saved&&!dialog.open)dialog.showModal();else if(!saved)reset();}
+  await (edited?window.PracticaEditorWorkspace:(window.PracticaEditorWorkspace||window.PulsoEditor)).open({xml,practice:bridge.practiceEdited?p=>{nextPractice=p}:null,pages:files,warnings,forceReview:files.length>0,initialTitle,preferBars,tempoChoices,keepOpenAfterSave:edited,recoveryContext:edited?{editorSession}:undefined,onSave,onSaveFile:({xml,title})=>window.PracticaScoreFiles.saveAs(xml,{title}),onExportNative:({xml})=>bridge.exportDraft(xml,'mscz'),onExportHtml:({xml})=>exportAs(xml,'html'),
+   onClose:()=>{if(nextPractice){bridge.practiceEdited(nextPractice);return;}if(edited&&typeof returnTo==='function'){returnTo();return;}if(edited&&pieceId){bridge.reopenSheet?.(pieceId);return;}if(editorReturn&&!saved&&!dialog.open)dialog.showModal();else if(!saved)reset();}
   });
   if(dialog.open)dialog.close();
  }
