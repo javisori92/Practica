@@ -1,3 +1,13 @@
+## 1.1.154
+
+- Editores de partituras y Arcade rediseñados con la distribución, tipografía, colores y tamaños de la maqueta aprobada: cabecera, transporte de una fila, pistas continuas, separador, herramientas contextuales, piano roll y pie.
+- El resumen superior usa su propia escala, con el cursor sincronizado y navegación rápida. Se mantienen los gestos táctiles de dos dedos, edición de notas y compases, copia, pegado y deshacer.
+- Reproducción con bucle, controles de posición y tempo, plegado de pistas y menús compactos. Añadir y eliminar pistas musicales desde las herramientas del editor de partituras; el editor Arcade conserva la separación entre la melodía y las pistas originales.
+- Adaptación a móvil, tablet, ordenador y modo oscuro. Conservación de borradores y guardado sin cerrar el editor.
+- Repertorio del editor: seleccionar una obra abre la edición directamente; al cerrar vuelve al mismo selector. La ficha de biblioteca presenta Practicar, Escuchar, Editar y Más, preservando exportaciones y opciones Arcade. La pantalla de preparación del reto abre directamente su melodía editable y vuelve al mismo reto sin crear partidas ni puntuaciones.
+- Duplicar pista con identidad propia, cambiar instrumento y repetir una nota, acorde o grupo sin sobreescribir música existente. Guardar como crea una copia independiente, manteniendo el documento original.
+- Grabadora: abrir una copia de la interpretación como partitura editable, aproximando los tiempos a una cuadrícula musical y manteniendo la grabación original sin cambios.
+
 ## 1.1.153
 
 - Editar partitura abre directamente el editor de pistas y barras a pantalla completa, sin la pista auxiliar de Arcade. Admite acordes y voces independientes en pentagramas individuales. Las partidas con elementos no editables se mantienen como vista protegida, evitando el editor antiguo y la modificación del original.

@@ -226,3 +226,122 @@
  .pse-piano-dialog.pse-workspace .pse-lower-head .pse-workspace-dock .pse-roll-primary .pse-icon-caption,.pse-piano-dialog.pse-workspace .pse-lower-head .pse-workspace-dock .pse-record-button .pse-icon-caption{display:none!important}
  .pse-piano-dialog.pse-workspace .pse-lower-head .pse-workspace-dock .pse-roll-edit-actions{gap:0}
 }
+
+/* Práctica editor: approved reference interface. Scope palette and chrome to
+   the actual editor, not the library, performance modes or legacy modals. */
+.pse-dialog.pse-reference-editor{--ref-blue:#285fe9;--ref-ink:#192945;--ref-paper:#fff;--ref-bg:#f5f8fc;--ref-line:#dce3ee;--ref-muted:#546781;--paper:var(--ref-paper);--bg:var(--ref-bg);--line:var(--ref-line);--ink:var(--ref-ink);--muted:var(--ref-muted);--accent:var(--ref-blue);--accent-dark:var(--ref-blue);background:var(--ref-paper);color:var(--ref-ink);font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.pse-dialog.pse-reference-editor [hidden]{display:none!important}
+.pse-dialog.pse-reference-editor .pse-header,.pse-dialog.pse-reference-editor .pse-workspace-top,.pse-dialog.pse-reference-editor .pse-lower-head{display:flex;align-items:center;gap:6px;padding:0 14px;min-height:0;flex:none;border:0;border-bottom:1px solid var(--ref-line);background:var(--ref-paper)}
+.pse-dialog.pse-reference-editor .pse-header{height:calc(64px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);gap:10px;justify-content:flex-start}
+.pse-dialog.pse-reference-editor .pse-header>div:not(.pse-workspace-views){text-align:left;flex:1;min-width:0}
+.pse-dialog.pse-reference-editor .pse-header h2{font-size:17px;font-weight:650;letter-spacing:-.4px;margin:0;color:var(--ref-ink)}
+.pse-dialog.pse-reference-editor .pse-header .pse-eyebrow{display:block;color:var(--ref-muted);font-size:12px;line-height:19px;letter-spacing:0;font-weight:400}
+.pse-dialog.pse-reference-editor .pse-button,.pse-dialog.pse-reference-editor summary.pse-icon-action{border:0;background:transparent;color:var(--ref-ink);border-radius:9px;min-width:40px;min-height:40px;height:40px;padding:0 10px;box-shadow:none;font:550 14px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;touch-action:manipulation}
+.pse-dialog.pse-reference-editor .pse-button:hover,.pse-dialog.pse-reference-editor .pse-button[aria-pressed=true]{color:var(--ref-blue);background:#e8efff}
+.pse-dialog.pse-reference-editor .pse-button:disabled{opacity:.34}
+.pse-dialog.pse-reference-editor .pse-button svg,.pse-dialog.pse-reference-editor summary svg{width:19px;height:19px}
+.pse-dialog.pse-reference-editor .pse-primary,.pse-dialog.pse-reference-editor .pse-transport-play{background:var(--ref-blue)!important;color:white!important}
+.pse-dialog.pse-reference-editor .pse-header .pse-primary{padding:0 16px}
+.pse-dialog.pse-reference-editor .pse-workspace-views{display:flex!important;flex:none;border-radius:11px;padding:3px;background:#eff3f9;gap:0;min-width:0}
+.pse-dialog.pse-reference-editor .pse-workspace-views .pse-button{font-size:13px;height:34px;min-height:34px;min-width:36px;padding:0 10px;color:var(--ref-ink)}
+.pse-dialog.pse-reference-editor .pse-workspace-views .pse-button[aria-pressed=true]{background:var(--ref-paper);color:var(--ref-blue);box-shadow:0 1px 4px #20376223}
+.pse-dialog.pse-reference-editor .pse-workspace-top{height:54px}
+.pse-dialog.pse-reference-editor .pse-roll-nav-group,.pse-dialog.pse-reference-editor .pse-navigation{display:flex;align-items:center;gap:4px;flex:none;min-width:0;flex-wrap:nowrap}
+.pse-dialog.pse-reference-editor .pse-navigation .pse-button{min-width:40px;width:40px;padding:0}
+.pse-dialog.pse-reference-editor .pse-navigation .pse-transport-play{border-radius:50%}
+.pse-dialog.pse-reference-editor .pse-navigation .pse-transport-chooser,.pse-dialog.pse-reference-editor .pse-navigation .pse-button:first-child{display:none}
+.pse-dialog.pse-reference-editor .pse-quick-nav{display:flex;align-items:center;flex:1 1 0;min-width:0;gap:12px;padding:0;margin:0;background:transparent;border:0;height:40px}
+.pse-dialog.pse-reference-editor .pse-quick-nav output{width:auto;min-width:64px;padding:7px 12px;border-radius:7px;background:#f0f4fb;color:#26457b;font:600 16px/1 monospace;letter-spacing:1px;text-align:center}
+.pse-dialog.pse-reference-editor .pse-quick-nav input{flex:1;min-width:40px;width:25%;margin:0 5px;accent-color:var(--ref-blue);appearance:auto;-webkit-appearance:auto;background:transparent}
+.pse-dialog.pse-reference-editor .pse-quick-nav input::-webkit-slider-thumb{-webkit-appearance:auto}
+.pse-dialog.pse-reference-editor .pse-tempo-quick{min-width:56px;font-size:13px}
+.pse-dialog.pse-reference-editor .pse-body{grid-template-rows:auto auto minmax(0,1fr);padding:0;gap:0;background:var(--ref-paper);position:relative}
+.pse-dialog.pse-reference-editor .pse-body>.pse-message{position:absolute;z-index:25;bottom:12px;left:50%;transform:translateX(-50%);max-width:90%;width:max-content;height:auto;min-height:0;max-height:80px;padding:8px 12px;white-space:normal;background:var(--ref-ink);color:var(--ref-paper);border-radius:10px;pointer-events:none}
+.pse-dialog.pse-reference-editor .pse-body>.pse-message:empty{display:none}
+.pse-dialog.pse-reference-editor .pse-roll-main{grid-row:3;min-height:0;overflow:hidden}
+.pse-dialog.pse-reference-editor .pse-track-timeline{--pse-track-gutter-px:166px;flex:0 0 26dvh;min-height:70px;max-height:none;overflow:auto;background:var(--ref-paper);border-color:var(--ref-line)}
+.pse-dialog.pse-reference-editor .pse-track-board{--ref-ruler:31px;display:flex;flex-direction:column;min-height:100%}
+.pse-dialog.pse-reference-editor .pse-track-row{height:auto;min-height:36px;flex:1 1 auto;border-color:var(--ref-line)}
+.pse-dialog.pse-reference-editor .pse-track-ruler{height:var(--ref-ruler);min-height:var(--ref-ruler);flex:0 0 var(--ref-ruler);background:#f7f9fc}
+.pse-dialog.pse-reference-editor .pse-track-side{justify-content:flex-start;padding:0 12px;border-color:var(--ref-line);font:600 13px/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ref-ink);background:var(--ref-paper)}
+.pse-dialog.pse-reference-editor .pse-track-ruler .pse-track-side{background:#f7f9fc}
+.pse-dialog.pse-reference-editor .pse-track-row-active .pse-track-side{background:#f7f9ff}
+.pse-dialog.pse-reference-editor .pse-track-pick{justify-content:flex-start;padding:0;min-height:36px;height:auto;white-space:normal;border:none;background:transparent;font-size:13px;box-shadow:none!important;text-align:left;gap:8px}
+.pse-dialog.pse-reference-editor .pse-track-pick:before,.pse-dialog.pse-reference-editor .pse-lower-head>strong:before{content:'';display:inline-block;width:9px;height:9px;flex:none;border-radius:50%;background:var(--track-color,#3478ed)}
+.pse-dialog.pse-reference-editor .pse-track-pick[aria-pressed=true]{color:var(--track-color);background:transparent}
+.pse-dialog.pse-reference-editor .pse-track-visibility{width:22px;min-width:22px;height:26px;min-height:26px;padding:0;font-size:12px}
+.pse-dialog.pse-reference-editor .pse-track-lane{height:auto;min-height:100%;isolation:isolate}
+.pse-dialog.pse-reference-editor .pse-track-clip{position:absolute;inset:4px 2px;background:color-mix(in srgb,var(--track-color) 12%,var(--ref-paper));border-radius:6px;pointer-events:none}
+.pse-dialog.pse-reference-editor .pse-track-row-active .pse-track-clip{box-shadow:inset 0 0 0 1.5px var(--track-color)}
+.pse-dialog.pse-reference-editor .pse-track-region{height:100%;border:0;background:transparent;z-index:1}
+.pse-dialog.pse-reference-editor .pse-track-region[aria-pressed=true]{background:transparent}
+.pse-dialog.pse-reference-editor .pse-track-measure{height:100%;background:transparent;color:#51617b;font-size:12px;text-align:center;border-color:var(--ref-line)}
+.pse-dialog.pse-reference-editor .pse-track-mini-note{height:8%;min-height:2px;border-radius:3px;z-index:2}
+.pse-dialog.pse-reference-editor .pse-track-cursor{width:2px;background:#ec535a;z-index:4}
+.pse-dialog.pse-reference-editor .pse-track-ruler .pse-track-cursor:before{content:'';position:absolute;left:-5px;border:6px solid transparent;border-top:9px solid #ec535a}
+.pse-dialog.pse-reference-editor .pse-track-region.pse-column-selected,.pse-dialog.pse-reference-editor .pse-track-measure.pse-column-selected{background:#2864f520;border-inline:1px solid #2864f5}
+.pse-dialog.pse-reference-editor .pse-track-split{height:12px;background:#edf1f7;border:0}
+.pse-dialog.pse-reference-editor .pse-track-grip{width:45px;height:4px;background:#9eacc2;opacity:1}
+.pse-dialog.pse-reference-editor .pse-lower-head{height:50px;min-height:50px;flex-wrap:nowrap;gap:2px;padding:0 10px;overflow:visible}
+.pse-dialog.pse-reference-editor .pse-lower-head>strong{font:600 13px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin-right:auto;display:flex;align-items:center;gap:8px;flex:1 1 auto;padding:0;min-width:0}
+.pse-dialog.pse-reference-editor .pse-lower-head .pse-workspace-dock,.pse-dialog.pse-reference-editor .pse-lower-head .pse-roll-primary{flex:0 0 auto;min-width:0;display:flex;align-items:center;justify-content:flex-end;flex-wrap:nowrap;gap:2px;padding:0;margin:0;overflow:visible}
+.pse-dialog.pse-reference-editor .pse-lower-head .pse-button,.pse-dialog.pse-reference-editor .pse-lower-head summary{height:40px;min-height:40px;min-width:40px;font-size:13px;padding:0 9px;flex:none;gap:6px;flex-direction:row}
+.pse-dialog.pse-reference-editor .pse-lower-head .pse-roll-edit-actions{gap:2px;display:flex;border:0;padding:0}
+.pse-dialog.pse-reference-editor .pse-lower-head .pse-roll-edit-actions .pse-button{min-width:40px;width:40px}
+.pse-dialog.pse-reference-editor .pse-lower-head .pse-overview-head{width:100%;flex:1;padding:0;border:0;background:transparent;overflow:visible}
+.pse-dialog.pse-reference-editor .pse-lower-head[data-measure-selection=true]>strong,.pse-dialog.pse-reference-editor .pse-lower-head[data-measure-selection=true]>.pse-workspace-dock{display:none}
+.pse-dialog.pse-reference-editor .pse-roll-advanced:not([open]) .pse-roll-advanced-content{display:none}
+.pse-dialog.pse-reference-editor .pse-lower-head .pse-roll-advanced[open] .pse-roll-advanced-content{position:fixed;top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(440px,94vw);max-height:85dvh;overflow:auto;display:block;padding:18px;border:1px solid var(--ref-line);border-radius:18px;background:var(--ref-paper);box-shadow:0 16px 70px #16274438,0 0 0 100vmax #12234555;z-index:100}
+.pse-dialog.pse-reference-editor .pse-close-tools{display:flex!important;margin-left:auto}
+.pse-dialog.pse-reference-editor .pse-roll-advanced-content .pse-button{min-height:44px;width:auto;max-width:100%;white-space:normal;line-height:1.2}
+.pse-dialog.pse-reference-editor .pse-roll-ruler{box-shadow:none;background:#f0f4fb}
+.pse-dialog.pse-reference-editor .pse-roll-corner{background:#f0f4fb;color:var(--ref-muted);border-color:var(--ref-line)}
+.pse-dialog.pse-reference-editor .pse-roll-keyboard{box-shadow:2px 0 5px #172e5510}
+.pse-dialog.pse-reference-editor .pse-other-hand:not(.pse-roll-selected){opacity:.22}
+.pse-dialog.pse-reference-editor .pse-workspace-footer{display:flex!important;justify-content:space-between;align-items:center;min-height:34px;flex:none;padding:0 14px max(0px,env(safe-area-inset-bottom));background:#f5f8fc;border-top:1px solid var(--ref-line);font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ref-muted);white-space:nowrap;gap:10px}
+.pse-dialog.pse-reference-editor .pse-workspace-footer span{overflow:hidden;text-overflow:ellipsis}
+.pse-dialog.pse-reference-editor .pse-workspace-footer span:last-child{flex:none}
+@media(max-width:900px){.pse-dialog.pse-reference-editor .pse-track-timeline{--pse-track-gutter-px:120px}.pse-dialog.pse-reference-editor .pse-header,.pse-dialog.pse-reference-editor .pse-workspace-top{padding-inline:7px;gap:3px}.pse-dialog.pse-reference-editor .pse-lower-head .pse-button{padding:0 7px}.pse-dialog.pse-reference-editor .pse-track-side{padding-inline:7px}.pse-dialog.pse-reference-editor .pse-track-pick{font-size:12px}}
+@media(max-width:620px){
+ .pse-dialog.pse-reference-editor .pse-header{height:calc(59px + env(safe-area-inset-top,0px))}
+ .pse-dialog.pse-reference-editor .pse-header h2{font-size:15px}.pse-dialog.pse-reference-editor .pse-header .pse-eyebrow{font-size:11px}
+ .pse-dialog.pse-reference-editor .pse-header .pse-icon-caption{display:none!important}
+ .pse-dialog.pse-reference-editor .pse-header .pse-primary{padding:0 9px;min-width:40px}
+ .pse-dialog.pse-reference-editor .pse-workspace-top{height:48px;gap:2px;padding-inline:4px}
+ .pse-dialog.pse-reference-editor .pse-workspace-top .pse-button{min-width:32px;width:32px;padding:0}
+ .pse-dialog.pse-reference-editor .pse-tempo-quick{font-size:11px;width:39px!important}
+ .pse-dialog.pse-reference-editor .pse-quick-nav{gap:3px}
+ .pse-dialog.pse-reference-editor .pse-quick-nav output{min-width:42px;padding:6px;font-size:13px;letter-spacing:0}
+ .pse-dialog.pse-reference-editor .pse-quick-nav input{margin:0;min-width:28px}
+ .pse-dialog.pse-reference-editor .pse-track-timeline{--pse-track-gutter-px:82px;flex-basis:23dvh}
+ .pse-dialog.pse-reference-editor .pse-track-side{padding-inline:5px;font-size:11px}
+ .pse-dialog.pse-reference-editor .pse-track-pick{font-size:11px;gap:4px;min-width:0}
+ .pse-dialog.pse-reference-editor .pse-track-pick:before{width:6px;height:6px}
+ .pse-dialog.pse-reference-editor .pse-track-visibility{min-width:18px;width:18px;font-size:11px}
+ .pse-dialog.pse-reference-editor .pse-lower-head>strong{display:none}
+ .pse-dialog.pse-reference-editor .pse-lower-head{padding-inline:4px;gap:0}
+ .pse-dialog.pse-reference-editor .pse-lower-head .pse-workspace-dock{flex:1 1 0;justify-content:space-between}
+ .pse-dialog.pse-reference-editor .pse-lower-head .pse-roll-primary{flex:1 1 0;justify-content:space-between}
+ .pse-dialog.pse-reference-editor .pse-lower-head .pse-roll-primary .pse-button,.pse-dialog.pse-reference-editor .pse-lower-head .pse-roll-edit-actions .pse-button,.pse-dialog.pse-reference-editor .pse-lower-head summary{width:36px;min-width:36px;height:40px;min-height:40px;padding:0 5px}
+ .pse-dialog.pse-reference-editor .pse-lower-head .pse-icon-caption{display:none!important}
+ .pse-dialog.pse-reference-editor .pse-workspace-footer{font-size:10px;padding-inline:6px}
+}
+@media(max-height:520px){.pse-dialog.pse-reference-editor .pse-header{height:calc(43px + env(safe-area-inset-top,0px))}.pse-dialog.pse-reference-editor .pse-header .pse-eyebrow{display:none}.pse-dialog.pse-reference-editor .pse-workspace-top{height:42px}.pse-dialog.pse-reference-editor .pse-track-timeline{flex-basis:26dvh;min-height:56px}.pse-dialog.pse-reference-editor .pse-track-board{--ref-ruler:23px}.pse-dialog.pse-reference-editor .pse-track-row:not(.pse-track-ruler){min-height:19px}.pse-dialog.pse-reference-editor .pse-track-pick{min-height:19px}.pse-dialog.pse-reference-editor .pse-track-clip{inset:1px 2px}.pse-dialog.pse-reference-editor .pse-track-split{height:8px}.pse-dialog.pse-reference-editor .pse-lower-head{height:38px;min-height:38px}.pse-dialog.pse-reference-editor .pse-button,.pse-dialog.pse-reference-editor .pse-lower-head .pse-button,.pse-dialog.pse-reference-editor .pse-lower-head summary{height:35px;min-height:35px}.pse-dialog.pse-reference-editor .pse-workspace-footer{min-height:21px}}
+.pse-dialog.pse-reference-editor:focus{outline:none}
+.pse-dialog.pse-reference-editor button:focus-visible,.pse-dialog.pse-reference-editor summary:focus-visible{outline:2px solid var(--ref-blue);outline-offset:1px}
+.pse-dialog.pse-reference-editor .pse-track-side .pse-track-pick[aria-pressed=true]:focus-visible{outline-offset:0}
+@media(max-width:620px){
+ .pse-dialog.pse-reference-editor .pse-lower-head .pse-workspace-dock{width:100%;flex:1 1 100%!important;justify-content:space-between!important;margin:0!important}
+ .pse-dialog.pse-reference-editor .pse-lower-head .pse-roll-primary{flex:1 1 0!important;justify-content:space-around!important}
+ .pse-dialog.pse-reference-editor .pse-lower-head .pse-roll-edit-actions{flex:1 1 0!important;justify-content:space-around!important}
+ .pse-dialog.pse-reference-editor .pse-lower-head .pse-roll-primary .pse-button,.pse-dialog.pse-reference-editor .pse-lower-head .pse-roll-edit-actions .pse-button,.pse-dialog.pse-reference-editor .pse-lower-head summary{flex:1 1 36px!important;max-width:60px}
+ .pse-dialog.pse-reference-editor .pse-lower-head .pse-roll-advanced{flex:0 0 42px}
+}
+html[data-appearance=dark] .pse-dialog.pse-reference-editor{
+ --ref-paper:#202e45;--ref-bg:#18263c;--ref-ink:#f4f6fb;--ref-line:#455570;--ref-muted:#c0ccdf;--ref-blue:#6088ff;--ref-roll-white:#202e45;--ref-roll-black:#273750;--ref-roll-line:#3b4b65;--ref-roll-major:#586c8b;--ref-roll-active:#31496d;--ref-roll-text:#c0d0eb;--ref-key-white:#d0daea;--ref-key-text:#33445e;--ref-key-edge:#6f7f96;
+}
+html[data-appearance=dark] .pse-dialog.pse-reference-editor :is(.pse-workspace-views,.pse-quick-nav output,.pse-track-ruler,.pse-track-ruler .pse-track-side,.pse-track-row-active .pse-track-side,.pse-track-split,.pse-workspace-footer,.pse-roll-ruler,.pse-roll-corner){background:var(--ref-bg);color:var(--ref-ink)}
+html[data-appearance=dark] .pse-dialog.pse-reference-editor .pse-button[aria-pressed=true]:not(.pse-primary){background:#2c4168;color:#aad0ff}
+html[data-appearance=dark] .pse-dialog.pse-reference-editor .pse-track-measure{color:var(--ref-muted)}
+html[data-appearance=dark] .pse-dialog.pse-reference-editor .pse-button:hover:not(:disabled):not(.pse-primary){background:#354a70;color:#f4f6fb}
+html[data-appearance=dark] .pse-dialog.pse-reference-editor .pse-roll-keyboard{background:var(--ref-key-white)}

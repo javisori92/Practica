@@ -8,7 +8,7 @@ css='\n'.join((base/f).read_text() for f in ('score-editor.css','editor-workspac
 source=(base/'index.html').read_text();i=source.index('globalThis.PulsoImport=')
 parser=source[source.rfind('<script>',0,i)+8:source.index('</script>',i)]
 scan=(base/'scan-flow.js').read_text()
-routing=scan[scan.index(' async function editor('):scan.index(" $('scanScore').onclick=open;")]+scan[scan.index(" $('scanEditSaved').onclick="):scan.index('\n}\n const startWhenReady')]
+routing=scan[scan.index(' async function editor('):scan.index(" $('scanScore').onclick=open;")]+scan[scan.index(" let openingSaved=false;"):scan.index('\n}\n const startWhenReady')]
 stub="""const $=id=>document.getElementById(id);let editorReturn=false,dialog=$('scan'),saved=null,errors=[],legacy=0;
 const bridge={original:async()=>({xml:window.fixture,initialTitle:'QA original',pieceId:'qa'}),saveEdited:async x=>{saved=x},tell:s=>errors.push(s),reopenSheet:()=>{$('sheetViewer').showModal()}};
 const reset=()=>{},exportAs=()=>{};window.PulsoEditor={open:()=>{legacy++;throw Error('Legacy editor called')}};

@@ -63,8 +63,8 @@ with sync_playwright() as pw:
   p.wait_for_timeout(80);assert shape(p,wait_drafts(p,1)[0]['xml'])==[['P1',pitch+1],['P2',62]]
   # A structural edit must atomically checkpoint the *whole* document,
   # including the previous edits on both tracks and the shifted measure list.
-  d.locator('.pse-track-measures').click();d.locator('.pse-track-timeline').get_by_role('button',name='Ir al compás 2',exact=True).click();d.locator('.pse-roll-advanced').evaluate('e=>e.open=true');d.get_by_role('button',name='Copiar, pegar y eliminar compases',exact=True).click()
-  panel=d.locator('.ew-measure-ops[open]');panel.wait_for();panel.get_by_role('button',name='Eliminar compases',exact=True).click();panel.locator('.pse-measure-decision').get_by_role('button',name='Eliminar compases',exact=True).click();panel.wait_for(state='detached')
+  d.locator('.pse-track-timeline').get_by_role('button',name='Ir al compás 2',exact=True).click();d.locator('.pse-direct-measure-tools').get_by_role('button',name='Eliminar compases',exact=True).click()
+  panel=p.locator('.pse-direct-measure[open]');panel.wait_for();panel.locator('.pse-measure-decision').get_by_role('button',name='Eliminar compases',exact=True).click();panel.wait_for(state='detached')
   p.wait_for_timeout(120);rec=wait_drafts(p,1)[0];assert p.evaluate('x=>PracticaEditorWorkspace.partsOf(x).map(a=>a.count)',rec['xml'])==[2,2];assert shape(p,rec['xml'])==[['P1',pitch+1],['P2',62]]
   d.get_by_role('button',name='Deshacer',exact=True).click();p.wait_for_function("document.querySelectorAll('.pse-track-measure').length===3");p.wait_for_timeout(120);assert p.evaluate('x=>PracticaEditorWorkspace.partsOf(x).map(a=>a.count)',wait_drafts(p,1)[0]['xml'])==[3,3]
   d.get_by_role('button',name='Rehacer',exact=True).click();p.wait_for_function("document.querySelectorAll('.pse-track-measure').length===2");p.wait_for_timeout(120);assert p.evaluate('x=>PracticaEditorWorkspace.partsOf(x).map(a=>a.count)',wait_drafts(p,1)[0]['xml'])==[2,2]
@@ -98,7 +98,7 @@ with sync_playwright() as pw:
   # complete valid guide. Cut the first bar, reload and recover, then save.
   p.reload();p.evaluate("(x)=>openVoiceEditor(x,{initialTitle:'Arcade QA',startCustom:true,onSave:async v=>{saved=v}})",score)
   a=p.locator('.as-dialog[open]');a.wait_for()
-  a.get_by_role('button',name='Seleccionar compases').click();a.get_by_role('button',name='Compás 1',exact=True).click();a.get_by_role('button',name='Borrar',exact=True).click()
+  a.get_by_role('button',name='Compás 1',exact=True).click();a.get_by_role('button',name='Borrar',exact=True).click()
   rec=wait_drafts(p,1)[0];assert rec['kind']=='arcade' and all(n['beat']>=4 for n in rec['arcadeState']['notes'])
   p.reload();p.locator('#scoreFilesOpen').click();p.get_by_role('heading',name='Hay una edición pendiente').wait_for();p.get_by_role('button',name='Retomar edición').click();a=p.locator('.as-dialog[open]');a.wait_for()
   a.get_by_role('button',name='Guardar copia en repertorio').click();p.wait_for_function('saved!==null');wait_drafts(p,0)

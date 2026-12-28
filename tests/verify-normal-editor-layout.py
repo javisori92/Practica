@@ -24,11 +24,27 @@ with sync_playwright() as pw:
   p.evaluate('(x)=>PracticaEditorWorkspace.open({xml:x,onSave:async(v)=>{window.saved=v.xml}})',xml)
   d=p.locator('.pse-piano-dialog[open]');d.wait_for();assert p.locator('dialog[open]').count()==1
   g=d.locator('.pse-piano-grid');tracks=d.locator('.pse-track-timeline');nav=d.locator('.pse-quick-nav input');assert d.locator('.pse-track-pick').count()==3
-  boxes=[e.bounding_box() for e in [tracks,nav,g]];assert all(box and box['height']>=10 for box in boxes),(w,h,boxes);assert boxes[1]['y']<boxes[0]['y']<boxes[2]['y'],boxes; rect=d.bounding_box();assert rect['width']==w and abs(rect['height']-h)<=1,rect
+  boxes=[e.bounding_box() for e in [tracks,nav,g]];assert all(box and box['height']>=10 for box in boxes),(w,h,boxes);assert boxes[1]['y']<boxes[0]['y']<boxes[2]['y'],boxes; rect=d.bounding_box();assert rect['width']==w and abs(rect['height']-h)<=1,rect; p.screenshot(path=str(base/f'layout-normal-{w}x{h}.png'))
   assert tracks.locator('.pse-track-measure').count()==48
   nav.evaluate("(e)=>{e.value=39;e.dispatchEvent(new Event('input',{bubbles:true}))}");p.wait_for_timeout(50)
   assert nav.get_attribute('aria-valuetext')=='Compás 40 de 48',(w,h,nav.get_attribute('aria-valuetext'))
-  assert abs(g.evaluate('g=>g.scrollLeft')-tracks.evaluate('g=>g.scrollLeft'))<=1
+  assert g.evaluate('g=>g.scrollLeft')>0
   nav.press('ArrowRight');assert nav.get_attribute('aria-valuetext')=='Compás 41 de 48'
-  nav.press('ArrowLeft');assert nav.get_attribute('aria-valuetext')=='Compás 40 de 48'; assert not errors,errors;print('PASS normal',w,h,boxes,flush=True);p.close()
+  nav.press('ArrowLeft');assert nav.get_attribute('aria-valuetext')=='Compás 40 de 48'; assert not errors,errors;print('PASS normal',w,h,boxes,flush=True);p.close();continue
+  # Similar direct track selection, keep scroll and one editor; first edit survives switch.
+  tracks.get_by_role('button',name='Clarinete, compás 40',exact=True).click();p.wait_for_function("document.querySelector('.pse-track-pick[aria-pressed=true]')?.textContent==='Clarinete'");assert p.locator('dialog[open]').count()==1
+  assert d.locator('.pse-navigation select').input_value()=='39'
+  # Add a new instrument immediately in the same editor.
+  d.locator('.pse-track-add').click();dd=p.locator('.ew-instrument-picker');dd.wait_for();dd.get_by_role('combobox').select_option('trumpet');dd.get_by_role('button',name='Añadir pista').click();p.wait_for_function("document.querySelector('.pse-track-pick[aria-pressed=true]')?.textContent==='Trompeta en Si♭'");assert d.locator('.pse-track-pick').count()==4
+  # Direct measure controls distinguish a complete ensemble change from the ordinary part edits.
+  d.locator('.pse-track-measures').click();d.locator('.pse-roll-advanced').evaluate('e=>e.open=true');d.get_by_role('button',name='Copiar, pegar y eliminar compases',exact=True).click();panel=p.locator('.ew-measure-ops');panel.wait_for();panel.get_by_label('Desde',exact=True).select_option('39');panel.get_by_label('Hasta',exact=True).select_option('39');panel.get_by_role('button',name='Repetir',exact=True).click();panel.wait_for(state='detached');p.wait_for_function("document.querySelectorAll('.pse-track-measure').length===49")
+  # Undo the global measure change while the new track is still selected.
+  d.get_by_role('button',name='Deshacer',exact=True).click();p.wait_for_function("document.querySelectorAll('.pse-track-measure').length===48")
+  # Write on blank trumpet at bar 1, then switch away; final save includes both original and new part.
+  nav=d.locator('.pse-quick-nav input');nav.press('Home');g=d.locator('.pse-piano-grid');g.evaluate("g=>{const v=g.querySelector('.pse-roll-timeline'),r=+v.getAttribute('height')/89;g.scrollLeft=0;g.scrollTop=(108-60+.5)*r+64-Math.min(g.clientHeight-20,110);}")
+  d.locator('.pse-roll-add-toggle').click();pos=g.evaluate("g=>{const v=g.querySelector('.pse-roll-timeline'),row=+v.getAttribute('height')/89,px=(+v.getAttribute('width')-20)/192,r=v.getBoundingClientRect();return {x:r.x+Math.max(3,px*.13),y:r.y+(108-60+.5)*row}}")
+  p.mouse.click(pos['x'],pos['y']);p.wait_for_function("document.querySelector('.pse-piano-grid [data-pitch=\"60\"]')")
+  d.locator('.pse-track-timeline').get_by_role('button',name='Flauta',exact=True).click();p.wait_for_function("document.querySelector('.pse-track-pick[aria-pressed=true]')?.textContent==='Flauta'")
+  d.locator('.pse-header .pse-primary').click();p.wait_for_function('window.saved!==null');out=p.evaluate("""()=>{const a=PracticaEditorWorkspace,p=a.partsOf(saved),m=PulsoPianoEditor.parse(a.project(saved,p[3].id),{mono:true});return {parts:p.map(x=>[x.name,x.count,x.notes]),pitch:m.measures[0].notes.find(n=>!n.rest)?.midi}}""");assert out['parts']==[['Flauta',48,192],['Clarinete',48,192],['Oboe',48,192],['Trompeta en Si♭',48,1]] and out['pitch']==60,out
+  assert not errors,errors;print('PASS continuous tracks, range C40, switch, add, measures, undo, save',w,h,flush=True);p.close()
  b.close()

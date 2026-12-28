@@ -118,17 +118,17 @@
   }
   return new XMLSerializer().serializeToString(root);
  }
- async function editor({xml,warnings=[],files=[],allowReturn=false,scanInst='',initialTitle,preferBars=false,tempoChoices=[],edited=false,pieceId=null}){
+ async function editor({xml,warnings=[],files=[],allowReturn=false,scanInst='',initialTitle,preferBars=false,tempoChoices=[],edited=false,pieceId=null,returnTo=null}){
   if(edited?!window.PracticaEditorWorkspace?.open:!window.PulsoEditor?.open)throw Error('No se pudo cargar el editor actual. Recarga Práctica.');
   editorReturn=allowReturn;
   let saved=false;const editorSession=edited?{}:null;
   const onSave=async (value)=>{
    const content=typeof value==='string'?value:value?.xml;
    if(!content)throw Error('No se recibió la partitura revisada.');
-   if(edited||value?.piano||value?.monoRoll){if(!bridge.saveEdited)throw Error('No se puede guardar una edición en esta versión.');await bridge.saveEdited(content,value.title,editorSession);}else await bridge.save(content,scanInst);saved=true;editorReturn=false;reset();
+   if(edited||value?.piano||value?.monoRoll){if(!bridge.saveEdited)throw Error('No se puede guardar una edición en esta versión.');await bridge.saveEdited(content,value.title,value.saveAs?{}:editorSession);}else await bridge.save(content,scanInst);saved=true;editorReturn=false;reset();
   };
   await (edited?window.PracticaEditorWorkspace:(window.PracticaEditorWorkspace||window.PulsoEditor)).open({xml,pages:files,warnings,forceReview:files.length>0,initialTitle,preferBars,tempoChoices,keepOpenAfterSave:edited,recoveryContext:edited?{editorSession}:undefined,onSave,onSaveFile:({xml,title})=>window.PracticaScoreFiles.saveAs(xml,{title}),onExportNative:({xml})=>bridge.exportDraft(xml,'mscz'),onExportHtml:({xml})=>exportAs(xml,'html'),
-   onClose:()=>{if(edited&&pieceId){bridge.reopenSheet?.(pieceId);return;}if(editorReturn&&!saved&&!dialog.open)dialog.showModal();else if(!saved)reset();}
+   onClose:()=>{if(edited&&typeof returnTo==='function'){returnTo();return;}if(edited&&pieceId){bridge.reopenSheet?.(pieceId);return;}if(editorReturn&&!saved&&!dialog.open)dialog.showModal();else if(!saved)reset();}
   });
   if(dialog.open)dialog.close();
  }
@@ -159,13 +159,23 @@
    await editor({xml,warnings:[],files:pages.map(p=>p.file),allowReturn:true});
   }catch(error){status(error?.message||'No se pudo editar este archivo.');}
  };
- $('scanEditSaved').onclick=async()=>{
-  const action=$('scanEditSaved');if(action.disabled)return;action.disabled=true;let draft=null;
+ let openingSaved=false;
+ async function openSaved(id=null,{fromSheet=false,returnTo=null,stillValid=null}={}){
+  if(openingSaved)return false;openingSaved=true;let draft=null,closedSheet=false;
   try{
-   draft=await bridge.original();$('sheetViewer').close();
-   await editor({...draft,preferBars:true,edited:true});
-  }catch(error){bridge.tell(error?.message||'No se pudo abrir la partitura en el editor.');if(draft?.pieceId&&!$('sheetViewer').open)bridge.reopenSheet?.(draft.pieceId);}
-  finally{action.disabled=false;}
+   draft=await bridge.original(id);
+   if(stillValid&&!stillValid())return false;
+   if(fromSheet&&$('sheetViewer').open){$('sheetViewer').close();closedSheet=true;}
+   await editor({...draft,preferBars:true,edited:true,returnTo});
+   if(draft.reconstructed){const host=document.querySelector('.pse-piano-dialog[open] .pse-message');if(host)host.textContent='MIDI reconstruido: revisa las figuras, voces y compases antes de guardar. El original se conserva.';}
+   return true;
+  }catch(error){bridge.tell(error?.message||'No se pudo abrir la partitura en el editor.');if(closedSheet&&draft?.pieceId&&!$('sheetViewer').open)bridge.reopenSheet?.(draft.pieceId);return false;}
+  finally{openingSaved=false;}
+ }
+ window.PracticaEditorEntry=Object.freeze({openSaved});
+ $('scanEditSaved').onclick=async()=>{
+  const action=$('scanEditSaved');if(action.disabled)return;action.disabled=true;
+  try{await openSaved(null,{fromSheet:true});}finally{action.disabled=false;}
  };
 }
  const startWhenReady=()=>Promise.resolve(window.PracticaAppReady).then(boot);

@@ -76,7 +76,7 @@ with sync_playwright() as pw:
   p.evaluate("""(x)=>openVoiceEditor(x,{initialTitle:'Arcade QA',startCustom:true,keepOpenAfterSave:true,onSave:async v=>{window.arcSaved=v}})""",score)
   arc=p.locator('.as-dialog[open]');arc.wait_for()
   arc.get_by_role('button',name='Guardar versión Arcade').click();p.wait_for_function("document.querySelector('.as-status')?.textContent.includes('Guardado correctamente')");assert arc.count()==1
-  arc.get_by_role('button',name='Seleccionar compases').click();arc.get_by_role('button',name='Compás 1',exact=True).click();arc.get_by_role('button',name='Borrar',exact=True).click()
+  arc.get_by_role('button',name='Compás 1',exact=True).click();arc.get_by_role('button',name='Borrar',exact=True).click()
   arc.get_by_role('button',name='Guardar versión Arcade').click();p.wait_for_function("document.querySelector('.as-status')?.textContent.includes('Guardado correctamente')")
   assert arc.count()==1;beats=p.evaluate("""async()=>{const p=await PulsoImport.read(new File([arcSaved.xml],'out.musicxml'));p.arcadePrincipal=PracticaVoiceTrack.readMetadata(arcSaved.xml,p);return p.tracks[PracticaVoiceTrack.principalIndex(p)].notes.map(n=>n.beat)}""")
   assert min(beats)>=4,beats;arc.get_by_role('button',name='Cerrar',exact=True).click();assert arc.count()==0
@@ -85,7 +85,7 @@ with sync_playwright() as pw:
   p.evaluate("async()=>{readerPiece=pieces.find(q=>q.id===baseline);$('sheetViewer').showModal();await editArcadeMelody()}")
   arc.wait_for();arc.get_by_role('button',name='Guardar versión Arcade').click();p.wait_for_function("document.querySelector('.as-status')?.textContent.includes('Guardado correctamente')")
   sha=p.evaluate("()=>JSON.parse(raw).find(q=>q.id===baseline).arcadeVersion.source.sha256")
-  arc.get_by_role('button',name='Seleccionar compases').click();arc.get_by_role('button',name='Compás 1',exact=True).click();arc.get_by_role('button',name='Borrar',exact=True).click()
+  arc.get_by_role('button',name='Compás 1',exact=True).click();arc.get_by_role('button',name='Borrar',exact=True).click()
   arc.get_by_role('button',name='Guardar versión Arcade').click();p.wait_for_function("document.querySelector('.as-status')?.textContent.includes('Guardado correctamente')")
   assert p.evaluate("()=>JSON.parse(raw).find(q=>q.id===baseline).arcadeVersion.source.sha256")!=sha
   assert len(state(p)['rows'])==2 and shape(p,original)==[['P1',72],['P2',64]];arc.get_by_role('button',name='Cerrar',exact=True).click();assert arc.count()==0

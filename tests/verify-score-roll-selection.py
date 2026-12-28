@@ -35,10 +35,10 @@ with sync_playwright() as pw:
   arrange(64);tap(point(64,1.3));assert g.locator('[aria-pressed=true][data-note]').count()==1
   tap(point(65,1.3));assert g.locator('[aria-pressed=true][data-note]').count()==0
   side=p.locator('.pse-roll-inspector')
-  if not side.evaluate('e=>e.open'):p.locator('.pse-inspector-toggle').click()
+  if not side.evaluate('e=>e.open'):p.locator('.pse-roll-advanced').evaluate('e=>e.open=true');p.locator('.pse-inspector-toggle').click()
   assert side.locator('select[aria-label="Evento"],select[aria-label="Tecla (altura real)"],select[aria-label="Duración"],select[aria-label="Escritura de la nota"]').count()==0
-  p.locator('.pse-inspector-toggle').click();p.locator('.pse-lower-head').get_by_role('button',name='Asignar mano izquierda').click()
-  assert p.locator('.pse-lower-head').get_by_role('button',name='Asignar mano izquierda').get_attribute('aria-pressed')=='true'
+  p.locator('.pse-roll-advanced').evaluate('e=>e.open=true');p.locator('.pse-inspector-toggle').click();p.locator('.pse-track-timeline').get_by_role('button',name='Izquierda',exact=True).click()
+  assert p.locator('.pse-track-timeline').get_by_role('button',name='Izquierda',exact=True).get_attribute('aria-pressed')=='true'
   arrange(62);g.evaluate("""g=>{const v=g.querySelector('.pse-roll-timeline'),row=+v.getAttribute('height')/89;g.scrollTop=(108-62+.5)*row+g.querySelector('.pse-roll-ruler').clientHeight-(g.clientHeight-21);}""");p.wait_for_timeout(40);target=point(62,.3);tap(target);tap(target)
   # Existing sustained left note and different length: no menu, creates independent voice.
   assert p.locator('.pse-add-context').count()==0

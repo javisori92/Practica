@@ -80,7 +80,7 @@ with sync_playwright() as pw:
    assert all(len(a)==len(o)-1 and a[i8][0]=='8' and a[i8][1]==o[i8+1][1] and a[i8-1]==o[i8-1] for a,o in zip(deleted,paste)),(w,h,piano,first,deleted)
    d.get_by_role('button',name='Deshacer',exact=True).click();p.wait_for_function('document.querySelectorAll(".pse-track-measure").length===13');restored=save(p,d,piano);assert restored==paste
    # Direct multiple selection: select the range then clear all lanes without shifting.
-   d.locator('.pse-track-measures').click();mark(d,8);mark(d,9);check_toolbar(p,d,w,'8–9',2)
+   d.locator('.pse-roll-advanced').evaluate('e=>e.open=true');d.locator('.pse-range-menu').click();mark(d,8);mark(d,9);check_toolbar(p,d,w,'8–9',2)
    direct(d,'Vaciar notas de los compases');panel=p.locator('.pse-direct-measure[open]');panel.wait_for();assert '8' in panel.locator('.pse-measure-decision h3').inner_text() and '9' in panel.locator('.pse-measure-decision h3').inner_text()
    panel.locator('.pse-measure-decision').get_by_role('button',name='Vaciar notas',exact=True).click();wait_done(p)
    cleared=save(p,d,piano);assert all(len(a)==len(o) and a[i8][1]==[] and a[i8+1][1]==[] and a[i8-1]==o[i8-1] and a[i8+2]==o[i8+2] for a,o in zip(cleared,paste)),cleared

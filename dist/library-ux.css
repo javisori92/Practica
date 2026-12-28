@@ -61,3 +61,12 @@ html[data-appearance=dark] #sheetViewer .sheet-danger-actions #sheetDeleteScore{
 
 /* Printing ignores interactive zoom; no blank trailing page or clipped page container. */
 @media print{#sheetViewer #sheetPages{height:auto;max-height:none;overflow:visible!important;padding:0!important}#sheetViewer #sheetPages>img:last-child,#sheetViewer #sheetPages>svg:last-child{break-after:auto;page-break-after:auto}#sheetViewer[open]{height:auto!important;max-height:none!important;overflow:visible!important}}
+
+/* Four direct actions at every size; export and reading tools remain in Más. */
+#sheetViewer .sheet-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:4px}
+#sheetViewer.sheet-wide-layout .sheet-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}
+#sheetViewer .sheet-actions>[hidden]{display:none!important}
+#sheetViewer #sheetVoiceNotice{display:grid;gap:6px;padding:4px 0}
+#sheetViewer #sheetVoiceNotice[hidden]{display:none!important}
+#sheetViewer #sheetVoiceNotice p{margin:0}
+@media(max-width:550px){#sheetViewer .sheet-actions{grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}}

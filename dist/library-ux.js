@@ -18,8 +18,10 @@ function boot(){
    const practice=decorate(by('sheetPractice'),'Practicar','play'),listen=decorate(by('sheetListen'),'Escuchar','listen'),print=decorate(by('sheetPrint'),'Imprimir','print');
    const closeButton=head.querySelector('form button');closeButton?.classList.add('sheet-close');if(closeButton){closeButton.innerHTML=icon('close');closeButton.title='Cerrar partitura';}
    const headButtons=document.createElement('div');headButtons.className='sheet-head-buttons';head.append(headButtons);if(closeButton?.form)headButtons.append(closeButton.form);
-   const edit=create('sheetEditMenu','Editar','edit'),share=create('sheetShareMenu','Compartir','share'),more=create('sheetMoreMenu','Más','more');
-   actions.append(practice,listen,edit,share,more);
+   // Edit opens the musical editor directly. Keep secondary actions inside
+   // one panel and leave the actual live button's visibility/handler intact.
+   const edit=decorate(by('scanEditSaved'),'Editar','edit'),more=create('sheetMoreMenu','Más','more');
+   const arcade=decorate(by('sheetPlayArcade'),'Arcade','play');actions.append(practice,listen,arcade,edit,more);
    const menus=document.createElement('div');menus.className='sheet-popovers';sheetShell.append(menus);
    const panels=new Map();
    function panel(b,id,title){
@@ -27,14 +29,20 @@ function boot(){
      b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls',id);
      const heading=document.createElement('h3');heading.textContent=title;x.append(heading);menus.append(x);panels.set(b,x);return x;
    }
-   const editPanel=panel(edit,'sheetEditActions','Editar'),sharePanel=panel(share,'sheetShareActions','Compartir y exportar'),morePanel=panel(more,'sheetMoreActions','Más opciones');
-   const editData=by('sheetEditMetadata'),editScore=by('scanEditSaved'),deleteScore=by('sheetDeleteScore');
-   editPanel.append(editData,editScore);if(by('sheetEditCompact'))editPanel.append(by('sheetEditCompact'));if(by('sheetLinkArcade'))editPanel.append(by('sheetLinkArcade'));sharePanel.append(print);if(by('sheetPdf'))sharePanel.append(by('sheetPdf'));if(by('sheetExportParc'))sharePanel.append(by('sheetExportParc'));if(originalActions)sharePanel.append(originalActions);
+   const morePanel=panel(more,'sheetMoreActions','Más opciones');
+   const editData=by('sheetEditMetadata'),deleteScore=by('sheetDeleteScore');
+   const addHeading=text=>{const h=document.createElement('h3');h.textContent=text;morePanel.append(h);};
+   morePanel.append(editData);
+   if(by('sheetVoiceNotice'))morePanel.append(by('sheetVoiceNotice'));
+   if(by('sheetEditCompact'))morePanel.append(by('sheetEditCompact'));
+   if(by('sheetLinkArcade'))morePanel.append(by('sheetLinkArcade'));
+   addHeading('Compartir y exportar');morePanel.append(print);
+   if(by('sheetPdf'))morePanel.append(by('sheetPdf'));if(by('sheetExportParc'))morePanel.append(by('sheetExportParc'));if(originalActions)morePanel.append(originalActions);
    const partTools=document.createElement('div');partTools.className='sheet-part-tools';if(parts)partTools.append(parts);morePanel.append(partTools);
    const nav=document.createElement('div');nav.className='reading-tools';nav.setAttribute('aria-label','Vista de lectura');
    const zoomGroup=document.createElement('div');zoomGroup.className='sheet-zoom-group';zoomGroup.setAttribute('aria-label','Zoom de partitura');nav.append(zoomGroup);
-   const wideNav=document.createElement('div');wideNav.className='sheet-wide-tools';actions.append(wideNav);
-   const sharePrintSlot=document.createElement('div');sharePrintSlot.className='sheet-print-slot';sharePanel.querySelector('h3').after(sharePrintSlot);sharePrintSlot.append(print);
+   const wideNav=document.createElement('div');wideNav.className='sheet-wide-tools';
+   const sharePrintSlot=document.createElement('div');sharePrintSlot.className='sheet-print-slot';morePanel.insertBefore(sharePrintSlot,print);sharePrintSlot.append(print);
    let zoom=100,full=false,reading=false,opened=null,wide=false;
    const out=document.createElement('output');out.setAttribute('aria-live','polite');out.className='reading-scale';
    function currentPage(){const y=sheetShell.getBoundingClientRect().bottom;return [...pages.children].find(n=>n.getBoundingClientRect().bottom>y+1)||pages.lastElementChild;}
@@ -60,18 +68,17 @@ function boot(){
    }
    function adaptive(){
      const next=viewer.clientWidth>=840;if(next!==wide){wide=next;viewer.classList.toggle('sheet-wide-layout',wide);
-       if(wide){actions.insertBefore(print,more);wideNav.append(zoomGroup);}
-       else{sharePrintSlot.append(print);nav.prepend(zoomGroup);}
+       sharePrintSlot.append(print);nav.prepend(zoomGroup);
      }
    }
    // The video module creates its actual button after this module runs.
    // Move that exact node into the Share panel as soon as it exists.
-   function collectVideo(){const v=by('sheetExportVideo');if(v&&v.parentNode!==sharePanel)sharePanel.insertBefore(v,originalActions||null);}
+   function collectVideo(){const v=by('sheetExportVideo');if(v&&v.parentNode!==morePanel)morePanel.insertBefore(v,originalActions||null);}
    const observer=new MutationObserver(collectVideo);observer.observe(choices,{childList:true,subtree:true});collectVideo();
    const resize=()=>{adaptive();fitMenu();};if(typeof ResizeObserver==='function')new ResizeObserver(resize).observe(viewer);else window.addEventListener('resize',resize);
    // Close expandable panels before invoking their original action handler.
    // Restoring focus here makes nested dialogs return to the visible opener.
-   for(const x of [editPanel,sharePanel,morePanel])x.addEventListener('click',e=>{const a=e.target.closest('button');if(a&&a!==minus&&a!==plus&&a!==fit&&a!==screen&&a!==read)closeMenus(true);},true);
+   for(const x of [morePanel])x.addEventListener('click',e=>{const a=e.target.closest('button');if(a&&a!==minus&&a!==plus&&a!==fit&&a!==screen&&a!==read)closeMenus(true);},true);
    viewer.addEventListener('click',e=>{if(opened&&!menus.contains(e.target)&&!panels.has(e.target.closest('button')))closeMenus();});
    viewer.addEventListener('keydown',e=>{if(e.key==='Escape'&&opened){e.preventDefault();e.stopPropagation();closeMenus(true);}});
    viewer.addEventListener('cancel',e=>{if(opened){e.preventDefault();closeMenus(true);}});
