@@ -1,3 +1,7 @@
+## 1.1.166
+
+- Selección incremental en el piano roll sin reconstruir la partitura.
+
 ## 1.1.165
 
 - Melodías Arcade personalizadas: vínculos verificables entre barras jugables y eventos originales; las ediciones de octava y duración no cambian la partitura original ni duplican las notas vinculadas en el acompañamiento. Las notas originales se activan al acertar, conservando su ritmo, altura e instrumento. Arcade automático sin cambios.
