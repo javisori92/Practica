@@ -1,3 +1,7 @@
+## 1.1.169
+
+- Más espacio para editar, tamaño de pistas por orientación y doble toque para plegar.
+
 ## 1.1.168
 
 - Herramientas agrupadas en Vista, Partitura, Escritura y Preferencias y acciones de selección contextuales.

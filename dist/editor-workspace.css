@@ -423,3 +423,24 @@ html[data-appearance=dark] .pse-local-panel{background:#19263c;color:#eef3ff;col
 .pse-reference-editor .pse-tool-group>section{padding-block:5px}
 .pse-dialog.pse-reference-editor .pse-roll-edit-actions button[hidden],.pse-dialog.pse-reference-editor .pse-roll-advanced-content button[hidden]{display:none!important}
 .pse-dialog.pse-reference-editor .pse-roll-edit-actions .pse-context-repeat{font-size:17px;font-weight:650;color:#3478ed}
+.pse-dialog.pse-reference-editor:is(.pse-hide-info,.pse-folded)>.pse-workspace-footer{display:none!important}
+.pse-dialog.pse-reference-editor .pse-track-side :is(.pse-row-more,.pse-hear,.pse-row-add){width:38px}
+.pse-dialog.pse-reference-editor .pse-track-side .pse-row-more{justify-content:center;padding-right:0}
+.pse-dialog.pse-reference-editor .pse-track-split{touch-action:none}
+@media(min-height:521px) and (max-width:900px){
+ .pse-dialog.pse-reference-editor .pse-track-timeline{--pse-track-gutter-px:146px}
+ .pse-dialog.pse-reference-editor .pse-track-board{--ref-ruler:36px}
+}
+@media(max-height:520px){
+ .pse-dialog.pse-reference-editor .pse-track-timeline{flex-basis:clamp(72px,20dvh,94px)}
+ .pse-dialog.pse-reference-editor .pse-track-board{--ref-ruler:26px}
+ .pse-dialog.pse-reference-editor .pse-track-row:not(.pse-track-ruler){min-height:26px}
+ .pse-dialog.pse-reference-editor .pse-workspace-footer{min-height:22px;height:22px;padding-block:0}
+}
+.pse-dialog.pse-reference-editor.pse-folded .pse-track-timeline,.pse-dialog.pse-reference-editor.pse-folded .pse-track-split{display:none!important}
+.pse-dialog.pse-reference-editor.pse-folded .pse-eyebrow{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-height:520px){
+ .pse-dialog.pse-reference-editor .pse-track-timeline{flex-basis:clamp(82px,21dvh,102px)}
+ .pse-dialog.pse-reference-editor .pse-track-board>.pse-track-row:not(.pse-track-ruler,.pse-navmarks-row){flex:1 0 27px;min-height:27px}
+ .pse-dialog.pse-reference-editor .pse-track-board>.pse-track-row .pse-track-side .pse-track-pick{min-height:22px}
+}
