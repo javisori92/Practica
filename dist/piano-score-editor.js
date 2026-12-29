@@ -1140,10 +1140,13 @@ function draftPlayback(score,referenceNotes=[],sharedTempo=null){
    if(note.rest)continue;
    const beat=start+note.at/m.div,end=beat+note.duration/m.div,midi=note.midi+transpose,key=note.staff+':'+note.voice+':'+midi,previous=tied.get(key);
    if(note.ties.includes('stop')&&previous&&Math.abs(previous.end-beat)<EPS){previous.end=previous.writtenEnd=end;previous.writtenDuration=end-previous.sourceBeat;if(!note.ties.includes('start'))tied.delete(key);continue;}
-   const instrumentId=one(note.node,'instrument')?.getAttribute('id'),event={velocity:note.node.hasAttribute('dynamics')?clamp(Math.round(Number(note.node.getAttribute('dynamics'))*.9)||1,1,127):88,sourceKey:m.index+":"+note.index,xmlPart:score.part.getAttribute('id'),voice:note.voice,voiceKey:score.part.getAttribute('id')+':'+note.staff+':'+note.voice,writtenMidi:note.midi,sourceBeat:beat,writtenDuration:end-beat,writtenEnd:end,beat,end,midi,staff:note.staff,timbre:getTimbre(defs.find(d=>d.getAttribute('id')===instrumentId)||def)};notes.push(event);if(note.ties.includes('start'))tied.set(key,event);else tied.delete(key);
+   const instrumentId=one(note.node,'instrument')?.getAttribute('id'),event={velocity:note.node.hasAttribute('dynamics')&&Number.isFinite(+note.node.getAttribute('dynamics'))?Math.max(1,Math.min(127,Math.round(Number(note.node.getAttribute('dynamics'))*.9))):88,sourceKey:m.index+":"+note.index,xmlPart:score.part.getAttribute('id'),voice:note.voice,voiceKey:score.part.getAttribute('id')+':'+note.staff+':'+note.voice,writtenMidi:note.midi,sourceBeat:beat,writtenDuration:end-beat,writtenEnd:end,beat,end,midi,staff:note.staff,timbre:getTimbre(defs.find(d=>d.getAttribute('id')===instrumentId)||def)};if(note.node.hasAttribute('dynamics')&&Number.isFinite(+note.node.getAttribute('dynamics')))event.playback={velocity:event.velocity,noteDynamic:true};notes.push(event);if(note.ties.includes('start'))tied.set(key,event);else tied.delete(key);
   }
  }
- if(score.kind!=='mono-roll'||isPedalPiano(score))extendWrittenPedal(notes,writtenPedalSpans(score));
+ if(isPedalPiano(score)){
+  const spans=writtenPedalSpans(score);
+  for(const n of notes){const held=spans.find(s=>s.last&&n.end>s.start+EPS&&n.end<s.end-EPS);if(held){n.playback={...(n.playback||{}),sustainUntil:held.end};if(root.PracticaAccompaniment?.policy?.().pedalMode!=='off')n.end=held.end;}n.expressionPedalExplicit=!!spans.length;}
+ }
  if(sharedTempo){tempo.clear();tempo.set(0,120);for(const t of sharedTempo)tempo.set(t.beat,t.bpm);}
  notes.push(...referenceNotes);
  const points=[...tempo].sort((a,b)=>a[0]-b[0]).map(([beat,bpm])=>({beat,bpm,sec:0}));
@@ -1163,7 +1166,7 @@ function draftPlayback(score,referenceNotes=[],sharedTempo=null){
 }
 // Reuse the same XML expression reader and sound realization as the Player,
 // but never substitute imported note attacks, written pitch or editor clock.
-function hasDraftExpression(xml){return /<(?:[\w-]+:)?(?:slur|articulations|dynamics|wedge)(?:[\s>/])/i.test(xml);}
+function hasDraftExpression(xml){return /<(?:[\w-]+:)?(?:slur|articulations|dynamics|wedge|pedal)(?:[\s>/])/i.test(xml);}
 function enrichDraftExpression(rows,piece){
  const index=new Map(),key=(part,staff,voice,midi)=>JSON.stringify([part,String(staff),String(voice),midi]);
  for(const t of piece.tracks||[]){
@@ -1180,23 +1183,32 @@ function enrichDraftExpression(rows,piece){
   const candidates=[];for(let i=lo;i<list.length&&list[i].beat<=beat+EPS;i++)if(Math.abs(list[i].duration-duration)<EPS)candidates.push(list[i]);
   if(candidates.length!==1){missing++;return row;}
   const n=candidates[0];matched++;
-  return {...row,notationMatched:true,expr:n.expr,playback:n.playback?{...n.playback}:undefined};
+  return {...row,notationMatched:true,expr:n.expr,playback:row.playback||n.playback?{...row.playback,...n.playback}:undefined};
  });
  return {rows:enriched,matched,missing};
 }
-function realizeDraftExpression(rows,clock,limit){
- const playback=root.PulsoPlayback;
+function draftMetricClock(clock,timeline){
+ // The repeat audition exposes the written beat for each visit. Translate
+ // metrical phase back to the performance beat without moving the cursor.
+ if(!timeline?.measures?.length)return clock;
+ return {...clock,pulseAt:beat=>{
+  const written=clock.written?clock.written(beat):beat,span=timeline.measures.find(x=>written<x.end-EPS)||timeline.measures.at(-1),delta=beat-written;
+  const unit=4/span.m.denom,count=span.m.numer,start=span.start+(span.m.partial?span.length-count*unit:0),i=Math.max(0,Math.floor((written-start+EPS)/unit));
+  return {unit,count,index:i%count,start:start+i*unit+delta,next:Math.min(span.end,start+(i+1)*unit)+delta};
+ }};
+}
+function realizeDraftExpression(rows,clock,limit,timeline=clock.timeline||null){
+ const playback=root.PulsoPlayback,engine=root.PracticaAccompaniment;
  const baseline=()=>rows.map(n=>({...n,end:Math.min(limit,n.end)}));
- if(!playback?.plan||!rows.some(n=>n.notationMatched&&(n.expr||n.playback?.velocity!=null||n.playback?.legatoOut!==undefined)))return baseline();
- const inputs=rows.map(n=>({...n,voiceKey:(n.voiceKey||'part:'+n.staff)+':run:'+(n.expressionRun??0),duration:Math.max(0,Math.min(limit,n.writtenEnd??n.end)-n.beat)}));
- const events=new Map(playback.plan(inputs,beat=>clock.secAt(beat),limit).map(e=>[e.note,e]));
+ if(!playback?.plan||!engine?.interpret)return baseline();
+ const inputs=rows.map((n,i)=>({...n,sourceIndex:i,duration:Math.max(0,Math.min(limit,n.writtenEnd??n.end)-n.beat)}));
+ const keys=new Map();for(const n of inputs){const id=(n.xmlPart||n.partId||'piano')+':'+(n.timbre||'piano')+':'+(n.expressionRun??0);n.expressionGroup=id;let g=keys.get(id);if(!g){g={id,piano:engine.pianoTimbre(n.timbre||'piano')&&!n.percussion,percussion:!!n.percussion,explicitPedal:false};keys.set(id,g);}g.explicitPedal||=!!n.expressionPedalExplicit||Number.isFinite(n.playback?.sustainUntil);}
+ const events=new Map(engine.interpret(inputs,{clock:draftMetricClock(clock,timeline),endBeat:limit,plan:playback.plan,groupOf:n=>keys.get(n.expressionGroup)}).events.map(e=>[e.note,e]));
  return rows.map((row,i)=>{
-  const input=inputs[i],event=events.get(input),ex=input.expr||{},pb=input.playback||{};
-  // The unmarked notes retain their prior editor sound; a written mark,
-  // resolved dynamic, or connected slur is realized by the shared engine.
-  if(!row.notationMatched||!event||!(ex.writtenArticulation||ex.dyn||ex.wedge||ex.legato||pb.velocity!=null||pb.legatoOut!==undefined||event.legatoIn||event.legatoOut))return {...row,end:Math.min(limit,row.end)};
+  const input=inputs[i],event=events.get(input);
+  if(!event||row.percussion)return {...row,end:Math.min(limit,row.end)};
   const level=Number.isFinite(row.level)?row.level:1;
-  return {...row,end:Math.min(limit,row.end),audioEndSec:event.end,expression:{...event,gain:event.gain*level,endGain:Number.isFinite(event.endGain)?event.endGain*level:null,nativeVolume:level,sampleVelocity:playback.velocity(input)}};
+  return {...row,end:Math.min(limit,row.end),audioEndSec:event.end,expression:{...event,gain:event.gain*level,endGain:Number.isFinite(event.endGain)?event.endGain*level:null,nativeVolume:level,sampleVelocity:playback.velocity(input)*(event.velocityScale??1)}};
  });
 }
 function gridQuantum(div,px=Infinity,denom=4){
@@ -1962,7 +1974,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
  function silenceTransport(){
   transportEpoch++;clearInterval(transportTimer);cancelAnimationFrame(transportFrame);transportTimer=null;transportFrame=0;
   for(const a of transportNodes){try{a.o.stop();}catch{}try{a.o.disconnect();a.v?.disconnect();}catch{}}
-  transportNodes=[];transportPlaying=false;transportPending=false;visualClock=null;transportUiTime=-Infinity;refreshTransport();
+  transportNodes=[];transportPlaying=false;transportPending=false;root.PracticaOutput?.livePerformance(draftAudio,180);visualClock=null;transportUiTime=-Infinity;refreshTransport();
  }
  function pauseTransport({clear=false,announce=true}={}){
   const was=transportPlaying||transportPending;if(transportPlaying){const at=transportPerformanceNow();transportBeat=transportNow();transportResume=transportAudition?{at,written:transportBeat,xml:transportAuditionXml}:null;}silenceTransport();
@@ -2020,8 +2032,8 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
   const request=++transportEpoch;transportPending=true;refreshTransport();
   try{
    const C=root.AudioContext||root.webkitAudioContext;if(!C)throw Error('Audio no disponible.');
-   if(!draftAudio||draftAudio.state==='closed'){draftAudio=new C();root.PulsoTimbres?.setContextPianoBank?.(draftAudio,'msbasic');draftMaster=draftAudio.createGain();draftMaster.gain.value=.35;draftMaster.connect(root.PracticaOutput?.output(draftAudio)||draftAudio.destination);}
-   draftMaster.gain.value=.35*mixState.master/100;await draftAudio.resume();if(request!==transportEpoch||closed)return;
+   if(!draftAudio||draftAudio.state==='closed'){draftAudio=new C();root.PulsoTimbres?.setContextPianoBank?.(draftAudio,'msbasic');draftMaster=draftAudio.createGain();draftMaster.gain.value=1;draftMaster.connect(root.PracticaOutput?.output(draftAudio)||draftAudio.destination);}
+   draftMaster.gain.value=mixState.master/100;await draftAudio.resume();if(request!==transportEpoch||closed)return;
    transportAudition=null;transportAuditionXml=null;
    const local=serialize(score),full=workspace?.playbackXml?workspace.playbackXml(local):local;
    let expressionWarning='';
@@ -2041,8 +2053,29 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
    if(draftAudio.state!=='running')await draftAudio.resume();
    if(request!==transportEpoch||closed)return;
    const audioRows=transportAudition?.rows||transportModel.notes,compatible=transportResume&&transportResume.xml===transportAuditionXml&&Math.abs(transportResume.written-transportBeat)<EPS,at=transportAudition?(compatible?transportResume.at:transportAudition.seek(transportBeat,0)):transportBeat;
-   const clock=transportAudition||transportModel,to=transportAudition?.end??fragment?.end??transportModel.timeline.total,atSec=clock.secAt(at);transportResume=null;transportQueue=realizeDraftExpression(audioRows,clock,to).filter(n=>(n.audioEndSec??clock.secAt(n.end))>atSec+EPS).map(n=>n.beat<at?{...n,beat:at}:n);
+   const clock=transportAudition||transportModel,to=transportAudition?.end??fragment?.end??transportModel.timeline.total,atSec=clock.secAt(at);transportResume=null;transportQueue=realizeDraftExpression(audioRows,clock,to,transportModel.timeline).filter(n=>(n.audioEndSec??clock.secAt(n.end))>atSec+EPS).map(n=>n.beat<at?{...n,beat:at}:n);
    if(!transportQueue.length){silenceTransport();setStatus('No quedan notas desde este punto. Vuelve al principio.');return;}
+   const output=root.PracticaOutput;if(output?.preparePerformance&&root.PulsoTimbres?.estimateTone){
+    const master=mixState.master/100,prefs=output.get(),mixSignature=rowsNow().map(row=>{const x=rowMix(row);return [row.id,x.volume,x.mute,x.solo]});
+    const volumeKey=['editor',output.fingerprint(full),output.fingerprint(mixSignature),mixState.master,root.PulsoTimbres.engineFor?.(draftAudio),prefs.expressive,prefs.pedalMode,fragment?output.fingerprint([...(fragment.keys||[]),fragment.start,fragment.end]):'whole'].join('|');
+    const previous=output.performancePlan(draftAudio,volumeKey);
+    if(previous?.method==='preflight'&&atSec>0)output.preparePerformance(draftAudio,[],{key:volumeKey});
+    else{
+     const specs=realizeDraftExpression(audioRows,clock,to,transportModel.timeline).map(n=>{
+      const level=(mixRow(n.partId||partKey,n.staff).volume??100)/100,ex=n.expression?{...n.expression,songGain:level}:{mixOnly:true,gain:level*Math.sqrt((n.velocity||88)/88),sampleVelocity:n.velocity||88};
+      return {midi:n.midi,on:clock.secAt(n.beat),end:n.audioEndSec??clock.secAt(n.end),kind:'guide',timbre:n.timbre||transportModel.timbre,expression:n.percussion?null:ex,percussion:n.percussion,velocity:n.velocity,volume:level*100};
+     }).filter(n=>n.volume>0);
+     let analyzed=null;
+     if(root.PulsoTimbres.preflight&&prefs.automatic&&master>0){
+      let timer;setStatus('Analizando el volumen del borrador…');
+      try{analyzed=await Promise.race([root.PulsoTimbres.preflight(draftAudio,specs,volumeKey,{outputGain:master,valid:()=>request===transportEpoch&&!closed}),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),1250)})]);}catch{}finally{clearTimeout(timer);}
+      if(request!==transportEpoch||closed)return;
+     }
+     if(analyzed)output.prepareMeasuredPerformance(draftAudio,analyzed,{key:volumeKey});
+     else if(previous?.method==='estimated')output.preparePerformance(draftAudio,[],{key:volumeKey,reserve:.04,allowBoost:true});
+     else{const estimates=specs.map(n=>{const e=root.PulsoTimbres.estimateTone(draftAudio,n);return {...e,peak:e.peak*master,rms:e.rms==null?undefined:e.rms*master,segments:e.segments?.map(x=>({...x,peak:x.peak*master,rms:x.rms==null?undefined:x.rms*master}))};});output.preparePerformance(draftAudio,estimates,{key:volumeKey,reserve:.04,allowBoost:true,replace:true});}
+    }
+   }
    transportIndex=0;transportOrigin=draftAudio.currentTime+(fullTransport() ? .15 : .04)-(transportAudition||transportModel).secAt(at);transportPending=false;transportPlaying=true;visualClock=null;transportUiTime=-Infinity;refreshTransport();
    setStatus('Reproduciendo borrador · '+(root.PulsoTimbres.describe?.(draftAudio)||'MS Basic')+(transportAudition?' · Repeticiones':'')+expressionWarning+(transportModel.unmappedDrums?' · Se omiten golpes sin asignación MIDI':''),!!expressionWarning||!!transportModel.unmappedDrums);
    scheduleTransport();if(transportPlaying){transportTimer=setInterval(scheduleTransport,35);advanceTransport();}
@@ -3067,13 +3100,13 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
  function audible(state){return !state.mute&&(state.solo||!rowsNow().some(r=>rowMix(r).solo&&!rowMix(r).mute));}
  function previewMix(row,value){
   if(row)rowMix(row).preview=value;
-  else if(draftMaster)draftMaster.gain.setTargetAtTime(.35*value/100,draftAudio.currentTime,.015);
+  else if(draftMaster)draftMaster.gain.setTargetAtTime(value/100,draftAudio.currentTime,.015);
  }
  function refreshMix(update,continuous=false){
   const resume=!continuous&&(transportPlaying||transportPending);
   if(resume)pauseTransport({announce:false});
   update();
-  if(draftMaster)draftMaster.gain.setTargetAtTime(.35*mixState.master/100,draftAudio.currentTime,.015);
+  if(draftMaster)draftMaster.gain.setTargetAtTime(mixState.master/100,draftAudio.currentTime,.015);
   if(workspace?.saveMix)workspace.saveMix();
   else if(root.PracticaSongMix){pushHistory(history,snapshot());future=[];score=reparse(root.PracticaSongMix.write(serialize(score),mixState,true));dirty=true;lastCheckpoint=null;}
   overviewDrawKey=null;buildOverview();checkpointDraft();if(resume)playTransport();

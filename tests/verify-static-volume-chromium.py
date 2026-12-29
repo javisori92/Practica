@@ -36,7 +36,7 @@ with sync_playwright() as pw:
   assert results['r'][1]['max']>results['r'][1]['first']*1.25,results
   print(f'PASS {w}×{h}: real MS Basic p/chord/p fixed output, p before and after equal, no clipping; analysis of 3000 notes {results["analysisMs"]:.1f} ms; {results["r"]}',flush=True)
   # Real Reproductor: instrument the static plan, not actual note timing.
-  pg.evaluate("""()=>{const O=PracticaOutput;window.qaPlans=[];window.PracticaOutput={...O,preparePerformance(c,rows,opts){const t=performance.now(),p=O.preparePerformance(c,rows,opts);qaPlans.push({p,key:opts.key,rows:rows.length,ms:performance.now()-t});return p;}}}""")
+  pg.evaluate("""()=>{const O=PracticaOutput;window.qaPlans=[];window.PracticaOutput={...O,preparePerformance(c,rows,opts){const t=performance.now(),p=O.preparePerformance(c,rows,opts);qaPlans.push({p,key:opts.key,rows:rows.length,ms:performance.now()-t});return p;},prepareMeasuredPerformance(c,analysis,opts){const t=performance.now(),p=O.prepareMeasuredPerformance(c,analysis,opts);qaPlans.push({p,key:opts.key,rows:1,ms:performance.now()-t});return p;}}}""")
   pg.locator('#homePage [data-page="library"]').click();pg.locator('#files').set_input_files({'name':'QA-volume.musicxml','mimeType':'application/xml','buffer':xml.encode()})
   pg.locator('#scoreMetadataDialog').wait_for(timeout=30000);pg.locator('#scoreMetadataSave').click();pg.locator('#sheetViewer').wait_for(timeout=30000);pg.locator('#sheetListen').click();pg.locator('#playerPlay').wait_for(timeout=30000)
   pg.locator('#playerPlay').click();pg.wait_for_function('qaPlans.length>=1')

@@ -93,14 +93,28 @@ function importMuse(text,raw,settings){
  }
  return found?write(d,mix):text;
 }
+// The analyser reports sample peak, not an instantaneous true-peak measurement.
+function paintMeter(container,value){
+ const m=value||{},db=Number.isFinite(m.db)?m.db:null,ground=db==null||db<-60;
+ const level=Math.max(-60,Math.min(0,db??-60)),bar=container.querySelector('.sm-meter'),fill=bar.firstElementChild,caption=container.querySelector('.sm-output-caption'),label=container.querySelector('.sm-output-value');
+ const limited=m.limiting===true,captionText=limited?'Protección':'Salida',labelText=ground?'Sin señal':db.toFixed(1)+' dBFS';
+ const accessible=labelText+(limited?' · protección activa':'');
+ if(caption.textContent!==captionText)caption.textContent=captionText;
+ if(label.textContent!==labelText)label.textContent=labelText;
+ container.dataset.limiting=String(limited);
+ fill.style.width=(100*(level+60)/60)+'%';
+ bar.setAttribute('aria-valuenow',level.toFixed(1));bar.setAttribute('aria-valuetext',accessible);
+ container.title=accessible;
+}
 function show({host,rows,mix,get,preview,update,play,playing}){
  const d=document.createElement('dialog');d.className='song-mixer';d.setAttribute('aria-label','Mezclador');
  d.innerHTML='<header><strong>Mezclador</strong><button type="button">▶ Escuchar</button><button type="button">Listo</button></header><div class="sm-console"><div class="sm-bank"></div></div><small>M · Silencio　 S · Solo　 Pulsa el porcentaje para volver al 100 %.</small>';
  const [listen,done]=d.querySelectorAll('button'),bank=d.querySelector('.sm-bank');
- const refresh=()=>{listen.textContent=playing()?'Ⅱ Pausa':'▶ Escuchar'};
+ let outputMeter=null;
+ const refresh=()=>{listen.textContent=playing()?'Ⅱ Pausa':'▶ Escuchar';if(outputMeter)paintMeter(outputMeter,root.PracticaOutput?.meter?.());};
  listen.onclick=()=>{play();refresh()};done.onclick=()=>d.close();
- const timer=setInterval(refresh,200);refresh();
- d.onclose=()=>{clearInterval(timer);d.remove()};
+ let timer=null;
+ d.onclose=()=>{if(timer!==null)clearInterval(timer);timer=null;d.remove()};
  function strip(row){
   const channel=document.createElement('section'),v=row?get(row):mix,k=row?'volume':'master';
   channel.className='sm-strip'+(row?'':' sm-master');
@@ -115,7 +129,12 @@ function show({host,rows,mix,get,preview,update,play,playing}){
    mute.setAttribute('aria-pressed',String(!!v.mute));solo.setAttribute('aria-pressed',String(!!v.solo));
    channel.dataset.muted=String(!!v.mute||!v[k]);
   };
-  if(!row)channel.querySelector('div').remove();
+  if(!row){
+   channel.querySelector('div').remove();
+   outputMeter=document.createElement('section');outputMeter.className='sm-output-level';
+   outputMeter.innerHTML='<span class="sm-output-caption">Salida</span><div class="sm-meter" role="meter" aria-label="Pico de salida general" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60" aria-valuetext="Sin señal"><i></i></div><span class="sm-output-value">Sin señal</span>';
+   channel.append(outputMeter);
+  }
   reset.onclick=()=>{update(()=>v[k]=100);paint()};
   mute.onclick=()=>{update(()=>{v.mute=!v.mute;if(v.mute)v.solo=false});paint()};
   solo.onclick=()=>{update(()=>{v.solo=!v.solo;if(v.solo)v.mute=false});paint()};
@@ -124,7 +143,7 @@ function show({host,rows,mix,get,preview,update,play,playing}){
   paint();(row?bank:bank.parentNode).append(channel);
  }
  d.addEventListener('close',()=>{for(const r of rows)delete get(r).preview;preview(null,mix.master)});
- rows.forEach(strip);strip(null);host.append(d);d.showModal();
+ rows.forEach(strip);strip(null);host.append(d);d.showModal();refresh();timer=setInterval(()=>{if(!d.isConnected||!d.open){clearInterval(timer);timer=null;return}refresh()},100);
 }
 root.PracticaSongMix={read,write,attach,importMidi,importMuse,show};
 })(globalThis);

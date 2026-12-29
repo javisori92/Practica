@@ -1,3 +1,11 @@
+## 1.1.200
+
+- Interpretación expresiva común del editor, Escuchar, Arcade y acompañamientos de Práctica/Recital. Análisis armónico independiente por piano y respeto de las articulaciones, velocidades MIDI, matices y pedal originales; el pedal puede ser automático, solo escrito o desactivado sin alterar la partitura.
+- Normalización de canción completa activada por defecto, con objetivo equilibrado de −16 LUFS, suave −18 y alta −14; ganancia fija, máximo +12 dB y protección de pico. Se conserva la mezcla de instrumentos y la dinámica; no se normaliza cada pista por separado.
+- Medición integrada de la sonoridad y estimación de pico real en PCM del reproductor simple y de la interpretación original. En el editor y reproductor con muestras compatibles, análisis previo acotado y reutilización de muestras ya decodificadas; si la obra es extensa, el motor completo está en tiempo real o hay percusión/muestras no disponibles, se emplea una estimación conservadora con protección de salida. La protección en vivo no es una certificación de dBTP en todas las rutas externas.
+- Ajustes de sonido comunes: normalización, intensidad, interpretación expresiva, pedal y recordar análisis; caché limitada, invalidación al cambiar obra/mezcla/tempo/ajustes. Medidor de pico de salida general en el mezclador, sin usar el micrófono.
+- Se mantiene la reproducción original de MuseScore con pedal solo escrito y expresión automática desactivada cuando es compatible; las transformaciones emplean el procesamiento en tiempo real. Corrección del atributo dynamics individual de MusicXML en el editor.
+
 ## 1.1.199
 
 - Mezclador en el transporte del editor con canales por pista, silencio, solo y salida general. Pulsa un porcentaje para restablecerlo. La mezcla se guarda en la obra y se aplica al reproducirla.

@@ -1,0 +1,7 @@
+"""Synthetic adversarial realtime audio guard, no physical hardware certification."""
+import sys,tempfile,pathlib,subprocess,re,array,math
+from playwright.sync_api import sync_playwright
+script=pathlib.Path(sys.argv[2]).read_text()
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=sys.argv[1],args=['--no-sandbox']);p=b.new_page();p.goto('about:blank');p.evaluate(script)
+ result=p.evaluate('''async()=>{const out=[];for(const type of ['tone','high','pulse','transient','alternating','band']){const c=new OfflineAudioContext(1,48000*2,48000),o=PracticaOutput.create({storage:{getItem:k=>JSON.stringify({volume:100,automatic:false})}}),inbuf=c.createBuffer(1,48000*2,48000),d=inbuf.getChannelData(0);for(let i=0;i<d.length;i++){const t=i/48000;d[i]=type==='tone'?2*Math.sin(2*Math.PI*1000*t):type==='high'?2*Math.sin(2*Math.PI*12000*t+Math.PI/4):type==='pulse'?(Math.sin(2*Math.PI*997*t)>0?2:-2):type==='transient'?(i%4800===0?4:0):type==='alternating'?(i%2===0?2:-2):(Math.sin(2*Math.PI*440*t)+Math.sin(2*Math.PI*740*t)+Math.sin(2*Math.PI*1330*t));}const s=c.createBufferSource();s.buffer=inbuf;s.connect(o.output(c));s.start();const rendered=await c.startRendering(),a=PracticaOutput.analyzePCM(rendered);out.push({type,peak:a.peak,truePeakDb:a.truePeakDb});}return out}''');print(result);assert all(x['peak']<=0.621 and x['truePeakDb']<=-1+0.001 for x in result),result;b.close()

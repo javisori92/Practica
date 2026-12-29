@@ -6,21 +6,21 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
 const time=s=>Number.isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'–:––';
 const artist=p=>p.composer||p.author||p.subtitle||'Práctica';
 const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-function wav(samples,rate,mixed){
- const header=new DataView(new ArrayBuffer(44)),n=samples.length*2;
+function wav(buffer,rate,analysisKey){
+ const count=buffer.numberOfChannels,channels=Array.from({length:count},(_,ch)=>buffer.getChannelData(ch));
+ const header=new DataView(new ArrayBuffer(44)),n=buffer.length*count*2;
  for(const [index,str] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']])
   for(let i=0;i<str.length;i++)header.setUint8(index+i,str.charCodeAt(i));
- for(const [i,v] of [[4,36+n],[16,16],[24,rate],[28,rate*2],[40,n]])header.setUint32(i,v,true);
- for(const [i,v] of [[20,1],[22,1],[32,2],[34,16]])header.setUint16(i,v,true);
- let peak=0;
- for(const v of samples)peak=Math.max(peak,Math.abs(v));
- if(!(peak>0))throw Error('La partitura no produjo sonido.');
- const prefs=window.PracticaOutput?.get?.()||{volume:75,automatic:true};
- const gain=prefs.automatic&&!mixed?Math.min(12,.84/peak):1;
- const scale=Math.min(gain*prefs.volume/75,.94/peak)*32767,parts=[header];
- for(let i=0;i<samples.length;i+=65536){
-  const block=new DataView(new ArrayBuffer(Math.min(65536,samples.length-i)*2));
-  for(let j=0;j<block.byteLength/2;j++)block.setInt16(j*2,Math.round(samples[i+j]*scale),true);
+ for(const [i,v] of [[4,36+n],[16,16],[24,rate],[28,rate*count*2],[40,n]])header.setUint32(i,v,true);
+ for(const [i,v] of [[20,1],[22,count],[32,count*2],[34,16]])header.setUint16(i,v,true);
+ const output=window.PracticaOutput,prefs=output.get(),analysis=output.cachePCM(buffer,rate,analysisKey);
+ if(!(analysis.peak>0))throw Error('La partitura no produjo sonido.');
+ // The media element plays this fixed-gain PCM unchanged. Its relative
+ // song mix is already present; the device gain is applied exactly once.
+ const scale=output.pcmScale(analysis,prefs)*32767,parts=[header];
+ for(let i=0;i<buffer.length;i+=65536){
+  const frames=Math.min(65536,buffer.length-i),block=new DataView(new ArrayBuffer(frames*count*2));
+  for(let j=0;j<frames;j++)for(let ch=0;ch<count;ch++)block.setInt16((j*count+ch)*2,Math.round(channels[ch][i+j]*scale),true);
   parts.push(block);
  }
  return new Blob(parts,{type:'audio/wav'});
@@ -31,28 +31,39 @@ async function render(model,valid){
  const duration=clock.secAt(end)+.7,rate=duration>600?16000:24000;
  if(!(duration>0)||duration*rate>32000000)throw Error('La obra es demasiado larga para preparar en memoria. Usa la vista de partitura.');
  const Context=window.OfflineAudioContext||window.webkitOfflineAudioContext;
- const a=new Context(1,Math.ceil(duration*rate),rate),bank=window.PulsoTimbres;
+ const frames=Math.ceil(duration*rate),channels=frames*2<=32000000?2:1;
+ const a=new Context(channels,frames,rate),bank=window.PulsoTimbres;
  bank.fallbackContext(a);
  const instruments=new Set(),E=window.PracticaEnsemble;
  for(const t of rows)for(const n of t.notes)if(!t.percussion)instruments.add(E.noteTimbre(n,t));
  await bank.prepareScore(a,[...instruments],{ensemble:true});
  if(!valid())return;
  let count=0;
- for(const t of rows){
-  for(const event of PulsoPlayback.plan(t.notes,clock.secAt,end)){
-   const n=event.note,m=n.midi+(t.transpose||0);
-   if(m<0||m>127)continue;
-   if(n.playback?.songGain===0)continue;
-   const key=E.noteTimbre(n,t);
-   const node=t.percussion?E.drum(a,m,event.on,PulsoPlayback.velocity(n),85*(n.playback?.songGain??1),a.destination,key):
+ // Combine the written staves/voices of each physical piano, but never
+ // combine unrelated instruments. The shared engine owns audio durations,
+ // without changing the score/repeat clock or stored MIDI velocities.
+ const groups=new Map(),notes=[];
+ for(const [i,t] of rows.entries())for(const n of t.notes){
+  const key=E.noteTimbre(n,t),group=(t.xmlPart?'part:'+t.xmlPart:t.midiTrack!=null?'midi:'+t.midiTrack+':'+t.midiChannel:'track:'+(t.trackId||i))+':'+key;
+  let meta=groups.get(group);if(!meta){meta={id:group,piano:window.PracticaAccompaniment.pianoTimbre(key)&&!t.percussion,percussion:!!t.percussion,pedals:[],pedalKeys:new Set(),tracks:new Set(),explicitPedal:false};groups.set(group,meta);}
+  if(!meta.tracks.has(t)){meta.tracks.add(t);for(const d of t.playbackPedals||[]){const k=d.beat+'|'+d.value;if(!meta.pedalKeys.has(k)){meta.pedalKeys.add(k);meta.pedals.push(d);}}}
+  meta.explicitPedal||=!!meta.pedals.length||Number.isFinite(n.playback?.sustainUntil);
+  notes.push({...n,midi:n.midi+(t.transpose||0),expressionGroup:group,timbre:key,percussion:!!t.percussion,sourceName:t.name});
+ }
+ const pianos=[...groups.values()].filter(g=>g.piano);if(pianos.length===1)pianos[0].writtenHarmony=model.writtenHarmony||null;
+ const events=window.PracticaAccompaniment.interpret(notes,{clock,endBeat:end,plan:PulsoPlayback.plan,groupOf:n=>groups.get(n.expressionGroup)}).events;
+ for(const event of events){
+   const n=event.note,m=n.midi;
+   if(m<0||m>127||n.playback?.songGain===0)continue;
+   const key=n.timbre;
+   const node=n.percussion?E.drum(a,m,event.on,PulsoPlayback.velocity(n),85*(n.playback?.songGain??1),a.destination,key):
     bank.play(a,m,event.on,event.end-event.on,'accomp:'+key,false,event,a.destination,key);
-   if(!node)throw Error('No se pudo preparar '+(t.name||key)+'.');
+   if(!node)throw Error('No se pudo preparar '+(n.sourceName||key)+'.');
    if(++count%600===0){await new Promise(r=>setTimeout(r,0));if(!valid())return}
-  }
  }
  if(!count)throw Error('No hay notas para reproducir.');
  const buffer=await a.startRendering();
- if(valid())return wav(buffer.getChannelData(0),rate,model.mixed);
+ if(valid())return wav(buffer,rate,model.analysisKey);
 }
 function defaultArt(){
  const c=document.createElement('canvas');c.width=c.height=512;
@@ -176,7 +187,7 @@ function open(api){
  }
  const media=navigator.mediaSession,handlers={},covers=new Map(),pics=new Map(),key=p=>[api.user,p.id];
  let current=api.current||songs[0],queue=songs.slice(),index=queue.indexOf(current),tab=0,shuffle=false,repeat=0;
- let pendingNext,version=0,url='',loading=false,prepared=null,preparedFor=null,active=false;
+ let pendingNext,version=0,url='',loading=false,prepared=null,preparedFor=null,preparedPrefs=null,active=false;
  const back=action('back','Volver',()=>dialog.close());
  $('header').prepend(back);
  const play=action('play','Reproducir',toggle);
@@ -290,12 +301,13 @@ function open(api){
   if(media&&active)media.playbackState=audio.paused?'paused':'playing';
   position();
  }
- function invalidateNext(){prepared=null;preparedFor=null;pendingNext=null}
+ function prefsKey(){const x=window.PracticaOutput.get();return JSON.stringify(x);}
+ function invalidateNext(){prepared=null;preparedFor=null;preparedPrefs=null;pendingNext=null}
  function preload(){
   const p=queue[index+1]||(repeat===1?queue[0]:null);
   if(!p||p===current||p===preparedFor||audio.paused||repeat===2||api.duration(p)>480)return;
-  preparedFor=p;const token={};pendingNext=token;
-  prepared=api.prepare(p).then(m=>render(m,()=>dialog.open&&preparedFor===p&&token===pendingNext)).catch(()=>null);
+  preparedFor=p;preparedPrefs=prefsKey();const token={};pendingNext=token;
+  prepared=api.prepare(p).then(m=>render(m,()=>dialog.open&&preparedFor===p&&token===pendingNext&&preparedPrefs===prefsKey())).catch(()=>null);
  }
  async function resume(){
   if(!url)return start(current);
@@ -313,7 +325,7 @@ function open(api){
   if(url)URL.revokeObjectURL(url);url='';
  }
  async function start(p){
-  const cached=p===preparedFor?prepared:null,token=++version,valid=()=>dialog.open&&version===token;
+  const cached=p===preparedFor&&preparedPrefs===prefsKey()?prepared:null,token=++version,valid=()=>dialog.open&&version===token;
   current=p;loading=true;active=true;clearAudio();paint(p);read(p);metadata();drawList();revealCurrent();sync();
   status.textContent='Preparando la canción completa…';
   let blob=cached?await cached:null;

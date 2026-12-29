@@ -9,9 +9,9 @@ assert.equal(api.migrate({volume:200}).volume,100);assert.equal(api.migrate({vol
 const quiet=api.estimatePerformance([{on:0,end:1,peak:.08}]);
 assert.equal(quiet.factor,1,'piano-only exercise is never boosted');
 assert.ok(api.estimatePerformance([{on:0,end:1,peak:.08}],{allowBoost:true}).factor>1);
-assert.ok(api.estimatePerformance([{on:0,end:1,peak:.08}],{allowBoost:true}).factor<=Math.pow(10,.15)+1e-8);
+assert.ok(api.estimatePerformance([{on:0,end:1,peak:.08}],{allowBoost:true}).factor<=api.MAX_BOOST+1e-8);
 const loud=api.estimatePerformance([{on:0,end:1,peak:.35},{on:0,end:1,peak:.35},{on:0,end:1,peak:.35}]);
-assert(loud.factor<.5&&loud.factor>.2);assert.ok(Math.abs(loud.factor*loud.peak*2-api.TARGET)<1e-8);
+assert(loud.factor<.5&&loud.factor>.2);assert.ok(loud.factor*loud.peak*2<.61);
 const separated=api.estimatePerformance([{on:0,end:1,peak:.35},{on:1,end:2,peak:.35}]);
 assert(separated.factor>loud.factor,'polyphonic/sustained overlap is considered');
 assert.equal(mixer.get().volume,75);assert.equal(mixer.get().ignoreSilent,false);
@@ -19,8 +19,8 @@ const param=()=>({value:0,cancelScheduledValues(){},setTargetAtTime(v,t,tc){this
 const node=()=>({links:[],connect(n){this.links.push(n)},disconnect(){this.links=[]}});
 const gain=()=>({...node(),gain:param()});
 const context={state:'running',currentTime:3,destination:node(),createGain:gain,createWaveShaper:()=>node()};
-const input=mixer.output(context),bus=input.links[0],limiter=bus.links[0];assert.equal(mixer.output(context),input);assert.equal(limiter.links[0],context.destination);
-assert.equal(bus.gain.value,.375*api.LIVE_FACTOR);assert.equal(limiter.oversample,'none');
+const input=mixer.output(context),bus=input.links[0],limiter=bus.links[0];assert.equal(mixer.output(context),input);assert.equal(limiter.links[0].links[0],context.destination);assert.equal(limiter.links[0].oversample,'none');
+assert.equal(bus.gain.value,.375*api.LIVE_FACTOR);assert.equal(limiter.oversample,'4x');
 const c=limiter.curve,mid=(c.length-1)/2;
 assert.equal(c[mid],0);
 for(let i=1;i<c.length;i++)assert.ok(c[i]>=c[i-1]&&Math.abs(c[i])<=api.CEILING+1e-6,'soft ceiling monotonic with safe sample-peak ceiling');
@@ -58,10 +58,11 @@ mixer.livePerformance(context);assert.equal(bus.gain.value,.5*api.LIVE_FACTOR);
 const long=api.estimatePerformance([{on:0,end:5,segments:[{from:0,to:.1,peak:.6},{from:.1,to:5,peak:.08}]},{on:2,end:3,peak:.6}]);
 const overlap=api.estimatePerformance([{on:0,end:5,peak:.6},{on:2,end:3,peak:.6}]);
 assert(long.factor>overlap.factor,'decaying pedal tails not treated like full-volume attacks forever');
-assert.match(html,/prepareFixedAudio\(a,volumeKey,estimates/);
+assert.match(html,/PracticaOutput\.prepareMeasuredPerformance\(a,analyzed,\{key:volumeKey\}\)/);
+assert.match(html,/PracticaOutput\.preparePerformance\(a,specs\.map/);
 console.log('Audio output: 75% default, 0–100%, static preflight, fixed gain, smooth peak ceiling, saved volume, temporary draft, capture session transitions, unsupported API, export isolation passed.');
 
 const envelope=t=>api.estimatePerformance([{on:0,end:10,peak:.2},{on:t,end:t+.1,peak:.8}]);
 assert.equal(envelope(12).factor,envelope(35).factor);
-assert(envelope(12).factor*envelope(12).peak*2<=.741);
+assert(envelope(12).factor*envelope(12).peak*2<=.601);
 assert(envelope(12).factor>api.TARGET/(2*envelope(12).peak));

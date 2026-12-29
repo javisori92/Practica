@@ -33,3 +33,16 @@
  .song-mixer button{min-height:32px}
  .song-mixer small{padding-block:5px}
 }
+
+/* Master output is fixed alongside the track bank, never scrolls horizontally. */
+.sm-console .sm-strip{grid-template-rows:38px 38px minmax(97px,min(36dvh,250px)) 45px}
+.sm-console .sm-master .sm-output-level{width:100%;margin:0;padding:0;display:grid;grid-template-rows:auto 8px auto;gap:3px;align-self:start;min-width:0;border:0;background:transparent;text-align:center;color:inherit;font-variant-numeric:tabular-nums}
+.sm-output-caption{font-size:11px;font-weight:650;line-height:1.15;white-space:nowrap}
+.sm-console .sm-master .sm-meter{position:relative;display:block;width:100%;height:8px;overflow:hidden;border-radius:4px;background:color-mix(in srgb,var(--ink,#172641) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink,#172641) 10%,transparent)}
+.sm-meter i{display:block;width:0;height:100%;background:#20a776;transition:width 100ms linear}
+.sm-meter::after{content:'';position:absolute;inset-block:0;right:2px;width:1px;background:currentColor;opacity:.7}
+.sm-output-value{font-size:11px;line-height:1.15;white-space:nowrap}
+.sm-output-level[data-limiting=true] .sm-meter i{background:#d7772b}
+.sm-output-level[data-limiting=true] .sm-output-caption{font-weight:750}
+@media(max-height:460px){.sm-console .sm-strip{grid-template-rows:30px 32px minmax(65px,calc(92dvh - 238px)) 40px}}
+@media(prefers-reduced-motion:reduce){.sm-meter i{transition:none}}

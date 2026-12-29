@@ -34,6 +34,9 @@ with sync_playwright() as pw:
   pg.evaluate('playerQA.setView("roll")');assert pg.locator('#playerTrackLegend').is_visible()
   assert pg.evaluate('playerQA.clip()')['lanes']==2
   pg.evaluate('PulsoTimbres.setEngineMode("complete")');pg.evaluate('playerQA.forceNative('+('false' if realtime else 'true')+')')
+  # The exact native WAV cannot apply inferred pedal/articulation. Make
+  # original-only policy explicit when exercising the native route.
+  pg.evaluate('v=>PracticaOutput.commit({...PracticaOutput.get(),expressive:v,pedalMode:v?"automatic":"written"})',realtime)
   pg.locator('#playerPlay').click()
   pg.wait_for_function('playerQA.state().playing',timeout=100000)
   # observe actual playback clock and real post-limiter meter, not a stub
