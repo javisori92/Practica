@@ -61,9 +61,11 @@ with sync_playwright() as pw:
   menu.click()
   entries=d.locator('.pse-page-entry')
   assert entries.count()==5
+  footer=d.locator(".pse-workspace-footer").bounding_box()
+  assert entries.last.evaluate("""e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.bottom-3))}""")
   for entry in entries.all():
    box=entry.bounding_box()
-   assert box and 0<=box['y'] and box['y']+box['height']<=h,(w,box)
+   assert box and 0<=box['y'] and box['y']+box['height']<=min(h,footer['y'] if footer else h),(w,box,footer)
    entry.click()
    d.locator('.pse-page-head button').first.click()
   entries.nth(1).click()

@@ -1,3 +1,7 @@
+## 1.1.193
+
+- En móvil el menú de herramientas se centra y deja espacio para el pie del editor y los gestos del sistema. En horizontal con poca altura reparte las cinco opciones en dos columnas.
+
 ## 1.1.192
 
 - El menú de tres puntos del editor reúne cinco secciones con navegación de vuelta. El título abre las acciones de archivo y el acceso a la melodía Arcade.

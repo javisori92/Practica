@@ -628,7 +628,6 @@ html[data-appearance=dark] .pse-dialog{--ref-middle-c-row:#51462f;--ref-middle-c
  .pse-dialog.pse-reference-editor.pse-192 .pse-lower-head .pse-roll-primary,.pse-dialog.pse-reference-editor.pse-192 .pse-lower-head .pse-roll-edit-actions{gap:0;justify-content:space-evenly}
  .pse-dialog.pse-reference-editor.pse-192 .pse-lower-head .pse-roll-edit-actions{display:contents}
  .pse-dialog.pse-reference-editor.pse-192 .pse-lower-head .pse-roll-primary button.pse-button{padding:0!important;min-width:clamp(33px,10vw,42px)!important;width:clamp(33px,10vw,42px)!important;flex:0 0 auto!important}
- .pse-dialog.pse-reference-editor.pse-192 .pse-lower-head .pse-roll-advanced[open] .pse-roll-advanced-content{width:100%;top:auto;bottom:0;left:0;transform:none;border-radius:18px 18px 0 0;padding-bottom:max(12px,env(safe-area-inset-bottom))}
 }
 @media(max-height:520px){
  .pse-dialog.pse-192.pse-reference-editor .pse-lower-head{min-height:40px;height:40px}
@@ -663,3 +662,17 @@ html[data-appearance=dark] .pse-dialog{--ref-middle-c-row:#51462f;--ref-middle-c
  .pse-dialog.pse-192 .pse-direct-measure-tools .pse-direct-measure-label{display:none}
 }
 @media(max-width:960px){.pse-dialog.pse-192 .pse-hand-picked{display:none!important}}
+
+/* Keep the last action clear of the mobile footer and the system gesture area. */
+@media(max-width:740px),(max-height:520px){
+ .pse-dialog.pse-reference-editor.pse-192 .pse-lower-head .pse-roll-advanced[open] .pse-roll-advanced-content{
+  box-sizing:border-box;margin:0;width:min(390px,calc(100vw - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));
+  top:50dvh;max-height:calc(100dvh - 2 * max(40px,env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px)));
+  overflow-y:auto;scroll-padding-block:56px 12px;touch-action:pan-y;
+ }
+}
+@media(max-height:360px) and (min-width:500px){
+ .pse-dialog.pse-192 .pse-pages{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pse-dialog.pse-reference-editor.pse-192 .pse-pages .pse-button.pse-page-entry{height:auto;min-height:48px;gap:6px;padding:4px;font-size:13px}
+ .pse-192 .pse-pages .pse-chevron{display:none}
+}
