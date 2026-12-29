@@ -33,7 +33,14 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: ./sitio/dist
+      # Artifact metadata may not be immediately visible to deploy-pages.
+      # An attempt-specific name also avoids ambiguity when retrying a run.
+      - name: Esperar a que Pages indexe el artefacto
+        run: sleep 10
       - name: Publicar
         id: deploy
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
