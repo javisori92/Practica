@@ -468,7 +468,8 @@ html[data-appearance=dark] .pse-dialog.pse-reference-editor{--ref-roll-white:#2c
 }
 
 /* Explicit append area beyond the last bar: not a playable grid column. */
-.pse-add-tail-head,.pse-add-tail-body{position:absolute;top:0;box-sizing:border-box;border-left:2px dashed var(--ref-line,#bcc9dc);background:var(--ref-bg,#edf2f8);color:var(--ref-muted,#63728a)}
+.pse-add-tail-head,.pse-add-tail-body{position:absolute;top:0;box-sizing:border-box;border-left:2px dashed #a4afbd;background:#dfe3e9;color:#435169}
+html[data-appearance=dark] .pse-add-tail-head,html[data-appearance=dark] .pse-add-tail-body{background:#374252;border-left-color:#738097;color:#e3eaf2}
 .pse-add-tail-head{height:100%;display:flex;align-items:center;justify-content:center;z-index:6;border-bottom:1px solid var(--ref-line,#bcc9dc)}
 .pse-add-tail-body{bottom:0;z-index:2;display:flex;justify-content:center;align-items:flex-start}
 .pse-add-tail-menu,.pse-add-tail-plus{border:0;background:transparent;color:inherit;cursor:pointer;min-width:44px;min-height:44px;border-radius:10px;font-weight:650}

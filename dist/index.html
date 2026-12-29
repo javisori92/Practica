@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#172641"><meta name="apple-mobile-web-app-title" content="Práctica"><meta name="application-version" content="1.1.183"><script src="audio-output.js?v=1.1.183"></script><script src="msbasic-engine.js?v=1.1.160"></script><script src="piano-key-native-glyphs.js?v=1.1.57"></script><script src="piano-key-staff.js?v=1.1.139"></script><link rel="icon" href="practica.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><title>Práctica · Estudio musical</title><style>:root{color-scheme:light;--bg:#f6f5fb;--paper:#fff;--ink:#221b35;--muted:#665e79;--soft:#ece8f3;--accent:#6745cf;--accent-dark:#5134aa;--tint:#eee8ff;--stage:#1b1430;--stage-grid:#352b4c;--green:#107e65;--shadow:0 12px 35px #35245c0a;--radius:21px;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,input,select{font:inherit}button{cursor:pointer}button:disabled,select:disabled,input:disabled{opacity:.55;cursor:not-allowed}[hidden]{display:none!important}a{color:var(--accent-dark)}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #9a7eff;outline-offset:3px}input,select{color:var(--ink);border:1px solid #ded7ea;border-radius:10px;background:#fff;padding:7px;min-width:0}select{max-width:100%}.top{background:#ffffffed;border-bottom:1px solid var(--soft);position:relative;z-index:1}.top-inner{max-width:1180px;margin:auto;height:70px;padding:0 24px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}.brand{display:flex;justify-self:start;align-items:center;gap:12px;color:var(--ink);font-weight:770;font-size:23px;background:none;border:0;padding:0;letter-spacing:-.7px}.brand small{font-size:10px;font-weight:650;letter-spacing:.13em;color:var(--muted);margin-left:7px}.mark{display:grid;place-items:center;height:39px;width:39px;background:#231633;color:#cbbaff;border-radius:14px;box-shadow:0 4px 10px #2c194134}.tabs{display:flex;gap:5px;background:#f3f0f9;padding:4px;border-radius:13px}.tabs button,.segments button{border:0;background:none;color:var(--muted);border-radius:9px;padding:9px 13px;font-size:13px;font-weight:660;white-space:nowrap}.tabs .active{background:#fff;color:var(--accent-dark);box-shadow:0 1px 5px #37256315}.icon{width:37px;height:37px;border:1px solid var(--soft);border-radius:12px;background:#fff;color:var(--muted);font-weight:740;font-size:17px;display:inline-grid;place-items:center}.top .icon{justify-self:end}.shell{max-width:1180px;margin:auto;padding:28px 24px 12px}.app-grid{display:grid;grid-template-columns:257px minmax(0,1fr);gap:22px;align-items:start}.card{border:1px solid #eae5f1;border-radius:var(--radius);background:var(--paper);box-shadow:var(--shadow)}.library{padding:21px 17px}.overline{font-size:10px;font-weight:790;letter-spacing:.14em;color:#735ba2;line-height:1.55}.minidot{display:inline-block;width:7px;height:7px;margin:0 4px 1px 0;border-radius:99px;background:#9372ed}.library-title{display:flex;align-items:center;justify-content:space-between;margin:9px 0 13px}.library-title h2,h2{font-size:23px;margin:0;letter-spacing:-.65px}.tiny-number{background:var(--tint);border-radius:9px;padding:4px 8px;color:var(--accent-dark);font-size:12px;font-weight:740}.segments{display:inline-flex;gap:3px;padding:3px;background:#f3f0f8;border-radius:12px;max-width:100%;flex-wrap:wrap}.segments button{font-size:12px;padding:7px 9px}.segments button.selected{background:#fff;color:var(--accent-dark);box-shadow:0 1px 5px #37256315}.pieces{list-style:none;padding:0;margin:13px 0;display:grid;gap:5px;max-height:430px;overflow:auto}.piece{width:100%;display:flex;align-items:center;text-align:left;gap:9px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--ink);padding:8px}.piece.selected{border-color:#e4d7ff;background:#f4eeff}.piece:hover{background:#f5f2fa}.piece-mark{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;color:#6042ae;background:#ede6f8;font-size:15px}.piece-data{min-width:0}.piece-data strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}.piece-data small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.button{border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:730;text-decoration:none;padding:10px 14px;min-height:42px;border-radius:12px;white-space:nowrap}.button.primary{color:white;background:var(--accent);box-shadow:0 4px 10px #6745cf32}.button.primary:hover{background:var(--accent-dark)}.button.secondary{color:var(--accent-dark);background:#f3efff;border-color:#e8dfff}.button.plain{background:transparent;color:var(--accent-dark);border-color:#eae5f1}.wide{width:100%}.text-button{border:0;background:none;color:var(--accent-dark);font-size:12px;font-weight:680;padding:4px 2px;text-align:left}.small{font-size:12px;line-height:1.5}.library-note{margin:8px 0;color:var(--muted)}.work{min-width:0;display:grid;gap:12px}.work-head{position:relative;padding:2px 0 1px}.work-head .guide{position:absolute;right:0;top:3px}.work-head h1{font-size:clamp(28px,4vw,47px);letter-spacing:-.055em;font-weight:785;margin:5px 135px 5px 0;line-height:1.03;overflow-wrap:anywhere}.muted{color:var(--muted)}#pieceMeta{margin:5px 0 0;font-size:13px}.track-row{margin-top:9px;display:flex;gap:8px;align-items:center;font-size:12px;font-weight:680}.warning{color:#8e4a12;margin:7px 0 0}.stage{overflow:hidden;background:var(--stage);color:#ede8fb;border-color:#302740}.stage-top{padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:4px;border-bottom:1px solid var(--stage-grid)}.stage .segments{background:#2c2240}.stage .segments button{color:#d6cbe9}.stage .segments button.selected{background:#4b3969;color:#fff}.stage-details{display:flex;align-items:center;gap:6px;font-size:11px;color:#d9cdef;white-space:nowrap}.dark-icon{width:30px;height:30px;background:#2c2240;border-color:#4b3966;color:#eee4ff}.canvas-wrap{height:clamp(195px,31vh,340px);position:relative;overflow:hidden;isolation:isolate}canvas{width:100%;height:100%;display:block}.overlay{position:absolute;inset:0;display:grid;place-content:center;background:#1a102a9c;pointer-events:none}.overlay strong{font-size:58px;color:#fff;text-shadow:0 2px 18px #3a1967}.next-pill{position:absolute;left:8px;top:8px;font-size:11px;border-radius:11px;padding:5px 8px;background:#2b2043d9;color:#e9d9ff;pointer-events:none;max-width:calc(100% - 16px);text-overflow:ellipsis;overflow:hidden;white-space:nowrap}.next-pill:empty{display:none}.keyboard{height:92px;position:relative;isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none;background:#d3c8e9;display:flex}.pkey{position:absolute;top:0;padding:0;touch-action:none;border-radius:0 0 6px 6px;appearance:none;font-size:11px;font-weight:740;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px}.pkey.white{height:100%;border:1px solid #b9aecb;background:linear-gradient(180deg,#f5f0ff,#fff 66%);color:#675483;z-index:1}.pkey.black{height:62%;background:linear-gradient(180deg,#352946,#21172e);color:#e1d3f0;border:1px solid #160d20;z-index:2;box-shadow:0 3px 4px #1c102548;font-size:9px}.pkey.target.white{background:#dbccff;color:#412682}.pkey.target.black{background:#7150ba}.pkey.down{background:#9e7aff!important;color:#221636!important}.stage-foot{min-height:33px;padding:7px 10px;display:flex;align-items:center;gap:8px;font-size:11px;color:#cfc1e4}.stage-foot #status{flex:1}.stage-foot #liveMic{color:#84e4c4}.transport{padding:9px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.tempo{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;margin-left:auto;color:var(--muted)}.tempo input{width:56px;padding:6px 4px;text-align:center}.beat-lights{margin-left:6px;display:flex;gap:4px;max-width:105px;overflow:hidden}.beat-lights i{width:7px;height:7px;border-radius:50%;background:#dfd7ec;flex:none}.beat-lights i.on{background:#7c56e7;box-shadow:0 0 0 2px #e4d7ff}.settings,.reference{padding:14px}.setting-row,.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.setting-row .segments{margin-top:5px}.setting-row #micConfig{font-size:11px;display:grid;gap:5px}.mode-label{margin:12px 0 5px}.level-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.level{display:grid;gap:4px;text-align:left;padding:9px;border:1px solid var(--soft);background:white;color:var(--ink);border-radius:12px}.level.selected{background:#f4eeff;border-color:#cbb6ff}.level span{font-size:10px;color:var(--accent-dark);font-weight:740}.level strong{font-size:12px}.level small{color:var(--muted);font-size:11px;line-height:1.3}.settings #settingsHint{margin:8px 0 0}.result,.ranking{padding:20px}.ranking h1,.result h2{margin:4px 0;font-size:34px;letter-spacing:-.045em}.rank-filters{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.rank-filters label{display:grid;gap:4px;font-size:12px;font-weight:700}.rank-filters select{max-width:250px}.rank-row{display:grid;grid-template-columns:25px minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--soft);padding:11px 0}.rank-row strong,.rank-row small{overflow-wrap:anywhere}.rank-row small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.rank-row .value{color:var(--accent-dark);font-weight:790}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.metric{background:#f6f2fd;padding:9px;border-radius:12px;min-width:0}.metric strong,.metric small{display:block}.metric strong{font-size:23px;color:var(--accent-dark)}.metric small{font-size:11px;color:var(--muted)}.save-row{display:flex;gap:5px;flex-wrap:wrap}.save-row input{min-height:40px}.detail-list{max-height:220px;overflow:auto;margin:8px 0}.detail-list li{font-size:12px;margin:4px 0}.reference img{max-width:100%;max-height:65vh;display:block;margin:auto;border-radius:10px}.reference .row div:first-child{flex:1;min-width:0}.reference h2{overflow-wrap:anywhere}.toast{position:fixed;z-index:7;bottom:max(15px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#2c2140;color:#fff;padding:12px 15px;border-radius:13px;box-shadow:0 7px 20px #0004;max-width:calc(100vw - 20px);width:max-content;font-size:13px;line-height:1.5}dialog{border:1px solid var(--soft);border-radius:20px;padding:19px;color:var(--ink);width:min(500px,calc(100vw - 28px))}dialog::backdrop{background:#21153277}dialog .close{float:right}dialog li,dialog p{font-size:14px;line-height:1.55;margin-bottom:8px}footer{display:flex;justify-content:space-between;gap:7px;font-size:11px;color:var(--muted);padding:17px 0}.error{color:#a12739}
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#172641"><meta name="apple-mobile-web-app-title" content="Práctica"><meta name="application-version" content="1.1.184"><script src="audio-output.js?v=1.1.184"></script><script src="msbasic-engine.js?v=1.1.160"></script><script src="piano-key-native-glyphs.js?v=1.1.57"></script><script src="piano-key-staff.js?v=1.1.139"></script><link rel="icon" href="practica.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><title>Práctica · Estudio musical</title><style>:root{color-scheme:light;--bg:#f6f5fb;--paper:#fff;--ink:#221b35;--muted:#665e79;--soft:#ece8f3;--accent:#6745cf;--accent-dark:#5134aa;--tint:#eee8ff;--stage:#1b1430;--stage-grid:#352b4c;--green:#107e65;--shadow:0 12px 35px #35245c0a;--radius:21px;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,input,select{font:inherit}button{cursor:pointer}button:disabled,select:disabled,input:disabled{opacity:.55;cursor:not-allowed}[hidden]{display:none!important}a{color:var(--accent-dark)}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #9a7eff;outline-offset:3px}input,select{color:var(--ink);border:1px solid #ded7ea;border-radius:10px;background:#fff;padding:7px;min-width:0}select{max-width:100%}.top{background:#ffffffed;border-bottom:1px solid var(--soft);position:relative;z-index:1}.top-inner{max-width:1180px;margin:auto;height:70px;padding:0 24px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}.brand{display:flex;justify-self:start;align-items:center;gap:12px;color:var(--ink);font-weight:770;font-size:23px;background:none;border:0;padding:0;letter-spacing:-.7px}.brand small{font-size:10px;font-weight:650;letter-spacing:.13em;color:var(--muted);margin-left:7px}.mark{display:grid;place-items:center;height:39px;width:39px;background:#231633;color:#cbbaff;border-radius:14px;box-shadow:0 4px 10px #2c194134}.tabs{display:flex;gap:5px;background:#f3f0f9;padding:4px;border-radius:13px}.tabs button,.segments button{border:0;background:none;color:var(--muted);border-radius:9px;padding:9px 13px;font-size:13px;font-weight:660;white-space:nowrap}.tabs .active{background:#fff;color:var(--accent-dark);box-shadow:0 1px 5px #37256315}.icon{width:37px;height:37px;border:1px solid var(--soft);border-radius:12px;background:#fff;color:var(--muted);font-weight:740;font-size:17px;display:inline-grid;place-items:center}.top .icon{justify-self:end}.shell{max-width:1180px;margin:auto;padding:28px 24px 12px}.app-grid{display:grid;grid-template-columns:257px minmax(0,1fr);gap:22px;align-items:start}.card{border:1px solid #eae5f1;border-radius:var(--radius);background:var(--paper);box-shadow:var(--shadow)}.library{padding:21px 17px}.overline{font-size:10px;font-weight:790;letter-spacing:.14em;color:#735ba2;line-height:1.55}.minidot{display:inline-block;width:7px;height:7px;margin:0 4px 1px 0;border-radius:99px;background:#9372ed}.library-title{display:flex;align-items:center;justify-content:space-between;margin:9px 0 13px}.library-title h2,h2{font-size:23px;margin:0;letter-spacing:-.65px}.tiny-number{background:var(--tint);border-radius:9px;padding:4px 8px;color:var(--accent-dark);font-size:12px;font-weight:740}.segments{display:inline-flex;gap:3px;padding:3px;background:#f3f0f8;border-radius:12px;max-width:100%;flex-wrap:wrap}.segments button{font-size:12px;padding:7px 9px}.segments button.selected{background:#fff;color:var(--accent-dark);box-shadow:0 1px 5px #37256315}.pieces{list-style:none;padding:0;margin:13px 0;display:grid;gap:5px;max-height:430px;overflow:auto}.piece{width:100%;display:flex;align-items:center;text-align:left;gap:9px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--ink);padding:8px}.piece.selected{border-color:#e4d7ff;background:#f4eeff}.piece:hover{background:#f5f2fa}.piece-mark{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;color:#6042ae;background:#ede6f8;font-size:15px}.piece-data{min-width:0}.piece-data strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}.piece-data small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.button{border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:730;text-decoration:none;padding:10px 14px;min-height:42px;border-radius:12px;white-space:nowrap}.button.primary{color:white;background:var(--accent);box-shadow:0 4px 10px #6745cf32}.button.primary:hover{background:var(--accent-dark)}.button.secondary{color:var(--accent-dark);background:#f3efff;border-color:#e8dfff}.button.plain{background:transparent;color:var(--accent-dark);border-color:#eae5f1}.wide{width:100%}.text-button{border:0;background:none;color:var(--accent-dark);font-size:12px;font-weight:680;padding:4px 2px;text-align:left}.small{font-size:12px;line-height:1.5}.library-note{margin:8px 0;color:var(--muted)}.work{min-width:0;display:grid;gap:12px}.work-head{position:relative;padding:2px 0 1px}.work-head .guide{position:absolute;right:0;top:3px}.work-head h1{font-size:clamp(28px,4vw,47px);letter-spacing:-.055em;font-weight:785;margin:5px 135px 5px 0;line-height:1.03;overflow-wrap:anywhere}.muted{color:var(--muted)}#pieceMeta{margin:5px 0 0;font-size:13px}.track-row{margin-top:9px;display:flex;gap:8px;align-items:center;font-size:12px;font-weight:680}.warning{color:#8e4a12;margin:7px 0 0}.stage{overflow:hidden;background:var(--stage);color:#ede8fb;border-color:#302740}.stage-top{padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:4px;border-bottom:1px solid var(--stage-grid)}.stage .segments{background:#2c2240}.stage .segments button{color:#d6cbe9}.stage .segments button.selected{background:#4b3969;color:#fff}.stage-details{display:flex;align-items:center;gap:6px;font-size:11px;color:#d9cdef;white-space:nowrap}.dark-icon{width:30px;height:30px;background:#2c2240;border-color:#4b3966;color:#eee4ff}.canvas-wrap{height:clamp(195px,31vh,340px);position:relative;overflow:hidden;isolation:isolate}canvas{width:100%;height:100%;display:block}.overlay{position:absolute;inset:0;display:grid;place-content:center;background:#1a102a9c;pointer-events:none}.overlay strong{font-size:58px;color:#fff;text-shadow:0 2px 18px #3a1967}.next-pill{position:absolute;left:8px;top:8px;font-size:11px;border-radius:11px;padding:5px 8px;background:#2b2043d9;color:#e9d9ff;pointer-events:none;max-width:calc(100% - 16px);text-overflow:ellipsis;overflow:hidden;white-space:nowrap}.next-pill:empty{display:none}.keyboard{height:92px;position:relative;isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none;background:#d3c8e9;display:flex}.pkey{position:absolute;top:0;padding:0;touch-action:none;border-radius:0 0 6px 6px;appearance:none;font-size:11px;font-weight:740;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px}.pkey.white{height:100%;border:1px solid #b9aecb;background:linear-gradient(180deg,#f5f0ff,#fff 66%);color:#675483;z-index:1}.pkey.black{height:62%;background:linear-gradient(180deg,#352946,#21172e);color:#e1d3f0;border:1px solid #160d20;z-index:2;box-shadow:0 3px 4px #1c102548;font-size:9px}.pkey.target.white{background:#dbccff;color:#412682}.pkey.target.black{background:#7150ba}.pkey.down{background:#9e7aff!important;color:#221636!important}.stage-foot{min-height:33px;padding:7px 10px;display:flex;align-items:center;gap:8px;font-size:11px;color:#cfc1e4}.stage-foot #status{flex:1}.stage-foot #liveMic{color:#84e4c4}.transport{padding:9px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.tempo{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;margin-left:auto;color:var(--muted)}.tempo input{width:56px;padding:6px 4px;text-align:center}.beat-lights{margin-left:6px;display:flex;gap:4px;max-width:105px;overflow:hidden}.beat-lights i{width:7px;height:7px;border-radius:50%;background:#dfd7ec;flex:none}.beat-lights i.on{background:#7c56e7;box-shadow:0 0 0 2px #e4d7ff}.settings,.reference{padding:14px}.setting-row,.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.setting-row .segments{margin-top:5px}.setting-row #micConfig{font-size:11px;display:grid;gap:5px}.mode-label{margin:12px 0 5px}.level-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.level{display:grid;gap:4px;text-align:left;padding:9px;border:1px solid var(--soft);background:white;color:var(--ink);border-radius:12px}.level.selected{background:#f4eeff;border-color:#cbb6ff}.level span{font-size:10px;color:var(--accent-dark);font-weight:740}.level strong{font-size:12px}.level small{color:var(--muted);font-size:11px;line-height:1.3}.settings #settingsHint{margin:8px 0 0}.result,.ranking{padding:20px}.ranking h1,.result h2{margin:4px 0;font-size:34px;letter-spacing:-.045em}.rank-filters{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.rank-filters label{display:grid;gap:4px;font-size:12px;font-weight:700}.rank-filters select{max-width:250px}.rank-row{display:grid;grid-template-columns:25px minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--soft);padding:11px 0}.rank-row strong,.rank-row small{overflow-wrap:anywhere}.rank-row small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.rank-row .value{color:var(--accent-dark);font-weight:790}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.metric{background:#f6f2fd;padding:9px;border-radius:12px;min-width:0}.metric strong,.metric small{display:block}.metric strong{font-size:23px;color:var(--accent-dark)}.metric small{font-size:11px;color:var(--muted)}.save-row{display:flex;gap:5px;flex-wrap:wrap}.save-row input{min-height:40px}.detail-list{max-height:220px;overflow:auto;margin:8px 0}.detail-list li{font-size:12px;margin:4px 0}.reference img{max-width:100%;max-height:65vh;display:block;margin:auto;border-radius:10px}.reference .row div:first-child{flex:1;min-width:0}.reference h2{overflow-wrap:anywhere}.toast{position:fixed;z-index:7;bottom:max(15px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#2c2140;color:#fff;padding:12px 15px;border-radius:13px;box-shadow:0 7px 20px #0004;max-width:calc(100vw - 20px);width:max-content;font-size:13px;line-height:1.5}dialog{border:1px solid var(--soft);border-radius:20px;padding:19px;color:var(--ink);width:min(500px,calc(100vw - 28px))}dialog::backdrop{background:#21153277}dialog .close{float:right}dialog li,dialog p{font-size:14px;line-height:1.55;margin-bottom:8px}footer{display:flex;justify-content:space-between;gap:7px;font-size:11px;color:var(--muted);padding:17px 0}.error{color:#a12739}
 @media(max-width:800px){.brand small{display:none}.shell{padding:17px 12px 6px}.top-inner{height:61px;padding:0 12px}.app-grid{grid-template-columns:minmax(0,1fr);gap:11px}.work{grid-row:1;gap:8px}.library{padding:13px}.pieces{grid-template-columns:repeat(2,minmax(0,1fr))}.work-head h1{font-size:32px}.canvas-wrap{height:clamp(150px,27vh,270px)}.keyboard{height:90px}#keyHelp{display:none}}
 @media(max-width:370px){.work-head h1{font-size:28px;margin-right:101px}.guide{padding:6px;font-size:11px}.top-inner{padding:0 7px}.shell{padding-left:6px;padding-right:6px}.stage-details{gap:4px}.tempo{margin-left:0}.setting-row{align-items:flex-start;flex-wrap:wrap}.canvas-wrap{height:155px}.pkey{font-size:9px}.level{padding:6px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
@@ -542,7 +542,7 @@ body[data-page="results"] .app-grid,body[data-page="results"] .work{grid-templat
 .marks-table-scroll .rank-table th:last-child{position:sticky;top:0;right:auto}.marks-table-scroll .rank-table td.rank-points{position:static;right:auto;box-shadow:none}
 .marks-table-scroll .rank-table td time{white-space:nowrap}
 .score-recovery-panel{padding:14px;border:1px solid var(--line,#8b8b8b);border-radius:14px;margin:0 0 14px;background:var(--card,transparent)}.score-recovery-panel h3{margin:0 0 5px}.score-recovery-panel p{margin:0 0 12px}.score-recovery-actions{display:flex;flex-wrap:wrap;gap:8px}.score-recovery-actions button{flex:1 1 140px;min-height:44px}.score-recovery-panel[hidden]{display:none!important}.editor-saved-notice{position:absolute;z-index:100;top:clamp(48px,8vh,76px);left:50%;transform:translateX(-50%);width:max-content;max-width:90%;padding:10px 16px;border-radius:20px;background:#1f774c;color:white;font-size:.85rem;font-weight:650;box-shadow:0 4px 12px #0003;pointer-events:none;text-align:center}
-</style><link rel="stylesheet" href="wind-bars.css?v=1.1.80"><link rel="stylesheet" href="library-folders.css?v=1.1.106"><link rel="stylesheet" href="fingering-guide/guide.css?v=1.1.71"><link rel="stylesheet" href="score-editor.css?v=1.1.150"><link rel="stylesheet" href="editor-workspace.css?v=1.1.183"><link rel="stylesheet" href="editor-tracks.css?v=1.1.129"><link rel="stylesheet" href="ruta-theme.css?v=1.1.0"><link rel="stylesheet" href="result-summary.css?v=1.1.85"><link rel="stylesheet" href="users-ui.css?v=1.1.106"><link rel="stylesheet" href="piano-landscape.css?v=1.1.0"><link rel="stylesheet" href="staff-landscape.css?v=1.1.0"><link rel="stylesheet" href="piano-focus.css?v=1.1.183"><link rel="stylesheet" href="score-intro.css?v=1.1.52"><style>#playerBar[hidden]{display:none!important}.stage-top .view[hidden],.stage-top [data-view][hidden]{display:none!important}.app-version{font-variant-numeric:tabular-nums}</style><script src="adaptive-mic.js?v=1.1.6"></script><link rel="stylesheet" href="navigation-ux.css?v=1.1.165"><link rel="stylesheet" href="library-ux.css?v=1.1.183"><link rel="stylesheet" href="studio-ux.css?v=1.1.81"><link rel="stylesheet" href="wind-free.css?v=1.1.58"><link rel="stylesheet" href="vocal-mode.css?v=1.1.49"><link rel="stylesheet" href="vocal-review.css?v=1.1.32"><link rel="stylesheet" href="library-list.css?v=1.1.183"><script src="wind-bars.js?v=1.1.80"></script><script src="vocal-mode.js?v=1.1.88"></script><script src="vocal-review.js?v=1.1.80"></script><style>
+</style><link rel="stylesheet" href="wind-bars.css?v=1.1.80"><link rel="stylesheet" href="library-folders.css?v=1.1.106"><link rel="stylesheet" href="fingering-guide/guide.css?v=1.1.71"><link rel="stylesheet" href="score-editor.css?v=1.1.150"><link rel="stylesheet" href="editor-workspace.css?v=1.1.184"><link rel="stylesheet" href="editor-tracks.css?v=1.1.129"><link rel="stylesheet" href="ruta-theme.css?v=1.1.0"><link rel="stylesheet" href="result-summary.css?v=1.1.85"><link rel="stylesheet" href="users-ui.css?v=1.1.106"><link rel="stylesheet" href="piano-landscape.css?v=1.1.0"><link rel="stylesheet" href="staff-landscape.css?v=1.1.0"><link rel="stylesheet" href="piano-focus.css?v=1.1.184"><link rel="stylesheet" href="score-intro.css?v=1.1.52"><style>#playerBar[hidden]{display:none!important}.stage-top .view[hidden],.stage-top [data-view][hidden]{display:none!important}.app-version{font-variant-numeric:tabular-nums}</style><script src="adaptive-mic.js?v=1.1.6"></script><link rel="stylesheet" href="navigation-ux.css?v=1.1.165"><link rel="stylesheet" href="library-ux.css?v=1.1.184"><link rel="stylesheet" href="studio-ux.css?v=1.1.81"><link rel="stylesheet" href="wind-free.css?v=1.1.58"><link rel="stylesheet" href="vocal-mode.css?v=1.1.49"><link rel="stylesheet" href="vocal-review.css?v=1.1.32"><link rel="stylesheet" href="library-list.css?v=1.1.184"><script src="wind-bars.js?v=1.1.80"></script><script src="vocal-mode.js?v=1.1.88"></script><script src="vocal-review.js?v=1.1.80"></script><style>
 #rankingPage,#rankMarksPanel,#rankSummaryPanel,#rankSummary,#rankList,#rankTopList{min-width:0;max-width:100%}#rankSummary{margin:14px 0 18px}#rankSummary h3{margin:0 0 4px;font-size:1.04rem}#rankSummary p{margin:0 0 10px}.rank-table-scroll{width:100%;max-width:100%;overflow-x:auto;border:1px solid var(--soft);border-radius:12px;overscroll-behavior-inline:contain;touch-action:pan-x pan-y}.rank-table{width:100%;min-width:570px;border-collapse:collapse;font-size:.81rem;text-align:left;background:var(--paper)}.rank-table th{background:var(--tint);font-size:.72rem;color:var(--muted);white-space:nowrap;letter-spacing:.015em}.rank-table th,.rank-table td{padding:10px 12px;border-bottom:1px solid var(--soft);vertical-align:middle}.rank-table tbody tr:last-child td{border-bottom:0}.rank-table td time{white-space:nowrap;font-variant-numeric:tabular-nums}.rank-table td small{display:block;color:var(--muted);font-size:.72rem;line-height:1.4;margin-top:3px}.rank-table td strong{font-weight:650}.rank-table td.rank-user,.rank-table td.rank-title{max-width:190px;overflow-wrap:anywhere;min-width:90px}.rank-table td.rank-points,.rank-table td.rank-position{font-variant-numeric:tabular-nums;font-weight:730;white-space:nowrap;text-align:right}.rank-table th:last-child,.rank-table td:last-child{text-align:right}.rank-mastered{color:#a16613;margin-left:4px;font-size:1.05em}.rank-table-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:3px}#rankSummary .rank-table{min-width:440px}#rankSummary td:nth-child(2),#rankSummary td:nth-child(3){white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
 #rankModalities{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;background:var(--soft);border-radius:14px;margin:12px 0}
 #rankModalities button{min-height:48px;border:0;border-radius:10px;background:transparent;color:var(--ink);font-weight:650;font-size:.86rem;padding:6px 4px;overflow-wrap:anywhere}
@@ -571,7 +571,7 @@ body[data-page="results"] .app-grid,body[data-page="results"] .work{grid-templat
 #rankSummary .rank-piece-stats>summary{cursor:pointer;font-size:.92rem;font-weight:650;color:#315875;padding:10px 0}
 #rankSummary .rank-piece-stats{border-top:1px solid #e4dfd6}
 @media(max-width:600px){#rankFilterPanel .rank-filter-body{padding:10px 12px}#rankFilterDone{width:100%}#rankActiveFilters{font-size:.78rem}}
-</style><style>.output-peak{width:100%;height:10px;background:#dfe6ed;position:relative;overflow:hidden;border-radius:6px;margin:6px 0}.output-peak>div{height:100%;width:0;background:linear-gradient(90deg,#20a776 0%,#6bbf78 75%,#e0ad42 99%);transition:width 80ms linear}.output-peak>i{position:absolute;left:91.6667%;top:0;bottom:0;width:2px;background:#24374a}.output-peak+small{display:block;color:var(--muted);font-size:.77rem}#studioOptionsBody .output-peak{display:block;min-height:10px}</style><link rel="stylesheet" href="appearance.css?v=1.1.183"><link rel="stylesheet" href="design-audit.css?v=1.1.183"><link rel="stylesheet" href="menu-chrome.css?v=1.1.183"><script defer src="menu-chrome.js?v=1.1.183"></script><link rel="stylesheet" href="lucide-ui.css?v=1.1.91"><style>
+</style><style>.output-peak{width:100%;height:10px;background:#dfe6ed;position:relative;overflow:hidden;border-radius:6px;margin:6px 0}.output-peak>div{height:100%;width:0;background:linear-gradient(90deg,#20a776 0%,#6bbf78 75%,#e0ad42 99%);transition:width 80ms linear}.output-peak>i{position:absolute;left:91.6667%;top:0;bottom:0;width:2px;background:#24374a}.output-peak+small{display:block;color:var(--muted);font-size:.77rem}#studioOptionsBody .output-peak{display:block;min-height:10px}</style><link rel="stylesheet" href="appearance.css?v=1.1.184"><link rel="stylesheet" href="design-audit.css?v=1.1.184"><link rel="stylesheet" href="menu-chrome.css?v=1.1.184"><script defer src="menu-chrome.js?v=1.1.184"></script><link rel="stylesheet" href="lucide-ui.css?v=1.1.91"><style>
 #keyboard .pkey.target.player-track-key{background:var(--player-track-key);color:var(--player-track-text,#102033);}
 .player-track-legend{display:flex;gap:12px;align-items:center;overflow-x:auto;white-space:nowrap;max-width:100%;padding:4px 8px;font-size:12px}
 .player-track-legend[hidden]{display:none!important}.player-track-legend span{display:inline-flex;align-items:center;gap:5px}.player-track-legend i{border-radius:50%;width:9px;height:9px;display:inline-block}
@@ -703,7 +703,7 @@ body:not([data-flow="player"]) .player-track-legend,body:not([data-page="practic
 </div>
 <section id="rankingPage" hidden class="card ranking"><button class="text-button flow-back" data-back="home" type="button">Menú principal</button><div class="overline"><span class="minidot"></span> MARCAS DE ESTE DISPOSITIVO</div><h1>Récords</h1><p class="muted" id="rankIntro">Tu actividad y mejores marcas en este dispositivo.</p><div id="rankModalities" role="group" aria-label="Modalidad de récords"><button type="button" data-rank-flow="lesson" aria-pressed="true">Práctica</button><button type="button" data-rank-flow="recital" aria-pressed="false">Recital</button><button type="button" data-rank-flow="arcade" aria-pressed="false">Arcade</button><button type="button" data-rank-flow="expression" aria-pressed="false">Expresión</button></div><div class="rank-level-select"><label for="rankLevel">Nivel de la partitura</label><select id="rankLevel"><option value="all">Todos los niveles</option></select></div><div class="rank-tabs" role="tablist" aria-label="Tipo de consulta"><button id="rankTabSummary" role="tab" aria-selected="false" aria-controls="rankSummaryPanel" tabindex="-1" type="button">Resumen</button><button id="rankTabMarks" role="tab" aria-selected="true" aria-controls="rankMarksPanel" type="button">Mejores marcas</button><button id="rankTabHistory" role="tab" aria-selected="false" aria-controls="rankHistoryPanel" tabindex="-1" type="button">Historial y evolución</button></div><details id="rankFilterPanel" class="rank-filter-panel"><summary><span class="rank-filter-name"><strong>Filtros</strong><span id="rankActiveFilters" class="small muted"></span></span><span class="rank-filter-chevron" aria-hidden="true">⌄</span></summary><div class="rank-filter-body"><div class="rank-filters"><label id="rankScopeWrap">Registros <select id="rankScope"><option value="user">Mi usuario</option><option value="all">Todos los usuarios</option><option value="legacy">Marcas anteriores</option></select></label><label>Instrumento <select id="rankInstrument"></select></label><label>Pieza <select id="rankPiece"></select></label><label hidden>Modalidad <select id="rankFlow"><option value="all">Todas</option><option value="lesson">Práctica</option><option value="recital">Recital</option><option value="expression">Reto de expresión</option><option value="arcade">Arcade</option></select></label><label>Modo <select id="rankMode"><option value="all">Todos</option><option value="notes">Solo notas</option><option value="rhythm">Ritmo</option><option value="pulse">Práctica completa</option></select></label></div><details class="rank-advanced"><summary>Filtros avanzados</summary><div class="rank-filters rank-filters-advanced"><label id="rankHandsWrap" hidden>Manos <select id="rankHands"><option value="all">Todas</option><option>Mano derecha</option><option>Mano izquierda</option><option>Ambas manos</option></select></label><label>Entrada <select id="rankInput"><option value="all">Todas</option><option value="touch">Piano táctil</option><option value="mic">Micrófono</option><option value="midi">Teclado USB · MIDI</option></select></label><label id="rankCriterionWrap">Evaluación <select id="rankCriterion"><option value="all">Todos los criterios</option><option value="current">Precisión actual</option><option value="previous">Criterios anteriores</option></select></label><label id="rankDifficultyWrap">Exigencia <select id="rankDifficulty"><option value="all">Todas</option><option value="flexible">Flexible</option><option value="balanced">Equilibrada</option><option value="expert">Experta</option></select></label><label id="rankTempoWrap">Tempo <select id="rankTempo"><option value="all">Todos</option></select></label></div></details><button id="rankFilterDone" type="button" class="button secondary">Listo</button></div></details><section id="rankMarksPanel" role="tabpanel" aria-labelledby="rankTabMarks"><h2 class="rank-section-heading">Mejores marcas</h2><p id="rankFairness" class="small muted">Compara únicamente piezas, modos, entradas, tempos y criterios iguales.</p><div id="rankList"></div></section><section id="rankSummaryPanel" role="tabpanel" aria-labelledby="rankTabSummary" hidden><h2 class="rank-section-heading" id="rankActivityTitle">Actividad de hoy</h2><p id="rankSummaryFairness" class="small muted"></p><div id="rankTopList"></div><div id="rankSummary" hidden></div></section>
 <section id="rankHistoryPanel" class="rank-trend" role="tabpanel" aria-labelledby="rankTabHistory" hidden><h2 id="rankTrendTitle">Evolución</h2><p class="muted small">Compara hasta 50 intentos del mismo alumno con la misma pieza, instrumento y configuración.</p><label for="rankSeries">Alumno y serie</label><select id="rankSeries"></select><div id="rankGraph"></div></section></section>
-<footer>© Práctica · Estudio musical <small class="app-version">v1.1.183</small> <span>El micrófono solo se activa al probarlo, afinar o tocar. · <a href="./sounds/ATTRIBUTION.txt" target="_blank" rel="noopener">Créditos de los sonidos</a></span></footer>
+<footer>© Práctica · Estudio musical <small class="app-version">v1.1.184</small> <span>El micrófono solo se activa al probarlo, afinar o tocar. · <a href="./sounds/ATTRIBUTION.txt" target="_blank" rel="noopener">Créditos de los sonidos</a></span></footer>
 </main>
 <div id="scoreIntro" hidden role="dialog" aria-modal="true" aria-labelledby="scoreIntroTitle" aria-describedby="scoreIntroSubtitle scoreIntroAuthor">
  <section class="score-intro-card" aria-labelledby="scoreIntroTitle">
@@ -2151,7 +2151,7 @@ root.PulsoExpression=Object.freeze({calibrate,targets,grade,dynamics,labels});
   root.PulsoAudio = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
-</script><script src="score-evaluation.js?v=1.1.183"></script><script>/* Pulso · tiempo original expresado en negras MusicXML/MIDI. */
+</script><script src="score-evaluation.js?v=1.1.184"></script><script>/* Pulso · tiempo original expresado en negras MusicXML/MIDI. */
 (function(root){
 function active(a,x,key){
  let n=0,r=a.length;
@@ -2216,7 +2216,7 @@ function timeline(piece){
 root.PulsoTimeline=Object.freeze({timeline});
 })(typeof window==='object'?window:globalThis);
 </script><script>window.PulsoBank = {"songs":[{"id":"demo","title":"Primeros pasos","author":"Ejercicio original · MIDI de prueba","diff":"Fácil","bpm":84,"meter":[4,4],"tracks":[{"name":"Melodía","notes":[{"midi":60,"beat":0,"duration":1},{"midi":62,"beat":1,"duration":1},{"midi":64,"beat":2,"duration":1},{"midi":65,"beat":3,"duration":1},{"midi":67,"beat":4,"duration":1},{"midi":65,"beat":5,"duration":1},{"midi":64,"beat":6,"duration":1},{"midi":62,"beat":7,"duration":1},{"midi":60,"beat":8,"duration":2}]}]},{"id":"twinkle","title":"Estrellita","author":"Melodía tradicional · fragmento","diff":"Fácil","bpm":88,"meter":[4,4],"tracks":[{"name":"Melodía","notes":[{"midi":60,"beat":0,"duration":1},{"midi":60,"beat":1,"duration":1},{"midi":67,"beat":2,"duration":1},{"midi":67,"beat":3,"duration":1},{"midi":69,"beat":4,"duration":1},{"midi":69,"beat":5,"duration":1},{"midi":67,"beat":6,"duration":2},{"midi":65,"beat":8,"duration":1},{"midi":65,"beat":9,"duration":1},{"midi":64,"beat":10,"duration":1},{"midi":64,"beat":11,"duration":1},{"midi":62,"beat":12,"duration":1},{"midi":62,"beat":13,"duration":1},{"midi":60,"beat":14,"duration":2}]}]},{"id":"ode","title":"Himno a la alegría","author":"L. van Beethoven · fragmento","diff":"Fácil","bpm":90,"meter":[4,4],"tracks":[{"name":"Melodía","notes":[{"midi":64,"beat":0,"duration":1},{"midi":64,"beat":1,"duration":1},{"midi":65,"beat":2,"duration":1},{"midi":67,"beat":3,"duration":1},{"midi":67,"beat":4,"duration":1},{"midi":65,"beat":5,"duration":1},{"midi":64,"beat":6,"duration":1},{"midi":62,"beat":7,"duration":1},{"midi":60,"beat":8,"duration":1},{"midi":60,"beat":9,"duration":1},{"midi":62,"beat":10,"duration":1},{"midi":64,"beat":11,"duration":1},{"midi":64,"beat":12,"duration":1.5},{"midi":62,"beat":13.5,"duration":0.5},{"midi":62,"beat":14.0,"duration":2}]}]},{"id":"frere","title":"Frère Jacques","author":"Melodía tradicional · fragmento","diff":"Fácil","bpm":90,"meter":[4,4],"tracks":[{"name":"Melodía","notes":[{"midi":60,"beat":0,"duration":1},{"midi":62,"beat":1,"duration":1},{"midi":64,"beat":2,"duration":1},{"midi":60,"beat":3,"duration":1},{"midi":60,"beat":4,"duration":1},{"midi":62,"beat":5,"duration":1},{"midi":64,"beat":6,"duration":1},{"midi":60,"beat":7,"duration":1},{"midi":64,"beat":8,"duration":1},{"midi":65,"beat":9,"duration":1},{"midi":67,"beat":10,"duration":2},{"midi":64,"beat":12,"duration":1},{"midi":65,"beat":13,"duration":1},{"midi":67,"beat":14,"duration":2}]}]},{"id":"waltz","title":"Vals en tres","author":"Ejercicio original · acentos","diff":"Intermedio","bpm":86,"meter":[3,4],"tracks":[{"name":"Melodía","notes":[{"midi":60,"beat":0,"duration":1},{"midi":64,"beat":1,"duration":1},{"midi":67,"beat":2,"duration":1},{"midi":72,"beat":3,"duration":1.5},{"midi":71,"beat":4.5,"duration":0.5},{"midi":69,"beat":5.0,"duration":1},{"midi":67,"beat":6.0,"duration":2},{"midi":64,"beat":9.0,"duration":1},{"midi":65,"beat":10.0,"duration":0.5},{"midi":62,"beat":10.5,"duration":0.5},{"midi":60,"beat":11.0,"duration":1}]}]},{"id":"eighths","title":"Corcheas al paso","author":"Ejercicio original · subdivisión","diff":"Intermedio","bpm":84,"meter":[4,4],"tracks":[{"name":"Melodía","notes":[{"midi":60,"beat":0,"duration":0.5},{"midi":62,"beat":0.5,"duration":0.5},{"midi":64,"beat":1.0,"duration":0.5},{"midi":65,"beat":1.5,"duration":0.5},{"midi":67,"beat":2.0,"duration":1},{"midi":67,"beat":3.5,"duration":0.5},{"midi":65,"beat":4.0,"duration":0.5},{"midi":64,"beat":4.5,"duration":0.5},{"midi":62,"beat":5.0,"duration":1},{"midi":64,"beat":6.0,"duration":0.5},{"midi":65,"beat":6.5,"duration":0.5},{"midi":64,"beat":7.0,"duration":0.5},{"midi":62,"beat":7.5,"duration":0.5},{"midi":60,"beat":8.0,"duration":2}]}]},{"id":"minuet","title":"Minueto en sol","author":"C. Petzold · fragmento adaptado","diff":"Intermedio","bpm":96,"meter":[3,4],"tracks":[{"name":"Melodía","notes":[{"midi":74,"beat":0,"duration":1},{"midi":67,"beat":1,"duration":0.5},{"midi":69,"beat":1.5,"duration":0.5},{"midi":71,"beat":2.0,"duration":0.5},{"midi":72,"beat":2.5,"duration":0.5},{"midi":74,"beat":3.0,"duration":1},{"midi":67,"beat":4.0,"duration":1},{"midi":67,"beat":5.0,"duration":1},{"midi":76,"beat":6.0,"duration":1},{"midi":72,"beat":7.0,"duration":0.5},{"midi":74,"beat":7.5,"duration":0.5},{"midi":76,"beat":8.0,"duration":0.5},{"midi":78,"beat":8.5,"duration":0.5},{"midi":79,"beat":9.0,"duration":1},{"midi":67,"beat":10.0,"duration":1},{"midi":67,"beat":11.0,"duration":1}]}]},{"id":"chords","title":"Dos manos","author":"Ejercicio original · acordes","diff":"Intermedio","bpm":75,"meter":[4,4],"tracks":[{"name":"Ambas manos","notes":[{"midi":48,"beat":0,"duration":2},{"midi":60,"beat":0,"duration":1},{"midi":64,"beat":1,"duration":1},{"midi":50,"beat":2,"duration":2},{"midi":67,"beat":2,"duration":1},{"midi":62,"beat":3,"duration":1},{"midi":53,"beat":4,"duration":2},{"midi":65,"beat":4,"duration":1},{"midi":69,"beat":5,"duration":1},{"midi":55,"beat":6,"duration":2},{"midi":60,"beat":6,"duration":1},{"midi":64,"beat":7,"duration":1},{"midi":48,"beat":8,"duration":2},{"midi":67,"beat":8,"duration":2}]},{"name":"Mano derecha","notes":[{"midi":60,"beat":0,"duration":1},{"midi":64,"beat":1,"duration":1},{"midi":67,"beat":2,"duration":1},{"midi":62,"beat":3,"duration":1},{"midi":65,"beat":4,"duration":1},{"midi":69,"beat":5,"duration":1},{"midi":60,"beat":6,"duration":1},{"midi":64,"beat":7,"duration":1},{"midi":67,"beat":8,"duration":2}]},{"name":"Mano izquierda","notes":[{"midi":48,"beat":0,"duration":2},{"midi":50,"beat":2,"duration":2},{"midi":53,"beat":4,"duration":2},{"midi":55,"beat":6,"duration":2},{"midi":48,"beat":8,"duration":2}]}]},{"id":"jingle-bells","title":"Jingle Bells","author":"James Lord Pierpont · arreglo a una voz","diff":"Fácil","bpm":76,"meter":[4,4],"fifths":0,"tracks":[{"name":"Melodía","notes":[{"midi":67,"beat":0,"duration":0.5},{"midi":76,"beat":0.5,"duration":0.5},{"midi":74,"beat":1.0,"duration":0.5},{"midi":72,"beat":1.5,"duration":0.5},{"midi":67,"beat":2.0,"duration":1},{"midi":67,"beat":3.5,"duration":0.25},{"midi":67,"beat":3.75,"duration":0.25},{"midi":67,"beat":4.0,"duration":0.5},{"midi":76,"beat":4.5,"duration":0.5},{"midi":74,"beat":5.0,"duration":0.5},{"midi":72,"beat":5.5,"duration":0.5},{"midi":69,"beat":6.0,"duration":1},{"midi":69,"beat":7.5,"duration":0.5},{"midi":69,"beat":8.0,"duration":0.5},{"midi":77,"beat":8.5,"duration":0.5},{"midi":76,"beat":9.0,"duration":0.5},{"midi":74,"beat":9.5,"duration":0.5},{"midi":71,"beat":10.0,"duration":1},{"midi":71,"beat":11.5,"duration":0.5},{"midi":79,"beat":12.0,"duration":0.5},{"midi":79,"beat":12.5,"duration":0.5},{"midi":77,"beat":13.0,"duration":0.5},{"midi":74,"beat":13.5,"duration":0.5},{"midi":76,"beat":14.0,"duration":1.5},{"midi":67,"beat":15.5,"duration":0.5},{"midi":67,"beat":16.0,"duration":0.5},{"midi":76,"beat":16.5,"duration":0.5},{"midi":74,"beat":17.0,"duration":0.5},{"midi":72,"beat":17.5,"duration":0.5},{"midi":67,"beat":18.0,"duration":1},{"midi":67,"beat":19.5,"duration":0.5},{"midi":67,"beat":20.0,"duration":0.5},{"midi":76,"beat":20.5,"duration":0.5},{"midi":74,"beat":21.0,"duration":0.5},{"midi":72,"beat":21.5,"duration":0.5},{"midi":69,"beat":22.0,"duration":1},{"midi":69,"beat":23.5,"duration":0.5},{"midi":69,"beat":24.0,"duration":0.5},{"midi":77,"beat":24.5,"duration":0.5},{"midi":76,"beat":25.0,"duration":0.5},{"midi":74,"beat":25.5,"duration":0.5},{"midi":79,"beat":26.0,"duration":0.5},{"midi":79,"beat":26.5,"duration":0.5},{"midi":79,"beat":27.0,"duration":0.5},{"midi":79,"beat":27.5,"duration":0.5},{"midi":81,"beat":28.0,"duration":0.5},{"midi":79,"beat":28.5,"duration":0.5},{"midi":77,"beat":29.0,"duration":0.5},{"midi":74,"beat":29.5,"duration":0.5},{"midi":72,"beat":30.0,"duration":1.5},{"midi":76,"beat":32.0,"duration":0.5},{"midi":76,"beat":32.5,"duration":0.5},{"midi":76,"beat":33.0,"duration":1},{"midi":76,"beat":34.0,"duration":0.5},{"midi":76,"beat":34.5,"duration":0.5},{"midi":76,"beat":35.0,"duration":1},{"midi":76,"beat":36.0,"duration":0.5},{"midi":79,"beat":36.5,"duration":0.5},{"midi":72,"beat":37.0,"duration":0.75},{"midi":74,"beat":37.75,"duration":0.25},{"midi":76,"beat":38.0,"duration":1},{"midi":77,"beat":40.0,"duration":0.5},{"midi":77,"beat":40.5,"duration":0.5},{"midi":77,"beat":41.0,"duration":0.75},{"midi":77,"beat":41.75,"duration":0.25},{"midi":77,"beat":42.0,"duration":0.5},{"midi":76,"beat":42.5,"duration":0.5},{"midi":76,"beat":43.0,"duration":0.5},{"midi":76,"beat":43.5,"duration":0.25},{"midi":76,"beat":43.75,"duration":0.25},{"midi":76,"beat":44.0,"duration":0.5},{"midi":74,"beat":44.5,"duration":0.5},{"midi":74,"beat":45.0,"duration":0.5},{"midi":76,"beat":45.5,"duration":0.5},{"midi":74,"beat":46.0,"duration":1},{"midi":79,"beat":47.0,"duration":1},{"midi":76,"beat":48.0,"duration":0.5},{"midi":76,"beat":48.5,"duration":0.5},{"midi":76,"beat":49.0,"duration":1},{"midi":76,"beat":50.0,"duration":0.5},{"midi":76,"beat":50.5,"duration":0.5},{"midi":76,"beat":51.0,"duration":1},{"midi":76,"beat":52.0,"duration":0.5},{"midi":79,"beat":52.5,"duration":0.5},{"midi":72,"beat":53.0,"duration":0.75},{"midi":74,"beat":53.75,"duration":0.25},{"midi":76,"beat":54.0,"duration":1},{"midi":77,"beat":56.0,"duration":0.5},{"midi":77,"beat":56.5,"duration":0.5},{"midi":77,"beat":57.0,"duration":0.75},{"midi":77,"beat":57.75,"duration":0.25},{"midi":77,"beat":58.0,"duration":0.5},{"midi":76,"beat":58.5,"duration":0.5},{"midi":76,"beat":59.0,"duration":0.5},{"midi":76,"beat":59.5,"duration":0.25},{"midi":76,"beat":59.75,"duration":0.25},{"midi":79,"beat":60.0,"duration":0.5},{"midi":79,"beat":60.5,"duration":0.5},{"midi":77,"beat":61.0,"duration":0.5},{"midi":74,"beat":61.5,"duration":0.5},{"midi":72,"beat":62.0,"duration":2}]}]},{"id":"carol-of-the-bells","title":"Carol of the Bells (Shchedryk)","author":"Mykola Leontovych · arreglo a una voz","diff":"Intermedio","bpm":108,"meter":[3,4],"fifths":-2,"tracks":[{"name":"Melodía","notes":[{"midi":70,"beat":0,"duration":1},{"midi":69,"beat":1,"duration":0.5},{"midi":70,"beat":1.5,"duration":0.5},{"midi":67,"beat":2.0,"duration":1},{"midi":70,"beat":3.0,"duration":1},{"midi":69,"beat":4.0,"duration":0.5},{"midi":70,"beat":4.5,"duration":0.5},{"midi":67,"beat":5.0,"duration":1},{"midi":70,"beat":6.0,"duration":1},{"midi":69,"beat":7.0,"duration":0.5},{"midi":70,"beat":7.5,"duration":0.5},{"midi":67,"beat":8.0,"duration":1},{"midi":70,"beat":9.0,"duration":1},{"midi":69,"beat":10.0,"duration":0.5},{"midi":70,"beat":10.5,"duration":0.5},{"midi":67,"beat":11.0,"duration":1},{"midi":70,"beat":12.0,"duration":1},{"midi":69,"beat":13.0,"duration":0.5},{"midi":70,"beat":13.5,"duration":0.5},{"midi":67,"beat":14.0,"duration":1},{"midi":70,"beat":15.0,"duration":1},{"midi":69,"beat":16.0,"duration":0.5},{"midi":70,"beat":16.5,"duration":0.5},{"midi":67,"beat":17.0,"duration":1},{"midi":70,"beat":18.0,"duration":1},{"midi":69,"beat":19.0,"duration":0.5},{"midi":70,"beat":19.5,"duration":0.5},{"midi":67,"beat":20.0,"duration":1},{"midi":70,"beat":21.0,"duration":1},{"midi":69,"beat":22.0,"duration":0.5},{"midi":70,"beat":22.5,"duration":0.5},{"midi":67,"beat":23.0,"duration":1},{"midi":70,"beat":24.0,"duration":1},{"midi":69,"beat":25.0,"duration":0.5},{"midi":70,"beat":25.5,"duration":0.5},{"midi":67,"beat":26.0,"duration":1},{"midi":70,"beat":27.0,"duration":1},{"midi":69,"beat":28.0,"duration":0.5},{"midi":70,"beat":28.5,"duration":0.5},{"midi":67,"beat":29.0,"duration":1},{"midi":70,"beat":30.0,"duration":1},{"midi":69,"beat":31.0,"duration":0.5},{"midi":70,"beat":31.5,"duration":0.5},{"midi":67,"beat":32.0,"duration":1},{"midi":70,"beat":33.0,"duration":1},{"midi":69,"beat":34.0,"duration":0.5},{"midi":70,"beat":34.5,"duration":0.5},{"midi":67,"beat":35.0,"duration":1},{"midi":70,"beat":36.0,"duration":1},{"midi":69,"beat":37.0,"duration":0.5},{"midi":70,"beat":37.5,"duration":0.5},{"midi":67,"beat":38.0,"duration":1},{"midi":70,"beat":39.0,"duration":1},{"midi":69,"beat":40.0,"duration":0.5},{"midi":70,"beat":40.5,"duration":0.5},{"midi":67,"beat":41.0,"duration":1},{"midi":70,"beat":42.0,"duration":1},{"midi":69,"beat":43.0,"duration":0.5},{"midi":70,"beat":43.5,"duration":0.5},{"midi":67,"beat":44.0,"duration":1},{"midi":70,"beat":45.0,"duration":1},{"midi":69,"beat":46.0,"duration":0.5},{"midi":70,"beat":46.5,"duration":0.5},{"midi":67,"beat":47.0,"duration":1},{"midi":74,"beat":48.0,"duration":1},{"midi":72,"beat":49.0,"duration":0.5},{"midi":74,"beat":49.5,"duration":0.5},{"midi":70,"beat":50.0,"duration":1},{"midi":74,"beat":51.0,"duration":1},{"midi":72,"beat":52.0,"duration":0.5},{"midi":74,"beat":52.5,"duration":0.5},{"midi":70,"beat":53.0,"duration":1},{"midi":74,"beat":54.0,"duration":1},{"midi":72,"beat":55.0,"duration":0.5},{"midi":74,"beat":55.5,"duration":0.5},{"midi":70,"beat":56.0,"duration":1},{"midi":74,"beat":57.0,"duration":1},{"midi":72,"beat":58.0,"duration":0.5},{"midi":74,"beat":58.5,"duration":0.5},{"midi":70,"beat":59.0,"duration":1},{"midi":79,"beat":60.0,"duration":1},{"midi":79,"beat":61.0,"duration":0.5},{"midi":79,"beat":61.5,"duration":0.5},{"midi":77,"beat":62.0,"duration":0.5},{"midi":75,"beat":62.5,"duration":0.5},{"midi":74,"beat":63.0,"duration":1},{"midi":74,"beat":64.0,"duration":0.5},{"midi":74,"beat":64.5,"duration":0.5},{"midi":72,"beat":65.0,"duration":0.5},{"midi":70,"beat":65.5,"duration":0.5},{"midi":72,"beat":66.0,"duration":1},{"midi":72,"beat":67.0,"duration":0.5},{"midi":72,"beat":67.5,"duration":0.5},{"midi":74,"beat":68.0,"duration":0.5},{"midi":72,"beat":68.5,"duration":0.5},{"midi":67,"beat":69.0,"duration":1},{"midi":67,"beat":70.0,"duration":0.5},{"midi":67,"beat":70.5,"duration":0.5},{"midi":67,"beat":71.0,"duration":1},{"midi":62,"beat":72.0,"duration":0.5},{"midi":64,"beat":72.5,"duration":0.5},{"midi":66,"beat":73.0,"duration":0.5},{"midi":67,"beat":73.5,"duration":0.5},{"midi":69,"beat":74.0,"duration":0.5},{"midi":70,"beat":74.5,"duration":0.5},{"midi":72,"beat":75.0,"duration":0.5},{"midi":74,"beat":75.5,"duration":0.5},{"midi":72,"beat":76.0,"duration":1},{"midi":70,"beat":77.0,"duration":1},{"midi":62,"beat":78.0,"duration":0.5},{"midi":64,"beat":78.5,"duration":0.5},{"midi":66,"beat":79.0,"duration":0.5},{"midi":67,"beat":79.5,"duration":0.5},{"midi":69,"beat":80.0,"duration":0.5},{"midi":70,"beat":80.5,"duration":0.5},{"midi":72,"beat":81.0,"duration":0.5},{"midi":74,"beat":81.5,"duration":0.5},{"midi":72,"beat":82.0,"duration":1},{"midi":70,"beat":83.0,"duration":1},{"midi":70,"beat":84.0,"duration":1},{"midi":69,"beat":85.0,"duration":0.5},{"midi":70,"beat":85.5,"duration":0.5},{"midi":67,"beat":86.0,"duration":1},{"midi":70,"beat":87.0,"duration":1},{"midi":69,"beat":88.0,"duration":0.5},{"midi":70,"beat":88.5,"duration":0.5},{"midi":67,"beat":89.0,"duration":1},{"midi":70,"beat":90.0,"duration":1},{"midi":69,"beat":91.0,"duration":0.5},{"midi":70,"beat":91.5,"duration":0.5},{"midi":67,"beat":92.0,"duration":1},{"midi":70,"beat":93.0,"duration":1},{"midi":69,"beat":94.0,"duration":0.5},{"midi":70,"beat":94.5,"duration":0.5},{"midi":67,"beat":95.0,"duration":1},{"midi":70,"beat":96.0,"duration":1},{"midi":69,"beat":97.0,"duration":0.5},{"midi":70,"beat":97.5,"duration":0.5},{"midi":67,"beat":98.0,"duration":1},{"midi":70,"beat":99.0,"duration":1},{"midi":69,"beat":100.0,"duration":0.5},{"midi":70,"beat":100.5,"duration":0.5},{"midi":67,"beat":101.0,"duration":1},{"midi":70,"beat":102.0,"duration":1},{"midi":69,"beat":103.0,"duration":0.5},{"midi":70,"beat":103.5,"duration":0.5},{"midi":67,"beat":104.0,"duration":1},{"midi":70,"beat":105.0,"duration":1},{"midi":69,"beat":106.0,"duration":0.5},{"midi":70,"beat":106.5,"duration":0.5},{"midi":67,"beat":107.0,"duration":0.5}]}]}],"demoMidi":"TVRoZAAAAAYAAAABAeBNVHJrAAAAdgD/Aw5QcmltZXJvcyBwYXNvcwD/UQMK5i4A/1gEBAIYCACQPEyDYIA8AACQPkyDYIA+AACQQEyDYIBAAACQQUyDYIBBAACQQ0yDYIBDAACQQUyDYIBBAACQQEyDYIBAAACQPkyDYIA+AACQPEyHQIA8AAD/LwA="};
-</script><script src="library-folders.js?v=1.1.183"></script><script src="piano-polyphonic.js?v=1.1.183"></script><script src="piano-accompaniment.js?v=1.1.183"></script><script src="written-harmony.js?v=1.1.109"></script><script src="principal-score.js?v=1.1.79"></script><script src="tie-engraving.js?v=1.1.183"></script><link rel="stylesheet" href="arcade-sequencer.css?v=1.1.183"><script src="arcade-sequencer.js?v=1.1.183"></script><script src="voice-track.js?v=1.1.183"></script><script src="piano-timing.js?v=1.0.12"></script><script src="piano-midi.js?v=1.1.55"></script><script src="midi-output.js?v=1.1.76"></script><script src="score-nav.js?v=1.1.183" defer></script><script src="omr-review.js?v=1.1.17" defer></script><script src="editor-recovery.js?v=1.1.158" defer></script><script src="piano-score-editor.js?v=1.1.183" defer></script><script src="score-editor.js?v=1.1.153" defer></script><script src="editor-workspace.js?v=1.1.183" defer></script><script src="photo-omr.js" defer></script><script src="score-files.js?v=1.1.183" defer></script><script src="scan-flow.js?v=1.1.183" defer></script><script src="audiveris-scan.js?v=1.1.17" defer></script><script src="users-store.js?v=1.1.6"></script><script src="import-revisions.js"></script><script src="portable-books.js?v=1.1.137"></script><script src="arcade-link.js?v=1.1.127"></script><script src="arcade-parc.js?v=1.1.165"></script><script src="score-metadata.js?v=1.1.183"></script><script src="score-difficulty.js?v=1.1.92"></script><script src="score-cache.js?v=1.1.35"></script><script src="practica-backup.js?v=1.1.138" defer></script><script src="users-ui.js?v=1.1.106" defer></script><script>(() => {
+</script><script src="library-folders.js?v=1.1.184"></script><script src="piano-polyphonic.js?v=1.1.184"></script><script src="piano-accompaniment.js?v=1.1.184"></script><script src="written-harmony.js?v=1.1.109"></script><script src="principal-score.js?v=1.1.79"></script><script src="tie-engraving.js?v=1.1.184"></script><link rel="stylesheet" href="arcade-sequencer.css?v=1.1.184"><script src="arcade-sequencer.js?v=1.1.184"></script><script src="voice-track.js?v=1.1.184"></script><script src="piano-timing.js?v=1.0.12"></script><script src="piano-midi.js?v=1.1.55"></script><script src="midi-output.js?v=1.1.76"></script><script src="score-nav.js?v=1.1.184" defer></script><script src="omr-review.js?v=1.1.17" defer></script><script src="editor-recovery.js?v=1.1.158" defer></script><script src="piano-score-editor.js?v=1.1.184" defer></script><script src="score-editor.js?v=1.1.153" defer></script><script src="editor-workspace.js?v=1.1.184" defer></script><script src="photo-omr.js" defer></script><script src="score-files.js?v=1.1.184" defer></script><script src="scan-flow.js?v=1.1.184" defer></script><script src="audiveris-scan.js?v=1.1.17" defer></script><script src="users-store.js?v=1.1.6"></script><script src="import-revisions.js"></script><script src="portable-books.js?v=1.1.137"></script><script src="arcade-link.js?v=1.1.127"></script><script src="arcade-parc.js?v=1.1.165"></script><script src="score-metadata.js?v=1.1.184"></script><script src="score-difficulty.js?v=1.1.92"></script><script src="score-cache.js?v=1.1.35"></script><script src="practica-backup.js?v=1.1.138" defer></script><script src="users-ui.js?v=1.1.106" defer></script><script>(() => {
 'use strict';
 const tag='1.2.1', cdn='https://cdn.jsdelivr.net/npm/webmscore@'+tag+'/webmscore.js';
 const $=id=>document.getElementById(id);
@@ -2229,11 +2229,11 @@ const originals=new Map();
 // Expire only derived SVG and geometry, never the originals or results.
 // Bump this schema whenever the engraving/anchor geometry changes, not for unrelated UI/audio releases.
 // The content keys already incorporate the score and all layout options.
-let scoreCache;try{scoreCache=window.PracticaScoreCache?.create({version:'engraving-'+tag+'-1.1.183-arcade-signatures'})}catch{}
+let scoreCache;try{scoreCache=window.PracticaScoreCache?.create({version:'engraving-'+tag+'-1.1.184-reading-pedal-headings'})}catch{}
 scoreCache?.prune();
 function pruneEngravingCache(id){scoreCache?.forget(id)}
 function layoutCacheOptions(piece,part,extra){
- return [piece.id,part,piece.title,piece.subtitle,piece.composer,piece.author,piece.meter,piece.warnings,document.body.dataset.instrument||'','musical-annotation-envelope-v1','source-typography-v3-keys',extra];
+ return [piece.id,part,piece.title,piece.subtitle,piece.composer,piece.author,piece.meter,piece.warnings,document.body.dataset.instrument||'','musical-annotation-envelope-v1','source-typography-v3-keys','pedal-line-v3-native',extra];
 }
 async function cachedLayout(key){
  const item=await scoreCache?.read(key);
@@ -2684,6 +2684,10 @@ function writtenPitch(step,alter){
  const n=Number(alter||0);
  return root&&Number.isInteger(n)&&Math.abs(n)<=2?root+(n<0?'♭'.repeat(-n):'♯'.repeat(n)):null;
 }
+// A written tie continuation is still a native notehead but not a new
+// reading-name attack. Keep it in the engraving/cursor map; only generated
+// names (and their spacing markers) omit the continuation.
+function writtenTieContinuation(n){const stop=e=>['stop','continue'].includes(e.getAttribute('type'));return [...n.children].some(e=>e.localName==='tie'&&stop(e)||e.localName==='notations'&&[...e.children].some(t=>t.localName==='tied'&&stop(t)));}
 function writtenOnsets(bytes,starts){
  const result=new Map(),doc=new DOMParser().parseFromString(new TextDecoder().decode(bytes),'application/xml');
  const parts=doc.documentElement.localName==='score-partwise'?soundingScoreParts(doc.documentElement):[];
@@ -2715,7 +2719,7 @@ function writtenOnsets(bytes,starts){
    const staff=Number(child(n,'staff')?.textContent)||1,octave=Number(child(pitch,'octave')?.textContent),step=child(pitch,'step')?.textContent,alter=Number(child(pitch,'alter')?.textContent||0);
    const diatonic=octave*7+'CDEFGAB'.indexOf(step),midi=12*(octave+1)+({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[step])+alter;
    const fingerings=[...n.querySelectorAll('notations technical fingering')].filter(f=>f.getAttribute('print-object')!=='no').map(f=>String(f.textContent||'').trim().slice(0,20)).filter(Boolean);
-   notes.push({name,staff,octave,diatonic,midi,duration:dur,fingerings,clef:clefs.get(staff)||null,attack:![...n.children].some(e=>e.localName==='tie'&&e.getAttribute('type')==='stop')});
+   notes.push({name,staff,octave,diatonic,midi,duration:dur,fingerings,clef:clefs.get(staff)||null,attack:!writtenTieContinuation(n)});
    result.set(key,notes);
   }
  }
@@ -2825,6 +2829,179 @@ function visualPedalPlan(bytes,enabled){
   if(active||!spans.some(x=>x.prev!==null&&x.prev!==undefined))return null;
   return spans;
  }catch{return null;}
+}
+// A line pedal is a timed written instruction, not a series of independent
+// graphic boxes. The older engine anchors some offset directions to nearby
+// staff notes and ignores type=change. Rebuild only a verified simple
+// single-staff line pedal from the written beat intervals and native ink.
+function pedalLineReadingSource(bytes){
+ try{
+  const doc=new DOMParser().parseFromString(new TextDecoder().decode(bytes),'application/xml'),root=doc.documentElement;
+  if(root.localName!=='score-partwise'||doc.querySelector('parsererror')||!root.querySelector('pedal'))return {bytes,chains:null};
+  const parts=soundingScoreParts(root);if(parts.length!==1)return {bytes,chains:null};
+  const child=(n,key)=>[...n.children].find(e=>e.localName===key),text=(n,k)=>child(n,k)?.textContent?.trim();
+  let div=1,beat=0,staffKey=null,style=null;const events=[];
+  for(const [index,m] of [...parts[0].children].filter(e=>e.localName==='measure').entries()){
+   let cursor=0,end=0;
+   for(const node of m.children){
+    if(node.localName==='attributes'&&text(node,'divisions')){div=Number(text(node,'divisions'));if(!(div>0))return {bytes,chains:null};}
+    if(node.localName==='note'&&!child(node,'chord')||['backup','forward'].includes(node.localName)){
+     const d=Number(text(node,'duration')||0)/div;if(!Number.isFinite(d)||d<0)return {bytes,chains:null};
+     cursor+=(node.localName==='backup'?-1:1)*d;end=Math.max(end,cursor);
+    }
+    if(node.localName!=='direction')continue;
+    for(const pedal of node.querySelectorAll('direction-type > pedal')){
+     const type=pedal.getAttribute('type'),staff=text(node,'staff')||'1',number=pedal.getAttribute('number')||'1';
+     if(!['start','stop','change'].includes(type)||pedal.getAttribute('line')!=='yes'||[...pedal.attributes].some(a=>!['type','line','sign','number','default-y'].includes(a.localName)))return {bytes,chains:null};
+     const key=staff+':'+number,placement=pedal.getAttribute('default-y');
+     if(staffKey!==null&&key!==staffKey||placement!==null&&style!==null&&placement!==style)return {bytes,chains:null};staffKey=key;if(placement!==null)style=placement;
+     const at=beat+cursor+Number(text(node,'offset')||0)/div;if(!Number.isFinite(at)||at<-.00001)return {bytes,chains:null};
+     events.push({type,at,index,pedal});
+    }
+   }
+   beat+=end;
+  }
+  if(events.length<2||events.length>3000||events.length!==root.querySelectorAll('pedal').length)return {bytes,chains:null};
+  events.sort((a,b)=>a.at-b.at);const chains=[];let active=null;
+  for(let i=0;i<events.length;){
+   const at=events[i].at,batch=[];while(i<events.length&&Math.abs(events[i].at-at)<1e-7)batch.push(events[i++]);
+   const start=batch.filter(v=>v.type==='start'),stop=batch.filter(v=>v.type==='stop'),change=batch.filter(v=>v.type==='change');
+   if(start.length>1||stop.length>1||change.length>1||change.length&&batch.length!==1)return {bytes,chains:null};
+   if((change.length||start.length&&stop.length)&&active&&at>active.start+1e-7){active.changes.push(at);continue;}
+   if(stop.length){if(!active||at<=active.start+1e-7)return {bytes,chains:null};active.end=at;chains.push(active);active=null;}
+   if(start.length){if(active)return {bytes,chains:null};active={start:at,changes:[]};}
+   else if(change.length)return {bytes,chains:null};
+  }
+  if(active||!chains.length||chains.some(c=>c.end>beat+1e-7))return {bytes,chains:null};
+  // Ask the native renderer for Ped. as an actual music-font glyph. This
+  // XML is disposable and never reaches the player, stored score or editor.
+  for(const e of events)e.pedal.setAttribute('sign',e.type==='start'?'yes':'no');
+  return {bytes:enc.encode(new XMLSerializer().serializeToString(doc)),chains};
+ }catch{return {bytes,chains:null};}
+}
+function rebuildPedalLines(pages,systems,chains,templateOverride=null){
+ if(!chains?.length||!systems?.length||systems.some(s=>!Number.isFinite(s.measures[0]?.beat)||!Number.isFinite(s.measures.at(-1)?.end)))return false;
+ const eps=1e-7,pts=e=>String(e.getAttribute('points')||'').trim().split(/\s+/).map(v=>v.split(',').map(Number)),allGlyphs=pages.flatMap(page=>[...page.querySelectorAll('path.PedalSegment')]);
+ if(!allGlyphs.length&&!templateOverride)return false;
+ const template=allGlyphs[0]||templateOverride,probe=svgNode('svg'),test=template.cloneNode(true);probe.style.cssText='position:absolute;width:0;height:0;visibility:hidden;pointer-events:none';probe.append(test);document.body.append(probe);
+ let glyph;try{glyph=test.getBBox();}finally{probe.remove();}
+ if(!glyph.width||!glyph.height||template.hasAttribute('transform'))return false;
+ const repairs=[],bound=s=>[s.measures[0].beat,s.measures.at(-1).end];
+ const xAt=(sy,beat)=>{
+  const m=sy.measures.find(m=>beat<m.end-eps)||sy.measures.at(-1),left=m.x,right=m.x+m.sx;
+  if(beat>=m.end-eps)return right;
+  const anchors=(m.xAnchors||[]).filter(a=>Number.isFinite(a.beat)&&Number.isFinite(a.x)&&a.x>=left&&a.x<=right).map(a=>[a.beat,a.x]);
+  const startX=anchors[0]?.[0]<=m.beat+eps?anchors[0][1]:left+Math.min(14,(right-left)*.05);
+  const rows=[[m.beat,startX],...anchors.filter(a=>a[0]>m.beat+eps),[m.end,right]];
+  for(let j=1;j<rows.length;j++)if(beat<=rows[j][0]+eps){const [a,x]=rows[j-1],[b,z]=rows[j];return x+(z-x)*Math.max(0,Math.min(1,(beat-a)/(b-a||1)));}
+  return right;
+ };
+ for(const [i,sy] of systems.entries()){
+  const [lo,hi]=bound(sy),active=chains.filter(c=>c.start<hi-eps&&c.end>lo+eps),page=pages[sy.page];if(!active.length)continue;
+  const prev=systems[i-1],next=systems[i+1],bottomOf=s=>Math.max(...s.measures.map(m=>m.y+m.sy));
+  const top=prev?.page===sy.page?(bottomOf(prev)+sy.y)/2:0,bottom=next?.page===sy.page?(bottomOf(sy)+next.y)/2:Infinity;
+  const lines=[...page.querySelectorAll('polyline.PedalSegment')].map(e=>({e,p:pts(e)})).filter(({p})=>p.length>1&&p.every(q=>q.length===2&&q.every(Number.isFinite))&&p[0][1]>=top&&p[0][1]<bottom);
+  if(!lines.length)return false;
+  const first=lines[0],y=Math.max(...first.p.map(p=>p[1])),h=Math.max(14,Math.min(40,y-Math.min(...first.p.map(p=>p[1]))||glyph.height*.6)),stroke=first.e;
+  if(lines.some(({e,p})=>Math.abs(Math.max(...p.map(v=>v[1]))-y)>1||['stroke','stroke-width','stroke-dasharray'].some(k=>e.getAttribute(k)!==stroke.getAttribute(k))))return false;
+  const glyphs=[...page.querySelectorAll('path.PedalSegment')].filter(e=>{
+   // Native glyph paths use page coordinates; geometry is available safely
+   // even when a detached SVG is being prepared for the library reader.
+   const q=e.cloneNode(true);probe.append(q);document.body.append(probe);let b;try{b=q.getBBox();}finally{probe.remove();q.remove();}
+   return b.y+b.height/2>=top&&b.y+b.height/2<bottom;
+  });
+  const additions=[];
+  for(const c of active){
+   const begins=c.start>=lo-eps,ends=c.end<=hi+eps,x0=xAt(sy,Math.max(lo,c.start)),x1=xAt(sy,Math.min(hi,c.end));
+   if(!(x1>x0+1))return false;
+   let lineStart=x0;
+   if(begins){
+    const g=template.cloneNode(true),signLeft=x0-glyph.width*.15;
+    g.setAttribute('transform','translate('+(signLeft-glyph.x)+','+(y-glyph.height*.85-glyph.y)+')');g.setAttribute('data-practica-pedal-sign','1');additions.push(g);lineStart=signLeft+glyph.width+h*.2;
+   }
+   const marks=c.changes.filter(b=>b>lo+eps&&b<hi-eps).map(b=>xAt(sy,b));
+   if(lineStart>=x1-1)lineStart=x0;
+   const line=[[lineStart,y]];
+   for(const [j,x] of marks.entries()){
+    const last=line.at(-1)[0],next=marks[j+1]??x1,w=Math.min(h*.45,(x-last)*.45,(next-x)*.45);if(w<=.4)return false;
+    line.push([x-w,y],[x,y-h],[x+w,y]);
+   }
+   line.push([x1,y]);if(ends)line.push([x1,y-h]);
+   const poly=stroke.cloneNode(false);poly.removeAttribute('id');poly.setAttribute('points',line.map(a=>a.join(',')).join(' '));poly.setAttribute('fill','none');poly.setAttribute('data-practica-pedal-line','1');if(marks.length)poly.setAttribute('data-practica-pedal-hook','1');additions.push(poly);
+  }
+  repairs.push({page,remove:[...lines.map(v=>v.e),...glyphs],additions});
+ }
+ if(!repairs.length)return false;
+ for(const {page,remove,additions} of repairs){for(const e of remove)e.remove();for(const e of additions)page.append(e);}
+ return true;
+}
+// Keep native score pages/positions from the actual original archive. Only
+// borrow the native music-font Ped. glyph from a temporary archive, never
+// use its reflowed geometry. Converted MusicXML must have an unambiguous,
+// exact pedal plan and the same count of simple native line spanners.
+async function nativePedalPreviewSource(src,original){
+ if(!original||original.format!=='musicxml'||!original.bytes)return null;
+ try{
+  const converted=window.PracticaVoiceTrack?.normalizedEngraving(original.bytes)||original.bytes,plan=pedalLineReadingSource(converted);
+  if(!plan.chains)return null;
+  const name=src.format==='mscz'?'original.mscz':'original.mscx',raw=await PulsoImport.nativeScoreXml(src.bytes,name),doc=new DOMParser().parseFromString(new TextDecoder().decode(raw),'application/xml'),pedals=[...doc.querySelectorAll('Pedal')],spanCount=plan.chains.reduce((n,c)=>n+c.changes.length+1,0);
+  if(doc.querySelector('parsererror')||pedals.length!==spanCount||new Set(pedals.map(p=>p.closest('Staff'))).size!==1)return null;
+  const direct=(n,key)=>[...n.children].find(e=>e.localName===key);
+  for(const p of pedals){
+   // Explicit custom styles/offsets and ambiguous imported native hooks
+   // remain as authored. Simple standard line hooks and Ped. are safe.
+   if([...p.children].some(e=>!['beginHookType','endHookType','beginText'].includes(e.localName)))return null;
+   const begin=direct(p,'beginHookType')?.textContent?.trim(),end=direct(p,'endHookType')?.textContent?.trim(),text=direct(p,'beginText')?.textContent?.trim();
+   if(!['1','2'].includes(end)||begin&&!['1','2'].includes(begin)||text&&text!=='<sym>keyboardPedalPed</sym>')return null;
+   if(!begin&&!text)return null;
+  }
+  // Independently verify the converted timing against native Spanner
+  // next/location and the actual simple staff voice durations. Never guess
+  // a conversion containing tuplets, grace notes or irregular positions.
+  const starts=original.notation?.measureStarts,scoreEnd=original.notation?.end,staff=pedals[0].closest('Staff'),measures=[...staff.children].filter(e=>e.localName==='Measure');
+  if(!starts||starts.length!==measures.length||!starts.every(Number.isFinite)||!Number.isFinite(scoreEnd))return null;
+  const frac=value=>{const m=String(value||'0/1').match(/^(-?\d+)\/(\d+)$/);return m&&+m[2]>0?4*Number(m[1])/Number(m[2]):NaN;};
+  const durations={longa:16,breve:8,whole:4,half:2,quarter:1,eighth:.5,'16th':.25,'32nd':.125,'64th':.0625,'128th':.03125,'256th':.015625};
+  const spans=[];
+  for(const pedal of pedals){
+   const sp=pedal.parentElement,voice=sp.parentElement,measure=voice.parentElement,i=measures.indexOf(measure),loc=direct(direct(sp,'next')||sp,'location');
+   if(sp.localName!=='Spanner'||voice.localName!=='voice'||i<0||!loc||[...loc.children].some(e=>!['measures','fractions'].includes(e.localName)))return null;
+   let local=0;
+   for(const node of voice.children){
+    if(node===sp)break;
+    if(['Tuplet','endTuplet','location'].includes(node.localName))return null;
+    if(!['Chord','Rest'].includes(node.localName))continue;
+    if(node.querySelector('Tuplet,acciaccatura,appoggiatura,grace4,grace16,grace32,grace8after,grace16after,grace32after'))return null;
+    const type=direct(node,'durationType')?.textContent?.trim(),explicit=direct(node,'duration')?.textContent?.trim(),dots=Number(direct(node,'dots')?.textContent||0);
+    const length=explicit?frac(explicit):type==='measure'?(starts[i+1]??scoreEnd)-starts[i]:durations[type]*(2-Math.pow(.5,dots));
+    if(!Number.isFinite(length)||length<=0)return null;local+=length;
+   }
+   const shift=Number(direct(loc,'measures')?.textContent||0),offset=frac(direct(loc,'fractions')?.textContent),start=starts[i]+local,end=(starts[i+shift]??(i+shift===starts.length?scoreEnd:NaN))+local+offset;
+   if(!Number.isInteger(shift)||!Number.isFinite(end)||end<=start)return null;spans.push([start,end]);
+  }
+  const expected=plan.chains.flatMap(c=>[c.start,...c.changes].map((at,i)=>[at,[...c.changes,c.end][i]]));
+  spans.sort((a,b)=>a[0]-b[0]);if(spans.length!==expected.length||spans.some((a,i)=>a.some((n,j)=>Math.abs(n-expected[i][j])>1e-6)))return null;
+  for(const p of pedals){
+   direct(p,'beginHookType')?.remove();
+   let begin=direct(p,'beginText');if(!begin){begin=doc.createElementNS(p.namespaceURI,'beginText');p.append(begin);}
+   begin.textContent='<sym>keyboardPedalPed</sym>';
+  }
+  const bytes=enc.encode(new XMLSerializer().serializeToString(doc)),projection=src.format==='mscz'?window.PracticaWrittenHarmony?.replaceNativeZip(src.bytes,bytes):bytes;
+  if(!projection)return null;
+  return {chains:plan.chains,notationBytes:converted,projection};
+ }catch{return null;}
+}
+async function nativePedalGlyph(E,format,bytes){
+ let score;
+ try{
+  score=await timeout(E.load(format,bytes.slice()),35000);
+  const count=await timeout(score.npages(),10000);
+  for(let i=0;i<Math.min(count,40);i++){
+   const raw=await timeout(score.saveSvg(i,true),15000),doc=new DOMParser().parseFromString(typeof raw==='string'?raw:new TextDecoder().decode(raw),'image/svg+xml'),glyph=doc.querySelector('path.PedalSegment');
+   if(glyph)return glyph;
+  }
+ }catch{}finally{score?.destroy(false);}
+ return null;
 }
 const nativePedalHookCache=new WeakMap();
 async function originalPedalHooks(src){
@@ -3028,7 +3205,7 @@ function annotationInk(page,cursorOnly=false,headingY=null){
  host.append(page);document.body.append(host);
  try{
   const root=page.getCTM()?.inverse();if(!root)return [];
-  const out=[];
+  const out=[];let dynamicCount=0;
   for(const el of page.querySelectorAll('path,polyline,polygon,line,rect,text,use')){
    if(el.closest('defs'))continue;
    const cls=String(el.getAttribute('class')||'');
@@ -3047,7 +3224,13 @@ function annotationInk(page,cursorOnly=false,headingY=null){
     const header=typeof headingY==='number'?{y:headingY,left:Infinity,right:Infinity}:headingY;
     const heading=header!==null&&cls==='Text'&&y1<header.y-20&&(y1<header.y-150||x0<header.left-12||x1>header.right+12);
     if(heading)el.setAttribute('data-practica-page-heading','1');
-    if([x0,x1,y0,y1].every(Number.isFinite)&&!(x1-x0>600&&y1-y0>600))out.push({x0:x0-1.6,x1:x1+1.6,y0:y0-1.6,y1:y1+1.6,kind:cls,heading});
+    if([x0,x1,y0,y1].every(Number.isFinite)&&!(x1-x0>600&&y1-y0>600)){
+     // Native dynamics are complete glyph paths in page coordinates. Only
+     // identify this verified form; hairpins, expressions and other ink stay fixed.
+     const dynamicId=cls==='Dynamic'&&el.localName==='path'&&el.parentElement===page?'d'+dynamicCount++:null;
+     if(dynamicId)el.dataset.practicaDynamic=dynamicId;
+     out.push({x0:x0-1.6,x1:x1+1.6,y0:y0-1.6,y1:y1+1.6,kind:cls,heading,...(dynamicId?{dynamicId}:{})});
+    }
    }catch{}
   }
   return out;
@@ -3080,8 +3263,8 @@ function spacingLyricSource(bytes,plan=null){
   function flush(){
    if(!group.length)return;
    // Chords use a single spacing column (the widest printed name).
-   const pitchNames=group.map(n=>{const p=child(n,'pitch');return p?writtenPitch(child(p,'step')?.textContent,child(p,'alter')?.textContent):null}).filter(Boolean);
-   const hints=plan?group.map(n=>plan.get(measure+':'+Number(last.toFixed(5))+':'+(Number(child(n,'staff')?.textContent)||1))).filter(Boolean):[];
+   const attacks=group.filter(n=>!writtenTieContinuation(n));const pitchNames=attacks.map(n=>{const p=child(n,'pitch');return p?writtenPitch(child(p,'step')?.textContent,child(p,'alter')?.textContent):null}).filter(Boolean);
+   const hints=plan?attacks.map(n=>plan.get(measure+':'+Number(last.toFixed(5))+':'+(Number(child(n,'staff')?.textContent)||1))).filter(Boolean):[];
    const target=group.find(n=>n.getAttribute('print-object')!=='no'&&child(n,'pitch'));
    if(target&&pitchNames.length&&(!plan||hints.length)){
     const hint=plan?{rows:Math.max(...hints.map(h=>h.rows)),font:Math.max(...hints.map(h=>h.font)),horizontal:hints.some(h=>h.horizontal)}:null;
@@ -3092,7 +3275,7 @@ function spacingLyricSource(bytes,plan=null){
     const later=[...target.children].find(e=>['play','listen'].includes(e.localName));
     // Reserve a small native verse lane for each chord member, not only
     // horizontal room. This keeps vertical name stacks readable on two staves.
-    const staffCounts=new Map();for(const n of group){const staff=child(n,'staff')?.textContent||'1';staffCounts.set(staff,(staffCounts.get(staff)||0)+1)}
+    const staffCounts=new Map();for(const n of attacks){const staff=child(n,'staff')?.textContent||'1';staffCounts.set(staff,(staffCounts.get(staff)||0)+1)}
     const chordRows=Math.min(8,Math.max(1,...staffCounts.values()));
     // One extra disposable lyric lane gives compact mobile landscapes
     // clearance for a legible font floor in vertically stacked chords.
@@ -3191,7 +3374,7 @@ function videoAnnotateSource(bytes,options){
     const name=labels[child(pitch,'step')?.textContent],alter=Number(child(pitch,'alter')?.textContent||0);
     if(!name||!Number.isInteger(alter)||Math.abs(alter)>2){flush();continue}
     if(!child(n,'chord')||!first){flush();first=n}
-    group.push(name+(alter<0?'♭'.repeat(-alter):'♯'.repeat(alter)));
+    if(!writtenTieContinuation(n))group.push(name+(alter<0?'♭'.repeat(-alter):'♯'.repeat(alter)));
    }
    flush();
   }
@@ -3316,6 +3499,7 @@ async function render(src,piece,wantHorizontal=false,responsiveWidth=0,wideNames
   layout=nativeLayout(bytes,responsiveWidth,wideNames,wideSafety,systemCount,systemWidthFactor,adaptiveBreaks);bytes=layout.bytes;format='musicxml';
  }
  if(readingPlan&&format==='musicxml')bytes=readingPageAllowance(bytes,readingPlan);
+ const pedalOriginalBytes=bytes,pedalReading=format==='musicxml'?pedalLineReadingSource(bytes):{bytes,chains:null};bytes=pedalReading.bytes;
  const notationBytes=bytes,annotated=format==='musicxml'&&!editorNative?(videoOptions?videoAnnotateSource(bytes,videoOptions):practiceAnnotationSource(bytes,wideNames)):{bytes,visible:0};
  const spaced=permitSpacing&&(wideNames||readingPlan)&&format==='musicxml'?spacingLyricSource(annotated.bytes,readingPlan?.hints):{bytes:annotated.bytes,added:0};
  bytes=spaced.bytes;
@@ -3438,7 +3622,7 @@ async function render(src,piece,wantHorizontal=false,responsiveWidth=0,wideNames
     }
    }
    buildPianoCursorTimeline(systems,written);
-   if(format==='musicxml'&&startOK){const pedalPlan=visualPedalPlan(notationBytes,!!piece.museScoreNative||/\.msc[zx]$/i.test(src.originalFile?.name||''));if(pedalPlan)visualPedalHooks(pages,systems,pedalPlan,await originalPedalHooks(src));}
+   if(format==='musicxml'&&startOK&&!rebuildPedalLines(pages,systems,pedalReading.chains)){const pedalPlan=visualPedalPlan(pedalOriginalBytes,!!piece.museScoreNative||/\.msc[zx]$/i.test(src.originalFile?.name||''));if(pedalPlan)visualPedalHooks(pages,systems,pedalPlan,await originalPedalHooks(src));}
    if(systemCount!==null&&!wantHorizontal)alignVerticalSystemCrops(systems);
    if(format==='musicxml'&&startOK)joinPianoDoubleBars(pages,systems,notationBytes,piece,layout);
    const mappedFingers=measures.reduce((count,m)=>count+m.xAnchors.reduce((n,a)=>n+(a.pairs||[]).reduce((v,p)=>v+(p.note.fingerings?.length||0),0),0),0);
@@ -3577,7 +3761,7 @@ function setFingerings(enabled){
 }
 function setNoteNames(enabled){
  enabled=!!enabled;if(enabled===noteNamesEnabled)return;
- noteNamesEnabled=enabled;if(key&&lastOpen&&document.body.dataset.instrument!=='voice'){open(...lastOpen,true,true);return}if(state&&selectedSystem>=0){const i=selectedSystem;selectedSystem=-1;display(i);show(latest.beat,latest.follow,latest.clock,latest.target,latest.centerNotes)}
+ noteNamesEnabled=enabled;if(state&&motion==='systems'){buildVertical();showVertical(latest.beat,true,latest.clock);return}if(key&&lastOpen&&document.body.dataset.instrument!=='voice'){open(...lastOpen,true,true);return}if(state&&selectedSystem>=0){const i=selectedSystem;selectedSystem=-1;display(i);show(latest.beat,latest.follow,latest.clock,latest.target,latest.centerNotes)}
 }
 const portraitScoreScreen=matchMedia('(orientation: portrait) and (max-width: 600px)');
 function portraitFlow(){return !!(state?.horizontal&&motion==='flow'&&portraitScoreScreen.matches&&document.body.classList.contains('focus-mode'))}
@@ -3895,6 +4079,7 @@ function display(i){
  scoreZoomBoundsCurrent=zoomLayout.bounds;
  if(scoreZoomValue>0)factor=zoomLayout.scale;
  const lanes=scoreAnnotations(block,factor);
+ applyReadingDynamics(node,lanes);
  const inkHeight=h*factor,totalHeight=inkHeight+lanes.height;
  outer.classList.toggle('reading-aids-overflow',noteNamesEnabled&&totalHeight>outer.clientHeight+1);
  outer.classList.toggle('portrait-score-overflow',mobilePortrait&&document.body.classList.contains('focus-mode')&&totalHeight>outer.clientHeight+1);
@@ -4482,10 +4667,65 @@ async function writtenPageCompatibility(src,piece){
  if(src.pageSourceKind!=='native')return src;
  try{const compatible=await compatibleNativeHarmony(src.bytes,src.format==='mscz'?'original.mscz':'original.mscx',piece);return compatible?{...src,...compatible}:src;}catch{return src;}
 }
+// Only user-created or explicitly repaginated scores are eligible. Convert
+// a disposable copy to native MuseScore, add fixed system spacers to pages
+// already at least 60% full, and verify exact pagination before using it.
+async function balanceWrittenPages(E,score,bytes){
+ const xml=new TextDecoder().decode(bytes);
+ if(!/name=["']practica-(?:created-score|auto-page-fill)-v1["']/.test(xml))return score;
+ let candidate=null;
+ try{
+  const doc=new DOMParser().parseFromString(xml,'application/xml'),layout=doc.querySelector('defaults > page-layout');
+  const xmlHeight=Number(layout?.querySelector('page-height')?.textContent),margin=Number(layout?.querySelector('bottom-margin')?.textContent);
+  const old=await timeout(score.measurePositions(),10000),height=old.pageSize?.height;
+  if(!(height>0)||!(xmlHeight>0))return score;
+  const unit=height/xmlHeight,spatium=unit*10,target=height-Math.max((margin||70)*unit,spatium*7)-spatium*3;
+  const group=p=>{const pages=new Map(),measures=[...p.elements].sort((a,b)=>a.id-b.id);for(const [i,m] of measures.entries()){let systems=pages.get(m.page);if(!systems)pages.set(m.page,systems=[]);let sy=systems.at(-1);if(!sy||Math.abs(sy.y-m.y)>Math.max(20,m.sy*.35)){sy={y:m.y,bottom:m.y+m.sy,start:i,end:i};systems.push(sy);}else{sy.end=i;sy.bottom=Math.max(sy.bottom,m.y+m.sy);}}return {pages,measures};};
+  const source=group(old),plan=[];
+  for(const [page,systems] of source.pages){
+   const first=systems[0],last=systems.at(-1),available=target-first.y,occupied=last.bottom-first.y,extra=target-last.bottom;
+   if(systems.length<2||available<=0||occupied/available<.60||extra<spatium*2)continue;
+   const shift=extra/(systems.length-1);
+   plan.push({page,target,extra,marks:systems.slice(0,-1).map((sys,i)=>({measure:sys.end,space:(systems[i+1].y-sys.bottom+shift)/spatium}))});
+  }
+  if(!plan.length)return score;
+  const raw=await timeout(score.saveMsc('mscz'),20000),native=await PulsoImport.nativeScoreXml(raw,'score.mscz'),nd=new DOMParser().parseFromString(new TextDecoder().decode(native),'application/xml'),staffs=[...nd.querySelectorAll('Score > Staff')],measures=[...(staffs.at(-1)?.querySelectorAll(':scope > Measure')||[])];
+  if(measures.length!==source.measures.length||nd.querySelector('parsererror')||nd.querySelector('vspacerFixed,vspacerDown,vspacerUp'))return score;
+  for(const page of plan)for(const mark of page.marks){if(!(mark.space>0&&mark.space<200))return score;const el=nd.createElement('vspacerFixed');el.textContent=mark.space.toFixed(5);measures[mark.measure].prepend(el);}
+  // Preserve the native spacing *within* each system as well: otherwise
+  // MuseScore may shrink the grand-staff gap while redistributing systems.
+  for(const p of plan){
+   const svg=new DOMParser().parseFromString(await timeout(score.saveSvg(p.page,true),15000),'image/svg+xml');
+   const lines=[...new Set([...svg.querySelectorAll('polyline.StaffLines')].map(e=>Number(e.getAttribute('points')?.split(/[ ,]+/)[1])).filter(Number.isFinite))].sort((a,b)=>a-b);
+   for(const sy of source.pages.get(p.page)){
+    const ys=lines.filter(y=>y>=sy.y-1&&y<=sy.bottom+1);
+    if(ys.length!==staffs.length*5)return score;
+    for(let i=0;i<staffs.length-1;i++){
+     if(ys.slice(i*5,i*5+4).some((y,k)=>Math.abs(ys[i*5+k+1]-y-spatium)>1))return score;
+     const m=staffs[i].querySelectorAll(':scope > Measure')[sy.end];if(!m)return score;
+     const el=nd.createElement('vspacerFixed');el.textContent=((ys[(i+1)*5]-ys[i*5+4])/spatium).toFixed(5);m.prepend(el);
+    }
+   }
+  }
+  const archive=window.PracticaWrittenHarmony?.replaceNativeZip(raw,enc.encode(new XMLSerializer().serializeToString(nd)));if(!archive)return score;
+  candidate=await timeout(E.load('mscz',archive),35000);
+  const next=group(await timeout(candidate.measurePositions(),10000));
+  if(next.measures.length!==source.measures.length||next.pages.size!==source.pages.size||next.measures.some((m,i)=>{const a=source.measures[i];return m.page!==a.page||Math.abs(m.x-a.x)>1||Math.abs(m.sx-a.sx)>1||Math.abs(m.sy-a.sy)>1;}))return score;
+  for(const [page,systems] of source.pages){
+   const n=next.pages.get(page),p=plan.find(a=>a.page===page);
+   if(n?.length!==systems.length||n.some((z,i)=>z.start!==systems[i].start||z.end!==systems[i].end))return score;
+   if(!p){if(n.some((z,i)=>Math.abs(z.y-systems[i].y)>1))return score;}
+   else if(Math.abs(n[0].y-systems[0].y)>1||Math.abs(n.at(-1).bottom-p.target)>spatium*2||n.at(-1).bottom<=systems.at(-1).bottom+spatium)return score;
+  }
+  score.destroy(false);const result=candidate;candidate=null;return result;
+ }catch{return score;}finally{candidate?.destroy(false);}
+}
 async function exportWrittenPdf(piece,part=null){
  const o=await original(piece.id),src=await writtenPageCompatibility(writtenPageSource(piece,part,o),piece),E=await getEngine();let score;
  try{
-  score=await timeout(E.load(src.format,(src.format==='musicxml'?hiddenTempoReadingSource(src.bytes):src.bytes).slice()),35000);
+  const bytesForPdf=src.format==='musicxml'?hiddenTempoReadingSource(src.bytes):src.bytes;
+  score=await timeout(E.load(src.format,bytesForPdf.slice()),35000);
+  if(src.format==='musicxml')score=await balanceWrittenPages(E,score,bytesForPdf);
   const count=await timeout(score.npages(),10000);if(count<1||count>40)throw Error('El documento supera las 40 páginas.');
   const bytes=await timeout(score.savePdf(),30000);
   if(!bytes||bytes.length<32||new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')throw Error('El motor no devolvió un PDF válido.');
@@ -4507,7 +4747,7 @@ async function preview(piece,part,container){
  try{
   const o=await original(piece.id),src=await writtenPageCompatibility(writtenPageSource(piece,part,o),piece);
   container.dataset.pageSourceKind=src.pageSourceKind;
-  const cacheKey=await scoreCache?.fingerprint(src,layoutCacheOptions(piece,part,['written-pages-v3-keys',src.pageSourceKind]));
+  const cacheKey=await scoreCache?.fingerprint(src,layoutCacheOptions(piece,part,['written-pages-v4-balanced',src.pageSourceKind]));
   const cached=await scoreCache?.read(cacheKey);
   let pages=cached?.kind==='preview'&&Array.isArray(cached.pages)&&cached.pages.length>0&&cached.pages.length<=40&&cached.pages.every(x=>typeof x==='string'&&/<svg[\s>]/.test(x))?cached.pages:null;
   if(previewTickets.get(container)!==ticket)return false;
@@ -4520,12 +4760,15 @@ async function preview(piece,part,container){
    const E=await getEngine(),rawNative=src.pageSourceKind==='native';
    // Native MuseScore preview keeps the file's exact written hook styling
    // and page layout; the interactive reflow still uses disposable XML.
-   score=await timeout(E.load(src.format,(src.format==='musicxml'?hiddenTempoReadingSource(src.bytes):src.bytes).slice()),35000);
+   const nativePedal=rawNative?await nativePedalPreviewSource(src,o):null;
+   const pedalReading=!rawNative&&src.format==='musicxml'?pedalLineReadingSource(hiddenTempoReadingSource(src.bytes)):{bytes:src.bytes,chains:nativePedal?.chains||null};
+   score=await timeout(E.load(src.format,pedalReading.bytes.slice()),35000);
+   if(src.format==='musicxml')score=await balanceWrittenPages(E,score,pedalReading.bytes);
    const count=await score.npages();
    if(count<1||count>40)throw Error('Este documento supera las 40 páginas. Importa un fragmento.');
    if(previewTickets.get(container)!==ticket)return false;
    container.replaceChildren();pages=[];
-   const pedalPlan=!rawNative&&src.format==='musicxml'?visualPedalPlan(src.bytes,!!piece.museScoreNative):null;
+   const pedalPlan=!rawNative&&src.format==='musicxml'?visualPedalPlan(src.bytes,!!piece.museScoreNative):null,pedalRepair=pedalReading.chains||pedalPlan;
    const pendingPages=[];
    for(let i=0;i<count;i++){
     const raw=await timeout(score.saveSvg(i,true),15000),svg=typeof raw==='string'?raw:new TextDecoder().decode(raw);
@@ -4533,10 +4776,10 @@ async function preview(piece,part,container){
     if(doc.documentElement.localName!=='svg'||doc.querySelector('parsererror'))throw Error('Gráfico no válido');
     const page=repairPedalInk(doc.documentElement);
     if(previewTickets.get(container)!==ticket)return false;
-    if(pedalPlan)pendingPages.push(page);
+    if(pedalRepair)pendingPages.push(page);
     else{pages.push(new XMLSerializer().serializeToString(page));appendPage(pages[i],i,count);}
    }
-   if(pedalPlan){
+   if(pedalRepair){
     try{
      const positions=await timeout(score.measurePositions(),10000),starts=src.notation?.measureStarts||[],measures=[...(positions?.elements||[])].sort((a,b)=>a.id-b.id),systems=[];
      if(starts.length===measures.length&&starts.every(Number.isFinite)&&Number.isFinite(src.notation?.end)){
@@ -4544,7 +4787,17 @@ async function preview(piece,part,container){
        m.index=i;m.beat=starts[i];m.end=starts[i+1]??src.notation.end;
        let sy=systems.at(-1);if(!sy||sy.page!==m.page||Math.abs(sy.y-m.y)>Math.max(20,m.sy*.35)){sy={page:m.page,y:m.y,measures:[]};systems.push(sy)}sy.measures.push(m);
       }
-      visualPedalHooks(pendingPages,systems,pedalPlan,await originalPedalHooks(src));
+      if(pedalReading.chains){
+       const written=writtenOnsets(nativePedal?.notationBytes||pedalReading.bytes,starts),beats=[...written.keys()].map(Number).sort((a,b)=>a-b);
+       for(const [i,sy] of systems.entries()){
+        const prev=systems[i-1],next=systems[i+1],lower=s=>Math.max(...s.measures.map(m=>m.y+m.sy)),top=prev?.page===sy.page?(lower(prev)+sy.y)/2:0,bottom=next?.page===sy.page?(lower(sy)+next.y)/2:Infinity;
+        const heads=[...pendingPages[sy.page].querySelectorAll('path.Note')].map(e=>{const a=e.getAttribute('transform')?.match(/^matrix\(([^)]+)\)$/)?.[1]?.split(/[ ,]+/).map(Number);return a?.length===6&&a.every(Number.isFinite)?{x:a[4],center:a[4],left:a[4],y:a[5]}:null;}).filter(e=>e&&e.y>=top&&e.y<bottom).sort((a,b)=>a.x-b.x);
+        for(const m of sy.measures)m.xAnchors=engravedColumns(beats.filter(b=>b>=m.beat-1e-6&&b<m.end-1e-6),heads.filter(h=>h.x>=m.x-.5&&h.x<m.x+m.sx-.5),written);
+       }
+      }
+      let glyph=null;
+      if(nativePedal&&!pendingPages.some(page=>page.querySelector('path.PedalSegment')))glyph=await nativePedalGlyph(E,src.format,nativePedal.projection);
+      if(!rebuildPedalLines(pendingPages,systems,pedalReading.chains,glyph)&&pedalPlan)visualPedalHooks(pendingPages,systems,pedalPlan,await originalPedalHooks(src));
      }
     }catch{} // No reliable mapping: retain the native unfilled brackets.
     if(previewTickets.get(container)!==ticket)return false;
@@ -4624,7 +4877,7 @@ function review(events,caption){
    for(const anchor of measure.xAnchors){
     const pairs=anchor.pairs?.length?anchor.pairs:mappedHeads(anchor,lines),byStaff=new Map();
     for(const {note,head} of pairs){
-     if(!note.name||!note.staff)continue;
+     if(!note.name||!note.staff||note.attack===false)continue;
      const list=byStaff.get(note.staff)||[];list.push({center:head.center??head.x,name:note.name});byStaff.set(note.staff,list)
     }
     for(const [staff,items] of byStaff){
@@ -4652,7 +4905,60 @@ function scoreNameFontSize(lines,scale){
  for(let i=0;i+4<(lines||[]).length;i+=5){const gap=(lines[i+4].y-lines[i].y)/4;if(Number.isFinite(gap)&&gap>0)gaps.push(gap)}
  gaps.sort((a,b)=>a-b);
  const gap=gaps.length?gaps[Math.floor(gaps.length/2)]:24.8;
- return Math.max(12,Math.min(42,Math.round(gap*scale*(motion==='systems'?1.95:1.45))));
+ return Math.max(12,Math.min(42,Math.round(gap*scale*1.45)));
+}
+// Only dynamics that are visibly below one unambiguous staff can give way
+// to the name. The original source, native anchors and musical symbols are
+// never changed. Work in the same measured screen coordinates as the labels.
+function readingDynamicCandidates(measures,lines,crop,scale){
+ const local=new Map(),result=new Map(),count=Math.floor(lines.length/5);
+ // The native measure ink index already includes neighboring glyphs. Reuse
+ // it rather than rescanning the entire continuous score for every dynamic.
+ for(const m of measures){const ink=m.ink||[];for(const o of ink)if(o.dynamicId){const entry=local.get(o.dynamicId)||{o,ink:new Set()};for(const item of ink)entry.ink.add(item);local.set(o.dynamicId,entry);}}
+ const x=v=>(v-crop.x)*scale,y=v=>(v-crop.y)*scale,screen=o=>({left:x(o.x0),right:x(o.x1),top:y(o.y0),bottom:y(o.y1)});
+ for(const {o,ink} of local.values()){
+  if(!o.dynamicId||o.x1<crop.x||o.x0>crop.x+crop.w||o.y0<crop.y||o.y1>crop.y+crop.h)continue;
+  for(let i=0;i<count;i++){
+   const bottom=lines[i*5+4].y,next=lines[(i+1)*5]?.y,gap=(bottom-lines[i*5].y)/4;
+   if(!(gap>0)||o.y0<bottom-gap*.12||Number.isFinite(next)&&(o.y1>=next||(o.y0+o.y1)/2-bottom>next-(o.y0+o.y1)/2))continue;
+   // In a two-staff system a dynamic printed above the next staff is
+   // not ours to displace. Leave the uncertain middle of the gap alone.
+   const bounds=screen(o),limit=y(Number.isFinite(next)?next-gap*.15:crop.y+crop.h)-2;
+   const obstacles=[...ink].filter(a=>a!==o&&a.dynamicId!==o.dynamicId&&a.x1>o.x0&&a.x0<o.x1&&a.y1>=o.y0&&a.y0<=crop.y+crop.h).map(screen);
+   result.set(o.dynamicId,{id:o.dynamicId,staff:i+1,...bounds,limit,obstacles});break;
+  }
+ }
+ return result;
+}
+function readingDynamicShifts(candidates,blocked,labels,fingers,scale){
+ const shifts=[],failed=[],horizontal=(a,b)=>a.left<b.right&&a.right>b.left,overlaps=(a,b)=>horizontal(a,b)&&a.top<b.bottom&&a.bottom>b.top;
+ if(!candidates.size)return {shifts,failed};
+ const bounds=a=>({left:a.x-a.half,right:a.x+a.half,top:a.y-a.size-2,bottom:a.y+Math.max(4,Math.ceil(a.size*.34)),staff:a.staff});
+ const names=labels.map(bounds),columns=new Map();
+ const index=a=>{for(let k=Math.floor(a.left/64);k<=Math.floor(a.right/64);k++){if(!columns.has(k))columns.set(k,[]);columns.get(k).push(a);}};
+ const near=d=>{const out=new Set();for(let k=Math.floor(d.left/64);k<=Math.floor(d.right/64);k++)for(const a of columns.get(k)||[])if(horizontal(a,d))out.add(a);return [...out];};
+ for(const a of names)index({...a,name:true});for(const a of fingers.map(bounds))index(a);
+ for(const d of candidates.values()){
+  if(blocked.has(d.id))continue;
+  const nearby=near(d),conflicts=nearby.filter(a=>a.name&&a.staff===d.staff&&overlaps(a,d));if(!conflicts.length)continue;
+  const height=d.bottom-d.top,gap=2,first=Math.max(d.top,...conflicts.map(a=>a.bottom+gap)),obstacles=[...d.obstacles,...nearby];let top=first,fit=false;
+  // Keep the glyph attached to the same staff. A dense interstaff passage
+  // that cannot safely accommodate both falls back to native obstacle routing.
+  for(let attempt=0;attempt<64&&top+height<=d.limit;attempt++){
+   const box={left:d.left,right:d.right,top,bottom:top+height};
+   const touching=obstacles.filter(o=>overlaps(o,box));
+   if(!touching.length){index(box);fit=true;break;}
+   const next=Math.max(...touching.map(o=>o.bottom+gap));if(next<=top+.01)break;top=next;
+  }
+  if(fit)shifts.push({id:d.id,staff:d.staff,dy:(top-d.top)/scale});else failed.push(d.id);
+ }
+ return {shifts,failed};
+}
+function applyReadingDynamics(svg,layout){
+ for(const move of layout.dynamicShifts||[]){
+  const glyph=svg.querySelector('[data-practica-dynamic="'+move.id+'"]');if(!glyph)continue;
+  const existing=glyph.getAttribute('transform');glyph.setAttribute('transform','translate(0 '+move.dy+')'+(existing?' '+existing:''));glyph.dataset.practicaReadingDynamic=String(move.staff);
+ }
 }
 function scoreAnnotations(block,scale,showNames=noteNamesEnabled){
  const b=block.crop,width=b.w*scale,inkHeight=(b.h||0)*scale,marks=[];
@@ -4687,12 +4993,13 @@ function scoreAnnotations(block,scale,showNames=noteNamesEnabled){
    for(const {note,head} of pairs){
     if(note.staff<1||note.staff>staffCount)continue;
     const centers=byStaff.get(note.staff),center=x(centers.reduce((nearest,v)=>Math.abs(v-a.x)<Math.abs(nearest-a.x)?v:nearest)),detail={staff:note.staff,uid:head.uid,headY:y(head.y),ink:m.ink||[],key};
-    if(enabled&&note.name)candidates.push({type:'name',x:center,text:note.name,...detail});
+    if(enabled&&note.name&&note.attack!==false)candidates.push({type:'name',x:center,text:note.name,...detail});
     if(fingersOn&&note.fingerings?.length)candidates.push({type:'finger',x:center,text:note.fingerings.join(' / '),...detail});
    }
   }
  }
  let best=null,nameSize=maxName,fingerSize=maxFinger;
+ const dynamicCandidates=enabled?readingDynamicCandidates(measures,lines,b,scale):new Map(),blockedDynamics=new Set();let dynamicRetries=0;
  const nameCount=candidates.filter(c=>c.type==='name').length,fingerCount=candidates.length-nameCount;
  // Keep digitations at their previous reading size unless their own safe
  // placement needs a reduction. Names and fingers are independent lanes.
@@ -4708,17 +5015,20 @@ function scoreAnnotations(block,scale,showNames=noteNamesEnabled){
    for(const c of list.sort((a,b)=>a.x-b.x||(names?a.headY-b.headY:b.headY-a.headY))){
     // Different label widths must not invert the pitch order in a chord.
     const minRow=(lastRow.get(c.key)??-1)+1;
-    const o=names&&motion==='systems'?{...c,size,row:minRow,x:c.x,text:c.text,key:c.key}:put(ends,c.x,c.text,size,c.key,{...c,size},minRow);lastRow.set(c.key,o.row);o.half=half(c.text,size);
+    const o=put(ends,c.x,c.text,size,c.key,{...c,size},minRow);lastRow.set(c.key,o.row);o.half=half(c.text,size);
     (rows[o.row]??=[]).push(o);
    }
    return rows;
   }
   for(const c of candidates){const item=byStaff[c.staff-1];(c.type==='name'?item.names:item.fingers).push(c)}
-  const hitsInk=(c,baseline)=>c.ink.some(o=>x(o.x1)>c.x-c.half&&x(o.x0)<c.x+c.half&&y(o.y1)>baseline-c.size-2&&y(o.y0)<baseline+3);
+  const hitsInk=(c,baseline)=>c.ink.some(o=>{
+   if(c.type==='name'&&dynamicCandidates.get(o.dynamicId)?.staff===c.staff&&!blockedDynamics.has(o.dynamicId))return false;
+   return x(o.x1)>c.x-c.half&&x(o.x0)<c.x+c.half&&y(o.y1)>baseline-c.size-2&&y(o.y0)<baseline+3;
+  });
   function placeRows(staff,i,type){
-   const names=type==='name',size=names?nameSize:fingerSize,gap=Math.max(3,Math.round(size*.22)),rowStep=size+Math.max(4,Math.round(size*(names&&motion==='systems'?.5:.32)));
+   const names=type==='name',size=names?nameSize:fingerSize,gap=Math.max(3,Math.round(size*.22)),rowStep=size+Math.max(4,Math.round(size*.32));
    const rows=rowsOf(names?staff.names:staff.fingers,names,size),dir=names?1:-1;
-   if(names&&motion!=='systems'){
+   if(names){
     const boundary=(byStaff[i+1]?.top??(inkHeight+rowStep*24))-gap;
     const groups=new Map();
     for(const c of staff.names){const list=groups.get(c.key)||[];list.push(c);groups.set(c.key,list);}
@@ -4726,14 +5036,34 @@ function scoreAnnotations(block,scale,showNames=noteNamesEnabled){
      let baseline=staff.bottom+gap+size;
      const ordered=group.sort((a,b)=>a.headY-b.headY);
      for(const source of ordered){
-      const c={...source,size,half:half(source.text,size)};
-      let fit=false;
+      if(motion!=='systems'){
+       const c={...source,size,half:half(source.text,size)};
+       let fit=false;
+       for(let trial=0;trial<1000&&baseline+2<=boundary;trial++,baseline++){
+        if(!hitsInk(c,baseline)&&!collides(c,baseline)){fit=true;break;}
+       }
+       if(fit){const result={...c,y:baseline};delete result.ink;labels.push(result);rememberAid(result);baseline+=rowStep;}
+       continue;
+      }
+      let result=null;
       // Try the space immediately under this note, not a row displaced by
       // an unrelated ledger line, chord or lyric elsewhere in the piece.
-      for(let trial=0;trial<1000&&baseline+2<=boundary;trial++,baseline++){
-       if(!hitsInk(c,baseline)&&!collides(c,baseline)){fit=true;break;}
+      // Systems keep the native staff geometry: a tiny local font reduction
+      // or offset is preferable to moving the written clefs or noteheads.
+      const sizes=[size,...(size>10?[size-1]:[])];
+      const offsets=ordered.length===1?[0,2,-2,3,-3]:[0];
+      for(const localSize of sizes){
+       for(const dx of offsets){
+        const c={...source,x:source.x+dx,size:localSize,half:half(source.text,localSize)};
+        if(c.x-c.half<0||c.x+c.half>width)continue;
+        for(let trial=0,at=baseline-(size-localSize);trial<1000&&at+2<=boundary;trial++,at++){
+         if(!hitsInk(c,at)&&!collides(c,at)){result={...c,y:at};break}
+        }
+        if(result)break;
+       }
+       if(result)break;
       }
-      if(fit){const result={...c,y:baseline};delete result.ink;labels.push(result);rememberAid(result);baseline+=rowStep;}
+      if(result){delete result.ink;labels.push(result);rememberAid(result);baseline=result.y+rowStep;}
      }
     }
     return;
@@ -4754,8 +5084,16 @@ function scoreAnnotations(block,scale,showNames=noteNamesEnabled){
    }
   }
   for(const [i,staff] of byStaff.entries()){placeRows(staff,i,'name');placeRows(staff,i,'finger')}
+  const dynamicPlan=readingDynamicShifts(dynamicCandidates,blockedDynamics,labels,fingers,scale);
+  if(dynamicPlan.failed.length){
+   // At most two priority retries; when a collision is physically impossible
+   // to resolve in this staff gap, those native marks are hard obstacles.
+   for(const id of dynamicPlan.failed)blockedDynamics.add(id);
+   if(++dynamicRetries>=2)for(const id of dynamicCandidates.keys())blockedDynamics.add(id);
+   reduction--;continue;
+  }
   const extra=Math.max(0,...labels.map(v=>v.y+Math.max(3,Math.round(v.size*.22))-inkHeight));
-  const layout={labels,fingers,marks,textSize:nameSize,nameSize,fingerSize,markSize,markStep,labelRows:0,markOffset:extra,height:6+extra,omitted:candidates.length-placed.length};
+  const layout={labels,fingers,marks,textSize:nameSize,nameSize,fingerSize,markSize,markStep,labelRows:0,markOffset:extra,height:6+extra,omitted:candidates.length-placed.length,dynamicShifts:dynamicPlan.shifts};
   // Keep the unresolved targets available for the systems-only overflow
   // lane; dense chords need not erase a label or shrink the score.
   layout.unplacedNames=candidates.filter(c=>c.type==='name'&&!labels.some(l=>l.uid===c.uid&&l.staff===c.staff&&l.key===c.key));
@@ -5068,8 +5406,9 @@ function verticalHeadingMetrics(sy,systems,page,scale,viewportWidth,viewportHeig
  const available=Math.max(1,(right-left)*scale),visible=Math.max(1,Math.min(available,viewportWidth||available));
  // A heavier title, slightly larger than before, adjusts to both staff
  // scale and screen width. Respect short landscape viewports; wrap text.
- const preferred=Math.max(19,visible*.047+4,gap*scale*2.7);
- const titleSize=Math.round(Math.max(18,Math.min(34,preferred,Math.max(18,(viewportHeight||400)*.115))));
+ // MuseScore default title is 22 pt at a 1.75 mm staff space (4.435 sp).
+ // Keep this proportion instead of imposing a viewport-dependent cap.
+ const titleSize=22*.352778/1.75*gap*scale;
  return {insetLeft:Math.max(0,(left-b.x)*scale),insetRight:Math.max(0,(b.x+b.w-right)*scale),titleSize,metaSize:Math.max(12,Math.min(17,Math.round(titleSize*.52)))};
 }
 function verticalBlocks(f){return f.systems.map(sy=>({crop:sy.crop,first:sy.measures[0].index,last:sy.measures.at(-1).index,lines:sy.lines}));}
@@ -5091,7 +5430,7 @@ function readingSpacingPlan(f,scale,boost=1){
   for(const m of sy.measures)for(const a of m.xAnchors){
    const byStaff=new Map();
    for(const {note,head} of a.pairs||[]){
-    if(!note.name)continue;
+    if(!note.name||note.attack===false)continue;
     const group=byStaff.get(note.staff)||[];group.push({note,head});byStaff.set(note.staff,group);
    }
    for(const [staff,items] of byStaff){
@@ -5121,7 +5460,7 @@ function readingSpacingPlan(f,scale,boost=1){
   for(const c of lanes.unplacedNames||[]){
    const beat=Number(c.key),m=f.measures.slice(block.first,block.last+1).find(m=>beat>=m.beat-1e-5&&beat<m.end-1e-5);if(!m)continue;
    const key=m.index+':'+Number((beat-m.beat).toFixed(5))+':'+c.staff;
-   const chord=m.xAnchors.find(a=>Math.abs(a.beat-beat)<1e-5)?.pairs?.filter(p=>p.note.staff===c.staff).length||1;
+   const chord=m.xAnchors.find(a=>Math.abs(a.beat-beat)<1e-5)?.pairs?.filter(p=>p.note.staff===c.staff&&p.note.attack!==false).length||1;
    add({key,size:c.text.length?lanes.nameSize:12},false,Math.min(8,chord+1));
   }
  }}finally{state=current;}
@@ -5172,6 +5511,7 @@ function buildVertical(){
   const sectionWidth=b.w*scale+20;
   sy.zoomBounds={minimum:base/baseZoom,maximum:base/baseZoom*1.8};wrap.style.width=sectionWidth+'px';wrap.style.maxWidth='none';
   const lanes=scoreAnnotations(block,scale);
+  applyReadingDynamics(node,lanes);
   const extra=lanes.height/scale;
   sy.verticalLanes={lanes,scale,height:b.h+extra};
   clipVerticalSystemInk(node,b);
@@ -5366,43 +5706,8 @@ async function open(piece,part,force=false,preserveFeedback=false){
   }
   if(seq!==epoch)return;
   fresh.layoutZoom=respect||fresh.requestedSystemCount||fresh.sourceBreaks?0:layoutZoom;
-  if(motion==='systems'&&noteNamesEnabled&&document.body.dataset.instrument!=='voice'&&fresh.exactMeasures){
-   const baseline=fresh,outer=$('engravedVertical');
-   $('engravedScore').hidden=true;$('engravedVertical').hidden=false;
-   const width=outer.clientWidth||layoutWidth,height=outer.clientHeight||$('engraved').clientHeight||innerHeight;
-   const {base,factor}=verticalDisplayScale(baseline,width,height,outer),scale=base*factor;
-   const originalPlan=readingSpacingPlan(baseline,scale);
-   if(originalPlan.hints.size){
-    const preserve=respect||!!scoreSystemCount;
-    let best=readingPlacementScore(baseline,scale);
-    const valid=retry=>retry?.exactMeasures&&retry.measures.length===baseline.measures.length&&JSON.stringify(retry.starts)===JSON.stringify(baseline.starts)&&(!preserve||JSON.stringify(retry.systems.map(s=>s.measures[0].index))===JSON.stringify(baseline.systems.map(s=>s.measures[0].index)));
-    const readingKey=await scoreCache?.fingerprint(src,layoutCacheOptions(piece,part,['systems-reading-spacing-v2',cacheKey,Math.round(scale*1000),preserve]));
-    const cached=await cachedLayout(readingKey);
-    if(seq!==epoch)return;
-    if(valid(cached)&&readingPlacementScore(cached,scale)<=best){fresh=cached;best=readingPlacementScore(cached,scale);}
-    // Usually one local spacing pass suffices. A second is reserved for
-    // genuinely dense symbols/lyrics or an original line that must widen.
-    let attemptedWidth=0;
-    if(!cached||best>0)for(const boost of [1.32,1.55]){
-     const plan=readingSpacingPlan(baseline,scale,boost);plan.preserve=preserve;
-     // A native system can overflow because the prose spacing is wider
-     // than the initial estimate. Increase the page allowance, not glyphs.
-     if(preserve){plan.widthFactor=Math.max(plan.widthFactor,attemptedWidth?Math.min(7,attemptedWidth*1.8):1);attemptedWidth=plan.widthFactor;}
-
-     try{
-      const retry=await render(src,piece,false,nativeWidth,false,hideLyrics,false,null,respect?null:scoreSystemCount,1,true,null,false,plan);
-      if(seq!==epoch)return;
-      if(!valid(retry))continue;
-      if(preserve)localReadingSystems(baseline,retry,plan);
-      const score=readingPlacementScore(retry,scale);
-      if(score<=best){fresh=retry;best=score;}
-      if(!score)break;
-     }catch(e){if(seq!==epoch)return;console.warn('Espacio para nombres:',e?.message||e);}
-    }
-    if(fresh!==baseline){saveCachedLayout(readingKey,piece.id,fresh);fresh.readingReference=baseline;fresh.readingSpaced=true;}
-   }
-   fresh.readingActive=true;fresh.readingWidth=width;
-  }
+  // In systems view, reading names are overlays on the original engraving.
+  // The chosen system boundaries, staff scale and note anchors remain fixed.
   if(motion!=='systems'&&fresh.horizontal&&noteNamesEnabled&&document.body.dataset.instrument!=='voice'&&fresh.exactMeasures){
    const baseline=fresh,outer=$('engravedScore');outer.hidden=false;
    const previous=state;let scale,initial;
@@ -5459,8 +5764,9 @@ $('engravedPrev').onclick=()=>navigateScore(-1);
 $('engravedNext').onclick=()=>navigateScore(1);
 async function exportDraft(xmlText,format){
  const E=await getEngine();
- const score=await timeout(E.load('musicxml',enc.encode(xmlText)),35000);
+ const bytes=enc.encode(xmlText);let score=await timeout(E.load('musicxml',bytes.slice()),35000);
  try{
+  score=await balanceWrittenPages(E,score,bytes);
   if(format==='mscz'){
    const data=await timeout(score.saveMsc('mscz'),20000);
    if(!data||data[0]!==80||data[1]!==75)throw Error('MuseScore no devolvió un archivo válido.');
@@ -5599,7 +5905,7 @@ function draftContinuous(fresh,onPick=null){
  const markers=[],measureMarkers=[],boundaryMarkers=[];
  function interactive(marker,hit,label,cls){
   marker.setAttribute('tabindex','0');marker.setAttribute('role','button');marker.setAttribute('aria-pressed','false');marker.setAttribute('aria-label',label);marker.classList.add(cls);marker.addEventListener('click',e=>onPick(hit,e));
-  marker.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();onPick(e.key==='Enter'&&hit.kind==='barline'?{...hit,systemBreak:true}:hit,e);}});
+  marker.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();onPick(e.key==='Enter'&&hit.kind==='barline'?{...hit,systemBreak:!(e.ctrlKey||e.metaKey),pageBreak:e.ctrlKey||e.metaKey}:hit,e);}});
   svg.append(marker);
  }
  function rect(x,y,width,height){const r=svgNode('rect');for(const [k,v] of Object.entries({x,y,width,height,fill:'transparent',stroke:'none'}))r.setAttribute(k,String(v));return r;}
@@ -5636,7 +5942,7 @@ function draftContinuous(fresh,onPick=null){
    paintState=signature;
    for(const {marker,hit} of markers)paint(marker,chosen.some(a=>Math.abs(hit.beat-a.beat)<1e-5&&hit.midi===a.midi&&hit.staff===a.staff));
    for(const {marker,hit,shade} of measureMarkers){const active=!!state.range&&hit.measure>=state.range[0]&&hit.measure<=state.range[1];paint(marker,active);shade.setAttribute('fill',active?'#0874ca12':'transparent');}
-   for(const {marker,hit,mark} of boundaryMarkers){paint(marker,state.boundary===hit.boundary);mark.style.display=state.breaks?.includes(hit.boundary)?'':'none';}
+   for(const {marker,hit,mark} of boundaryMarkers){paint(marker,state.boundary===hit.boundary);const page=state.pages?.includes(hit.boundary);mark.textContent=page?'⇥':'↵';mark.style.display=page||state.breaks?.includes(hit.boundary)?'':'none';}
   }
   if(follow&&host){const offset=svg.getBoundingClientRect().left-host.getBoundingClientRect().left+host.scrollLeft,px=offset+(x-b.x)*scale;if(px<host.scrollLeft+12||px>host.scrollLeft+host.clientWidth-24)host.scrollLeft=Math.max(0,px-host.clientWidth*.3);}
  }
@@ -6072,7 +6378,7 @@ window.PulsoEngrave={draftLayout,draftContinuous,draftMeasure,resultLayout,resul
  }
  window.PulsoTimbres={select,choose:select,get current(){return selected},get pianoBank(){return pianoBank},get pianoFallback(){return pianoFallback},get engineMode(){return engineMode},engineFor,describe,setEngineMode,fallbackContext,compatibleKey,setPianoBank,setContextPianoBank,downloadPianoBank,prepare,prepareScore,presetFor,wait,activeBank,play,estimateTone,analysisReady,preload,qualityStats};
 })();
-</script><link rel="stylesheet" href="ensemble-mix.css?v=1.1.136"><script src="ensemble-mix.js?v=1.1.159"></script><script src="pianist-role.js?v=1.1.81"></script><script src="wind-free.js?v=1.1.157"></script><link rel="stylesheet" href="piano-free.css?v=1.1.152"><script src="piano-free.js?v=1.1.157"></script><link rel="stylesheet" href="piano-arcade.css?v=1.1.183"><script src="piano-arcade.js?v=1.1.183"></script><link rel="stylesheet" href="arcade-compact-editor.css?v=1.1.129"><script src="arcade-compact-editor.js?v=1.1.137"></script><link rel="stylesheet" href="recital-recordings.css?v=1.1.79"><script src="recital-recordings.js?v=1.1.79"></script><link rel="stylesheet" href="device-backup.css?v=1.1.74"><script src="catalog-store.js?v=1.1.117"></script><script src="device-backup.js?v=1.1.183"></script><script>window.PracticaAppReady=(async () => {
+</script><link rel="stylesheet" href="ensemble-mix.css?v=1.1.136"><script src="ensemble-mix.js?v=1.1.159"></script><script src="pianist-role.js?v=1.1.81"></script><script src="wind-free.js?v=1.1.157"></script><link rel="stylesheet" href="piano-free.css?v=1.1.152"><script src="piano-free.js?v=1.1.157"></script><link rel="stylesheet" href="piano-arcade.css?v=1.1.184"><script src="piano-arcade.js?v=1.1.184"></script><link rel="stylesheet" href="arcade-compact-editor.css?v=1.1.129"><script src="arcade-compact-editor.js?v=1.1.137"></script><link rel="stylesheet" href="recital-recordings.css?v=1.1.79"><script src="recital-recordings.js?v=1.1.79"></script><link rel="stylesheet" href="device-backup.css?v=1.1.74"><script src="catalog-store.js?v=1.1.117"></script><script src="device-backup.js?v=1.1.184"></script><script>window.PracticaAppReady=(async () => {
 'use strict';
 const $=id=>document.getElementById(id);
 const qa=(q,root=document)=>[...root.querySelectorAll(q)];
@@ -12475,7 +12781,7 @@ document.addEventListener('DOMContentLoaded',()=>Promise.resolve(window.Practica
    b.disabled=true;b.textContent='Preparando…';
    try{
     if(!loading)loading=new Promise((resolve,reject)=>{
-     const script=document.createElement('script');script.src='video-export.js?v=1.1.183';
+     const script=document.createElement('script');script.src='video-export.js?v=1.1.184';
      script.onload=resolve;script.onerror=reject;document.head.append(script);
     });
     await loading;

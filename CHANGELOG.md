@@ -1,3 +1,15 @@
+## 1.1.184
+
+- Nombres de notas: solo aparecen en los ataques, no en las continuaciones de ligaduras de unión. Las nuevas notas de un acorde mixto conservan su nombre.
+- Partitura por sistemas: activar u ocultar los nombres conserva la geometría, los compases y la escala de la notación. Se usa el estilo de lectura continua y ajuste local del texto; en densidades extremas se evitan solapamientos sin forzar una nueva maquetación.
+- Los nombres tienen prioridad sobre los matices que interfieren debajo del pentagrama; los matices se desplazan visualmente cuando hay espacio y se restauran al ocultar nombres.
+- Pedal: Ped. al inicio, línea continua con pico angular en cambios inmediatos y gancho final. Se proyecta en la vista escrita cuando la correspondencia temporal puede verificarse, sin modificar la música ni el archivo original. El PDF conserva el grabado nativo.
+- Título de partitura: proporción predeterminada de MuseScore, 22 pt por 1,75 mm de espacio de pentagrama, también en el visor interno.
+
+- Editor: la columna para añadir compases al final ocupa aproximadamente la mitad y se distingue mediante gris adaptado a la apariencia.
+- Crescendo y diminuendo: selección de una o varias notas o de compases completos consecutivos; los extremos se anclan en el tiempo real de MusicXML para evitar reguladores truncados en MuseScore.
+- Salto de página en la barra seleccionada (Ctrl/Cmd+Intro o botón); se conserva en todas las partes. Las páginas de partituras propias o repaginadas que superan el 60 % del área musical se justifican verticalmente en la vista previa, PDF y exportación MuseScore, solo cuando se verifica que los compases y sus tamaños no cambian.
+
 ## 1.1.183
 
 - Título, subtítulo y autor sincronizados entre Editar datos, el editor y las páginas de partitura y PDF. La creación incluye subtítulo opcional, título centrado y autor alineado a la derecha. Se conservan las notas y el original importado; también se proyectan los encabezados actualizados de MuseScore.
