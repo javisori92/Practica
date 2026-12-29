@@ -64,7 +64,7 @@ with sync_playwright() as pw:
  assert abs(float(g.locator('[data-measure="1"][data-pitch="53"] [data-roll-bar]').get_attribute('width'))-w)<1
  p.keyboard.press('Control+y')
  d.locator('.pse-primary[aria-label^="Guardar"]').click();p.wait_for_function("window.qaSaved?.xml")
- saved=p.evaluate("""()=>{const a=PulsoPianoEditor,s=a.parse(qaSaved.xml);return {groups:s.measure(1).groups.map(g=>g.members.map(n=>[n.midi,n.voice,n.duration])),unrelated:s.measure(0).groups.filter(g=>g.at===0).length}}""")
+ saved=p.evaluate("""()=>{const a=PulsoPianoEditor,s=a.parse(qaSaved.xml);return {groups:s.measure(1).groups.map(g=>g.members.map(n=>[n.midi,n.voice,n.duration])),unrelated:s.measure(0).groups.filter(g=>g.at===0&&g.members.some(n=>!n.rest)).length}}""")
  assert saved['unrelated']==2 and any(len(g)==2 and len({n[1] for n in g})==1 and len({n[2] for n in g})==1 for g in saved['groups']),saved
  assert not errors,errors
  print('PASS actual resize-to-equal rejoins chord, one undo/redo, unrelated imported separate voices untouched',flush=True)
@@ -95,9 +95,7 @@ with sync_playwright() as pw:
  assert groups() is None
  d.locator('.pse-roll-advanced > summary').click()
  repair=d.get_by_role('button',name='Unir notas simultáneas')
- if not repair.is_visible():
-  sec=d.locator('.pse-roll-advanced summary').filter(has_text='Escritura')
-  if sec.is_visible():sec.click()
+ d.locator('.pse-page-entry').filter(has_text='Opciones avanzadas').click()
  repair.click()
  assert len(groups())==1 and len(groups()[0])==2,groups()
  p.keyboard.press('Control+z');assert len(groups())==2,groups()

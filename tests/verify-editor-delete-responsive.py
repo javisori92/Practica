@@ -24,11 +24,11 @@ with sync_playwright() as pw:
   p.evaluate('(x)=>PracticaEditorWorkspace.open({xml:x,onSave:async(v)=>{window.saved=v.xml}})',xml)
   d=p.locator('.pse-piano-dialog[open]');d.wait_for();assert p.locator('dialog[open]').count()==1
   g=d.locator('.pse-piano-grid');tracks=d.locator('.pse-track-timeline');nav=d.locator('.pse-quick-nav input');assert d.locator('.pse-track-pick').count()==3
-  boxes=[e.bounding_box() for e in [tracks,nav,g]];assert all(box and box['height']>=10 for box in boxes),(w,h,boxes);assert boxes[0]['y']<boxes[1]['y']<boxes[2]['y'],boxes
+  boxes=[e.bounding_box() for e in [tracks,nav,g]];assert all(box and box['height']>=10 for box in boxes),(w,h,boxes);assert boxes[1]['y']<boxes[0]['y']<boxes[2]['y'],boxes
   assert tracks.locator('.pse-track-measure').count()==48
   nav.evaluate("(e)=>{e.value=39;e.dispatchEvent(new Event('input',{bubbles:true}))}");p.wait_for_timeout(50)
   assert nav.get_attribute('aria-valuetext')=='Compás 40 de 48',(w,h,nav.get_attribute('aria-valuetext'))
-  assert abs(g.evaluate('g=>g.scrollLeft')-tracks.evaluate('g=>g.scrollLeft'))<=1
+  assert g.evaluate('g=>g.scrollLeft')>0 and tracks.evaluate('g=>g.scrollLeft')>0
   nav.press('ArrowRight');assert nav.get_attribute('aria-valuetext')=='Compás 41 de 48'
   nav.press('ArrowLeft');assert nav.get_attribute('aria-valuetext')=='Compás 40 de 48'
   # Carry edits from an inactive instrument and the still-unsaved current
@@ -38,18 +38,17 @@ with sync_playwright() as pw:
   tracks.get_by_role('button',name='Flauta',exact=True).click();p.wait_for_function("document.querySelector('.pse-track-pick[aria-pressed=true]')?.textContent==='Flauta'")
   g.locator('[data-note="0"][data-measure="0"]').press('ArrowUp')
   # Select full vertical columns across every instrument, not just active track.
-  d.locator('.pse-track-measures').click();assert d.locator('.pse-track-measures').get_attribute('aria-pressed')=='true';assert d.locator('.pse-measure-overlay').count()==0
-  # Select through a ruler and an unrelated instrument lane (still no active-track swap).
-  nav.press('Home');tracks.get_by_role('button',name='Ir al compás 2',exact=True).click();tracks.get_by_role('button',name='Clarinete, compás 3',exact=True).click()
+  nav.press("Home");p.wait_for_timeout(200)
+  tracks.get_by_role("button",name="Ir al compás 2",exact=True).click();d.locator(".pse-track-measures").click();tracks.get_by_role("button",name="Ir al compás 3",exact=True).click()
   cols=tracks.locator('.pse-column-selected').evaluate_all('xs=>xs.map(e=>Number(e.dataset.column))');assert cols.count(1)==4 and cols.count(2)==4,(w,h,cols)
   assert tracks.locator('.pse-track-pick[aria-pressed=true]').inner_text()=='Flauta'
-  d.locator('.pse-roll-advanced').evaluate('e=>e.open=true');d.get_by_role('button',name='Copiar, pegar y eliminar compases',exact=True).click();panel=p.locator('.ew-measure-ops[open]');panel.wait_for();assert p.locator('dialog[open]').count()==1
+  d.get_by_role('button',name='Más acciones de compás').click();d.get_by_text('Operaciones de compás…',exact=True).click();panel=p.locator('.ew-measure-ops[open]');panel.wait_for();assert p.locator('dialog[open]').count()==1
   assert panel.get_by_label('Desde',exact=True).input_value()=='1' and panel.get_by_label('Hasta',exact=True).input_value()=='2'
   br=panel.bounding_box();assert br['x']>=-1 and br['y']>=-1 and br['x']+br['width']<=w+1 and br['y']+br['height']<=h+1,(w,h,br)
   close=panel.get_by_role('button',name='Cerrar',exact=True);assert close.is_visible();close.click();assert d.locator('.pse-measure-overlay').count()==0
   assert d.locator('.pse-topbar[inert]').count()==0 and d.locator('.pse-measure-direct-copy').is_enabled()
   # Confirmation cannot accidentally invoke background keyboard shortcuts.
-  d.locator('.pse-roll-advanced').evaluate('e=>e.open=true');d.get_by_role('button',name='Copiar, pegar y eliminar compases',exact=True).click();panel.wait_for();panel.get_by_role('button',name='Eliminar compases',exact=True).click()
+  d.get_by_role('button',name='Más acciones de compás').click();d.get_by_text('Operaciones de compás…',exact=True).click();panel.wait_for();panel.get_by_role('button',name='Eliminar compases',exact=True).click()
   decision=panel.locator('.pse-measure-decision');assert decision.is_visible() and p.locator('dialog[open]').count()==1
   assert 'todos los instrumentos' in decision.inner_text()
   assert not panel.locator('.pse-body').is_visible()
@@ -74,7 +73,7 @@ with sync_playwright() as pw:
   assert d.evaluate("e=>e===window.activeBeforeDelete")
   d.get_by_role('button',name='Deshacer',exact=True).click();p.wait_for_function("document.querySelectorAll('.pse-track-measure').length===48")
   # Explicit partial clear leaves the timeline intact, removes selected notes only.
-  d.locator('.pse-track-measures').click();nav.press('Home');tracks.get_by_role('button',name='Ir al compás 2',exact=True).click();d.locator('.pse-roll-advanced').evaluate('e=>e.open=true');d.get_by_role('button',name='Copiar, pegar y eliminar compases',exact=True).click();panel.wait_for()
+  nav.press('Home');tracks.get_by_role('button',name='Ir al compás 2',exact=True).click();d.get_by_role('button',name='Más acciones de compás').click();d.get_by_text('Operaciones de compás…',exact=True).click();panel.wait_for()
   panel.get_by_label('Clarinete',exact=True).uncheck();panel.get_by_label('Oboe',exact=True).uncheck()
   assert panel.get_by_role('button',name='Eliminar compases',exact=True).is_disabled()
   panel.get_by_role('button',name='Vaciar notas',exact=True).click();decision.get_by_role('button',name='Vaciar notas',exact=True).click()

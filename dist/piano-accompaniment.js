@@ -291,7 +291,7 @@
    const tryWindow=(lo,hi)=>{
     if(hi-lo<EPS)return;
     const lh=left.filter(e=>overlap(e,lo,hi)>EPS),rows=active.filter(e=>overlap(e,lo,hi)>EPS),treble=rows.filter(e=>!bassTest(e));
-    if(!lh.length||!treble.length)return;
+    if(!lh.length||!treble.length||classes(maskOf(treble))>7)return; // Avoid sustaining a chromatic run over a held bass.
     const lm=maskOf(lh),n=classes(lm),held=lh.some(e=>overlap(e,lo,hi)>=(hi-lo)*.72-EPS),repeat=lh.length>=4&&lh.length>=n*1.5;
     const chordal=n<=4&&compatible(lm),stable=n<=2&&(held||repeat),consistent=chordal&&(held||repeat||lh.length>=3);
     if(!stable&&!consistent)return;
@@ -530,7 +530,9 @@
    const piano=local.piano!==false&&rows.every(n=>n.timbre==='piano');
    apply(rows,local,true,piano);for(const n of rows)processed.add(n.trackId);
   }
-  const other=new Map();for(const n of events){if(n.percussion||measured(n)||mapped.has(n))continue;if(!n.ensemble&&n.timbre==='piano')continue;
+  // Keep the whole recorded take intact, including notes without an individual velocity flag.
+  const recordedTracks=new Set(events.filter(n=>n.ensemble&&measured(n)).map(n=>n.trackId));
+  const other=new Map();for(const n of events){if(n.percussion||measured(n)||mapped.has(n)||(n.ensemble&&recordedTracks.has(n.trackId)))continue;if(!n.ensemble&&n.timbre==='piano')continue;
    const id=n.ensemble?n.trackId:n.timbre;const rows=other.get(id)||[];rows.push(n);other.set(id,rows);}
   for(const rows of other.values())apply(rows,{},!!rows[0].ensemble,false);
   return events.map(n=>mapped.get(n)||n);

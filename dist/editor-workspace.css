@@ -579,3 +579,87 @@ html[data-appearance=dark] .pse-dialog{--ref-middle-c-row:#51462f;--ref-middle-c
 @media(max-height:500px) and (orientation:landscape){
  .pse-dialog.pse-reference-editor .pse-signature-panel{width:min(650px,calc(100% - 24px))}
 }
+
+/* 1.1.192 · Una sola fila, destinos fijos y paneles por contexto. */
+.pse-dialog.pse-192.pse-reference-editor .pse-lower-head{flex-wrap:nowrap!important;align-items:center;min-height:48px;height:48px;flex-shrink:0;gap:4px;padding-block:2px}
+.pse-dialog.pse-192.pse-reference-editor .pse-lower-head:not([data-measure-selection=true]) .pse-workspace-dock{flex:1 1 0!important;min-width:0;justify-content:space-between!important;gap:3px;margin:0!important}
+.pse-dialog.pse-192.pse-reference-editor .pse-lower-head>strong{flex:0 1 auto;max-width:160px;overflow:hidden}
+.pse-dialog.pse-192.pse-reference-editor .pse-lower-head .pse-roll-primary{flex:1 1 0;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:3px;justify-content:flex-start}
+.pse-dialog.pse-192.pse-reference-editor .pse-roll-primary .pse-roll-edit-actions{margin-left:auto;flex-wrap:nowrap}
+.pse-dialog.pse-192.pse-reference-editor .pse-roll-primary .pse-roll-edit-actions .pse-icon-action:not(.pse-icon-only){width:auto;font-size:13px}
+.pse-dialog.pse-192 .pse-user-hidden,.pse-dialog.pse-192 .pse-tool-group>summary{display:none!important}
+.pse-dialog.pse-192 .pse-page-head{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--ref-line);padding-block:3px 8px;position:sticky;top:0;background:var(--ref-paper);z-index:4}
+.pse-dialog.pse-192 .pse-page-head strong{flex:1;font-size:16px;text-align:left;padding-left:6px}
+.pse-dialog.pse-192 .pse-page-head .pse-button{margin:0;min-width:40px;padding:4px}
+.pse-dialog.pse-reference-editor.pse-192 .pse-lower-head .pse-roll-advanced[open] .pse-roll-advanced-content{padding:0 14px 12px;width:min(390px,96vw);overscroll-behavior:contain;color:var(--ref-ink);max-height:90dvh}
+.pse-192 .pse-pages{display:grid;gap:2px;margin-top:6px}
+.pse-dialog.pse-reference-editor.pse-192 .pse-pages .pse-button.pse-page-entry{display:flex;width:100%;height:48px;align-items:center;justify-content:flex-start;gap:13px;font-size:14px;font-weight:550;white-space:normal;text-align:left;flex-direction:row}
+.pse-dialog.pse-reference-editor.pse-192 .pse-pages .pse-page-entry .pse-icon-caption{display:inline!important;position:static;width:auto;height:auto;clip-path:none;clip:auto;white-space:normal;overflow:visible}
+.pse-dialog.pse-192 .pse-page-entry svg,.pse-192 .pse-chevron{color:var(--ref-blue)}
+.pse-192 .pse-chevron{margin-left:auto;font-size:22px}
+.pse-dialog.pse-192 .pse-tool-group{border:none;padding-top:8px;overflow-wrap:anywhere}
+.pse-dialog.pse-192 .pse-tool-group .pse-tool-section{min-width:0;display:block}
+.pse-dialog.pse-192 .pse-tool-group .pse-roll-advanced-actions,.pse-dialog.pse-192 .pse-user-tools{display:grid;grid-template-columns:1fr;gap:6px}
+.pse-dialog.pse-192 .pse-user-tools label,.pse-dialog.pse-192 .pse-tool-group .pse-roll-advanced-actions>.pse-button{display:flex;align-items:center;gap:10px;justify-content:flex-start;min-height:40px;text-align:left;padding-inline:8px}
+.pse-dialog.pse-192 .pse-tool-group :is(label,select,input){max-width:100%;min-width:0}
+.pse-dialog.pse-192 .pse-tool-group button[aria-pressed=true]:after{content:'✓';margin-left:auto}
+.pse-dialog.pse-192 .pse-roll-inspector[open]{z-index:24;background:var(--ref-paper);color:var(--ref-ink);border:1px solid var(--ref-line);border-radius:14px;max-height:min(65dvh,100%);overflow:auto;overscroll-behavior:contain}
+.pse-dialog.pse-192 .pse-roll-inspector[open]>summary{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;list-style:none;border-bottom:1px solid var(--ref-line);cursor:pointer}
+.pse-192 .pse-dismiss-inspector{font-size:22px;color:var(--ref-muted)}
+.pse-dialog.pse-192 .pse-roll-inspector-body{display:grid;gap:8px;padding:12px;font-size:14px}
+.pse-192 .pse-velocity-edit input{width:100%;accent-color:var(--ref-blue);margin:8px 0}
+.pse-192 .pse-dynamic-row{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+.pse-192 .pse-roll-inspector-body .pse-button{min-height:38px;white-space:normal;border:1px solid var(--ref-line);border-radius:9px;padding:6px;background:var(--ref-bg);color:var(--ref-ink)}
+.pse-192 .pse-dynamic-row .pse-button{font:bold italic 17px Georgia,serif}
+.pse-192 .pse-roll-inspector-body .pse-selected-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:5px}
+.pse-192 .pse-local-panel .pse-danger{color:#d23044;border-top:1px solid var(--ref-line);margin-top:7px}
+.pse-192 .pse-local-panel strong{display:block;color:var(--ref-muted);margin-block:12px 4px;font-size:13px}
+.pse-dialog.pse-192 :is(summary,button,input,select):focus-visible{outline:2px solid var(--ref-blue);outline-offset:-2px}
+.pse-dialog.pse-192 .pse-direct-measure-tools{overflow-x:auto;scrollbar-width:thin;flex-wrap:nowrap;max-width:100%}
+@media(min-width:1000px) and (min-height:600px){
+ .pse-dialog.pse-reference-editor.pse-192 .pse-body:has(.pse-roll-inspector[open]){display:grid;grid-template-columns:minmax(0,1fr) clamp(244px,23vw,324px)}
+ .pse-dialog.pse-reference-editor.pse-192 .pse-roll-inspector[open]{position:relative;grid-column:2;grid-row:3;inset:auto;min-height:0;max-height:100%;border-radius:0;box-shadow:none}
+}
+@media(max-width:1210px){
+ .pse-dialog.pse-192.pse-reference-editor .pse-lower-head .pse-roll-primary .pse-icon-caption{display:none!important}
+}
+@media(max-width:740px){
+ .pse-dialog.pse-reference-editor.pse-192 .pse-lower-head>strong{display:none!important}
+ .pse-dialog.pse-reference-editor.pse-192 .pse-lower-head .pse-roll-primary,.pse-dialog.pse-reference-editor.pse-192 .pse-lower-head .pse-roll-edit-actions{gap:0;justify-content:space-evenly}
+ .pse-dialog.pse-reference-editor.pse-192 .pse-lower-head .pse-roll-edit-actions{display:contents}
+ .pse-dialog.pse-reference-editor.pse-192 .pse-lower-head .pse-roll-primary button.pse-button{padding:0!important;min-width:clamp(33px,10vw,42px)!important;width:clamp(33px,10vw,42px)!important;flex:0 0 auto!important}
+ .pse-dialog.pse-reference-editor.pse-192 .pse-lower-head .pse-roll-advanced[open] .pse-roll-advanced-content{width:100%;top:auto;bottom:0;left:0;transform:none;border-radius:18px 18px 0 0;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+}
+@media(max-height:520px){
+ .pse-dialog.pse-192.pse-reference-editor .pse-lower-head{min-height:40px;height:40px}
+ .pse-dialog.pse-reference-editor.pse-192 .pse-pages .pse-button.pse-page-entry{height:40px;min-height:40px}
+ .pse-dialog.pse-192 .pse-roll-inspector[open]{left:auto;right:0;width:min(320px,85vw);max-height:85dvh}
+}
+.pse-dialog.pse-192 .pse-body:has(.pse-roll-advanced[open],.pse-roll-inspector[open]){z-index:110}
+.pse-dialog.pse-192 .pse-lower-head:has(.pse-roll-advanced[open]){z-index:120}
+.pse-dialog.pse-192 .pse-roll-advanced[open]::before{content:"";position:fixed;inset:0;z-index:99}
+.pse-dialog.pse-192 .pse-velocity-lane{height:82px;position:relative;flex:none;border-top:1px solid var(--ref-line);background:var(--ref-bg)}
+.pse-192[data-editor-view=staff] .pse-velocity-lane{display:none}
+.pse-192 .pse-velocity-lane canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.pse-192 .pse-velocity-lane button{position:absolute;top:2px;left:2px;min-width:32px;min-height:32px;padding:3px}
+.pse-192 .pse-velocity-lane output{position:absolute;left:3px;bottom:5px;font:600 11px monospace;pointer-events:none}
+@media(max-width:740px){
+ .pse-dialog.pse-192.pse-reference-editor .pse-roll-primary :is(.pse-clear-notes,.pse-audition){display:none!important}
+ .pse-dialog.pse-reference-editor.pse-192 .pse-lower-head .pse-roll-primary button.pse-button{min-width:clamp(31px,9.45vw,42px)!important;width:clamp(31px,9.45vw,42px)!important}
+}
+@media(max-height:520px){
+ .pse-dialog.pse-192 .pse-velocity-lane{height:50px}
+ .pse-dialog.pse-192 .pse-roll-inspector[open]{bottom:0;max-height:calc(100dvh - 60px)}
+}
+@media(max-height:520px){
+ .pse-dialog.pse-192 .pse-roll-inspector[open]{max-height:100%}
+}
+.pse-dialog.pse-192.pse-reference-editor .pse-overview-head[data-measure-selection=true]{display:flex;justify-content:flex-start;min-width:0;gap:2px;flex-wrap:nowrap}
+.pse-dialog.pse-192.pse-reference-editor .pse-direct-measure-tools{justify-content:flex-start;flex:1 1 0;min-width:0;gap:1px;scrollbar-width:none}
+.pse-dialog.pse-192.pse-reference-editor .pse-direct-measure-tools .pse-direct-measure-label{flex:0 0 auto;min-width:34px;padding:2px}
+@media(max-width:620px){
+ .pse-dialog.pse-192.pse-reference-editor .pse-lower-head .pse-overview-head[data-measure-selection=true] .pse-button{width:clamp(32px,9vw,40px);min-width:clamp(32px,9vw,40px);padding:2px}
+ .pse-dialog.pse-192 .pse-direct-measure-tools .pse-measure-direct-clear{display:none!important}
+ .pse-dialog.pse-192 .pse-direct-measure-tools .pse-direct-measure-label{display:none}
+}
+@media(max-width:960px){.pse-dialog.pse-192 .pse-hand-picked{display:none!important}}

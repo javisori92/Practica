@@ -76,7 +76,7 @@ assert.equal(ctx.accompanimentTracks(imported,5,'piano')[0].name,'Mano derecha')
 // Exercise the real menus with minimal DOM stubs, and verify old one-voice
 // resume/rank logic continues to distinguish the canonical active hand.
 const nodes=new Map();
-ctx.$=id=>{if(!nodes.has(id))nodes.set(id,{label:{},replaceChildren(...args){this.children=args},querySelector(){return this.label},showModal(){this.open=true}});return nodes.get(id)};
+ctx.$=id=>{if(!nodes.has(id))nodes.set(id,{label:{},append(...args){this.children.push(...args)},replaceChildren(...args){this.children=args},querySelector(){return this.label},showModal(){this.open=true}});return nodes.get(id)};
 ctx.item=(tag,text)=>({tag,text});
 ctx.PracticaDifficulty=require('../dist/score-difficulty.js');ctx.pieceClassification=p=>({durationText:'Corta'});
 ctx.ensureScoreMetadata=p=>Promise.resolve(p);
@@ -90,6 +90,8 @@ ctx.labels={notes:'Solo notas'};
 ctx.page='catalog'; ctx.flowMode='lesson';ctx.scoringRevision=()=>2;ctx.evaluationRevision=r=>r.evaluationVersion||1;
 const ui=html.slice(html.indexOf('function selectPiece('),html.indexOf('const offersMetro='))+'\n'+html.slice(html.indexOf('function sheetMetadata('),html.indexOf('function metadataDecision('))+'\n'+html.slice(html.indexOf('function showSheet('),html.indexOf('const notesBreakdown='))+'\n'+html.slice(html.indexOf('function validResumeLesson('),html.indexOf('function lastLesson('))+'\n'+html.slice(html.indexOf('function catalogBest('),html.indexOf('function rankPredicate('));
 const tempoHelpers=html.slice(html.indexOf('function originalImportedBpm('),html.indexOf('function chooseBase('));
+ctx.syncArcadeLinkSheet=()=>{};
+ctx.arcadePlayable=p=>p;ctx.btn=ctx.item;ctx.editArcadeMelody=()=>{};
 vm.runInNewContext(tempoHelpers+'\n'+ui,ctx);
 for (const staff of ['1','2']){
  const p={...single(staff),title:'Ejercicio',author:'Partitura importada',meter:[4,4],diff:'Fácil',bpm:80};

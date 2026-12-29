@@ -33,16 +33,16 @@ def geometry(d,group):
 def normal(page,vp):
  page.evaluate("x=>{window.qa=PulsoPianoEditor.open({xml:x,onSave:async()=>{}})}",xml)
  d=page.locator('.pse-piano-dialog[open]');d.wait_for();g=d.locator('.pse-piano-grid')
- group=d.locator('.pse-octave-quick');assert not group.is_visible()
+ group=d.locator('.pse-transpose');assert not group.is_visible()
  n=g.locator('[data-measure="0"][data-pitch="60"]').first;n.scroll_into_view_if_needed();n.click();group.wait_for()
- geometry(d,group);page.screenshot(path='/tmp/p177-octave-normal-'+str(vp['width'])+'.png')
- d.get_by_role('button',name='Duplicar una octava arriba · acceso directo').click()
+ geometry(d,group);group.click();page.screenshot(path='/tmp/p177-octave-normal-'+str(vp['width'])+'.png')
+ d.get_by_role('button',name='Duplicar una octava arriba',exact=True).click()
  assert g.locator('[data-measure="0"][data-pitch="60"]').count()==1
  assert g.locator('[data-measure="0"][data-pitch="72"]').count()==1
  d.get_by_role('button',name='Deshacer',exact=True).click();assert g.locator('[data-measure="0"][data-pitch="72"]').count()==0
- n=g.locator('[data-measure="0"][data-pitch="60"]').first;n.click();d.get_by_role('button',name='Subir una octava · acceso directo').click()
+ n=g.locator('[data-measure="0"][data-pitch="60"]').first;n.click();group.click();d.get_by_role('button',name='Subir una octava',exact=True).click()
  assert g.locator('[data-measure="0"][data-pitch="60"]').count()==0 and g.locator('[data-measure="0"][data-pitch="72"]').count()==1
- print('PASS normal four contextual octave actions',vp,flush=True)
+ print('PASS normal contextual octave actions',vp,flush=True)
 def arcade(page,vp):
  page.evaluate("x=>PracticaVoiceTrack.open({xml:x,startCustom:true,keepOpenAfterSave:true,onSave:async()=>{}})",xml)
  d=page.locator('.as-dialog[open]');d.wait_for();group=d.locator('.as-octave-quick');assert not group.is_visible()

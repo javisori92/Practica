@@ -52,7 +52,7 @@ def normal(page):
  # select left in addition to right and select all using menu
  d.locator('.pse-track-pick').filter(has_text='Izquierda').click(modifiers=['Shift'])
  assert d.locator('.pse-track-pick[aria-pressed=true]').count()==2
- d.locator('.pse-roll-advanced > summary').click()
+ d.locator('.pse-hands').click()
  d.get_by_role('button',name='Seleccionar pista completa',exact=True).click()
  assert d.locator('.pse-workspace-footer').inner_text().find('544 notas seleccionadas')>=0
  page.keyboard.press('ArrowDown')

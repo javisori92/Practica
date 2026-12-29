@@ -20,18 +20,18 @@ js='\n'.join((base/f).read_text() for f in ('import-revisions.js','arcade-link.j
 files=(base/'score-files.js').read_text()
 css='\n'.join((base/f).read_text() for f in ('score-editor.css','editor-workspace.css','arcade-sequencer.css'))
 stub="""
-let saved=null,importingScore=false,session=null,hearing=false,page='home',imported=[],pieces=[],records=[],attempts=[],filter,libraryDuration;
-let raw='[]',metadataCalls=0,navCalls=0,failNext=false,renderCalls=0,originals=new Map(),organization={version:1,folders:[],pieces:{}};
+let piece=null,saved=null,importingScore=false,session=null,hearing=false,page='home',imported=[],pieces=[],records=[],attempts=[],filter,libraryDuration;
+const rememberEdition=()=>{},unchangedArcadeIdentity=p=>p.arcadeCodeIdentity;let raw='[]',metadataCalls=0,navCalls=0,failNext=false,renderCalls=0,originals=new Map(),organization={version:1,folders:[],pieces:{}};
 const sourcePitchTranspose=(p,t)=>t.transpose||0,adaptedKey=(k,t)=>k;
 let readerPiece=null;const $=id=>document.getElementById(id),arcadeClassCache=new Map(),arcadeCatalogRoutes=new Map(),syncArcadeLinkSheet=()=>{};
-const arcadePlayable=PracticaArcadeLink.playable,originalForScore=async p=>originals.get(p.id);
+const arcadePlayable=PracticaArcadeLink.playable,originalForScore=async p=>originals.get(p.notationStorageId||p.id);
 const buildLinkedArcade=async(source,m)=>{const xml=new TextDecoder().decode(source.bytes),p=await PulsoImport.read(new File([xml],'linked.musicxml'));p.arcadePrincipal=PracticaVoiceTrack.readMetadata(xml,p);Object.assign(p,m);return PracticaArcadeLink.make(p,{format:'musicxml',sha256:await editorXmlDigest(xml),bytes:'qa-synthetic-source'});};
 
 const PulsoBank={songs:[]},namesByInstrument=new Map(),safeGet=(_,d)=>d,go=()=>navCalls++,showSheet=()=>navCalls++,tell=()=>{},selected=()=>{},chooseLibraryCollection=()=>navCalls++,chooseFlowPiece=async()=>{navCalls++;return true},renderLibrary=()=>renderCalls++;
 const catalogStore={peek:()=>raw,read:async()=>raw,rows:()=>JSON.parse(raw),commit:async(a,b)=>{if(raw!==a)throw Error('catalog mismatch');if(failNext){failNext=false;throw Error('fallo simulado al guardar');}raw=b;}};
-const PulsoEngrave={remember:async(id,source)=>{originals.set(id,source);return true},forget:async id=>originals.delete(id),clear:()=>{}};
+const PulsoEngrave={remember:async(id,source,key=id)=>{originals.set(key,source);return true},forget:async(id,key=id)=>originals.delete(key),clear:()=>{}};
 const PracticaDifficulty={stamp:()=>{},setSelection:()=>{},manualLevel:()=>null};
-const scoreMetadata={fromSource:async(_,p)=>({title:p.title,subtitle:p.subtitle||'',composer:p.composer||''}),normalized:p=>({title:p.title,subtitle:p.subtitle||'',composer:p.composer||''})};
+const scoreMetadata={projectBytes:bytes=>bytes,fromSource:async(_,p)=>({title:p.title,subtitle:p.subtitle||'',composer:p.composer||''}),normalized:p=>({title:p.title,subtitle:p.subtitle||'',composer:p.composer||''})};
 const libraryFolders={state:()=>structuredClone(organization),idMeta:id=>organization.pieces[id]||{},store:()=>({restore:s=>organization=s,setPiece:(id,m,old)=>{if(old)delete organization.pieces[old];organization.pieces[id]=m}})};
 const metadataDecision=async p=>{metadataCalls++;return {title:p.title+' · edición',subtitle:'Subtítulo manual',composer:'Autor QA',organization:{folder:'QA'},difficultySelection:'auto'}},duplicateDecision=async()=>({action:'keep'}),principalImportDecision=async()=>({index:0}),tempoChoiceDecision=async()=>[],adoptWrittenCompact=async()=>{};
 window.PulsoScanBridge={selectedInstrument:()=> 'piano',instruments:()=>[],openEditable:async f=>({xml:await f.text(),initialTitle:'Original QA',draftSource:{id:'qa-source',filename:f.name}}),saveEdited:async(x,t,editorSession)=>{saved=await importFile(new File([x],t+'.musicxml'),{throwErrors:true,editedCopy:true,editorSession,editorTitle:t});return saved;},saveImportedDraft:async(x,t,d,editorSession)=>{saved=await importFile(new File([x],t+'.musicxml'),{throwErrors:true,draftSource:d,editorSession,editorTitle:t});return saved;},openVoiceEditor};
@@ -43,7 +43,7 @@ def part(pid,step,octave):
  return f'<part id="{pid}">'+''.join(f'<measure number="{i+1}">'+(attrs if not i else '')+f'<note><pitch><step>{step}</step><octave>{octave}</octave></pitch><duration>16</duration><type>whole</type><staff>1</staff></note></measure>' for i in range(3))+'</part>'
 score='<score-partwise version="4.0"><work><work-title>Original QA</work-title></work><part-list><score-part id="P1"><part-name>Flauta</part-name></score-part><score-part id="P2"><part-name>Clarinete</part-name></score-part></part-list>'+part('P1','C',5)+part('P2','E',4)+'</score-partwise>'
 def shape(p,id):
- return p.evaluate("""id=>{const x=new TextDecoder().decode(originals.get(id).bytes);return PracticaEditorWorkspace.partsOf(x).map(a=>[a.id,PulsoPianoEditor.parse(PracticaEditorWorkspace.project(x,a.id),{mono:true}).measures[0].notes.find(n=>!n.rest).midi])}""",id)
+ return p.evaluate("""id=>{const x=new TextDecoder().decode(originals.get(JSON.parse(raw).find(p=>p.id===id).notationStorageId||id).bytes);return PracticaEditorWorkspace.partsOf(x).map(a=>[a.id,PulsoPianoEditor.parse(PracticaEditorWorkspace.project(x,a.id),{mono:true}).measures[0].notes.find(n=>!n.rest).midi])}""",id)
 def state(p):
  return p.evaluate("()=>({rows:JSON.parse(raw).map(({id,title,subtitle,composer})=>({id,title,subtitle,composer})),metadataCalls,navCalls,ids:[...originals.keys()],organization:organization.pieces})")
 with sync_playwright() as pw:
@@ -63,7 +63,7 @@ with sync_playwright() as pw:
   old=a['rows'][0]['id'];assert old!=original;assert shape(p,old)==[['P1',pitch+1],['P2',64]];assert shape(p,original)==[['P1',72],['P2',64]]
   first.press('ArrowUp');save.click();p.wait_for_function("document.querySelector('.pse-message')?.textContent.includes('Guardado correctamente')&&!document.querySelector('.pse-header .pse-primary')?.disabled")
   a=state(p);new=a['rows'][0]['id'];assert len(a['rows'])==2 and a['metadataCalls']==2 and a['navCalls']==0,a
-  assert new!=old and old not in a['ids'] and original in a['ids'];assert shape(p,new)==[['P1',pitch+2],['P2',64]]
+  assert new==old and old not in a['ids'] and original in a['ids'];assert shape(p,new)==[['P1',pitch+2],['P2',64]]
   assert a['rows'][0]['subtitle']=='Subtítulo manual' and a['organization'][new]['folder']=='QA',a
   # A third Save with no new edits does not create another revision.
   save.click();p.wait_for_function("document.querySelector('.pse-message')?.textContent.includes('Guardado correctamente')&&!document.querySelector('.pse-header .pse-primary')?.disabled");assert state(p)['rows'][0]['id']==new

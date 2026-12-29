@@ -1,3 +1,12 @@
+## 1.1.192
+
+- El menú de tres puntos del editor reúne cinco secciones con navegación de vuelta. El título abre las acciones de archivo y el acceso a la melodía Arcade.
+- La barra cambia al seleccionar notas o compases y distingue Barras de Partitura. Incluye iconos nuevos, accesos personalizables y ayuda de teclado.
+- El inspector reúne intensidad, matices, duración individual y herramientas de selección. Transponer permite probar la primera nota y aplicar intervalos u octavas.
+- Los ajustes de cada pista agrupan instrumento y mezcla. Los cambios de tonalidad, compás y navegación se pueden iniciar desde los compases.
+- En Visualización se puede activar el carril de intensidad MIDI. Cada trazo se deshace como una sola operación.
+- La expresión automática respeta las pistas con tomas MIDI grabadas y evita aplicar el pedal de respaldo a pasajes cromáticos densos sobre bajo sostenido.
+
 ## 1.1.185
 
 - Práctica y reproductor en continuo: el fondo y degradado de las claves fijas cubren toda la altura musical, incluidos el pentagrama inferior y los nombres al desplazar una vista previa.
