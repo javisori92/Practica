@@ -1183,7 +1183,7 @@ function enrichDraftExpression(rows,piece){
   const candidates=[];for(let i=lo;i<list.length&&list[i].beat<=beat+EPS;i++)if(Math.abs(list[i].duration-duration)<EPS)candidates.push(list[i]);
   if(candidates.length!==1){missing++;return row;}
   const n=candidates[0];matched++;
-  return {...row,notationMatched:true,expr:n.expr,playback:row.playback||n.playback?{...row.playback,...n.playback}:undefined};
+  return {...row,notationMatched:true,keyFifths:n.keyFifths,expr:n.expr,playback:row.playback||n.playback?{...row.playback,...n.playback}:undefined};
  });
  return {rows:enriched,matched,missing};
 }
@@ -1203,7 +1203,7 @@ function realizeDraftExpression(rows,clock,limit,timeline=clock.timeline||null){
  if(!playback?.plan||!engine?.interpret)return baseline();
  const inputs=rows.map((n,i)=>({...n,sourceIndex:i,duration:Math.max(0,Math.min(limit,n.writtenEnd??n.end)-n.beat)}));
  const keys=new Map();for(const n of inputs){const id=(n.xmlPart||n.partId||'piano')+':'+(n.timbre||'piano')+':'+(n.expressionRun??0);n.expressionGroup=id;let g=keys.get(id);if(!g){g={id,piano:engine.pianoTimbre(n.timbre||'piano')&&!n.percussion,percussion:!!n.percussion,explicitPedal:false};keys.set(id,g);}g.explicitPedal||=!!n.expressionPedalExplicit||Number.isFinite(n.playback?.sustainUntil);}
- const events=new Map(engine.interpret(inputs,{clock:draftMetricClock(clock,timeline),endBeat:limit,plan:playback.plan,groupOf:n=>keys.get(n.expressionGroup)}).events.map(e=>[e.note,e]));
+ const events=new Map(engine.interpret(inputs,{clock:draftMetricClock(clock,timeline),endBeat:limit,plan:playback.plan,phrasing:true,groupOf:n=>keys.get(n.expressionGroup)}).events.map(e=>[e.note,e]));
  return rows.map((row,i)=>{
   const input=inputs[i],event=events.get(input);
   if(!event||row.percussion)return {...row,end:Math.min(limit,row.end)};
@@ -2057,7 +2057,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
    if(!transportQueue.length){silenceTransport();setStatus('No quedan notas desde este punto. Vuelve al principio.');return;}
    const output=root.PracticaOutput;if(output?.preparePerformance&&root.PulsoTimbres?.estimateTone){
     const master=mixState.master/100,prefs=output.get(),mixSignature=rowsNow().map(row=>{const x=rowMix(row);return [row.id,x.volume,x.mute,x.solo]});
-    const volumeKey=['editor',output.fingerprint(full),output.fingerprint(mixSignature),mixState.master,root.PulsoTimbres.engineFor?.(draftAudio),prefs.expressive,prefs.pedalMode,fragment?output.fingerprint([...(fragment.keys||[]),fragment.start,fragment.end]):'whole'].join('|');
+    const volumeKey=['editor',root.PracticaAccompaniment.PHRASE_VERSION,output.fingerprint(full),output.fingerprint(mixSignature),mixState.master,root.PulsoTimbres.engineFor?.(draftAudio),prefs.expressive,prefs.pedalMode,fragment?output.fingerprint([...(fragment.keys||[]),fragment.start,fragment.end]):'whole'].join('|');
     const previous=output.performancePlan(draftAudio,volumeKey);
     if(previous?.method==='preflight'&&atSec>0)output.preparePerformance(draftAudio,[],{key:volumeKey});
     else{

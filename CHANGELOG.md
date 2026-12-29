@@ -1,3 +1,7 @@
+## 1.1.201
+
+- Primera fase de fraseo musical automático: curvas suaves, motivos repetidos/transportados, aproximación tonal y límites de frase; solo Reproductores y Editor. Respetar matices, reguladores y MIDI interpretado. Sin modificar ataques, tiempos, pedal ni puntuación; Práctica y Arcade conservan su motor anterior.
+
 ## 1.1.200
 
 - Interpretación expresiva común del editor, Escuchar, Arcade y acompañamientos de Práctica/Recital. Análisis armónico independiente por piano y respeto de las articulaciones, velocidades MIDI, matices y pedal originales; el pedal puede ser automático, solo escrito o desactivado sin alterar la partitura.

@@ -51,7 +51,7 @@ async function render(model,valid){
   notes.push({...n,midi:n.midi+(t.transpose||0),expressionGroup:group,timbre:key,percussion:!!t.percussion,sourceName:t.name});
  }
  const pianos=[...groups.values()].filter(g=>g.piano);if(pianos.length===1)pianos[0].writtenHarmony=model.writtenHarmony||null;
- const events=window.PracticaAccompaniment.interpret(notes,{clock,endBeat:end,plan:PulsoPlayback.plan,groupOf:n=>groups.get(n.expressionGroup)}).events;
+ const events=window.PracticaAccompaniment.interpret(notes,{clock,endBeat:end,plan:PulsoPlayback.plan,phrasing:true,groupOf:n=>groups.get(n.expressionGroup)}).events;
  for(const event of events){
    const n=event.note,m=n.midi;
    if(m<0||m>127||n.playback?.songGain===0)continue;

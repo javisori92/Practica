@@ -502,6 +502,143 @@
   if(!policy().expressive||events.some(e=>measured(e.note)))return events.map(e=>({...e}));
   return smoothRightHand(metricAndVoices(events,{clock,shapeDynamics}),{clock,bass});
  }
+ // Phase 1: a deterministic, playback-only phrasing layer. No score note,
+ // attack, key-off, pedal, tempo, or scoring clock is edited here.
+ const PHRASE_VERSION='phrase-1';
+ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),mod12=n=>(n%12+12)%12;
+ const dynamicLevels=[19,25,35,49,63,79,96,111,120,126];
+ const dynamicNames=['pppp','ppp','pp','p','mp','mf','f','ff','fff','ffff'];
+ function mechanicalMidi(notes){
+  if(notes.length<8||notes.length>50000||!notes.every(n=>measured(n)&&Number.isFinite(n.playback?.velocity)))return false;
+  const v=notes.map(n=>n.playback.velocity);if(v.reduce((m,x)=>Math.max(m,x),0)-v.reduce((m,x)=>Math.min(m,x),127)>2)return false;
+  // Do not mistake a quiet but freely timed recorded performance for an
+  // unexpressive sequencer export. Only accept tightly quantized onsets.
+  const grid=[1,.5,.25,.125,1/3,1/6,1/12];
+  return grid.some(q=>notes.every(n=>Math.abs(n.beat/q-Math.round(n.beat/q))<.035&&Math.abs(n.duration/q-Math.round(n.duration/q))<.045));
+ }
+ const protectedPhrase=n=>{const x=n.expr||{},p=n.playback||{};return !!(x.wedge||x.accent||x.strongAccent||p.noteDynamic||p.accidentalDynamic||p.quickDecay||Number.isFinite(p.endVelocity)||x.dyn&&!dynamicNames.includes(x.dyn));};
+ function keyEstimate(hist,fifths){
+  // Correlate weighted pitch classes with major/minor tonal profiles.
+  const profiles=[[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17]];
+  const avg=hist.reduce((a,b)=>a+b,0)/12,norm=Math.sqrt(hist.reduce((a,b)=>a+(b-avg)**2,0));if(norm<.001)return null;
+  let candidates=[];
+  for(let mode=0;mode<2;mode++)for(let tonic=0;tonic<12;tonic++){
+   const pr=profiles[mode],m=pr.reduce((a,b)=>a+b,0)/12,den=Math.sqrt(pr.reduce((a,b)=>a+(b-m)**2,0))*norm;
+   let score=hist.reduce((a,b,i)=>a+(b-avg)*(pr[mod12(i-tonic)]-m),0)/den;
+   if(Number.isInteger(fifths)&&mod12(7*fifths+(mode?9:0))===tonic)score+=.16;
+   candidates.push({tonic,minor:!!mode,score});
+  }
+  candidates.sort((a,b)=>b.score-a.score);return candidates[0].score>=.32&&candidates[0].score-candidates[1].score>=.045?candidates[0]:null;
+ }
+ function phraseAnalysis(notes,clock,endBeat,{bass=leftHand,harmonyNotes=notes}={}){
+  if(!clock?.pulseAt||!Number.isFinite(endBeat)||endBeat<=0||notes.length<6||notes.length>50000)return {phrases:[],points:[],shape:new Map()};
+  const ordered=notes.filter(n=>Number.isFinite(n.beat)&&Number.isFinite(n.midi)&&n.duration>0&&n.beat<endBeat).slice().sort((a,b)=>a.beat-b.beat||a.midi-b.midi);
+  // Choose a connected melodic voice, not individual highest chord tones
+  // across unrelated voices. Keep a bass melody when it is the active voice.
+  const voices=new Map();
+  for(const n of ordered){const k=n.voiceKey||n.hand||'default';let a=voices.get(k);if(!a){a=[];voices.set(k,a);}const last=a.at(-1);if(last&&Math.abs(last.beat-n.beat)<EPS){if(n.midi>last.midi)a[a.length-1]=n;}else a.push(n);}
+  const voiceScore=ns=>{let motion=0,connected=0;for(let i=1;i<ns.length;i++){if(ns[i].midi!==ns[i-1].midi)motion++;if(ns[i].beat-ns[i-1].beat<=ns[i-1].duration+1)connected++;}return Math.sqrt(ns.length)*(.35+.4*motion/Math.max(1,ns.length-1)+.25*connected/Math.max(1,ns.length-1))*(bass(ns[0])?.93:1)*(ns[0]?.voiceRank>1?.85:1);};
+  const lead=[...voices.values()].sort((a,b)=>voiceScore(b)-voiceScore(a))[0]||[];
+  if(lead.length<6)return {phrases:[],points:[],shape:new Map()};
+  const edges=edgesFor(clock,endBeat),bars=edges.slice(0,-1).map((a,i)=>({a,b:edges[i+1],lead:[],hist:Array(12).fill(0),bass:null,key:null,motif:[]}));
+  if(!bars.length||bars.length>12000)return {phrases:[],points:[],shape:new Map()};
+  let i=0;for(const n of lead){while(i+1<bars.length&&n.beat>=bars[i].b-EPS)i++;bars[i].lead.push(n);}
+  const harmony=(harmonyNotes.length>50000?notes:harmonyNotes).filter(n=>Number.isFinite(n.beat)&&Number.isFinite(n.midi)&&n.duration>0&&!n.percussion).slice().sort((a,b)=>a.beat-b.beat);
+  let cursor=0,active=[];
+  for(const bar of bars){
+   while(cursor<harmony.length&&harmony[cursor].beat<bar.b-EPS)active.push(harmony[cursor++]);
+   active=active.filter(n=>n.beat+n.duration>bar.a+EPS);
+   const at=active.filter(n=>n.beat<=bar.a+EPS),bassRows=at.length?at:active;
+   if(bassRows.length)bar.bass=bassRows.reduce((a,n)=>n.midi<a.midi?n:a).midi;
+   for(const n of active){const overlap=Math.min(bar.b,n.beat+n.duration)-Math.max(bar.a,n.beat);bar.hist[mod12(n.midi)]+=Math.min(overlap,bar.b-bar.a)*(n.midi===bar.bass?1.4:1);}
+   const p=clock.pulseAt(bar.a);bar.pickup=bar.a===0&&p?.index>0;
+  }
+  // Estimate locally, respecting written key signatures as a prior, and
+  // avoid tonic claims in tonally ambiguous windows.
+  for(let j=0;j<bars.length;j++){
+   const h=Array(12).fill(0);for(let k=Math.max(0,j-3);k<=Math.min(bars.length-1,j+3);k++)for(let p=0;p<12;p++)h[p]+=bars[k].hist[p]*(k===j?1.4:1);
+   bars[j].key=keyEstimate(h,bars[j].lead[0]?.keyFifths);
+  }
+  const boundary=(j)=>{
+   if(j===bars.length)return 3;const prev=bars[j-1],next=bars[j];if(!prev||!next)return 0;
+   const last=prev.lead.at(-1),first=next.lead[0];if(!last||!first)return 1.6;
+   const gap=first.beat-last.beat-last.duration,p=clock.pulseAt(last.beat),unit=p?.unit||1;
+   let s=gap>=unit*.45?1.8:gap>=unit*.12?.8:0;
+   if(last.duration>=unit*1.5)s+=.45;
+   if(last.expr?.slurStop)s+=.4;
+   if(prev.key&&prev.bass!=null&&mod12(prev.bass)===prev.key.tonic&&mod12(last.midi)===prev.key.tonic){
+    const pre=bars[j-2];if(pre?.bass!=null&&mod12(pre.bass)===mod12(prev.key.tonic+7))s+=1.4;else s+=.55;
+   }
+   if(prev.key&&next.key&&prev.key.tonic!==next.key.tonic)s+=.35;
+   return s;
+  };
+  // Phrase candidates 2/4/8/16/32 bars. A pickup is attached to the following
+  // phrase and not counted as a complete bar. Strong internal punctuation
+  // outweighs the conventional 4+4 prior. Finish arbitrary odd tails too.
+  let start=0;const phrases=[],points=[],shape=new Map();
+  while(start<bars.length){
+   const pickup=bars[start].pickup?1:0,remaining=bars.length-start-pickup;
+   let choices=[2,4,8,16,32].filter(n=>n<=remaining);if(remaining<=16&&!choices.includes(remaining))choices.push(remaining);
+   if(!choices.length)choices=[Math.max(1,remaining)];
+   const score=n=>{const j=Math.min(bars.length,start+n+pickup);let s=boundary(j)+(n===8?.7:n===4?.65:n===2?.05:n===16?-.2:-.8);for(let k=start+2+pickup;k<j;k++){const cut=boundary(k);if(cut>2.2)s-=(cut-2.2)*.9;}if(j<bars.length&&bars.length-j===1)s-=.8;return s;};
+   const length=choices.sort((a,b)=>score(b)-score(a)||b-a)[0],stop=Math.min(bars.length,start+length+pickup),part=bars.slice(start,stop),line=part.flatMap(b=>b.lead);
+   if(!line.length){start=stop;continue;}
+   const a=part[0].a,b=part.at(-1).b;let min=Infinity,max=-Infinity;
+   // Locally smoothed pitch contour suppresses ornaments and individual
+   // leaps rather than creating a zigzag loud/soft pattern every note.
+   const contour=line.map((n,k)=>{let sum=0,w=0;for(let z=Math.max(0,k-2);z<=Math.min(line.length-1,k+2);z++){const weight=(3-Math.abs(z-k))*Math.min(2,Math.max(.15,line[z].duration));sum+=line[z].midi*weight;w+=weight;}const x=sum/w;min=Math.min(min,x);max=Math.max(max,x);return x;});
+   const motifBonus=new Map(),motifs=[];
+   // Compare within-bar and adjacent half-bar gestures by rhythm and
+   // interval sequence. Transposed copies are recognized without pitch
+   // equality; no accumulating gain beyond three consecutive repetitions.
+   for(const bar of part){const middle=(bar.a+bar.b)/2,halves=[bar.lead.filter(n=>n.beat<middle-EPS),bar.lead.filter(n=>n.beat>=middle-EPS)];const chunks=halves.every(h=>h.length>=3)?halves:[bar.lead];for(const chunk of chunks){if(chunk.length<3||chunk.length>64)continue;const first=chunk[0],signature=chunk.map(n=>[n.midi-first.midi,Math.round((n.beat-first.beat)*96),Math.round(n.duration*96)].join(':')).join('|');motifs.push({chunk,signature,first});}}
+   let repeats=0;for(let k=1;k<motifs.length;k++){const p=motifs[k-1],m=motifs[k];if(p.signature===m.signature&&m.first.beat-p.chunk.at(-1).beat<=p.chunk.at(-1).duration+1){repeats=Math.min(3,repeats+1);const dir=Math.sign(m.first.midi-p.first.midi),boost=dir<0?-.12*repeats:.12*repeats;for(const n of m.chunk)motifBonus.set(n,boost);}else repeats=0;}
+   const values=[];let barIndex=0;
+   for(let k=0;k<line.length;k++){
+    const n=line[k];while(barIndex+1<part.length&&n.beat>=part[barIndex].b-EPS)barIndex++;const bar=part[barIndex],position=clamp((n.beat-a)/Math.max(EPS,b-a),0,1);
+    const arch=Math.sin(Math.PI*position),pitch=max-min>=2?(contour[k]-min)/(max-min)*2-1:0;
+    const subdivision=length>=8?Math.sin(Math.PI*((position*Math.max(2,Math.floor(length/4)))%1)):arch;
+    let v=.28*(arch*2-1)+.15*(subdivision*2-1)+.48*pitch+(motifBonus.get(n)||0);
+    // A tonic is relaxed only at a phrase/cadential anchor, not whenever
+    // the same pitch class occurs over a non-tonic harmony.
+    if(bar.key&&mod12(n.midi)===bar.key.tonic&&bar.bass!=null&&mod12(bar.bass)===bar.key.tonic&&(position<.15||position>.78))v-=.22;
+    if(k===line.length-1&&boundary(stop)>=1.2)v=Math.min(v,-.55);
+    values.push(clamp(v,-1,1));
+   }
+   // One gently smoothed curve controls melody and a smaller accompanying
+   // response. Keep simultaneous chord notes coherent.
+   for(let k=0;k<line.length;k++){const n=line[k],value=(values[k]*3+(values[k-1]??values[k])+(values[k+1]??values[k]))/5;points.push({beat:n.beat,value});shape.set(n,value);}
+   phrases.push({start:a,end:b,bars:length,pickup:!!pickup});start=stop;
+  }
+  if(!points.length)return {phrases,points,shape};
+  let pos=0;
+  for(const n of ordered){while(pos+1<points.length&&points[pos+1].beat<=n.beat+EPS)pos++;if(shape.has(n))continue;const p=points[pos],q=points[pos+1],t=q?clamp((n.beat-p.beat)/Math.max(EPS,q.beat-p.beat),0,1):0;shape.set(n,(p.value+((q?.value??p.value)-p.value)*t)*.48);}
+  return {phrases,points,shape};
+ }
+ function phrasePass(events,{clock,endBeat,sourceNotes=events.map(e=>e.note),bass=leftHand,harmonyNotes=sourceNotes,enabled=true}={}){
+  if(!policy(enabled).expressive||!events.length)return events;
+  const recorded=sourceNotes.some(measured);
+  if(recorded&&!mechanicalMidi(sourceNotes))return events;
+  const analysis=phraseAnalysis(sourceNotes,clock,endBeat,{bass,harmonyNotes});
+  if(!analysis.shape.size)return events;
+  return events.map(e=>{
+   const n=e.note,p=n.playback||{},x=n.expr||{},v=analysis.shape.get(n);
+   if(!Number.isFinite(v)||protectedPhrase(n)||n.percussion)return e;
+   const base=globalThis.PulsoPlayback?.velocity?.(n)??p.velocity??dynamicLevels[dynamicNames.indexOf(x.dyn)]??88;
+   // Existing MIDI velocity or dynamic center is authoritative; only a
+   // small fraction of its adjacent dynamic space may be used for phrasing.
+   let lo=base-8,hi=base+8;
+   if(dynamicNames.includes(x.dyn)){const i=dynamicNames.indexOf(x.dyn),center=dynamicLevels[i];lo=Math.max(lo,i?Math.ceil((dynamicLevels[i-1]+center)/2):1);hi=Math.min(hi,i<dynamicLevels.length-1?Math.floor((center+dynamicLevels[i+1])/2):127);}
+   if(lo>hi)return e;
+   const current=base*(e.velocityScale??1),delta=v*Math.min(6,base*.09);
+   const desired=clamp(current+delta,Math.min(current,lo),Math.max(current,hi)),scale=desired/Math.max(1,current);
+   // Do not undo existing emphasis simply because the base metric/voice
+   // scaling already lies outside a written dynamic band.
+   if((current<lo&&desired>current&&v<=0)||(current>hi&&desired<current&&v>=0))return e;
+   const factor=scale**1.45;return {...e,velocityScale:(e.velocityScale??1)*scale,gain:Number.isFinite(e.gain)?e.gain*factor:e.gain,endGain:Number.isFinite(e.endGain)?e.endGain*factor:e.endGain,phraseIntensity:v};
+  });
+ }
+
  function pedalControllers(spans,from,to){
   const out=[];for(const span of spans||[]){if(!span.midiSafe||span.end<=from+EPS||span.start>=to-EPS)continue;
    // Same timestamp, ordered off then on at a change: the piano's key
@@ -512,7 +649,7 @@
  // Independent instrument groups share this exact planner. A MusicXML part can
  // contain several voices/staves; a MIDI channel is not another piano hand.
  // Group identity and written pedal metadata stay outside the musical events.
- function interpret(rows,{clock,endBeat,plan,offset=0,groupOf,enabled=true}={}){
+ function interpret(rows,{clock,endBeat,plan,offset=0,groupOf,enabled=true,phrasing=false,harmonyNotes=rows}={}){
   if(!clock?.secAt||!plan||!Number.isFinite(endBeat))return {events:[],spans:[]};
   const groups=new Map(),output=[],spans=[];
   for(const n of rows||[]){
@@ -521,15 +658,16 @@
   }
   for(const {meta,notes} of groups.values()){
    const written=plan(notes,b=>clock.secAt(b),endBeat,offset),done=meta.percussion?{events:written,spans:[]}:harmonicPlan(written,{clock,endBeat,offset,enabled,...meta,sourceNotes:meta.sourceNotes||notes,autoPedal:meta.piano===true});
-   output.push(...done.events);spans.push(...done.spans);
+   output.push(...(phrasing&&!meta.percussion?phrasePass(done.events,{clock,endBeat,sourceNotes:notes,bass:meta.bass||leftHand,harmonyNotes,enabled}):done.events));spans.push(...done.spans);
   }
   return {events:output.sort((a,b)=>a.on-b.on||a.note.midi-b.note.midi),spans};
  }
  // Use the same conservative harmonic processing as Arcade on piano
  // accompaniment only. Map the resulting envelopes back to score beats;
  // neither written practice targets nor the metric clock are changed.
- function express(events,{clock,offset=0,explicitPedal=false,pedals=[],coverageEndBeat,coverageOverride,plan,enhance,enabled=true,ensembleOptions=new Map(),writtenHarmony=null}={}){
+ function express(events,{clock,offset=0,explicitPedal=false,pedals=[],coverageEndBeat,coverageOverride,plan,enhance,enabled=true,ensembleOptions=new Map(),writtenHarmony=null,phrasing=false}={}){
   if(!clock?.secAt||!clock?.beatAt||!plan)return events;
+  phrasing=phrasing&&policy(enabled).expressive;
   const piano=events.filter(n=>!n.percussion&&!n.ensemble&&pianoTimbre(n.timbre));
   const endBeat=Math.max(events.reduce((max,n)=>Math.max(max,n.beat+n.duration,Number.isFinite(n.playback?.sustainUntil)?n.playback.sustainUntil-offset:0),0),writtenHarmony?Math.min(writtenHarmony.end-offset,writtenHarmony.limit??Infinity):0);
   const mapped=new Map();
@@ -540,7 +678,17 @@
    // so sustainUntil is not interpreted as another long note.
    const inputs=ensemble?rows.map(n=>({...n,duration:Number.isFinite(n.writtenDuration)&&n.writtenDuration>0?n.writtenDuration:n.duration})):rows;
    const originals=new Map(inputs.map((n,i)=>[n,rows[i]]));
-   const done=!ensemble&&enhance?enhance({clock,endBeat,explicitPedal},plan(inputs,b=>clock.secAt(b),endBeat,offset),enabled):interpret(inputs,{clock,endBeat,offset,plan,enabled,groupOf:()=>({...local,piano:autoPedal,coverageEndBeat:coverageEndBeat??endBeat,writtenHarmony:autoPedal&&!ensemble?writtenHarmony:null,backing:!ensemble,shapeDynamics:true})}).events;
+   // Flat MIDI ensemble tracks previously used the direct recorded-velocity
+   // path. Apply only the new multiplier to that exact baseline, without
+   // replacing its chord gain, release or sustained recorded duration.
+   if(ensemble&&inputs.some(measured)){
+    if(!phrasing||!mechanicalMidi(inputs))return;
+    const base=inputs.map(n=>({note:n,on:clock.secAt(n.beat),end:clock.secAt(n.beat+n.duration),gain:(n.velocity??n.playback?.velocity??79)/79,release:.045,legatoIn:false,legatoOut:false,endGain:null}));
+    const realized=phrasePass(base,{clock,endBeat,sourceNotes:inputs,harmonyNotes:events,enabled});
+    for(let i=0;i<realized.length;i++){const e=realized[i],n=rows[i];if(e===base[i])continue;mapped.set(n,{...n,expression:{gain:e.gain,endGain:null,sampleVelocity:Math.max(1,Math.min(127,(n.velocity??n.playback.velocity)*(e.velocityScale??1))),velocityScale:e.velocityScale,release:.045,legatoIn:false,legatoOut:false}});}
+    return;
+   }
+   const done=!ensemble&&enhance?enhance({clock,endBeat,explicitPedal},plan(inputs,b=>clock.secAt(b),endBeat,offset),enabled):interpret(inputs,{clock,endBeat,offset,plan,enabled,phrasing,harmonyNotes:events,groupOf:()=>({...local,piano:autoPedal,coverageEndBeat:coverageEndBeat??endBeat,writtenHarmony:autoPedal&&!ensemble?writtenHarmony:null,backing:!ensemble,shapeDynamics:true})}).events;
    for(const e of done){const n=originals.get(e.note);if(!n)continue;mapped.set(n,{...n,duration:Math.max(.001,clock.beatAt(e.end)-n.beat),expression:{gain:e.gain,endGain:e.endGain,sampleVelocity:Number.isFinite(e.note.playback?.velocity)||Number.isFinite(n.velocity)?Math.max(1,Math.min(127,(e.note.playback?.velocity??n.velocity)*(e.velocityScale??1))):undefined,velocityScale:e.velocityScale,release:e.release,legatoIn:e.legatoIn,legatoOut:e.legatoOut,autoLegato:e.autoLegato,quickDecay:e.quickDecay}});}
   }
   apply(piano,{coverageOverride,pedals,explicitPedal});
@@ -550,7 +698,7 @@
   const processed=new Set();
   for(const [id,local] of ensembleOptions){
    const trackIds=new Set(local.trackIds||[id]),rows=events.filter(n=>n.ensemble&&trackIds.has(n.trackId)&&!processed.has(n.trackId));
-   if(!rows.length||rows.some(n=>n.percussion||measured(n)))continue;
+   if(!rows.length||rows.some(n=>n.percussion)||(rows.some(measured)&&(!phrasing||!mechanicalMidi(rows.map(n=>({...n,duration:n.writtenDuration??n.duration}))))))continue;
    const piano=local.piano!==false&&rows.every(n=>pianoTimbre(n.timbre));
    apply(rows,local,true,piano);for(const n of rows)processed.add(n.trackId);
   }
@@ -685,5 +833,5 @@
   function startContinuous(start,seconds){halt();return arm(0,end,start,seconds);}
   return Object.freeze({end,stop:halt,tick,playSlice:arm,startContinuous,get until(){return Math.max(until,soundUntil)}});
  }
- return Object.freeze({policy,pianoTimbre,interpret,prepare,create,reduceChords,express,harmonicSegments,harmonicPlan,writtenPedalSegments,pedalCoverage,pedalControllers,marked,authoredExpression,leftHand,metricAccent,metricAndVoices,expressivePass,smoothRightHand,melodyTimeline,mixValue,mixPeak,mixBacking,mixPlayback,connectMix,pianoMelody,MIX_DUCK,MIX_GAP});
+ return Object.freeze({policy,pianoTimbre,interpret,phrasePass,phraseAnalysis,mechanicalMidi,PHRASE_VERSION,prepare,create,reduceChords,express,harmonicSegments,harmonicPlan,writtenPedalSegments,pedalCoverage,pedalControllers,marked,authoredExpression,leftHand,metricAccent,metricAndVoices,expressivePass,smoothRightHand,melodyTimeline,mixValue,mixPeak,mixBacking,mixPlayback,connectMix,pianoMelody,MIX_DUCK,MIX_GAP});
 });
