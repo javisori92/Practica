@@ -220,7 +220,10 @@ function open(api){
   if(selected)selected.scrollIntoView({block:'nearest'});
  }
  function expand(on){dialog.classList.toggle('expanded',on);if(!on)revealCurrent()}
- $('.sp-art').onclick=()=>{if(matchMedia('(max-width:740px)').matches)expand(true);else edit(current)};
+ const portrait=matchMedia('(max-width:740px) and (orientation:portrait)');
+ function adaptCover(){if(!portrait.matches&&dialog.classList.contains('expanded'))expand(false)}
+ portrait.addEventListener('change',adaptCover);
+ $('.sp-art').onclick=()=>{if(portrait.matches)expand(true);else edit(current)};
  function paint(p){
   const src=covers.get(p)||placeholder;
   if(current===p){cover.src=src;cover.alt='Carátula de '+p.title}
@@ -268,7 +271,10 @@ function open(api){
    main.lastChild.textContent=time(api.duration(p));
    main.onclick=()=>{
     if(tab!==2){
-     queue=entries.map(e=>e.song);index=queue.indexOf(p);
+     const selection=entries.map(e=>e.song);
+     const changed=selection.length!==queue.length||selection.some((song,i)=>song!==queue[i]);
+     queue=selection;index=queue.indexOf(p);
+     if(changed)invalidateNext();
      if(shuffle){queue.splice(index,1);queue.unshift(p);index=0;shuffle=false;random.click()}
     }else index=i;
     if(p===current&&url){invalidateNext();toggle();drawList();sync();preload()}
@@ -391,6 +397,8 @@ function open(api){
    let data=cached?(ready||await cached):null;
    if(!valid())return;
    invalidateNext();
+   // The next title alone cannot identify a batch after filtering or reordering.
+   if(data&&data.rows.some((r,i)=>queue[index+i]!==r.song))data=null;
    if(!data)data=await buildBatch(p,index,valid,revision);
    if(!valid())return;
    install(data);loading=false;sync();api.remember(p.id);await resume();
@@ -406,9 +414,12 @@ function open(api){
   Object.assign(handlers,{play:resume,pause:()=>audio.pause(),previoustrack:previous,nexttrack:()=>step(1),seekto:e=>{if(Number.isFinite(audio.duration))seekLocal(e.seekTime)}});
   for(const [name,fn] of Object.entries(handlers))try{media.setActionHandler(name,fn)}catch{}
  }
- const reconcile=()=>{if(!document.hidden&&url&&!loading){position();sync();if(audio.ended&&(index+1<queue.length||repeat===1))step(1)}};
+ const reconcile=()=>{if(dialog.open&&!document.hidden&&url&&!loading){position();sync();preload();if(audio.ended&&(index+1<queue.length||repeat===1))step(1)}};
+ window.addEventListener('pageshow',reconcile);
  document.addEventListener('visibilitychange',reconcile);
  dialog.onclose=()=>{
+  window.removeEventListener('pageshow',reconcile);
+  portrait.removeEventListener('change',adaptCover);
   document.removeEventListener('visibilitychange',reconcile);
   version++;observer?.disconnect();invalidateNext();active=false;clearAudio();session(false);
   if(media){for(const name of Object.keys(handlers))try{media.setActionHandler(name,null)}catch{}

@@ -1,3 +1,7 @@
+## 1.1.205
+
+- El reproductor descarta las precargas de otra cola, adapta la carátula al girar y recupera la posición al volver a la página.
+
 ## 1.1.204
 
 - Arcade entra en pausa al girar el móvil. Vuelve a vertical y pulsa Continuar para retomar la misma partida. Ajustes de teclado a 320 px, contraste, puntuación, mensajes MIDI y zoom del editor de melodías.

@@ -1,0 +1,56 @@
+"""Simple player, queue, cover editing, local persistence and media transport.
+No SF3 download is allowed in compatible mode. Use only a synthetic score.
+args: CHROME QA_DIR"""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import sys,threading,http.server,functools,time
+site=Path(sys.argv[2])
+# Three distinct instrument registers to exercise listening and keyboard focus.
+programs=[0,56,73]
+score='<score-partwise version="4.0"><work><work-title>QA compatible</work-title></work><part-list>'+''.join(f'<score-part id="P{i+1}"><part-name>Instrumento {i+1}</part-name><score-instrument id="I{i+1}"><instrument-name>Instrumento {i+1}</instrument-name></score-instrument><midi-instrument id="I{i+1}"><midi-channel>{i+1 if i<9 else i+2}</midi-channel><midi-program>{p+1}</midi-program></midi-instrument></score-part>' for i,p in enumerate(programs))+'</part-list>'
+for i,p in enumerate(programs):
+ score+=f'<part id="P{i+1}">'+''.join(f'<measure number="{j+1}">'+('<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>' if j==0 else '')+f'<note><pitch><step>C</step><octave>{2+2*i}</octave></pitch><duration>4</duration><voice>1</voice><type>whole</type></note></measure>' for j in range(8))+'</part>'
+score+='</score-partwise>'
+class H(http.server.SimpleHTTPRequestHandler):
+ def log_message(self,*a):pass
+http.server.ThreadingHTTPServer.request_queue_size=64;server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=str(site)));threading.Thread(target=server.serve_forever,daemon=True).start()
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=sys.argv[1],args=['--no-sandbox','--mute-audio'])
+ for w,h in [(390,844)]:
+  pg=b.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1',service_workers='block').new_page();errors=[];sf3=[];pg.on('pageerror',lambda e:errors.append(str(e)))
+  pg.route('https://raw.githubusercontent.com/musescore/MuseScore/**',lambda route:(sf3.append(route.request.url),route.abort()))
+  pg.goto(f'http://127.0.0.1:{server.server_port}/');pg.set_default_timeout(30000)
+  pg.locator('input[name=name]').fill('QA compatible');pg.locator('select[name=instrument]').select_option('piano');pg.get_by_role('button',name='Crear usuario').click();pg.wait_for_function('window.playerQA')
+  pg.locator('#pianoSoundWelcomeKeep').click()
+  assert pg.evaluate('PulsoTimbres.engineMode')=='compatible'
+  assert pg.evaluate('PulsoTimbres.compatibleKey("baritone-sax")')=='tenor-sax'
+  assert pg.evaluate('PulsoTimbres.compatibleKey("gm-26")')=='guitar'
+  assert pg.evaluate('PulsoTimbres.compatibleKey("bank-1-gm-59")')=='trumpet'
+  pg.evaluate("""()=>{const Native=Audio;window.Audio=class extends Native {constructor(...a){super(...a);window.mediaProbe=this}}}""")
+  for i in range(1,7):
+   pg.evaluate('x=>playerQA.seed(x)',score.replace('QA compatible','Audit '+str(i)))
+  pg.locator('#homePage [data-flow=player]').click()
+  pg.locator('#simpleCatalog').click()
+  search=pg.locator('#simplePlayer input[type=search]');search.fill('Audit')
+  pg.locator('.sp-art').click()
+  assert pg.locator('#simplePlayer.expanded').count()
+  for width,height in [(844,390),(568,320),(390,844)]:
+   pg.set_viewport_size(dict(width=width,height=height))
+   pg.wait_for_timeout(350)
+   assert not pg.locator('#simplePlayer.expanded').count()
+   assert pg.evaluate("""()=>[...document.querySelectorAll('.sp-controls button,.sp-art,.sp-time input')].every(e=>{const b=e.getBoundingClientRect();return e.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))})""")
+  print('PASS cover rotation')
+  pg.locator('.sp-song').first.click()
+  pg.wait_for_function('window.mediaProbe?.currentTime>0.1',timeout=90000)
+  pg.wait_for_timeout(4500)
+  pg.locator('.sp-controls button').nth(2).click()
+  search.fill('Audit 5')
+  pg.locator('.sp-song').first.click()
+  pg.wait_for_function('mediaProbe.currentTime>0.1 && !mediaProbe.paused',timeout=45000)
+  pg.locator('.sp-library nav button').nth(2).click()
+  assert pg.locator('.sp-song').count()==1
+  assert pg.evaluate('mediaProbe.duration<18')
+  pg.locator('.sp-time input').fill('980')
+  pg.wait_for_function('mediaProbe.ended')
+  assert pg.locator('.sp-info strong').text_content()=='Audit 5'
+  print('PASS filtered queue')
