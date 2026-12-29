@@ -60,11 +60,11 @@ async function prepareMidi(context){
  // The expensive preparation must finish before the countdown begins.
  const began=context.currentTime;for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,150));if(!s.ready||context.state!=='running')return false;if(context.currentTime>began)return true;}return false;
 }
-function startMidi(context,events,start){
+function startMidi(context,events,start,playLength=null){
  const s=states.get(context);if(!s?.ready||!Array.isArray(events)||events.length>300000||!Number.isFinite(start))return null;
- const token=++id;s.master.gain.setValueAtTime(.42,context.currentTime);
+ const token=++id;s.master.gain.cancelScheduledValues(context.currentTime);s.master.gain.setValueAtTime(.42,context.currentTime);if(Number.isFinite(playLength)&&playLength>0){const end=start+playLength;s.master.gain.setValueAtTime(.42,Math.max(context.currentTime,end-.25));s.master.gain.linearRampToValueAtTime(0,end);}
  s.node.port.postMessage({type:'midiStart',token,start,events});
- let stopped=false;return {stop(){if(!stopped){stopped=true;s.node.port.postMessage({type:'midiStop',token});s.master.gain.setValueAtTime(1,context.currentTime);}}};
+ let stopped=false;return {stop(){if(!stopped){stopped=true;s.node.port.postMessage({type:'midiStop',token});s.master.gain.cancelScheduledValues(context.currentTime);s.master.gain.setValueAtTime(1,context.currentTime);}}};
 }
 // Apple mobile Safari can accept a worklet but produce no audible stream.
 // Render the exact accompaniment in a normal Worker and play ordinary PCM;
@@ -74,7 +74,7 @@ function cancelOfflineMidi(context){
  const state=offlineMidi.get(context);if(!state)return;
  offlineMidi.delete(context);state.cancelled=true;state.worker?.terminate();state.reject?.(Error('Preparación cancelada.'));
 }
-async function prepareOfflineMidi(context,plan,duration,key,output){
+async function prepareOfflineMidi(context,plan,duration,key,output,tail=.30,endingEvents=plan.events){
  cancelOfflineMidi(context);
  if(!context||typeof root.Worker!=='function'||!plan?.events||!(duration>0)||duration>600)throw Error('Este MIDI original es demasiado extenso o el navegador no puede prepararlo.');
  const state={cancelled:false,worker:null,reject:null};offlineMidi.set(context,state);
@@ -82,7 +82,7 @@ async function prepareOfflineMidi(context,plan,duration,key,output){
  const copy=bytes.slice(0);bytes=null;if(!ready(context))bankPromise=null;
  return new Promise((resolve,reject)=>{
   const chunks=[];let received=0,timer;
-  const worker=new Worker(new URL('midi-offline-worker.js?v=1.1.209',document.baseURI));state.worker=worker;
+  const worker=new Worker(new URL('midi-offline-worker.js?v=1.1.212',document.baseURI));state.worker=worker;
   const fail=err=>{clearTimeout(timer);worker.terminate();if(offlineMidi.get(context)===state)offlineMidi.delete(context);reject(err instanceof Error?err:Error(String(err)));};
   state.reject=fail;timer=setTimeout(()=>fail(Error('MS Basic ha tardado demasiado en preparar el MIDI.')),180000);
   worker.onerror=e=>fail(Error(e.message||'No se pudo preparar el MIDI original.'));
@@ -107,7 +107,7 @@ async function prepareOfflineMidi(context,plan,duration,key,output){
     },discard(){cancelOfflineMidi(context);chunks.length=0;}});
    }catch(error){fail(error);}
   };
-  worker.postMessage({bank:copy,events:plan.events,presets:plan.presets,duration},[copy]);
+  worker.postMessage({bank:copy,events:endingEvents,presets:plan.presets,duration,tail},[copy]);
  });
 }
 // The simple player needs a single PCM asset for uninterrupted native-media
@@ -126,7 +126,7 @@ async function renderMidiPCM(plan,duration,valid=()=>true){
  if(!bytes||!valid())return;
  const copy=bytes.slice(0);bytes=null;
  return new Promise((resolve,reject)=>{
-  const worker=new Worker(new URL('midi-offline-worker.js?v=1.1.209',document.baseURI));
+  const worker=new Worker(new URL('midi-offline-worker.js?v=1.1.212',document.baseURI));
   const rate=32000,frames=Math.ceil((duration+.30)*rate);
   let received=0,left,right,settled=false;
   const complete=(error,result)=>{

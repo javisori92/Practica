@@ -1,3 +1,7 @@
+## 1.1.212
+
+- Arcade conserva dos segundos adicionales de cola sonora antes de los resultados. La puntuación se cierra en el mismo instante que antes, sin nuevos ataques. MS Basic MIDI deja liberar pedales y notas pendientes al final y consume la reverberación, con fundido final suave si queda sonido; el archivo original y el reproductor simple no cambian.
+
 ## 1.1.211
 
 - Editor MIDI directo independiente del editor Arcade: cambiar altura, posición y duración de notas existentes por pista, con desplazamiento preciso sin cuantización por defecto, deshacer/rehacer y almacenamiento no destructivo. Solo se modifican los pares de eventos de las notas seleccionadas; se preservan el fichero original, los restantes mensajes, los controles y los datos de tempo y letra. Los cambios se oyen en Arcade y el reproductor simple; se guardan y verifican en .parc y libros portables. Se rechazan cambios que romperían vínculos de notas o controles expresivos específicos.

@@ -10,8 +10,8 @@ self.sampleRate=32000;
 self.onmessage=async e=>{
  if(active)return;active=true;
  try{
-  const {bank,events,duration,presets}=e.data||{};
-  if(!(bank instanceof ArrayBuffer)||!Array.isArray(events)||events.length>300000||!(duration>0)||duration>600)throw Error('MIDI demasiado extenso para preparar en el móvil (máximo 10 minutos).');
+  const {bank,events,duration,presets,tail=.30}=e.data||{};
+  if(!(bank instanceof ArrayBuffer)||!Array.isArray(events)||events.length>300000||!(duration>0)||duration>600||!Number.isFinite(tail)||tail<.30||tail>3)throw Error('MIDI demasiado extenso para preparar en el móvil (máximo 10 minutos).');
   // Same verified synthesizer, not the browser audio-worklet thread.
   importScripts('./sounds/msbasic-engine/fluidsynth-2.4.6.js','./sounds/msbasic-engine/processor.js?v=1.1.209');
   const p=new Processor();await p.init(bank);
@@ -23,11 +23,11 @@ self.onmessage=async e=>{
   p.message({type:'midiPrepare',token:1});
   if(!p.midiPrepared)throw Error('No se pudieron preparar los canales originales.');
   p.message({type:'midiStart',token:2,start:self.currentFrame/self.sampleRate,events});
-  const total=Math.ceil((duration+.30)*self.sampleRate),chunkFrames=128*3000;
+  const total=Math.ceil((duration+tail)*self.sampleRate),chunkFrames=128*3000,fade=tail>.30?Math.round(.25*self.sampleRate):0;
   let frames=0,peak=0;
   while(frames<total){
    const length=Math.min(chunkFrames,total-frames),left=new Float32Array(length),right=new Float32Array(length);
-   for(let i=0;i<length;i+=128){block();const count=Math.min(128,length-i);for(let n=0;n<count;n++){const l=L[n],r=R[n];if(!Number.isFinite(l)||!Number.isFinite(r))throw Error('El sintetizador devolvió datos de audio no válidos.');peak=Math.max(peak,Math.abs(l),Math.abs(r));left[i+n]=l;right[i+n]=r;}}
+   for(let i=0;i<length;i+=128){block();const count=Math.min(128,length-i);for(let n=0;n<count;n++){const scale=fade?Math.min(1,Math.max(0,(total-1-(frames+i+n))/fade)):1,l=L[n]*scale,r=R[n]*scale;if(!Number.isFinite(l)||!Number.isFinite(r))throw Error('El sintetizador devolvió datos de audio no válidos.');peak=Math.max(peak,Math.abs(l),Math.abs(r));left[i+n]=l;right[i+n]=r;}}
    postMessage({type:'chunk',offset:frames,sampleRate:self.sampleRate,total,left,right},[left.buffer,right.buffer]);frames+=length;
   }
   if(p.raw?.index!==events.length)throw Error('No se pudieron interpretar todos los mensajes MIDI.');
