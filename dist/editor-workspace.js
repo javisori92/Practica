@@ -63,7 +63,7 @@ function draftMeasurePlan(xml){
  });
  return {d,parts,rows,end:start,resolution};
 }
-function draftTempi(xml,plan){
+function draftTempi(xml,plan,visit=null){
  plan=plan||draftMeasurePlan(xml);const {d,rows}=plan,marks=[],units={whole:4,half:2,quarter:1,eighth:.5,'16th':.25,'32nd':.125,'64th':.0625};
  for(const p of kids(d.documentElement,'part')){let div=1;for(const [i,m] of kids(p,'measure').entries()){
   let here=0,last=0;
@@ -74,7 +74,12 @@ function draftTempi(xml,plan){
    else if(['direction','sound'].includes(n.localName)){
     const sound=n.localName==='sound'?n:child(n,'sound'),tempo=Number(sound?.getAttribute('tempo')),metro=kids(n,'direction-type').flatMap(x=>kids(x,'metronome'))[0],written=metro?Number(txt(metro,'per-minute'))*units[txt(metro,'beat-unit')]*(2-2**(-kids(metro,'beat-unit-dot').length)):0;
     const value=Number.isFinite(written)&&written>0?written:tempo,beat=rows[i].at+here+(Number(txt(n,'offset'))||0)/div;
-    if(Number.isFinite(value)&&value>0&&beat>=0&&beat<plan.end&&!marks.some(t=>closeTime(t.beat,beat)&&closeTime(t.value,value)))marks.push({beat,value});
+    if(visit){
+     if(Number.isFinite(value)&&value>0&&beat>=0&&beat<plan.end){
+      const explicit=Number.isFinite(written)&&written>0;
+      visit({node:n,index:i,beat,bpm:value,explicit,rate:explicit?Number(txt(metro,'per-minute')):value,unit:explicit?txt(metro,'beat-unit'):'quarter',dots:explicit?kids(metro,'beat-unit-dot').length:0});
+     }
+    }else if(Number.isFinite(value)&&value>0&&beat>=0&&beat<plan.end&&!marks.some(t=>closeTime(t.beat,beat)&&closeTime(t.value,value)))marks.push({beat,value});
    }
   }
  }}
@@ -557,6 +562,49 @@ async function open(options={}){
  async function refresh(next){if(next===xml)return;const p=await readDraft(next);remember();xml=next;parsed=p;overviewCache=null;dirty=true;checkpointDocument();message('Cambios en el borrador. Guarda la obra completa cuando termines.');}
  function reopen(){childOpen=false;if(!closing&&!dlg.open){draw();dlg.showModal()}}
 
+ // Read the conductor map from all parts, even if the selected part is silent.
+ function tempoPlan(d,timeline,visit){
+  const rows=timeline.measures.map(s=>({at:s.start}));
+  return draftTempi(xml,{d,rows,end:timeline.total},visit);
+ }
+ let tempoSource,tempoList;
+ function tempoMarks(timeline){
+  if(tempoSource===xml)return tempoList;
+  const list=[];
+  tempoPlan(cachedDocument(),timeline,({node,...mark})=>list.push(mark));
+  tempoSource=xml;tempoList=list;
+  return list;
+ }
+ async function editTempoDirect(edit,timeline,local,focus){
+  if(busy||transitioning)throw Error('El editor está ocupado.');
+  busy=true;
+  try{
+   await commitCurrent();
+   const d=parse(xml),api=root.PulsoPianoEditor,found=[];
+   tempoPlan(d,timeline,t=>{if(closeTime(t.beat,edit.beat))found.push(t);});
+   let next;
+   if(found.length){
+    // Update every existing copy at this exact beat. Keep invisible sound
+    // directives invisible, and never multiply visible metronome marks.
+    const visible=found.find(t=>t.explicit)||found[0];
+    for(const t of found){
+     if(t.explicit||t===visible){
+      api.applyTempo({node:t.node.parentNode,expected:1,tempoMarks:[{at:0,node:t.node}]},edit.rate,0,edit.unit,edit.dots);
+     }else (t.node.localName==='sound'?t.node:child(t.node,'sound')).setAttribute('tempo',String(edit.bpm));
+    }
+    next=serialize(d);
+   }else{
+    const part=api.parse(local,api.editorMode(local));
+    api.applyTempo(part.measure(edit.index),edit.rate,edit.tick,edit.unit,edit.dots);
+    next=merge(xml,selection,api.serialize(part));
+   }
+   const projected=project(next,selection);
+   api.editorMode(projected,options.tempoChoices||[]);
+   await refresh(next);
+   current.replaceMeasurePart(projected,focus);
+   current.message('Tempo actualizado en todas las pistas.');
+  }finally{busy=false;}
+ }
  function guidePartId(){cachedDocument();if(cachedGuide!==undefined)return cachedGuide;const built=currentParts().find(p=>/^PraticaArcadeMelody\d*$/.test(p.id)&&p.name==='Melodía Arcade');if(built)return cachedGuide=built.id;try{const cfg=root.PracticaVoiceTrack.readMetadata(xml,parsed);if(cfg&&cfg.kind!=='source')return cachedGuide=root.PracticaVoiceTrack.choices(parsed).find(r=>r.id===cfg.trackId)?.t.xmlPart||null;}catch{}return cachedGuide=null;}
  function rollTrackIds(){const guide=guidePartId();return currentParts().filter(p=>p.id!==guide).map(p=>p.id);}
  function toggleRollTrack(id){if(id===selection||!rollTrackIds().includes(id))return;rollTracks.has(id)?rollTracks.delete(id):rollTracks.add(id);}
@@ -598,8 +646,8 @@ async function open(options={}){
    if(current){current.handover();current=null;}else if(dlg.open){childOpen=true;dlg.close('edit');}
    selection=id;measure=Math.max(0,Math.min(currentParts().find(p=>p.id===id).count-1,at));childOpen=true;
    const context={id,trackMix,transfer,rename,unmappedDrums:enabled=>(parsed.playbackOnlyTracks||[]).some(t=>t.percussion&&enabled.has(t.xmlPart)&&t.notes.some(n=>!Number.isInteger(n.midi))),partNames:currentParts, name:currentParts().find(p=>p.id===id)?.name,rows:trackRows,playback:rollPlayback,playbackXml:local=>merge(xml,id,local),isTrackVisible:v=>v===selection||rollTracks.has(v),toggleTrack:toggleRollTrack,setTracks:setRollTracks,allTracksVisible:()=>rollTrackIds().every(v=>v===selection||rollTracks.has(v)),dirty:()=>dirty,checkpoint:checkpointDocument,discardDraft:()=>draftHandle?.clear(),canUndo:()=>undo.length>0,canRedo:()=>redo.length>0,
-    setTitle:v=>{if(v.trim()){name.value=v.trim();dirty=true;}},canExportNative:!!options.onExportNative,canExportHtml:!!options.onExportHtml,exportDocument:exportDocumentDirect,selectTrack:(v,m,staff)=>switchPart(v,m,{staff,fromOverview:true}).catch(e=>current?.message(e.message,true)),addTrack:addInstrumentDirect,removeTrack:removeInstrumentDirect,duplicateTrack:duplicateInstrumentDirect,editInstrument:editInstrumentDirect,exercise:options.onSave?exerciseDirect:null,practice:options.practice,saveAs:options.onSave?saveAsDirect:null,unfoldCopy:options.onSave?unfoldCopyDirect:null,revision:()=>xml,navigationState:currentNavigation,navigationEdit:editNavigationDirect,notationEdit:editNotationDirect,signatureEdit:editSignatureDirect,addMeasure:addMeasureDirect,hasMeasureClipboard:()=>!!measureClipboard,measureOps:async (m,range,directKind)=>{if(busy||transitioning)return;busy=true;const host=current?.element;if(host)host.dataset.saving='true';try{await commitCurrent();measure=m;busy=false;if(host)delete host.dataset.saving;openMeasureOps(range,directKind);}catch(e){current?.message(e.message,true);}finally{busy=false;if(host)delete host.dataset.saving;}},undo:()=>swapDirect(undo,redo),redo:()=>swapDirect(redo,undo),arcade:arcadeDirect};
-   current=api.open({xml:part,...mode,partDraft:true,partLabel:context.name,initialMeasure:measure,recoveryRecord:!viewState&&options.recoveryRecord?.track===id?options.recoveryRecord:null,initialStaff:staff,durationPreference:viewState||options.durationPreference,initialTitle:name.value,commonMeterTempo:true,fixedMeasureCount:true,workspace:context,keepOpenAfterSave:options.keepOpenAfterSave!==false,saveLabel:options.saveLabel||'Guardar copia',onSave:async v=>{if(current?.snapshot().dirty)await refresh(merge(xml,id,v.xml));await saveDocument();},onSaveFile:options.onSaveFile?async()=>{await commitCurrent();return options.onSaveFile({xml:root.PracticaScoreFiles?.finalizePickup?.(xml)||xml,title:name.value});}:undefined,onClose:reason=>{if(current?.element?.isConnected)return;current=null;childOpen=false;closing=true;draftHandle?.detach();dlg.remove();options.onClose?.(reason);}});
+    setTitle:v=>{if(v.trim()){name.value=v.trim();dirty=true;}},canExportNative:!!options.onExportNative,canExportHtml:!!options.onExportHtml,exportDocument:exportDocumentDirect,selectTrack:(v,m,staff)=>switchPart(v,m,{staff,fromOverview:true}).catch(e=>current?.message(e.message,true)),addTrack:addInstrumentDirect,removeTrack:removeInstrumentDirect,duplicateTrack:duplicateInstrumentDirect,editInstrument:editInstrumentDirect,exercise:options.onSave?exerciseDirect:null,practice:options.practice,saveAs:options.onSave?saveAsDirect:null,unfoldCopy:options.onSave?unfoldCopyDirect:null,revision:()=>xml,navigationState:currentNavigation,navigationEdit:editNavigationDirect,notationEdit:editNotationDirect,tempoMarks,tempoEdit:editTempoDirect,signatureEdit:editSignatureDirect,addMeasure:addMeasureDirect,hasMeasureClipboard:()=>!!measureClipboard,measureOps:async (m,range,directKind)=>{if(busy||transitioning)return;busy=true;const host=current?.element;if(host)host.dataset.saving='true';try{await commitCurrent();measure=m;busy=false;if(host)delete host.dataset.saving;openMeasureOps(range,directKind);}catch(e){current?.message(e.message,true);}finally{busy=false;if(host)delete host.dataset.saving;}},undo:()=>swapDirect(undo,redo),redo:()=>swapDirect(redo,undo),arcade:arcadeDirect};
+   current=api.open({xml:part,...mode,tempoChoices:options.tempoChoices||[],partDraft:true,partLabel:context.name,initialMeasure:measure,recoveryRecord:!viewState&&options.recoveryRecord?.track===id?options.recoveryRecord:null,initialStaff:staff,durationPreference:viewState||options.durationPreference,initialTitle:name.value,commonMeterTempo:true,fixedMeasureCount:true,workspace:context,keepOpenAfterSave:options.keepOpenAfterSave!==false,saveLabel:options.saveLabel||'Guardar copia',onSave:async v=>{if(current?.snapshot().dirty)await refresh(merge(xml,id,v.xml));await saveDocument();},onSaveFile:options.onSaveFile?async()=>{await commitCurrent();return options.onSaveFile({xml:root.PracticaScoreFiles?.finalizePickup?.(xml)||xml,title:name.value});}:undefined,onClose:reason=>{if(current?.element?.isConnected)return;current=null;childOpen=false;closing=true;draftHandle?.detach();dlg.remove();options.onClose?.(reason);}});
    if(viewState){current.restore({...viewState,sameTrack:selection===viewState.track});if(at!==viewState.measure){if(fromOverview)current.seekFromOverview(measure);else current.seek(measure);}}
    if(status.textContent)current.message(status.textContent);
    return current;

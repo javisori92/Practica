@@ -676,3 +676,38 @@ html[data-appearance=dark] .pse-dialog{--ref-middle-c-row:#51462f;--ref-middle-c
  .pse-dialog.pse-reference-editor.pse-192 .pse-pages .pse-button.pse-page-entry{height:auto;min-height:48px;gap:6px;padding:4px;font-size:13px}
  .pse-192 .pse-pages .pse-chevron{display:none}
 }
+/* Keep both the close and apply controls outside the scrolling content. */
+.pse-dialog.pse-piano-dialog .pse-tempo-panel[open]{
+ display:flex;flex-direction:column;position:fixed;inset:0;margin:auto;
+ width:min(366px,94vw);max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+ padding:0;overflow:hidden;color:var(--ref-ink);background:var(--ref-paper);font-size:15px;
+}
+.pse-tempo-panel>header,.pse-tempo-panel>footer{display:flex;align-items:center;justify-content:space-between;flex:none;padding:8px 16px}
+.pse-tempo-panel>header{border-bottom:1px solid var(--ref-line)}
+.pse-tempo-panel>footer{border-top:1px solid var(--ref-line)}
+.pse-dialog.pse-piano-dialog .pse-tempo-panel>header strong{margin:0;color:inherit;font-size:18px}
+.pse-dialog.pse-piano-dialog .pse-tempo-panel button{display:flex;align-items:center;justify-content:center;text-align:center;min-height:42px}
+.pse-dialog.pse-piano-dialog .pse-tempo-panel>header button,.pse-tempo-panel .pse-rate-controls button{max-width:44px;font-size:23px}
+.pse-tempo-panel>section{min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:14px 16px;touch-action:pan-y}
+.pse-tempo-panel .pse-field{display:grid;gap:5px;min-width:0;font-size:13px}
+.pse-tempo-panel :is(input,select){min-width:0;width:100%;height:42px;font-size:16px;box-sizing:border-box}
+.pse-rate-controls,.pse-tempo-pair{display:grid;gap:8px;grid-template-columns:44px minmax(0,1fr) 44px}
+.pse-tempo-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pse-tempo-panel .pse-rate-controls input{text-align:center;font-size:23px;font-weight:650;font-variant-numeric:tabular-nums}
+.pse-tempo-hint{color:var(--ref-muted);font-size:13px}
+.pse-tempo-error{color:#d23044;font-size:14px}
+.pse-tempo-error:empty{display:none}
+.pse-dialog.pse-reference-editor.pse-192 .pse-lower-head .pse-roll-advanced[open] .pse-roll-advanced-content{box-sizing:border-box;margin:0;max-height:calc(100dvh - 2 * max(40px,env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px)));overflow-y:auto}
+.pse-dialog.pse-piano-dialog .pse-tempo-panel :is(button,label){margin:0}
+.pse-dialog.pse-piano-dialog .pse-tempo-panel>footer button{width:100%}
+.pse-dialog.pse-piano-dialog .pse-tempo-panel>section>button,.pse-dialog.pse-piano-dialog .pse-rate-controls button{background:var(--ref-bg);color:var(--ref-blue);border-radius:10px}
+@media(min-width:530px) and (max-height:510px){
+ .pse-dialog.pse-piano-dialog .pse-tempo-panel[open]{width:min(640px,95vw)}
+ .pse-tempo-panel>section{grid-template-columns:1fr 1fr;gap:8px 14px;padding:8px 14px;align-items:end}
+ .pse-tempo-panel>section>button{grid-column:1;grid-row:2}
+ .pse-tempo-panel>section>.pse-tempo-hint{grid-column:1;grid-row:3}
+ .pse-tempo-panel>section>.pse-tempo-pair{grid-column:2;grid-row:1}
+ .pse-tempo-panel>header,.pse-tempo-panel>footer{padding:4px 14px}
+ .pse-tempo-panel .pse-field{gap:2px}
+ .pse-tempo-panel .pse-tempo-hint{font-size:12px}
+}

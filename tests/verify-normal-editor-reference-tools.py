@@ -28,8 +28,8 @@ with sync_playwright() as pw:
   before=g.bounding_box()['height'];d.locator('.pse-transport-options').click();assert tracks.is_hidden();assert g.bounding_box()['height']>before+60
   d.locator('.pse-transport-options').click();assert tracks.is_visible()
   d.locator('.pse-loop-btn').click();assert d.locator('.pse-loop-btn').get_attribute('aria-pressed')=='true';d.locator('.pse-loop-btn').click()
-  d.locator('.pse-tempo-quick').click();assert d.locator('.pse-roll-advanced').evaluate('e=>e.open');d.locator('.pse-close-tools').click()
-  d.locator('.pse-roll-advanced summary').first.click();d.locator('.pse-track-add').click();dd=p.locator('.ew-instrument-picker');dd.wait_for();dd.get_by_role('combobox').select_option('trumpet');dd.get_by_role('button',name='Añadir pista').click();p.wait_for_function("document.querySelectorAll('.pse-track-pick').length===4");
+  d.locator('.pse-tempo-quick').click();assert d.locator('.pse-tempo-panel[open]').is_visible();d.get_by_role('button',name='Cerrar metrónomo').click()
+  d.get_by_role('button',name='Añadir pista',exact=True).click();dd=p.locator('.ew-instrument-picker');dd.wait_for();dd.get_by_role('combobox').select_option('trumpet');dd.get_by_role('button',name='Añadir pista').click();p.wait_for_function("document.querySelectorAll('.pse-track-pick').length===4");
   assert not errors,errors;print('PASS fold, tempo, loop toggle, add track',w,h,flush=True);p.close();continue
   nav.evaluate("(e)=>{e.value=39;e.dispatchEvent(new Event('input',{bubbles:true}))}");p.wait_for_timeout(50)
   assert nav.get_attribute('aria-valuetext')=='Compás 40 de 48',(w,h,nav.get_attribute('aria-valuetext'))
@@ -40,7 +40,7 @@ with sync_playwright() as pw:
   tracks.get_by_role('button',name='Clarinete, compás 40',exact=True).click();p.wait_for_function("document.querySelector('.pse-track-pick[aria-pressed=true]')?.textContent==='Clarinete'");assert p.locator('dialog[open]').count()==1
   assert d.locator('.pse-navigation select').input_value()=='39'
   # Add a new instrument immediately in the same editor.
-  d.locator('.pse-track-add').click();dd=p.locator('.ew-instrument-picker');dd.wait_for();dd.get_by_role('combobox').select_option('trumpet');dd.get_by_role('button',name='Añadir pista').click();p.wait_for_function("document.querySelector('.pse-track-pick[aria-pressed=true]')?.textContent==='Trompeta en Si♭'");assert d.locator('.pse-track-pick').count()==4
+  d.get_by_role('button',name='Añadir pista',exact=True).click();dd=p.locator('.ew-instrument-picker');dd.wait_for();dd.get_by_role('combobox').select_option('trumpet');dd.get_by_role('button',name='Añadir pista').click();p.wait_for_function("document.querySelector('.pse-track-pick[aria-pressed=true]')?.textContent==='Trompeta en Si♭'");assert d.locator('.pse-track-pick').count()==4
   # Direct measure controls distinguish a complete ensemble change from the ordinary part edits.
   d.locator('.pse-track-measures').click();d.locator('.pse-roll-advanced').evaluate('e=>e.open=true');d.get_by_role('button',name='Copiar, pegar y eliminar compases',exact=True).click();panel=p.locator('.ew-measure-ops');panel.wait_for();panel.get_by_label('Desde',exact=True).select_option('39');panel.get_by_label('Hasta',exact=True).select_option('39');panel.get_by_role('button',name='Repetir',exact=True).click();panel.wait_for(state='detached');p.wait_for_function("document.querySelectorAll('.pse-track-measure').length===49")
   # Undo the global measure change while the new track is still selected.

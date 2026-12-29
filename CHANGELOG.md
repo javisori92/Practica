@@ -1,3 +1,9 @@
+## 1.1.196
+
+- El editor lee el tempo de la obra completa al cambiar de pista y utiliza las mismas indicaciones para la barra, la regla y la reproducción.
+- La indicación metronómica abre el panel Metrónomo. Permite escribir el tempo, subir o bajar un pulso, marcar el ritmo a toques y elegir figura, puntillo y posición del cambio.
+- El panel mantiene visibles los botones de cierre y aplicación en móvil. Configuración de la partitura dispone de desplazamiento interno.
+
 ## 1.1.195
 
 - MS Basic compatible conserva una capa de muestras por instrumento en partituras multipista. Cuando falta espacio, prioriza los timbres sobre capas adicionales de intensidad y estéreo.
