@@ -1,3 +1,10 @@
+## 1.1.204
+
+- Arcade entra en pausa al girar el móvil. Vuelve a vertical y pulsa Continuar para retomar la misma partida. Ajustes de teclado a 320 px, contraste, puntuación, mensajes MIDI y zoom del editor de melodías.
+- El reproductor simple prepara bloques de hasta cuatro canciones consecutivas en un mismo audio local. El salto dentro del bloque funciona aunque el navegador suspenda JavaScript. La preparación inicial puede tardar más. Los límites de duración, formato y memoria pueden acortar los bloques. Entre bloques se necesita que el sistema permita continuar la reproducción.
+- Nombres de nota por parte y pentagrama, con espacio adicional para los acordes densos. Ajustes en la búsqueda, los controles de sesión, Vista y ayudas, la altura del piano y la vista Mixta.
+- Editor y grabadoras con controles adaptables, apertura de Guardar tras importar .record, mejor contraste y más espacio útil en pantallas bajas. Mejoras en Mis interpretaciones, Récords y Ajustes con texto ampliado.
+
 ## 1.1.203
 
 - Reproductores y editor: seguimiento de la voz melódica por contexto, registro, continuidad y ritmo. Equilibrio automático y acotado entre melodía y acompañamiento, sin sustituir el mezclador ni las dinámicas expresamente indicadas.

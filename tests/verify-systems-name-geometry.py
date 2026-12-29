@@ -29,12 +29,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(site)));threading.Thread(target=server.serve_forever,daemon=True).start()
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=sys.argv[1],args=['--no-sandbox','--mute-audio'])
- for w,h,mob in [(390,844,True),(1180,820,True),(1440,900,False)]:
+ for w,h,mob in [(320,568,True),(390,844,True),(1180,820,True),(1440,900,False)]:
   for dense in [False,True]:
    pg=b.new_page(viewport={'width':w,'height':h},has_touch=mob,is_mobile=mob,service_workers='block');errors=[];pg.on('pageerror',lambda e:errors.append(str(e)));pg.on('console',lambda e:print('console',e.type,e.text[:170],flush=True) if e.type in ('warning','error') and '404' not in e.text else None)
    pg.goto(f'http://127.0.0.1:{server.server_port}/');pg.set_default_timeout(12000)
    pg.locator('input[name=name]').fill('QA Names');pg.locator('select[name=instrument]').select_option('piano');pg.get_by_role('button',name='Crear usuario').click();pg.wait_for_function('window.playerQA',timeout=20000)
-   if pg.locator('#pianoSoundWelcomeKeep').is_visible():pg.locator('#pianoSoundWelcomeKeep').click()
+   pg.wait_for_function("window.playerQA");pg.locator('#pianoSoundWelcomeKeep').click()
    pid=pg.evaluate('x=>playerQA.seed(x)',xml(dense))
    pg.locator('#homePage [data-flow=player]').click()
    pg.locator('#pieces [data-piece]').filter(has_text=f'QA Names {dense}').click()
@@ -52,8 +52,8 @@ with sync_playwright() as pw:
    assert before['geom']==after['geom'],(before['geom'],after['geom'])
    assert before['dom']==after['dom'],(before['dom'],after['dom'])
    assert len(after['labels'])>0
-   # Only extreme density may exceed fixed engraving clearance.
-   if not dense:assert after['omitted']==0,(after['omitted'],after['expected'],after['missing'])
+   # Even dense chords must retain their written attack labels.
+   assert after["omitted"]==0 and len(after["labels"])==after["expected"],(after['omitted'],after['expected'],after['missing'])
    for row in pg.evaluate("()=>PulsoEngrave.qaNames().geom"):
     labels=row["labels"]
     for i,a in enumerate(labels):

@@ -13,8 +13,10 @@ const copy=JSON.stringify(rows),{chart,plan,out}=build(rows);
 assert.equal(JSON.stringify(rows),copy);
 assert.equal(plan.length,out.length);
 for(let i=0;i<plan.length;i++){
- assert.equal(out[i].note,plan[i].note);eq(out[i].on,plan[i].on);eq(out[i].keyEnd,plan[i].keyEnd);assert(out[i].end>=plan[i].end);
- eq(out[i].gain,plan[i].gain); // explicit written expression keeps the original gain contour
+ assert.equal(out[i].note,plan[i].note);eq(out[i].on,plan[i].on);if(out[i].autoLegato)assert(out[i].keyEnd>out[i].on&&out[i].keyEnd<=out[i].end);else eq(out[i].keyEnd,plan[i].keyEnd);assert(out[i].end>=plan[i].end);
+ // Dynamics remain the base level under the metric accents introduced in 1.1.203.
+ const ratio=(out[i].velocityScale??1)/(plan[i].velocityScale??1);
+ eq(out[i].gain,plan[i].gain*Math.pow(ratio,1.45));
 }
 assert(out[0].end>plan[0].end+0.12,'recognizable arpeggio sustains acoustically');
 assert(out[0].end<=chart.clock.secAt(1.5)+1e-8&&chart.clock.secAt(1.5)-out[0].end<.015,'clear at chord change without an audible silence');
@@ -26,10 +28,19 @@ for(const i of [out.length-2,out.length-1])eq(out[i].end,plan[i].end); // isolat
 assert.equal(A.expressiveBacking(chart,plan,false),plan); // off == original
 assert.equal(chart.code,build(rows).chart.code);
 assert.equal(A.judge(chart).finish(chart.duration+.22).points,A.judge(A.challenge(piece,melody,rows,ctx.PulsoTimeline.timeline(piece))).finish(chart.duration+.22).points);
+function checkWrittenPedal({out,plan}){
+ for(const [i,e] of out.entries()){
+  // Automatic legato can close a short articulation gap without adding pedal.
+  if(e.autoLegato && e.note.playback.sustainUntil==null){
+   assert(Math.abs(e.end-plan[i].end)<.05);
+   assert(e.end<=e.on+e.note.duration*.5+1e-8);
+  }else eq(e.end,plan[i].end);
+ }
+}
 const marked=build([n(48,0,.5,{}, {sustainUntil:1.75}),n(52,.5,.5),n(55,1,.5)]);
-assert(marked.chart.explicitPedal);for(let i=0;i<marked.plan.length;i++)eq(marked.out[i].end,marked.plan[i].end);
+assert(marked.chart.explicitPedal);checkWrittenPedal(marked);
 const metadataOnly=build(rows,{...piece,tracks:[{playbackPedals:[{beat:0,value:127}]}]});
-assert(metadataOnly.chart.explicitPedal);for(let i=0;i<metadataOnly.plan.length;i++)eq(metadataOnly.out[i].end,metadataOnly.plan[i].end);
+assert(metadataOnly.chart.explicitPedal);checkWrittenPedal(metadataOnly);
 const dynamics=build([n(48,0,.5,{}, {velocity:78,measuredVelocity:true}),n(52,.5,.5),n(55,1,.5)]);
 eq(dynamics.out[0].end,dynamics.plan[0].end);
 console.log('PASS expressive backing: unchanged attacks, written durations, current rules and dynamics ratios; arpeggio/harmony release, rests, repeated pitch, recorded velocity, explicit pedal, opt-out');

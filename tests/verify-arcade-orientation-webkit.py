@@ -34,15 +34,15 @@ with sync_playwright() as pw:
   pg.set_viewport_size({'width':landscape[0],'height':landscape[1]});pg.locator('#arcadeRotate').wait_for()
   assert pg.locator('#arcadeRotateNotice').is_visible() and not pg.locator('#arcadeGame').is_visible()
   pg.wait_for_timeout(500);assert not pg.locator('#arcadeResult').is_visible()
-  pg.set_viewport_size({'width':portrait[0],'height':portrait[1]});pg.locator('#arcadeLobby').wait_for();assert not pg.locator('#arcadeGame').is_visible()
-  pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for(timeout=15000);assert pg.locator('#arcadeRecordValue').inner_text()=='1.234'
+  pg.set_viewport_size({'width':portrait[0],'height':portrait[1]});pg.locator('#arcadeInterruptedContinue').wait_for();assert pg.locator('#arcadeGame').is_visible()
+  pg.locator('#arcadeInterruptedContinue').click();pg.locator('#arcadeInterrupted').wait_for(state='hidden');assert pg.locator('#arcadeRecordValue').inner_text()=='1.234'
   pg.set_viewport_size({'width':landscape[0],'height':landscape[1]});pg.locator('#arcadeRotate').wait_for()
   pg.locator('#arcadeExit').click();pg.locator('#arcadeConfirmApply').click();pg.locator('#arcadeDialog').wait_for(state='hidden');pg.locator('#homeBrand').click()
   # Main practice is unaffected in landscape.
   pg.locator('#newLesson').click();assert pg.locator('#downloadMidi').count()==0
   pg.locator('#pieces [data-piece=demo]').click();pg.locator('#setupStart').wait_for();pg.locator('#viewOptions [data-view=roll]').click();pg.locator('#setupStart').click();pg.locator('#scoreIntroStart').click(timeout=45000);pg.wait_for_function("document.body.classList.contains('live-session')")
   assert not pg.locator('#arcadeRotate').is_visible();assert not errors,errors
-  pg.close();print('PASS phone',portrait,landscape,'blocked, rotate, abort, retry, preserved record, landscape practice',flush=True)
+  pg.close();print('PASS phone',portrait,landscape,'blocked, rotate, pause, resume, preserved record, landscape practice',flush=True)
  for label,ua,touch,w,h in [('iPad',IPAD,True,1180,820),('desktop',None,False,896,414),('Android tablet','Mozilla/5.0 (Linux; Android 15; Tablet) Safari',True,1280,800)]:
   options={'viewport':{'width':w,'height':h},'has_touch':touch,'is_mobile':touch}
   if ua:options['user_agent']=ua

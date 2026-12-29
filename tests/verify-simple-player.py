@@ -47,14 +47,19 @@ with sync_playwright() as pw:
    pg.locator('.sp-art').click()
    assert pg.locator('#simplePlayer').evaluate('el=>el.classList.contains("expanded")')
    pg.locator('#simplePlayer header button').last.click()
-   before=int(pg.locator('.sp-time input').input_value())
+   # Cross a track boundary with the document frozen. An ended callback
+   # alone cannot advance the playhead inside track two during this time.
+   pg.locator('.sp-time input').fill('980')
+   pg.wait_for_timeout(70)
    session=pg.context.new_cdp_session(pg)
    session.send('Page.setWebLifecycleState',{'state':'frozen'})
    time.sleep(2)
    session.send('Page.setWebLifecycleState',{'state':'active'})
    pg.wait_for_timeout(250)
-   assert int(pg.locator('.sp-time input').input_value())>before+70
-  pg.locator('.sp-time input').fill('980')
+   assert pg.locator('.sp-info strong').text_content()=='QA compatible 2'
+   assert 45<int(pg.locator('.sp-time input').input_value())<500
+   print('Passed frozen transition',pg.locator('.sp-time input').input_value())
+  else:pg.locator('.sp-time input').fill('980')
   pg.wait_for_function('document.querySelector(".sp-info strong").textContent==="QA compatible 2"')
   pg.wait_for_function('document.querySelector(".sp-time input").value>0')
   pg.locator('.sp-controls button').nth(2).click()

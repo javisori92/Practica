@@ -5,7 +5,7 @@ assert(first>0&&last>first);
 const notes=[60,64,67,62].map((midi,i)=>({i,midi,at:i*.5,end:i*.5+.5,length:.5,long:true,minimum:.375,targetDuration:.5,fullRatio:.75,window:.165,weight:1})),game=A.judge({notes,duration:2});
 const listeners=new Map(),presses=new Map(),calls=[],docCalls=[];let capture=0;
 const keyboard={addEventListener:(type,fn,opt)=>{listeners.set(type,{fn,opt});},setPointerCapture:()=>capture++};
-const ctx={root:{ontouchstart:null,navigator:{maxTouchPoints:5}},mode:'playing',keyboard,document:{addEventListener:(...args)=>docCalls.push(args)},presses,attempt:true,diagLog:()=>{},roundMs:x=>x,keyAt:p=>p.m,down:(id,m,e,p)=>{if(presses.has(id))return;presses.set(id,{m,x:p.clientX,y:p.clientY});calls.push(['down',id,m]);game.on(m,e.at,id)},up:(id,e)=>{if(!presses.has(id))return;calls.push(['up',id]);presses.delete(id);game.off(id,e.at)}};
+const ctx={inputMode:'touch',root:{ontouchstart:null,navigator:{maxTouchPoints:5}},mode:'playing',keyboard,document:{addEventListener:(...args)=>docCalls.push(args)},presses,attempt:true,diagLog:()=>{},roundMs:x=>x,keyAt:p=>p.m,down:(id,m,e,p)=>{if(presses.has(id))return;presses.set(id,{m,x:p.clientX,y:p.clientY});calls.push(['down',id,m]);game.on(m,e.at,id)},up:(id,e)=>{if(!presses.has(id))return;calls.push(['up',id]);presses.delete(id);game.off(id,e.at)}};
 vm.runInNewContext(src.slice(first,last),ctx);
 const pt=(identifier,m)=>({identifier,m,clientX:m,clientY:100});
 const emit=(type,at,changedTouches=[],opts={})=>{let prevented=false;listeners.get(type).fn({type,at,changedTouches,timeStamp:at*1000,cancelable:true,preventDefault(){prevented=true},...opts});return prevented};

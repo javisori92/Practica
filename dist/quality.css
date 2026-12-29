@@ -1,0 +1,88 @@
+/* Small screens and zoom. Keep native music paper independent of the UI theme. */
+html body.focus-mode :is(#stop,#restart):not([hidden]){
+ width:auto!important;min-width:max-content!important;max-width:none!important;
+ padding-inline:6px!important;flex:none!important;white-space:nowrap;font-size:13px!important
+}
+html body.focus-mode:not([data-flow=player]) #pianoToolbar .transport{
+ flex:0 0 auto!important;width:auto!important;max-width:none!important;gap:3px!important
+}
+@media(max-width:425px){
+ body.focus-mode:not([data-flow=player]) #pianoToolbar{gap:2px!important;padding-inline:3px!important}
+ body.focus-mode:not([data-flow=player]) #pianoToolbar :is(.focus-heading,#exitFocus,#studioMore){min-width:40px!important;width:40px!important;flex:0 0 40px!important}
+ body.focus-mode:not([data-flow=player]) #pianoToolbar #studioView{padding:2px!important;min-width:0!important;flex:1 1 61px!important;max-width:85px!important;font-size:11px!important}
+}
+#studioOptionsDialog[open]{display:flex;flex-direction:column;max-height:calc(100dvh - 16px);box-sizing:border-box}
+#studioOptionsDialog :is(header,#studioOptionsDone){flex:none}
+#studioOptionsDialog #studioOptionsBody{min-height:0;min-width:0;overflow:auto;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))!important}
+#studioOptionsDialog #studioOptionsBody>*{min-width:0!important;max-width:100%!important;width:100%!important;box-sizing:border-box;grid-column:auto}
+#studioOptionsDialog #studioOptionsBody .stage-top:not([hidden]){display:flex!important;flex-wrap:wrap!important;height:auto;gap:5px!important;justify-content:center}
+#studioOptionsDialog #viewOptions{display:flex;flex-wrap:wrap;max-width:100%}
+#studioOptionsDialog #studioOptionsBody .score-zoom-controls>div:not(.output-peak){display:flex;gap:6px;min-width:0;flex-wrap:wrap}
+#studioOptionsDialog #studioOptionsBody input[type=range]{width:auto!important;min-width:60px!important;flex:1 1 72px}
+#studioOptionsDialog label{flex-wrap:wrap;max-width:100%;overflow-wrap:anywhere}
+#studioOptionsDialog input[type=checkbox]{flex:none;width:22px}
+#studioOptionsDialog .engraved-tools{flex-wrap:wrap!important}
+html[data-appearance=dark] :is(#studioOptionsDialog,#playerOptionsDialog) :is(.segments,.segments button:not(.selected):not([aria-pressed=true]),#playerFaster,#playerSlower,#playerTempoReset,#playerLoop button,#playerLoopReset){
+ background:#30435c!important;color:#f4f8ff!important;border-color:#536b85!important
+}
+html[data-appearance=dark] :is(#studioOptionsDialog output,#scoreProgress,#micRequest,.mic-note){background:#21344d!important;color:#f2f7ff!important}
+html[data-appearance=dark] .pse-dialog .pse-pedal-label{background:#d0daea!important;color:#172e47!important}
+body[data-wind-view=windmix] #engravedVertical .engraved-vheading,
+body[data-wind-view=windmix] #engravedVertical .engraved-vheading>*{font-size:13px!important;line-height:1.15!important;padding-block:1px!important;margin-block:0!important;min-height:0!important}
+body[data-wind-view=windmix] #engravedVertical .engraved-vheading{max-height:42px;overflow:auto}
+html body.focus-mode[data-flow=player] #playerSeekBar{width:100%!important;max-width:none!important;min-width:0!important;justify-self:stretch;box-sizing:border-box}
+html body.focus-mode[data-flow=player] #playerSeekBar #playerSeek{min-width:0!important;max-width:none!important;flex:1 1 0%!important;width:100%!important}
+#arcadeDialog #arcadeEditMelody{color:#f3f9ff!important;background:#294769!important;border-color:#7293b6!important}
+#arcadeDialog .arcade-score-hud strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(min-width:1000px){#arcadeDialog{width:100vw;height:100dvh}}
+@media(max-width:380px){
+ .pse-dialog.pse-reference-editor .pse-workspace-top .pse-quick-nav{display:flex;flex-direction:column;justify-content:center;gap:0;min-width:0}
+ .pse-dialog.pse-reference-editor .pse-workspace-top .pse-quick-nav output{font-size:10px;line-height:14px;min-width:0;width:100%;padding:0;text-align:center;letter-spacing:-.3px}
+ .pse-dialog.pse-reference-editor .pse-workspace-top .pse-quick-nav input{min-width:0;width:100%;height:22px}
+ .pse-dialog.pse-reference-editor .pse-workspace-top .pse-navigation{gap:1px!important}
+}
+.pse-dialog .pse-local-panel[open][aria-label=Archivo]{display:flex!important;flex-direction:column;overflow:hidden;max-height:calc(100dvh - 18px);gap:10px}
+.pse-dialog .pse-local-panel[aria-label=Archivo]>div{min-height:0;overflow:auto}
+.pse-dialog .pse-local-panel[aria-label=Archivo]>button{flex:none}
+.pse-dialog .pse-local-panel[aria-label=Archivo] .pse-footer-row{height:auto!important;display:flex!important;flex-direction:column;align-items:stretch;gap:6px}
+.pse-dialog .pse-local-panel[aria-label=Archivo] :is(button,summary){height:auto!important;min-height:44px!important;padding:8px!important;white-space:normal!important}
+.pse-dialog .pse-local-panel[aria-label=Archivo] .pse-icon-caption{display:inline!important}
+.wf-dialog.wf-active .wf-tools{position:sticky;top:0;z-index:3;background:var(--paper,#fff)}
+@media(max-width:480px){
+ .wf-dialog :is(.wf-field,.wf-choose>*,.wf-edit label){min-width:0;width:100%;flex-basis:100%}
+ .wf-dialog :is(select,input){max-width:100%;box-sizing:border-box}
+ .wf-dialog.wf-active :is(.wf-head,.wf-info,.wf-status){margin-block:2px;padding-block:3px}
+ #rankingPage .rank-tabs{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));height:auto;overflow:visible}
+ #rankingPage .rank-tabs button{min-width:0!important;white-space:normal!important;overflow-wrap:anywhere;height:auto}
+ #rankTabHistory{grid-column:1/-1}
+ #rankingPage :is(#rankLevel,#rankDifficultyWrap,#rankDifficulty){width:100%;min-width:0;grid-column:1/-1;flex-basis:100%}
+ .tuner-actions:has(#micSettingsSave){display:flex!important;flex-wrap:wrap}
+ .tuner-actions :is(#micSettingsSave,#micSettingsCancel){flex:1 1 7rem;max-width:100%;height:auto;white-space:normal;overflow-wrap:anywhere}
+}
+@media(orientation:landscape) and (max-height:500px){
+ body.ensemble-listening.focus-mode[data-flow=player][data-piano-keyboard=true] #keyboard{max-height:25dvh!important}
+ #simplePlayer .sp-controls button:not(:nth-child(3)){width:44px;height:44px}
+ #simplePlayer .sp-controls{gap:4px}
+ .pse-dialog.pse-reference-editor .pse-track-timeline{flex-basis:clamp(74px,21dvh,100px)}
+ .pse-dialog .pse-native-heading,.pse-dialog .pse-native-heading>*{font-size:13px!important;line-height:1.1!important;padding-block:1px!important;margin-block:0!important}
+ #pianoFreeDialog .pf-actions:not([hidden]){position:absolute;inset:52px 0 0 auto;width:min(460px,90%);max-height:none;z-index:25;background:var(--paper,#fff);box-shadow:-5px 0 25px #0003}
+ #recitalRecordingsDialog[open]:has(#rrDetail:not([hidden])){display:grid;grid-template-columns:minmax(135px,28%) minmax(0,1fr);gap:8px;padding:8px}
+ #recitalRecordingsDialog>.rr-head{grid-column:1/-1}
+ #recitalRecordingsDialog .rr-list{grid-column:1;max-height:66dvh}
+ #recitalRecordingsDialog #rrDetail{grid-column:2;grid-row:2/span 5;gap:3px}
+ #recitalRecordingsDialog #rrCanvas{height:clamp(96px,32dvh,154px)}
+ #recitalRecordingsDialog .rr-actions{position:sticky;bottom:0;background:var(--paper,#fff);z-index:2}
+}
+html body.focus-mode #pianoToolbar .transport :is(#stop,#restart):not([hidden]){width:70px!important;min-width:70px!important;flex:0 0 70px!important;padding:0!important}
+html body.focus-mode #pianoToolbar .transport:has(#stop:not([hidden])){min-width:143px!important;width:auto!important;gap:3px!important}
+@media(max-width:355px){
+ html body.focus-mode #pianoToolbar #studioView:not([hidden]){flex:1 1 54px!important;width:54px!important;padding:0!important}
+}
+.pse-dialog.pse-piano-dialog .pse-local-panel[aria-label=Archivo] .pse-footer-row :is(button,summary){flex:none!important;min-height:44px!important;height:auto!important;max-height:none;line-height:1.3}
+html body.focus-mode #pianoToolbar .transport :is(#stop,#restart)::before{content:none!important}
+html body.focus-mode #pianoToolbar .transport :is(#stop,#restart) svg{display:none!important}
+
+@media(max-width:480px) and (orientation:portrait){
+ .wf-dialog.wf-active .wf-canvas-wrap{height:clamp(170px,41dvh,310px)}
+}
+html[data-appearance=dark] :is(#pianoFreeDialog .pf-actions,.wf-dialog.wf-active .wf-tools,#recitalRecordingsDialog .rr-actions){background:#1b2b40}

@@ -7,7 +7,7 @@ const c=capture({transpose:-9,anchor:10});
 c.onNoteOn(60,10.123456789);c.onNoteOff(60,10.456789123,{evidence:'acoustic',reason:'silence'});
 c.onNoteOn(62,10.8123);c.onNoteOff(62,11.4321,{evidence:'unknown',reason:'pitch-lost'});
 c.onNoteOn(60,11.523);const notes=c.finish(12.1);
-assert.equal(notes[0].midi,69);assert.equal(noteName(69),'La4');
+assert.equal(notes[0].midi,69);assert.equal(noteName(69),'La3'); // Notación franco-belga por defecto
 assert.equal(notes[0].start,10.123456789-10);assert.equal(notes[0].end,10.456789123-10);
 assert.equal(notes[1].evidence,'unknown');assert.equal(notes[2].evidence,'unknown');assert.equal(notes[2].reason,'capture-ended');
 const data={format:'practica-wind-free',version:1,id:'r1',title:'QA aislada',performer:'QA',instrument:'alto-sax',transpose:-9,referenceHz:442,created:123456,duration:12.1-10,notes};
