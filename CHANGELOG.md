@@ -1,3 +1,14 @@
+## 1.1.185
+
+- Práctica y reproductor en continuo: el fondo y degradado de las claves fijas cubren toda la altura musical, incluidos el pentagrama inferior y los nombres al desplazar una vista previa.
+- Los nombres de notas usan ajustes locales de tamaño y posición. La geometría sin nombres es la referencia; solo se acepta una redistribución nativa pequeña cuando resuelve colisiones, conservando el tamaño de las figuras incluso con zoom. Si la densidad excepcional supera el espacio razonable, se evita deformar la partitura.
+- Editor: seleccionar notas en la partitura sitúa el cursor de reproducción en el mismo tiempo escrito en todas las pistas y el piano roll, también con selección múltiple.
+- Al editar la notación, la vista previa anterior permanece visible hasta sustituirse por el nuevo grabado; se conserva el desplazamiento y se muestra «Actualizando vista previa…». Durante la actualización se bloquean las zonas de toque antiguas para evitar modificar una nota equivocada.
+- La selección contextual permite quitar barras dobles, repeticiones, casillas, ligaduras completas o enlaces de unión inequívocos, matices, reguladores y articulaciones compatibles. Elimina las parejas estructurales sincronizadas y mantiene el resto de la música; Deshacer restaura la marca.
+- Selecciona uno o varios compases para añadir casilla 1ª o 2ª de repetición directamente desde Partitura.
+- Cambios de tonalidad y compás desde el compás seleccionado en Partitura o Barras. Armadura escrita de la pista actual o cambio global respetando la transposición instrumental; el compás cambia de forma atómica en todas las partes hasta la siguiente indicación. Se rechazan cambios que recortarían notas o invalidarían vínculos.
+- Reproducción del editor: cursor compuesto en una capa ligera independiente, posición compartida entre notación, pistas y piano roll, interpolación visual acotada al reloj de salida y controles de transporte actualizados con menor frecuencia. La programación de audio y los saltos de repetición siguen el reloj original.
+
 ## 1.1.184
 
 - Nombres de notas: solo aparecen en los ataques, no en las continuaciones de ligaduras de unión. Las nuevas notas de un acorde mixto conservan su nombre.

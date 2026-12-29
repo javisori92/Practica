@@ -1,5 +1,5 @@
 // Pin the public app shell to one installed release; never intercept outside this app.
-const CACHE = 'practica-static-v1.1.184';
+const CACHE = 'practica-static-v1.1.185';
 const RELEASE = CACHE.slice('practica-static-v'.length);
 const ENGINE_CACHE = 'practica-engine-v1.2.1';
 const BASE = new URL(self.registration.scope);

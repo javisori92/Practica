@@ -221,6 +221,79 @@ function* synchronizedMeasurePartSteps(xml,label='Verificando compases'){
  return {rows,count:base.length};
 }
 function synchronizedMeasureParts(xml){const steps=synchronizedMeasurePartSteps(xml);let step;do{step=steps.next();}while(!step.done);return step.value;}
+// Signature changes use a private copy of every affected part. The musical
+// document is swapped only after every part and the shared timeline validate.
+function keyShifts(model){
+ let shift=0;
+ const natural=[0,2,4,5,7,9,11],circle=[0,2,4,-1,1,3,5],out=[];
+ for(const m of model.measures){
+  for(const a of kids(m.node,'attributes'))for(const t of kids(a,'transpose')){
+   if(t.hasAttribute('number')||child(t,'double'))throw Error('Esta pista tiene una transposición especial. Aplica la tonalidad solo a la pista actual.');
+   const raw=txt(t,'chromatic'),chrom=Number(raw),d=txt(t,'diatonic'),diatonic=Number(d);
+   if(!raw||!Number.isInteger(chrom))throw Error('No se puede comprobar la transposición escrita. Aplica la tonalidad solo a la pista actual.');
+   if(!d){if(chrom%12===0){shift=0;continue;}throw Error('Falta la transposición diatónica. Aplica la tonalidad solo a la pista actual.');}
+   if(!Number.isInteger(diatonic))throw Error('Transposición diatónica no válida.');
+   const step=((diatonic%7)+7)%7,alter=chrom-(natural[step]+12*Math.floor(diatonic/7));
+   if(Math.abs(alter)>2)throw Error('No se puede determinar la armadura transpositora con seguridad.');
+   shift=circle[step]+7*alter;
+  }
+  out.push(shift);
+ }
+ return out;
+}
+function editEnsembleSignature(xml,{kind,index,partId,fifths,mode,numer,denom}={}){
+ const api=root.PulsoPianoEditor,{rows,count}=synchronizedMeasureParts(xml);
+ if(!Number.isSafeInteger(index)||index<0||index>=count)throw Error('Selecciona el comienzo de un compás escrito.');
+ if(!['key-change','meter-change'].includes(kind))throw Error('Cambio de signatura desconocido.');
+ const models=rows.map(row=>{const model=measurePartModel(xml,row.id);return {row,model,shifts:kind==='key-change'?keyShifts(model):null};});
+ const source=models.find(x=>x.row.id===partId);
+ if(kind==='key-change'&&(!source||!Number.isInteger(fifths)||Math.abs(fifths)>7||!['major','minor'].includes(mode)))throw Error('Tonalidad no válida.');
+ const flag=kind==='meter-change'?'explicitTime':'explicitKey';
+ // Restore the original common context at the next explicit mark in ANY
+ // part, including parts that omit redundant time/key declarations.
+ let end=index+1;while(end<count&&!models.some(({model})=>model.measure(end)[flag]))end++;
+ let concert=null;
+ if(kind==='key-change'){
+  const active=source.model.measure(index),shift=source.shifts[index];
+  const oldConcert=active.fifths+shift;
+  concert=fifths+shift;
+  const mod12=x=>((x%12)+12)%12;
+  for(const {row,model,shifts} of models){
+   const current=model.measure(index),ownShift=shifts[index];
+   if(mod12(current.fifths+ownShift)!==mod12(oldConcert)||active.mode!=='unspecified'&&current.mode!=='unspecified'&&current.mode!==active.mode)throw Error('La pista «'+row.name+'» tiene otra tonalidad de concierto. Aplica el cambio solo a la pista actual.');
+   for(let i=index+1;i<end;i++)if(shifts[i]!==ownShift)throw Error('Hay un cambio de transposición en el intervalo. Aplica la tonalidad solo a la pista actual.');
+  }
+ }
+ const changes=[];
+ for(const {row,model,shifts} of models){
+  try{
+   if(kind==='meter-change')api.applyMeter(model,index,numer,denom,end);
+   else{
+    let desired=concert-shifts[index];
+    // Retain the requested spelling whenever possible; only choose the
+    // enharmonic equivalent if seven accidentals would be exceeded.
+    while(desired>7)desired-=12;while(desired<-7)desired+=12;
+    const restore=end<count&&!model.measure(end).explicitKey?{fifths:model.measure(end).fifths,mode:model.measure(end).mode}:null;
+    api.applyKey(model.measure(index),desired,mode);
+    if(restore){
+     api.applyKey(model.measure(end),restore.fifths,restore.mode==='unspecified'?mode:restore.mode);
+     if(restore.mode==='unspecified')kids(model.measure(end).node,'attributes').flatMap(a=>kids(a,'key')).at(-1)?.querySelector('mode')?.remove();
+    }
+   }
+   let checked=api.parse(api.serialize(model),{mono:model.kind==='mono-roll',measureOnly:true});
+   if(kind==='key-change'){api.fixAccidentals(checked,index,end-1);checked=api.parse(api.serialize(checked),{mono:model.kind==='mono-roll',measureOnly:true});}
+   // Compare authored pitches and their local rhythmic positions. Only
+   // full-measure rests and padding may change as meters are resized.
+   const before=model.measures.map(m=>m.notes.filter(n=>!n.rest).map(n=>[n.staff,n.voice,n.midi,n.at/m.div,n.duration/m.div]));
+   const after=checked.measures.map(m=>m.notes.filter(n=>!n.rest).map(n=>[n.staff,n.voice,n.midi,n.at/m.div,n.duration/m.div]));
+   if(JSON.stringify(before)!==JSON.stringify(after))throw Error('El cambio alteraría notas escritas.');
+   changes.push({id:row.id,part:checked.part});
+  }catch(e){throw Error('Pista «'+row.name+'»: '+e.message);}
+ }
+ const resultDoc=parse(xml);for(const {id,part} of changes)root.PracticaVoiceTrack.replaceVoice({doc:resultDoc,id},part);
+ const result=serialize(resultDoc);synchronizedMeasureParts(result);
+ return result;
+}
 function* copyEnsembleMeasureSteps(xml,start,end,ids){
  const {rows,unique}=selectedMeasureParts(xml,ids),api=root.PulsoPianoEditor;
  yield* synchronizedMeasurePartSteps(xml);
@@ -501,18 +574,31 @@ async function open(options={}){
    if(current){current.handover();current=null;}else if(dlg.open){childOpen=true;dlg.close('edit');}
    selection=id;measure=Math.max(0,Math.min(currentParts().find(p=>p.id===id).count-1,at));childOpen=true;
    const context={id,trackMix,transfer,rename,partNames:currentParts, name:currentParts().find(p=>p.id===id)?.name,rows:trackRows,playback:rollPlayback,playbackXml:local=>merge(xml,id,local),isTrackVisible:v=>v===selection||rollTracks.has(v),toggleTrack:toggleRollTrack,setTracks:setRollTracks,allTracksVisible:()=>rollTrackIds().every(v=>v===selection||rollTracks.has(v)),dirty:()=>dirty,checkpoint:checkpointDocument,discardDraft:()=>draftHandle?.clear(),canUndo:()=>undo.length>0,canRedo:()=>redo.length>0,
-    setTitle:v=>{if(v.trim()){name.value=v.trim();dirty=true;}},canExportNative:!!options.onExportNative,canExportHtml:!!options.onExportHtml,exportDocument:exportDocumentDirect,selectTrack:(v,m,staff)=>switchPart(v,m,{staff,fromOverview:true}).catch(e=>current?.message(e.message,true)),addTrack:addInstrumentDirect,removeTrack:removeInstrumentDirect,duplicateTrack:duplicateInstrumentDirect,editInstrument:editInstrumentDirect,exercise:options.onSave?exerciseDirect:null,practice:options.practice,saveAs:options.onSave?saveAsDirect:null,unfoldCopy:options.onSave?unfoldCopyDirect:null,revision:()=>xml,navigationState:currentNavigation,navigationEdit:editNavigationDirect,notationEdit:editNotationDirect,addMeasure:addMeasureDirect,hasMeasureClipboard:()=>!!measureClipboard,measureOps:async (m,range,directKind)=>{if(busy||transitioning)return;busy=true;const host=current?.element;if(host)host.dataset.saving='true';try{await commitCurrent();measure=m;busy=false;if(host)delete host.dataset.saving;openMeasureOps(range,directKind);}catch(e){current?.message(e.message,true);}finally{busy=false;if(host)delete host.dataset.saving;}},undo:()=>swapDirect(undo,redo),redo:()=>swapDirect(redo,undo),arcade:arcadeDirect};
+    setTitle:v=>{if(v.trim()){name.value=v.trim();dirty=true;}},canExportNative:!!options.onExportNative,canExportHtml:!!options.onExportHtml,exportDocument:exportDocumentDirect,selectTrack:(v,m,staff)=>switchPart(v,m,{staff,fromOverview:true}).catch(e=>current?.message(e.message,true)),addTrack:addInstrumentDirect,removeTrack:removeInstrumentDirect,duplicateTrack:duplicateInstrumentDirect,editInstrument:editInstrumentDirect,exercise:options.onSave?exerciseDirect:null,practice:options.practice,saveAs:options.onSave?saveAsDirect:null,unfoldCopy:options.onSave?unfoldCopyDirect:null,revision:()=>xml,navigationState:currentNavigation,navigationEdit:editNavigationDirect,notationEdit:editNotationDirect,signatureEdit:editSignatureDirect,addMeasure:addMeasureDirect,hasMeasureClipboard:()=>!!measureClipboard,measureOps:async (m,range,directKind)=>{if(busy||transitioning)return;busy=true;const host=current?.element;if(host)host.dataset.saving='true';try{await commitCurrent();measure=m;busy=false;if(host)delete host.dataset.saving;openMeasureOps(range,directKind);}catch(e){current?.message(e.message,true);}finally{busy=false;if(host)delete host.dataset.saving;}},undo:()=>swapDirect(undo,redo),redo:()=>swapDirect(redo,undo),arcade:arcadeDirect};
    current=api.open({xml:part,...mode,partDraft:true,partLabel:context.name,initialMeasure:measure,recoveryRecord:!viewState&&options.recoveryRecord?.track===id?options.recoveryRecord:null,initialStaff:staff,durationPreference:viewState||options.durationPreference,initialTitle:name.value,commonMeterTempo:true,fixedMeasureCount:true,workspace:context,keepOpenAfterSave:options.keepOpenAfterSave!==false,saveLabel:options.saveLabel||'Guardar copia',onSave:async v=>{if(current?.snapshot().dirty)await refresh(merge(xml,id,v.xml));await saveDocument();},onSaveFile:options.onSaveFile?async()=>{await commitCurrent();return options.onSaveFile({xml:root.PracticaScoreFiles?.finalizePickup?.(xml)||xml,title:name.value});}:undefined,onClose:reason=>{if(current?.element?.isConnected)return;current=null;childOpen=false;closing=true;draftHandle?.detach();dlg.remove();options.onClose?.(reason);}});
    if(viewState){current.restore({...viewState,sameTrack:selection===viewState.track});if(at!==viewState.measure){if(fromOverview)current.seekFromOverview(measure);else current.seek(measure);}}
    if(status.textContent)current.message(status.textContent);
    return current;
   }catch(e){if(current)current.message(e.message,true);else{message(e.message);childOpen=false;for(const el of doc().querySelectorAll('.pse-piano-dialog:not([open])'))el.remove();if(previous&&previous.id!==id){transitioning=false;try{await switchPart(previous.id,previous.measure,{skipCommit:true,staff:previous.staff});current?.message(e.message,true);return current;}catch{}}if(previous){const preserved=xml;dlg.remove();return openProtected({...options,xml:preserved},e);}throw e;}}finally{transitioning=false;}
  }
+ // Run shared key/meter changes through one workspace undo transaction.
+ async function editSignatureDirect(edit,focus){
+  if(busy||transitioning)throw Error('El editor está ocupado.');busy=true;
+  const host=current?.element;if(host)host.dataset.saving='true';
+  try{
+   await commitCurrent();
+   const next=editEnsembleSignature(xml,{...edit,partId:selection});
+   const projected=project(next,selection);root.PulsoPianoEditor.editorMode(projected,options.tempoChoices||[]);
+   const checked=await readDraft(next);
+   try{root.PracticaVoiceTrack.readMetadata(next,checked);}catch{throw Error('Este cambio desplazaría una melodía Arcade ya vinculada. Revisa primero su configuración.');}
+   await refresh(next);current?.replaceMeasurePart(projected,focus);current?.message('Cambio de tonalidad o compás aplicado.');
+  }finally{busy=false;if(host)delete host.dataset.saving;}
+ }
  // Barline and system layout edits must be applied to every synchronized part.
  async function editNotationDirect(edit,focus){
   if(busy||transitioning)throw Error('El editor está ocupado.');busy=true;
   const host=current?.element;if(host)host.dataset.saving='true';
-  try{await commitCurrent();const api=root.PulsoPianoEditor,next=edit.kind==='repeat'?root.PracticaNavigationEdit.edit(xml,edit):api.editWrittenBoundary(xml,edit);
+  try{await commitCurrent();const api=root.PulsoPianoEditor,next=['repeat','volta','remove-navigation'].includes(edit.kind)?root.PracticaNavigationEdit.edit(xml,edit.kind==='remove-navigation'?{removeId:edit.removeId}:edit):api.editWrittenBoundary(xml,edit);
    const projected=project(next,selection);api.editorMode(projected,options.tempoChoices||[]);await refresh(next);current?.replaceMeasurePart(projected,focus);current?.message('Marca de partitura actualizada.');
   }finally{busy=false;if(host)delete host.dataset.saving;}
  }
@@ -586,5 +672,5 @@ async function open(options={}){
  try{await switchPart(first,measure,{skipCommit:true,staff:options.initialStaff||1});return current;}
  catch(e){dlg.remove();return openProtected({...options,xml},e);}
 }
-root.PracticaEditorWorkspace=Object.freeze({saveExercise,readDraft,prepareUnfoldedCopy,addTrack,duplicateTrack,editTrackInstrument,chooseInstrument,setTitle,TRACK_INSTRUMENTS,open,hasParts,partsOf,project,merge,partMeter,copyEnsembleMeasures,editEnsembleMeasures});
+root.PracticaEditorWorkspace=Object.freeze({saveExercise,readDraft,prepareUnfoldedCopy,addTrack,duplicateTrack,editTrackInstrument,chooseInstrument,setTitle,TRACK_INSTRUMENTS,open,hasParts,partsOf,project,merge,partMeter,copyEnsembleMeasures,editEnsembleMeasures,editEnsembleSignature});
 })(globalThis);

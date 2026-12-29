@@ -564,3 +564,18 @@ html[data-appearance=dark] .pse-dialog{--ref-middle-c-row:#51462f;--ref-middle-c
 }
 
 .pse-native-heading{position:sticky;left:8px;width:calc(100% - 16px);min-width:0;color:#222;text-align:center;padding:8px 8px 12px;box-sizing:border-box;font-family:Georgia,serif}.pse-native-heading h2{color:inherit;font-size:clamp(18px,2.1vw,28px);margin:0;line-height:1.2;overflow-wrap:anywhere}.pse-native-heading p{color:inherit;margin:4px 0 0;font-size:14px;overflow-wrap:anywhere}.pse-native-heading .pse-native-composer{text-align:right;font-size:13px;margin-top:8px}
+
+/* Removal is contextual and first in the scrollable notation toolbar. */
+.pse-notation-context .pse-remove-notation{max-width:min(210px,42vw)}
+.pse-notation-boundaries .pse-remove-notation{max-width:100%;flex:1 0 100%;min-width:0}
+
+/* Contextual key and meter sheet: the existing editor modal is reused,
+   with no extra toolbar row or obscured mobile controls. */
+.pse-dialog.pse-reference-editor .pse-signature-panel{gap:12px}
+.pse-dialog.pse-reference-editor .pse-signature-form{display:grid;gap:7px;padding:10px;border:1px solid var(--ref-line);border-radius:11px;min-width:0}
+.pse-dialog.pse-reference-editor .pse-signature-form label{display:grid;gap:4px;min-width:0;font-size:12px}
+.pse-dialog.pse-reference-editor .pse-signature-form label>select{width:100%;min-height:44px;min-width:0;border:1px solid var(--ref-line);border-radius:8px;background:var(--ref-bg);color:var(--ref-ink);font:inherit;padding:5px}
+.pse-dialog.pse-reference-editor .pse-signature-form .pse-primary{min-height:44px}
+@media(max-height:500px) and (orientation:landscape){
+ .pse-dialog.pse-reference-editor .pse-signature-panel{width:min(650px,calc(100% - 24px))}
+}
