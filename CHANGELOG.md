@@ -1,3 +1,9 @@
+## 1.1.198
+
+- Reproductor simple en el catálogo y en los ajustes de reproducción. Lista, búsqueda, favoritas, cola, aleatorio, repetición y controles multimedia del dispositivo.
+- La obra se prepara en audio local con el banco compatible para reproducirla sin depender del dibujo de la partitura. El funcionamiento en segundo plano depende del sistema.
+- Carátula predeterminada y fotos personalizadas por usuario y obra. Recorte cuadrado, desplazamiento y zoom editables guardados en el dispositivo.
+
 ## 1.1.197
 
 - El reproductor permite escuchar todos los instrumentos o una selección por obra, con una mezcla independiente de la práctica. El teclado puede centrarse en el registro de un instrumento.
