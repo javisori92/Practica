@@ -26,18 +26,10 @@ function wav(buffer,rate,analysisKey){
  return new Blob(parts,{type:'audio/wav'});
 }
 async function render(model,valid){
- const {rows,clock}=model;
+ const {rows}=model;let clock=model.clock;
  const end=rows.reduce((b,t)=>t.notes.reduce((m,n)=>Math.max(m,n.beat+n.duration),Math.max(b,t.endBeat||0)),model.end);
- const duration=clock.secAt(end)+.7,rate=duration>600?16000:24000;
- if(!(duration>0)||duration*rate>32000000)throw Error('La obra es demasiado larga para preparar en memoria. Usa la vista de partitura.');
- const Context=window.OfflineAudioContext||window.webkitOfflineAudioContext;
- const frames=Math.ceil(duration*rate),channels=frames*2<=32000000?2:1;
- const a=new Context(channels,frames,rate),bank=window.PulsoTimbres;
- bank.fallbackContext(a);
- const instruments=new Set(),E=window.PracticaEnsemble;
+ const E=window.PracticaEnsemble,bank=window.PulsoTimbres,instruments=new Set();
  for(const t of rows)for(const n of t.notes)if(!t.percussion)instruments.add(E.noteTimbre(n,t));
- await bank.prepareScore(a,[...instruments],{ensemble:true});
- if(!valid())return;
  let count=0;
  // Combine the written staves/voices of each physical piano, but never
  // combine unrelated instruments. The shared engine owns audio durations,
@@ -51,13 +43,22 @@ async function render(model,valid){
   notes.push({...n,midi:n.midi+(t.transpose||0),expressionGroup:group,timbre:key,percussion:!!t.percussion,sourceName:t.name});
  }
  const pianos=[...groups.values()].filter(g=>g.piano);if(pianos.length===1)pianos[0].writtenHarmony=model.writtenHarmony||null;
- const events=window.PracticaAccompaniment.interpret(notes,{clock,endBeat:end,plan:PulsoPlayback.plan,phrasing:true,groupOf:n=>groups.get(n.expressionGroup)}).events;
+ const expressive=window.PracticaOutput.get().expressive,engine=window.PracticaAccompaniment;
+ const analysis=expressive?window.PracticaMelody?.analyze(notes,{clock,endBeat:end}):null,lead=analysis?.melody??[];
+ const phr=lead.length?engine.phraseAnalysis(notes,clock,end,{leadNotes:lead,harmonyNotes:notes}):null;
+ clock=window.PracticaRubato?.build(clock,notes,{endBeat:end,lead,phrases:phr?.phrases,intensityPoints:phr?.points,expressive,preserveTempo:!!model.authoredTempo})||clock;
+ const duration=clock.secAt(end)+.7,rate=duration>600?16000:24000;
+ if(!(duration>0)||duration*rate>32000000)throw Error('La obra es demasiado larga para preparar en memoria. Usa la vista de partitura.');
+ const Context=window.OfflineAudioContext||window.webkitOfflineAudioContext,frames=Math.ceil(duration*rate),channels=frames*2<=32000000?2:1;
+ const a=new Context(channels,frames,rate);bank.fallbackContext(a);
+ await bank.prepareScore(a,[...instruments],{ensemble:true});if(!valid())return;
+ const events=engine.interpret(notes,{clock,endBeat:end,plan:PulsoPlayback.plan,phrasing:true,leadNotes:lead,groupOf:n=>groups.get(n.expressionGroup)}).events;
  for(const event of events){
    const n=event.note,m=n.midi;
    if(m<0||m>127||n.playback?.songGain===0)continue;
    const key=n.timbre;
    const node=n.percussion?E.drum(a,m,event.on,PulsoPlayback.velocity(n),85*(n.playback?.songGain??1),a.destination,key):
-    bank.play(a,m,event.on,event.end-event.on,'accomp:'+key,false,event,a.destination,key);
+    bank.play(a,m,event.on,event.end-event.on,'accomp:'+key,false,{...event,songGain:(n.playback?.songGain??1)*(analysis?.gainFor?.(n)??1)},a.destination,key);
    if(!node)throw Error('No se pudo preparar '+(n.sourceName||key)+'.');
    if(++count%600===0){await new Promise(r=>setTimeout(r,0));if(!valid())return}
  }

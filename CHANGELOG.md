@@ -1,3 +1,8 @@
+## 1.1.203
+
+- Reproductores y editor: seguimiento de la voz melódica por contexto, registro, continuidad y ritmo. Equilibrio automático y acotado entre melodía y acompañamiento, sin sustituir el mezclador ni las dinámicas expresamente indicadas.
+- Rubato de frase suave y ligado al contorno e intensidad tonal mediante un solo reloj reversible para audio, cursor, repeticiones, búsqueda y metrónomo. Mantiene duración total y respeta tempo escrito y MIDI interpretado. No cambia Práctica, Arcade ni la compensación de latencia de MS Basic completo.
+
 ## 1.1.202
 
 - Reproductor continuo de piano en ordenador: los nombres de nota se dibujan sobre la misma maquetación nativa, con ajuste tipográfico local y sin ampliar globalmente la separación entre pentagramas; acordes densos admiten una segunda columna local. Se conserva el cursor y se evita recortar la mano izquierda.
