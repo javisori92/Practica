@@ -14,7 +14,8 @@ for(let bar=0;bar<8;bar++){
 const immutable=JSON.stringify(notes);
 const args={clock,endBeat:33,plan,groupOf:()=>({piano:true})},old=E.interpret(notes,args),newp=E.interpret(notes,{...args,phrasing:true});
 assert(newp.events.some((event,i)=>event.gain!==old.events[i].gain),'phrase is active');
-assert.deepEqual(newp.events.map(e=>[e.on,e.end,e.keyEnd,e.note.midi]),old.events.map(e=>[e.on,e.end,e.keyEnd,e.note.midi]));
+assert.deepEqual(newp.events.map(e=>[e.on,e.note.duration,e.note.midi]),old.events.map(e=>[e.on,e.note.duration,e.note.midi]));
+for(let i=0;i<newp.events.length;i++){const e=newp.events[i],o=old.events[i];assert(Math.abs(e.end-o.end)<=.025&&Math.abs(e.keyEnd-o.keyEnd)<=.025);}
 assert.deepEqual(newp.spans,old.spans);assert.equal(JSON.stringify(notes),immutable);
 const analysis=E.phraseAnalysis(notes,clock,33);
 assert(analysis.phrases[0].pickup);assert.equal(analysis.phrases.reduce((s,p)=>s+p.bars,0),8);assert(analysis.points.length>=32);
@@ -38,3 +39,20 @@ assert.deepEqual(midiShape.map(n=>[n.beat,n.midi,n.duration,n.volume]),midiBase.
 prefs.expressive=false;assert.deepEqual(E.express(midiRows,{...exArgs,phrasing:true}),midiBase);
 prefs.expressive=true;const nuanced=midiRows.map((n,i)=>({...n,velocity:75+i%5*3,playback:{measuredVelocity:true,velocity:75+i%5*3}}));assert.deepEqual(E.express(nuanced,{...exArgs,phrasing:true}),E.express(nuanced,exArgs));
 console.log('PASS MIDI ensemble: scaled only the existing playback envelope; original timing/mix unchanged, global disable and performed MIDI identical');
+
+// Distinct repeated rhythms: eighth, eighth, quarter => inferred slurs of
+// three attacks with breath between cells, not every pair of notes.
+const rhythmic=[];for(let i=0;i<4;i++){const at=i*2;[.5,.5,1].forEach((d,j)=>rhythmic.push({beat:at+[0,.5,1][j],duration:d,midi:60+i+[0,2,4][j],voiceKey:'P:1:1'}));}
+const c2=context.PulsoTimeline.timeline({bpm:120,meter:[4,4],notation:{measureStarts:[0,4],end:8}});
+const basic=E.interpret(rhythmic,{clock:c2,plan,endBeat:8}),phrased=E.interpret(rhythmic,{clock:c2,plan,endBeat:8,phrasing:true});
+assert(phrased.events[0].legatoOut&&phrased.events[1].legatoIn&&phrased.events[1].legatoOut);
+for(const i of [2,5,8]){const e=phrased.events[i];assert(e.motifBoundary&&!e.legatoOut&&e.end<basic.events[i].end);assert(phrased.events[i+1].motifStart&&!phrased.events[i+1].legatoIn);}
+assert.deepEqual(phrased.events.map(e=>e.on),basic.events.map(e=>e.on));
+const marked=rhythmic.map((n,i)=>i===2?{...n,expr:{staccato:true,writtenArticulation:true}}:n);
+const m1=E.interpret(marked,{clock:c2,plan,endBeat:8}),m2=E.interpret(marked,{clock:c2,plan,endBeat:8,phrasing:true});assert.equal(m1.events[2].end,m2.events[2].end);
+console.log('PASS repeated rhythmic motifs: audio legato inside, tiny key-envelope breath at boundary, written staccato and exact attacks unchanged');
+const held=rhythmic.map(n=>({...n,playback:{sustainUntil:8}}));
+const h0=E.interpret(held,{clock:c2,plan,endBeat:8}),h1=E.interpret(held,{clock:c2,plan,endBeat:8,phrasing:true});
+assert.deepEqual(h1.events.map(e=>e.end),h0.events.map(e=>e.end),'written pedal resonance remains');
+prefs.expressive=false;assert.deepEqual(E.interpret(rhythmic,{clock:c2,plan,endBeat:8,phrasing:true}),E.interpret(rhythmic,{clock:c2,plan,endBeat:8}));
+console.log('PASS written pedal audio tail and interpretation-off baseline retained');

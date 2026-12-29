@@ -504,7 +504,7 @@
  }
  // Phase 1: a deterministic, playback-only phrasing layer. No score note,
  // attack, key-off, pedal, tempo, or scoring clock is edited here.
- const PHRASE_VERSION='phrase-1';
+ const PHRASE_VERSION='phrase-2';
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),mod12=n=>(n%12+12)%12;
  const dynamicLevels=[19,25,35,49,63,79,96,111,120,126];
  const dynamicNames=['pppp','ppp','pp','p','mp','mf','f','ff','fff','ffff'];
@@ -615,10 +615,66 @@
   for(const n of ordered){while(pos+1<points.length&&points[pos+1].beat<=n.beat+EPS)pos++;if(shape.has(n))continue;const p=points[pos],q=points[pos+1],t=q?clamp((n.beat-p.beat)/Math.max(EPS,q.beat-p.beat),0,1):0;shape.set(n,(p.value+((q?.value??p.value)-p.value)*t)*.48);}
   return {phrases,points,shape};
  }
+ // A rhythmic motive is an onset/duration pattern, independent of pitch.
+ // Detect repeated short cells in each written voice, rather than putting
+ // one invented slur across the entire piece. Audio-only; score stays intact.
+ function rhythmicMotifLegato(events,{clock}={}){
+  if(!clock?.secAt||!clock.pulseAt||events.length>50000||events.some(e=>measured(e.note)))return events;
+  const voices=new Map(),out=events.map(e=>({...e}));
+  for(const e of out){const n=e.note;if(n.percussion)continue;const key=n.voiceKey||n.hand||'default';if(!voices.has(key))voices.set(key,[]);voices.get(key).push(e);}
+  const explicit=n=>{const x=n.expr||{},p=n.playback||{};return x.writtenArticulation||x.staccato||x.staccatissimo||x.tenuto||x.legato||x.slurStart||x.slurStop||x.accent||x.strongAccent||x.tied||p.legatoIn||p.legatoOut||p.accidentalDynamic||p.noteDynamic||Number.isFinite(p.endVelocity);};
+  const q=n=>Math.round(n*384),beatOf=g=>g[0].note.beat;
+  const sig=(gs,i,n)=>{const a=beatOf(gs[i]);return gs.slice(i,i+n).map(g=>q(beatOf(g)-a)+':'+[...new Set(g.map(e=>q(e.note.duration)))].sort((a,b)=>a-b).join(',')).join('|');};
+  const lengthOf=(gs,i,n)=>{const last=gs[i+n-1];return beatOf(last)-beatOf(gs[i])+Math.max(...last.map(e=>e.note.duration));};
+  const strength=b=>{const p=clock.pulseAt(b);if(!p||Math.abs(b-p.start)>EPS)return 0;return p.index===0?2:p.index===Math.floor(p.count/2)&&p.count%2===0?1:0;};
+  for(const row of voices.values()){
+   row.sort((a,b)=>a.note.beat-b.note.beat||a.note.midi-b.note.midi);const gs=[];
+   for(const e of row){const last=gs.at(-1);if(last&&Math.abs(beatOf(last)-e.note.beat)<EPS)last.push(e);else gs.push([e]);}
+   const boundary=new Set(),inside=new Set();
+   for(let i=0;i+3<gs.length;){
+    let best=null;
+    for(let n=2;n<=8&&i+2*n<=gs.length;n++){
+     const a=sig(gs,i,n),b=sig(gs,i+n,n);if(a!==b)continue;
+     const length=lengthOf(gs,i,n),offset=beatOf(gs[i+n])-beatOf(gs[i]),gap=offset-length;
+     if(gap<-.02||gap>.5)continue;
+     const rhythm=new Set(gs.slice(i,i+n).flatMap(g=>g.map(e=>q(e.note.duration))));
+     // Equal pulses alone do not prove a motive: require a metric anchor.
+     const metric=strength(beatOf(gs[i]))+strength(beatOf(gs[i+n])),varied=rhythm.size>1;
+     if(!varied&&metric<2)continue;
+     const value=(varied?4:0)+metric-(n-2)*(varied?.55:.12);
+     if(!best||value>best.value){best={n,a,offset,value};}
+    }
+    if(!best){i++;continue;}
+    const {n,a,offset}=best;let end=i+n;
+    while(end+n<=gs.length&&sig(gs,end,n)===a&&Math.abs(beatOf(gs[end])-beatOf(gs[end-n])-offset)<.015)end+=n;
+    for(let j=i;j<end;j+=n){for(let k=j+1;k<j+n;k++)inside.add(k);boundary.add(j+n);}
+    i=end;
+   }
+   for(let j=1;j<gs.length;j++){
+    if(!inside.has(j)&&!boundary.has(j))continue;const prev=gs[j-1],next=gs[j],on=next[0].on;
+    if(prev.some(e=>explicit(e.note))||next.some(e=>explicit(e.note)))continue;
+    const source=prev.filter(e=>Math.abs(clock.secAt(e.note.beat+e.note.duration)-on)<.002&&!next.some(x=>x.note.midi===e.note.midi));
+    const target=next.filter(e=>!prev.some(x=>x.note.midi===e.note.midi));
+    if(!source.length||!target.length)continue;
+    if(boundary.has(j)){
+     // Do not break an actual written/virtual pedal span. Only take a tiny
+     // breath in the key envelope; preserve attacks and all notation.
+     for(const e of source){if(!e.autoLegato||!e.legatoOut)continue;const keyEnd=e.keyEnd??e.end,breath=Math.min(.024,Math.max(.006,(on-e.on)*.07)),newEnd=Math.max(e.on+.005,Math.min(keyEnd,on-breath));const pedal=e.end>keyEnd+.004||hasPedal(e.note);e.keyEnd=newEnd;if(!pedal)e.end=newEnd;e.legatoOut=false;e.release=Math.min(e.release??.045,.019);e.motifBoundary=true;if(!e.legatoIn)e.autoLegato=false;}
+     for(const e of target){if(e.autoLegato&&e.legatoIn){e.legatoIn=false;if(!e.legatoOut)e.autoLegato=false;e.motifStart=true;}}
+    }else{
+     for(const e of source){if(!hasPedal(e.note)){e.end=Math.max(e.end,on);e.keyEnd=Math.max(e.keyEnd??e.end,on);}e.legatoOut=true;e.autoLegato=true;e.motifLegato=true;}
+     for(const e of target){e.legatoIn=true;e.autoLegato=true;e.motifLegato=true;}
+    }
+   }
+  }
+  return out;
+ }
+
  function phrasePass(events,{clock,endBeat,sourceNotes=events.map(e=>e.note),bass=leftHand,harmonyNotes=sourceNotes,enabled=true}={}){
   if(!policy(enabled).expressive||!events.length)return events;
   const recorded=sourceNotes.some(measured);
   if(recorded&&!mechanicalMidi(sourceNotes))return events;
+  if(!recorded)events=rhythmicMotifLegato(events,{clock});
   const analysis=phraseAnalysis(sourceNotes,clock,endBeat,{bass,harmonyNotes});
   if(!analysis.shape.size)return events;
   return events.map(e=>{
@@ -833,5 +889,5 @@
   function startContinuous(start,seconds){halt();return arm(0,end,start,seconds);}
   return Object.freeze({end,stop:halt,tick,playSlice:arm,startContinuous,get until(){return Math.max(until,soundUntil)}});
  }
- return Object.freeze({policy,pianoTimbre,interpret,phrasePass,phraseAnalysis,mechanicalMidi,PHRASE_VERSION,prepare,create,reduceChords,express,harmonicSegments,harmonicPlan,writtenPedalSegments,pedalCoverage,pedalControllers,marked,authoredExpression,leftHand,metricAccent,metricAndVoices,expressivePass,smoothRightHand,melodyTimeline,mixValue,mixPeak,mixBacking,mixPlayback,connectMix,pianoMelody,MIX_DUCK,MIX_GAP});
+ return Object.freeze({policy,pianoTimbre,interpret,phrasePass,phraseAnalysis,rhythmicMotifLegato,mechanicalMidi,PHRASE_VERSION,prepare,create,reduceChords,express,harmonicSegments,harmonicPlan,writtenPedalSegments,pedalCoverage,pedalControllers,marked,authoredExpression,leftHand,metricAccent,metricAndVoices,expressivePass,smoothRightHand,melodyTimeline,mixValue,mixPeak,mixBacking,mixPlayback,connectMix,pianoMelody,MIX_DUCK,MIX_GAP});
 });

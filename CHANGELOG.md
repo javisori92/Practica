@@ -1,3 +1,8 @@
+## 1.1.202
+
+- Reproductor continuo de piano en ordenador: los nombres de nota se dibujan sobre la misma maquetación nativa, con ajuste tipográfico local y sin ampliar globalmente la separación entre pentagramas; acordes densos admiten una segunda columna local. Se conserva el cursor y se evita recortar la mano izquierda.
+- Legato de motivos rítmicos repetidos en editor y reproductores: las articulaciones escritas tienen prioridad; articulación sonora local, sin editar la partitura ni desplazar ataques, sin cambiar mezcla, tempo, Práctica ni Arcade.
+
 ## 1.1.201
 
 - Primera fase de fraseo musical automático: curvas suaves, motivos repetidos/transportados, aproximación tonal y límites de frase; solo Reproductores y Editor. Respetar matices, reguladores y MIDI interpretado. Sin modificar ataques, tiempos, pedal ni puntuación; Práctica y Arcade conservan su motor anterior.
