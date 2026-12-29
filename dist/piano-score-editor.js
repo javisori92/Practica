@@ -79,7 +79,7 @@ function parse(xml,{mono=false,polyStaff=false,measureOnly=false,tempoChoices=[]
    if(!int(staff,1,2)||!/^\d{1,4}$/.test(voice)||!int(duration,1,1e9)||rest===!!p)throw Error('Compás '+(i+1)+': nota, voz, duración o pentagrama no admitidos.');
    let pitch=null,midi=null;if(p){pitch={step:str(p,'step'),octave:num(p,'octave'),alter:num(p,'alter',0)};if(!STEPS.includes(pitch.step)||!int(pitch.octave,0,9)||!int(pitch.alter,-2,2)||!int(midiOf(pitch),measureOnly?0:21,measureOnly?127:108))throw Error(mono?'Altura escrita fuera del registro editable.':'Altura no compatible con el registro del piano.');midi=midiOf(pitch);}
    const ties=all(x,'tie').map(z=>z.getAttribute('type')),nt=all(x,'notations'),tied=nt.flatMap(x=>all(x,'tied')).map(x=>x.getAttribute('type'));ties.push(...tied);
-   const ownGrace=pendingGrace.filter(g=>str(g,'voice','1')===voice&&num(g,'staff',1)===staff);pendingGrace=pendingGrace.filter(g=>!ownGrace.includes(g));const lock=ownGrace.length>0||ties.length>0||!!one(x,'time-modification')||nt.some(z=>all(z,'slur').length||all(z,'tuplet').length||all(z,'glissando').length||all(z,'slide').length||all(z,'ornaments').some(o=>all(o,'tremolo').length))||x.hasAttribute('attack')||x.hasAttribute('release')||x.hasAttribute('end-dynamics')||x.hasAttribute('dynamics');
+   const ownGrace=pendingGrace.filter(g=>str(g,'voice','1')===voice&&num(g,'staff',1)===staff);pendingGrace=pendingGrace.filter(g=>!ownGrace.includes(g));const lock=ownGrace.length>0||ties.length>0||!!one(x,'time-modification')||nt.some(z=>all(z,'slur').length||all(z,'tuplet').length||all(z,'glissando').length||all(z,'slide').length||all(z,'ornaments').some(o=>all(o,'tremolo').length))||x.hasAttribute('attack')||x.hasAttribute('release')||x.hasAttribute('end-dynamics');
    if(chord){if(!activeGroup||activeGroup.lead.rest||rest||activeGroup.lead.voice!==voice||duration>activeGroup.lead.duration)throw Error('Acorde no admitido: debe compartir el ataque de una nota previa.');}
    else{activeGroup={at:cursor,members:[],lead:null};groups.push(activeGroup);}
    const n={node:x,index:notes.length,measure:i,at:activeGroup.at,duration,staff,voice,rest,pitch,midi,chord,group:activeGroup,graceNodes:ownGrace,ties:[...new Set(ties)],lock:!!lock};
@@ -414,7 +414,7 @@ function consumeInsertionRest(m,n,onset,duration){
  const before=n.node,lo=Math.max(n.at,onset),hi=Math.min(n.at+n.duration,onset+duration);
  restFragment(m,n,lo-n.at,before);tickShift(m,hi-lo,before);restFragment(m,n,n.at+n.duration-hi,before);n.node.remove();
 }
-function addNote(m,{midi,rest=false,staff,voice,onset,duration,spelling}){
+function addNote(m,{midi,rest=false,staff,voice,onset,duration,spelling,dynamics}){
  if(!int(staff,1,2)||!/^\d{1,4}$/.test(String(voice))||!int(onset,0,m.expected)||!int(duration,1,m.expected)||!durationSpec(duration,m.div))throw Error('Completa pentagrama, voz, tiempo y figura.');voice=String(voice);
  const id=staff+':'+voice,existing=(m.streams.get(id)||[]),group=existing.find(n=>n.at===onset&&!n.rest)?.group;
  if(m.mono&&(staff!==1||!m.polyStaff&&voice!==m.monoVoice))throw Error('Solo se admite una voz.');
@@ -422,7 +422,7 @@ function addNote(m,{midi,rest=false,staff,voice,onset,duration,spelling}){
  const rests=insertionRests(m,staff,voice,onset,duration,rest);
  if(!isChord&&overlap(m,{staff,voice},onset,duration,new Set(rests)))throw Error('La nueva nota coincide con otra nota o un silencio protegido de esa voz, o no cabe en el compás.');
  const after=isChord?group.members.at(-1).node.nextElementSibling:all(m.node,'barline').find(b=>(b.getAttribute('location')||'right')==='right')||null;
- const x=make(m.node,'note');if(isChord)add(x,'chord');if(rest)add(x,'rest');else{const p=spelling||spellMidi(midi,m.fifths);if(midiOf(p)!==midi)throw Error('La escritura no coincide con la tecla elegida.');const q=add(x,'pitch');add(q,'step',p.step);if(p.alter)add(q,'alter',p.alter);add(q,'octave',p.octave);}setDuration({node:x},duration,m.div);const voiceNode=make(x,'voice',voice);x.insertBefore(voiceNode,one(x,'type'));add(x,'staff',staff);
+ const x=make(m.node,'note');if(!rest&&dynamics!=null)x.setAttribute('dynamics',dynamics);if(isChord)add(x,'chord');if(rest)add(x,'rest');else{const p=spelling||spellMidi(midi,m.fifths);if(midiOf(p)!==midi)throw Error('La escritura no coincide con la tecla elegida.');const q=add(x,'pitch');add(q,'step',p.step);if(p.alter)add(q,'alter',p.alter);add(q,'octave',p.octave);}setDuration({node:x},duration,m.div);const voiceNode=make(x,'voice',voice);x.insertBefore(voiceNode,one(x,'type'));add(x,'staff',staff);
  if(!isChord){for(const r of rests)consumeInsertionRest(m,r,onset,duration);tickShift(m,onset-m.cursor,after);}m.node.insertBefore(x,after);if(!isChord)tickShift(m,m.cursor-(onset+duration),after);return kids(m.node).filter(a=>a.localName==='note'&&!one(a,'grace')).indexOf(x);
 }
 // Notation-only tools. Preserve the written events and their exact attacks,
@@ -1338,7 +1338,7 @@ function handTransfer(score,n,staff){
  const m=score.measure(n.measure);
  if(n.staff===staff)return n.index;
  // Protect tied and irregular groups; beam layout can safely be regenerated.
- const protectedNote=a=>a.ties.length||one(a.node,'time-modification')||all(a.node,'notations').some(z=>['slur','tuplet','glissando','slide'].some(k=>one(z,k))||all(z,'ornaments').some(o=>one(o,'tremolo')))||['attack','release','end-dynamics','dynamics'].some(k=>a.node.hasAttribute(k));
+ const protectedNote=a=>a.ties.length||one(a.node,'time-modification')||all(a.node,'notations').some(z=>['slur','tuplet','glissando','slide'].some(k=>one(z,k))||all(z,'ornaments').some(o=>one(o,'tremolo')))||['attack','release','end-dynamics'].some(k=>a.node.hasAttribute(k));
  if(protectedNote(n)||n.group.members.some(protectedNote))throw Error('Esta nota está vinculada: conserva las ligaduras o grupos irregulares en MuseScore.');
  if(n.rest&&one(n.node,'rest')?.getAttribute('measure')==='yes')throw Error('Selecciona una nota en lugar de un silencio de compás completo.');
  const others=n.group.members.filter(a=>a!==n);
@@ -1428,13 +1428,13 @@ function repeatWrittenBatch(score,events,reparse,marker){
  if(!chosen.size)throw Error('Selecciona al menos una nota.');
  const links=new Map();for(const chain of sustainedChains(t).chains.values())for(const e of chain.events)links.set(e,chain);
  const unique=new Set(),logical=[];
- const protectedNote=e=>e.graceNodes?.length||e.node.querySelector('lyric,articulations,technical,time-modification,ornaments,play,listen,footnote,level')||all(e.node,'notations').some(n=>kids(n).some(z=>z.localName!=='tied'))||(!e.ties.length&&e.lock)||['attack','release','end-dynamics','dynamics','print-object'].some(k=>e.node.hasAttribute(k));
+ const protectedNote=e=>e.graceNodes?.length||e.node.querySelector('lyric,articulations,technical,time-modification,ornaments,play,listen,footnote,level')||all(e.node,'notations').some(n=>kids(n).some(z=>z.localName!=='tied'))||(!e.ties.length&&e.lock)||['attack','release','end-dynamics','print-object'].some(k=>e.node.hasAttribute(k));
  for(const e of chosen){
   if(score.measure(e.measure)?.notes[e.index]!==e)throw Error('La selección no pertenece a esta pista.');
   const chain=links.get(e),first=chain?.first||e;
   if(e.ties.length&&!chain)throw Error('La ligadura original es incompleta, ambigua o contiene elementos protegidos.');
   if(unique.has(first))continue;unique.add(first);
-  const members=chain?.events||[e];if(members.some(protectedNote))throw Error('Esta selección contiene indicaciones protegidas que no se repiten automáticamente.');
+  const members=chain?.events||[e];if(members.some(protectedNote)||members.slice(1).some(n=>n.node.hasAttribute('dynamics')))throw Error('Esta selección contiene indicaciones protegidas que no se repiten automáticamente.');
   const begin=t.measures[first.measure].start+first.at/score.measure(first.measure).div,last=members.at(-1),end=t.measures[last.measure].start+(last.at+last.duration)/score.measure(last.measure).div;
   logical.push({first,members,begin,end});
  }
@@ -1470,7 +1470,7 @@ function repeatWrittenBatch(score,events,reparse,marker){
  // Add all chord members before adding ties: an existing tied note is
  // deliberately locked by addNote, so no partly built chord is exposed.
  for(const [i,row] of segments.entries()){
-  const m=updated.measure(row.measure),first=row.first,index=addNote(m,{midi:first.midi,staff:first.staff,voice:first.voice,onset:row.at,duration:row.duration,spelling:first.pitch});
+  const m=updated.measure(row.measure),first=row.first,index=addNote(m,{midi:first.midi,staff:first.staff,voice:first.voice,onset:row.at,duration:row.duration,spelling:first.pitch,dynamics:row.tieStop?null:first.node.getAttribute('dynamics')});
   const node=kids(m.node).filter(a=>a.localName==='note'&&!one(a,'grace'))[index],id=String(i);
   node.setAttribute(marker,id);const instrument=one(first.node,'instrument');if(instrument)add(node,'instrument').setAttribute('id',instrument.getAttribute('id'));
   rowsByMarker.set(id,row);affected.add(m.index);updated=reparse(serialize(updated));
@@ -2326,7 +2326,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
  }
  function toggleNote(m,i){selectionLoss=null;if(!canEditNote(score.measure(m).notes[i]))return;const key=m+':'+i;if(selection.has(key))selection.delete(key);else selection.add(key);render(true)}
  function selectedEvents(){return (multi?[...selection]:[mi+':'+selected]).map(k=>k.split(':').map(Number)).map(([m,i])=>({m:score.measure(m),e:score.measure(m).notes[i]})).filter(x=>canEditNote(x.e));}
- function copiedEvents(events,{repeat=false}={}){const tl=editorTimeline();if(!events.length)throw Error('Selecciona al menos una nota.');if(events.some(({e})=>e.lock||e.ties.length||e.node.querySelector(repeat?'notations,lyric,articulations,technical,time-modification':'notations,lyric,articulations,technical,time-modification')))throw Error('Para preservar articulaciones o figuras vinculadas, copia ese fragmento en MuseScore.');const start=Math.min(...events.map(({m,e})=>tl.measures[m.index].start+e.at/m.div));const end=Math.max(...events.map(({m,e})=>tl.measures[m.index].start+(e.at+e.duration)/m.div));return {start,end,rows:events.map(({m,e})=>({offset:tl.measures[m.index].start+e.at/m.div-start,duration:e.duration/m.div,midi:e.midi,rest:e.rest,staff:e.staff,voice:e.voice,spelling:e.pitch})).sort((a,b)=>a.offset-b.offset||b.duration-a.duration)};}
+ function copiedEvents(events,{repeat=false}={}){const tl=editorTimeline();if(!events.length)throw Error('Selecciona al menos una nota.');if(events.some(({e})=>e.lock||e.ties.length||e.node.querySelector(repeat?'notations,lyric,articulations,technical,time-modification':'notations,lyric,articulations,technical,time-modification')))throw Error('Para preservar articulaciones o figuras vinculadas, copia ese fragmento en MuseScore.');const start=Math.min(...events.map(({m,e})=>tl.measures[m.index].start+e.at/m.div));const end=Math.max(...events.map(({m,e})=>tl.measures[m.index].start+(e.at+e.duration)/m.div));return {start,end,rows:events.map(({m,e})=>({offset:tl.measures[m.index].start+e.at/m.div-start,duration:e.duration/m.div,midi:e.midi,rest:e.rest,staff:e.staff,voice:e.voice,dynamics:e.node.getAttribute('dynamics'),spelling:e.pitch})).sort((a,b)=>a.offset-b.offset||b.duration-a.duration)};}
  function copyNotes(){try{clipboard=copiedEvents(selectedEvents()).rows;trackClip.notes=clipboard;trackClip.data=null;setStatus(clipboard.length+' eventos copiados. Selecciona dónde pegar.');render();}catch(e){setStatus(e.message,true)}}
  function pasteAt(rows,base,{repeat=false}={}){if(!rows.length)return;const tl=editorTimeline();let pasted=null;const marker='data-practica-temporary-paste';
   if(repeat){try{for(const e of rows){const beat=base+e.offset,t=tl.measures.find(z=>beat>=z.start-EPS&&beat<z.end-EPS);if(!t||beat+e.duration>t.end+EPS)throw Error('La repetición no cabe exactamente. Añade un compás o elige otro fragmento.');const m=score.measure(t.m.index),onset=(beat-t.start)*m.div,duration=e.duration*m.div;const existing=m.notes.filter(n=>!n.rest&&n.staff===e.staff&&String(n.voice)===String(e.voice));if(existing.some(n=>n.at<onset+duration-EPS&&n.at+n.duration>onset+EPS))throw Error('Ya hay música escrita donde se repetiría el fragmento. No se ha modificado nada.');}}catch(e){setStatus(e.message,true);return;}}
@@ -3194,7 +3194,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
   for(const row of choices)panel.action(row.name,async()=>{
    const same=!workspace||row.id===partKey,staff=row.staff||1;
    copiedEvents(events); // Reject linked or protected notation before any change.
-   const source=serialize(score),data=events.map(({m,e})=>({m:m.index,at:e.at/m.div,d:e.duration/m.div,p:e.midi,voice:e.voice,idx:e.index}));
+   const source=serialize(score),data=events.map(({m,e})=>({m:m.index,at:e.at/m.div,d:e.duration/m.div,p:e.midi,dynamics:e.node.getAttribute('dynamics'),voice:e.voice,idx:e.index}));
    const build=target=>{
     let src=reparse(source),mode=same?{mono,polyStaff,tempoChoices}:editorMode(target);
     if(!copy){
@@ -3212,7 +3212,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
      const m=dest.measure(x.m),onset=x.at*m.div,duration=x.d*m.div,midi=x.p+delta;
      if(!Number.isInteger(onset)||!Number.isInteger(duration)||midi<0||midi>127)throw Error('El destino no admite estas alturas o duraciones.');
      const voice=m.mono&&!m.polyStaff?m.monoVoice:(m.notes.find(a=>a.staff===staff&&a.rest&&a.at<=onset&&a.at+a.duration>onset)?.voice||x.voice);
-     addNote(m,{midi,staff,voice,onset,duration});
+     addNote(m,{midi,staff,voice,onset,duration,dynamics:x.dynamics});
      }
      dest=parse(serialize(dest),mode);
     }
@@ -3282,7 +3282,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
    const events=laneNotes(model.doc,row,a,b);
    if(!events.length)throw Error('No hay notas en el fragmento.');
    const data={length:b-a,shift:monoTranspose(model.doc),notes:events.map(({m,e,start})=>({
-    offset:start-a,duration:e.duration/m.div,midi:e.midi,voice:e.voice,pitch:e.pitch,
+    offset:start-a,duration:e.duration/m.div,midi:e.midi,voice:e.voice,pitch:e.pitch,dynamics:e.node.getAttribute('dynamics'),
     marks:kids(e.node).filter(x=>['notations','lyric','play','listen'].includes(x.localName)).map(x=>x.cloneNode(true))
    }))};
    if(cut){
@@ -3326,7 +3326,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
     }
     voiceMap.set(x.voice,voice);used.add(voice);
    }
-   const index=addNote(m,{midi,staff,voice,onset,duration,spelling:delta?null:x.pitch});
+   const index=addNote(m,{midi,staff,voice,onset,duration,dynamics:x.dynamics,spelling:delta?null:x.pitch});
    const node=kids(m.node).filter(n=>n.localName==='note'&&!one(n,'grace'))[index];
    for(const mark of x.marks)node.append(dest.doc.importNode(mark,true));
    affected.add(m.index);dest=reread();

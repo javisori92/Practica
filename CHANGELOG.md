@@ -1,3 +1,7 @@
+## 1.1.206
+
+- Copiar, cortar, pegar, trasladar y repetir notas conserva la intensidad MIDI original. Las figuras vinculadas mantienen sus protecciones.
+
 ## 1.1.205
 
 - El reproductor descarta las precargas de otra cola, adapta la carátula al girar y recupera la posición al volver a la página.

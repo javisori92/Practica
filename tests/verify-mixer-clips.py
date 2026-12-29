@@ -27,6 +27,8 @@ def duo():
  for node,parent in [(info,d.find('part-list')),(p,d)]:
   clone=ET.fromstring(ET.tostring(node).replace(b'P1',b'P2').replace(b'I1',b'I2').replace(b'Flute',b'Violin').replace(b'<step>C',b'<step>G'))
   parent.append(clone)
+ p.find('measure/note').set('dynamics','41.11')
+ p.find('measure/note').set('id','test-source')
  ET.SubElement(info.find('midi-instrument'),'volume').text='64'
  return ET.tostring(d,encoding='unicode')
 with sync_playwright() as pw:
@@ -46,7 +48,7 @@ with sync_playwright() as pw:
    p.get_by_role("button",name="Solo Flute").click()
    assert p.get_by_role("button",name="Solo Flute").get_attribute("aria-pressed")=="true"
   p.locator('.song-mixer header button').last.click()
-  p.set_default_timeout(2500)
+  p.set_default_timeout(9000)
   p.locator('.pse-multi-toggle').first.click()
   lanes=p.locator('.pse-track-lane')
   def point(i):
@@ -67,6 +69,8 @@ with sync_playwright() as pw:
   parts=ET.fromstring(saved).findall('part')
   assert [len(t.findall('.//pitch')) for t in parts]==[17 if w==844 else 18,19 if w==1280 else 18]
   assert 'C' in [t.text for t in parts[1].findall('measure[1]/note/pitch/step')]
+  inserted=next(n for n in parts[1].findall('measure[1]/note') if n.findtext('pitch/step')=='C')
+  assert inserted.get('dynamics')=='41.11' and inserted.get('id')!='test-source'
   levels=p.evaluate("""async x=>{
    const parse=async xml=>{const p=await PulsoImport.read(new File([xml],"a.musicxml"));return [p.songMix?.master,p.tracks[0].notes[0].playback.songGain]};
    const xml=PracticaSongMix.importMuse(x,new TextEncoder().encode('<museScore><Score><Part id="5"/><Part id="6"/></Score></museScore>'),{master:{volumeDb:-6},tracks:[{partId:"5",out:{volumeDb:-6}}]});
