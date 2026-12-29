@@ -258,7 +258,7 @@ function* editEnsembleMeasureSteps(xml,{kind,start,end=start,ids=[],clipboard=nu
 function editEnsembleMeasures(xml,options){const steps=editEnsembleMeasureSteps(xml,options);let step;do{step=steps.next();}while(!step.done);return step.value;}
 async function editEnsembleMeasuresResponsive(xml,options,progress){const steps=editEnsembleMeasureSteps(xml,options);let step;while(!(step=steps.next()).done){progress(step.value);await new Promise(r=>setTimeout(r,16));}return step.value;}
 
-function setTitle(xml,title){const d=parse(xml),r=d.documentElement,t=child(r,'movement-title')||child(child(r,'work'),'work-title');if(t)t.textContent=title;else{const n=d.createElementNS(r.namespaceURI,'movement-title');n.textContent=title;r.insertBefore(n,[...r.children].find(x=>['identification','defaults','credit','part-list','part'].includes(x.localName))||null);}return serialize(d);}
+function setTitle(xml,title){if(root.PracticaScoreMetadata?.projectXml)return root.PracticaScoreMetadata.projectXml(xml,{title});const d=parse(xml),r=d.documentElement,t=child(r,'movement-title')||child(child(r,'work'),'work-title');if(t)t.textContent=title;else{const n=d.createElementNS(r.namespaceURI,'movement-title');n.textContent=title;r.insertBefore(n,[...r.children].find(x=>['identification','defaults','credit','part-list','part'].includes(x.localName))||null);}return serialize(d);}
 // Expand only the user's complete written draft through the same MuseScore
 // itinerary oracle used by playback. Never infer jumps or reconstruct notes.
 async function prepareUnfoldedCopy(source,title,progress=()=>{}){

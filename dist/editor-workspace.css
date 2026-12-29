@@ -561,3 +561,5 @@ html[data-appearance=dark] .pse-dialog{--ref-middle-c-row:#51462f;--ref-middle-c
   background:var(--ref-bg)!important;color:var(--ref-ink)!important;
  }
 }
+
+.pse-native-heading{position:sticky;left:8px;width:calc(100% - 16px);min-width:0;color:#222;text-align:center;padding:8px 8px 12px;box-sizing:border-box;font-family:Georgia,serif}.pse-native-heading h2{color:inherit;font-size:clamp(18px,2.1vw,28px);margin:0;line-height:1.2;overflow-wrap:anywhere}.pse-native-heading p{color:inherit;margin:4px 0 0;font-size:14px;overflow-wrap:anywhere}.pse-native-heading .pse-native-composer{text-align:right;font-size:13px;margin-top:8px}

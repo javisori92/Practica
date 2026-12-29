@@ -1,3 +1,9 @@
+## 1.1.183
+
+- Título, subtítulo y autor sincronizados entre Editar datos, el editor y las páginas de partitura y PDF. La creación incluye subtítulo opcional, título centrado y autor alineado a la derecha. Se conservan las notas y el original importado; también se proyectan los encabezados actualizados de MuseScore.
+- Los cambios de datos de una partitura mantienen la identidad de su reto Arcade.
+- Piano roll: se elimina la fila vacía de silencios; los silencios escritos se mantienen en el pentagrama y el pedal conserva su carril.
+
 ## 1.1.182
 
 - Editor: la vista de partitura y el MusicXML guardado completan los huecos temporales con silencios, incluidos los compases y pentagramas vacíos. Se preservan las notas, voces, silencios escritos y la anacrusa opcional.
