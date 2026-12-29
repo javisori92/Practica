@@ -1,3 +1,9 @@
+## 1.1.211
+
+- Editor MIDI directo independiente del editor Arcade: cambiar altura, posición y duración de notas existentes por pista, con desplazamiento preciso sin cuantización por defecto, deshacer/rehacer y almacenamiento no destructivo. Solo se modifican los pares de eventos de las notas seleccionadas; se preservan el fichero original, los restantes mensajes, los controles y los datos de tempo y letra. Los cambios se oyen en Arcade y el reproductor simple; se guardan y verifican en .parc y libros portables. Se rechazan cambios que romperían vínculos de notas o controles expresivos específicos.
+
+- Letra MIDI sincronizada tipo karaoke en dos líneas, con resaltado gradual de sílabas, marco lila compacto y ajuste al ancho en Arcade y reproductor simple. Arcade conserva Mostrar letra desactivado por defecto; no modifica la música ni su sincronización.
+
 ## 1.1.210
 
 - MIDI originales de Arcade: disponibles también en el reproductor simple, con todas las pistas y controles originales, no como partitura reconstruida. Se conservan las colas y la normalización del reproductor.

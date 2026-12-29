@@ -1,0 +1,21 @@
+/* The two rows have a fixed footprint; the falling-note canvas keeps its own
+   minmax(0,1fr) grid row, even on a short phone. */
+.pr-karaoke[hidden],.sp-karaoke-toggle[hidden]{display:none!important}
+.pr-karaoke{--karaoke-pending:#51406c;--karaoke-sung:#713bca;--karaoke-next:#78648e;box-sizing:border-box;min-width:0;width:100%;margin:0 auto;border:1px solid #aa91db80;border-radius:12px;background:linear-gradient(135deg,#d9c6f02e,#efe3f478);padding:5px 10px;display:flex;flex-direction:column;justify-content:center;gap:2px;box-shadow:0 2px 6px #663e9e0a;overflow:hidden;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;flex:none}
+.pr-karaoke-row{width:100%;height:1.35em;min-height:1.35em;line-height:1.35;white-space:pre;overflow:hidden;text-align:center;font-size:clamp(12px,1.8vw,15px);font-weight:650;letter-spacing:0;color:var(--karaoke-next)}
+.pr-karaoke-row.current{color:var(--karaoke-pending)}
+.pr-karaoke-row.current span{--sung:0%;color:var(--karaoke-pending);background:linear-gradient(90deg,var(--karaoke-sung) 0%,var(--karaoke-sung) var(--sung),var(--karaoke-pending) var(--sung),var(--karaoke-pending) 100%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.pr-karaoke-row.next{font-weight:500;opacity:.92}
+#arcadeDialog .arcade-game[data-lyrics="true"]{grid-template-rows:auto auto 4px minmax(0,1fr) auto}
+#arcadeDialog .pr-karaoke{max-width:min(650px,calc(100% - 24px));margin:6px auto 1px;--karaoke-pending:#c0b1d4;--karaoke-sung:#f3d9ff;--karaoke-next:#b5a7ce;background:linear-gradient(135deg,#8b62c439,#9875d027);border-color:#bba2ed73;box-shadow:inset 0 1px 0 #ffffff0f}
+#simplePlayer .pr-karaoke{max-width:400px;grid-column:1/-1;justify-self:center}
+#simplePlayer .sp-karaoke-toggle{grid-column:1/-1;justify-self:center;display:flex;align-items:center;justify-content:center;gap:7px;min-height:24px;color:var(--muted);font-size:12px;line-height:1.2;font-weight:600;flex:none;margin:0}
+#simplePlayer .sp-karaoke-toggle input{width:16px;height:16px;min-height:0;margin:0;accent-color:#9667d7}
+#simplePlayer .sp-current[data-lyrics="true"] .sp-cover{width:min(100%,32dvh)}
+@media (max-width:740px){#simplePlayer:not(.expanded) .sp-current[data-lyrics="true"] .sp-cover{width:52px}#simplePlayer:not(.expanded) .sp-current{grid-template-rows:auto}.pr-karaoke{padding-block:4px}#simplePlayer .sp-karaoke-toggle{min-height:22px}}
+@media (max-height:540px) and (orientation:landscape){#simplePlayer .sp-current[data-lyrics="true"] .sp-cover{width:min(20dvh,100px)}.pr-karaoke{padding-block:3px;gap:1px}#arcadeDialog .pr-karaoke{margin:3px auto 0}}
+@media (prefers-color-scheme:dark){#simplePlayer .pr-karaoke{--karaoke-pending:#e0d4f3;--karaoke-sung:#ceb3ff;--karaoke-next:#b5a2cf;background:linear-gradient(135deg,#8964b632,#7351ad21);border-color:#9c80d06b}}
+:root[data-theme="dark"] #simplePlayer .pr-karaoke,html[data-theme="dark"] #simplePlayer .pr-karaoke,body[data-theme="dark"] #simplePlayer .pr-karaoke{--karaoke-pending:#e0d4f3;--karaoke-sung:#ceb3ff;--karaoke-next:#b5a2cf;background:linear-gradient(135deg,#8964b632,#7351ad21);border-color:#9c80d06b}
+:root[data-appearance="dark"] #simplePlayer .pr-karaoke{--karaoke-pending:#e0d4f3;--karaoke-sung:#ceb3ff;--karaoke-next:#b5a2cf;background:linear-gradient(135deg,#8964b632,#7351ad21);border-color:#9c80d06b}
+:root[data-appearance="light"] #simplePlayer .pr-karaoke{--karaoke-pending:#51406c;--karaoke-sung:#713bca;--karaoke-next:#78648e;background:linear-gradient(135deg,#d9c6f02e,#efe3f478);border-color:#aa91db80}
+:root[data-appearance-transparency="reduce"] #simplePlayer .pr-karaoke{background:var(--paper)}:root[data-appearance-transparency="reduce"] #arcadeDialog .pr-karaoke{background:#332548}

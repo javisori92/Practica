@@ -205,12 +205,20 @@ function open(api){
  <section class="sp-current">
  <div class="sp-cover"><button class="sp-art" aria-label="Ampliar carátula"><img alt=""></button></div>
  <div class="sp-info"><div><strong></strong><span></span></div></div>
+ <div class="pr-karaoke" aria-label="Letra sincronizada" hidden></div>
  <div class="sp-time"><input type="range" min="0" max="1000" value="0" aria-label="Posición"><div><span>0:00</span><span></span></div></div>
- <div class="sp-controls"></div><small class="sp-status" role="status"></small></section></div>`;
+ <div class="sp-controls"></div><label class="sp-karaoke-toggle" hidden><input type="checkbox" checked>Mostrar letra</label><small class="sp-status" role="status"></small></section></div>`;
  document.body.append(dialog);
  const $=s=>dialog.querySelector(s),list=$('.sp-list'),search=$('[type=search]'),status=$('.sp-status'),cover=$('.sp-art img'),seek=$('.sp-time input');
  const songs=api.list.slice().sort((a,b)=>a.title.localeCompare(b.title,'es',{numeric:true,sensitivity:'base'}));
  const audio=new Audio();audio.preload='auto';
+ const lyricToggle=$('.sp-karaoke-toggle'),lyricCheck=lyricToggle.querySelector('input'),karaoke=window.PracticaKaraoke?.mount($('.pr-karaoke'));let lyricSong=null,lyricFrame=0;
+ function refreshLyrics(){if(current!==lyricSong){lyricSong=current;let rows=[];try{rows=api.lyrics?.(current)||[];}catch{}karaoke?.set(rows);lyricToggle.hidden=!rows.length;}
+  const visible=!!karaoke?.show(!lyricToggle.hidden&&lyricCheck.checked);$('.sp-current').dataset.lyrics=String(visible);if(visible)karaoke.update(localTime());return visible;}
+ function stopLyricFrame(){if(lyricFrame)cancelAnimationFrame(lyricFrame);lyricFrame=0;}
+ function tickLyrics(){lyricFrame=0;if(!dialog.open||audio.paused||document.hidden||$('.sp-current').dataset.lyrics!=='true')return;karaoke?.update(localTime());lyricFrame=requestAnimationFrame(tickLyrics);}
+ function runLyrics(){stopLyricFrame();if(!audio.paused&&!document.hidden&&$('.sp-current').dataset.lyrics==='true')lyricFrame=requestAnimationFrame(tickLyrics);}
+ lyricCheck.onchange=()=>{refreshLyrics();runLyrics();};
  // The platform may reject a playback session, in which case use its default.
  function session(on){
   try{if(navigator.audioSession){if(on)navigator.audioSession.type='playback';else window.PracticaOutput?.applySession()}}catch{}
@@ -334,7 +342,7 @@ function open(api){
  function position(){
   const item=batch[part];
   if(item&&part+1<batch.length&&audio.currentTime>=batch[part+1].start)return selectPart(part+1);
-  const length=item?.duration,t=localTime();
+  const length=item?.duration,t=localTime();refreshLyrics();
   seek.disabled=!url||!length;
   seek.value=seek.disabled?0:1000*t/length;
   $('.sp-time span').textContent=time(t);
@@ -348,7 +356,7 @@ function open(api){
   play.title=loading?'Preparando…':audio.paused?'Reproducir':'Pausa';play.setAttribute('aria-label',play.title);
   prev.disabled=next.disabled=queue.length<2;
   if(media&&active)media.playbackState=audio.paused?'paused':'playing';
-  position();
+  position();runLyrics();
  }
  function prefsKey(){const x=window.PracticaOutput.get();return JSON.stringify(x);}
  function invalidateNext(){
@@ -444,7 +452,7 @@ function open(api){
    install(data);loading=false;sync();api.remember(p.id);await resume();
   }catch(e){if(valid()){loading=false;sync();status.textContent=e.message||'No se pudo preparar la canción.'}}
  }
- audio.ontimeupdate=audio.ondurationchange=position;
+ audio.ontimeupdate=audio.ondurationchange=audio.onseeked=position;
  audio.onplaying=()=>{if(!dialog.open)return;status.textContent=window.PracticaOutput?.get?.().volume===0?'El volumen de Práctica está a cero.':'';metadata();sync();preload()};
  audio.onpause=()=>{if(dialog.open&&audio.paused&&!audio.ended){session(false);sync()}};
  audio.onerror=()=>{if(dialog.open&&url){status.textContent='No se pudo leer el audio.';sync()}};
@@ -461,7 +469,7 @@ function open(api){
   window.removeEventListener('pageshow',reconcile);
   portrait.removeEventListener('change',adaptCover);
   document.removeEventListener('visibilitychange',reconcile);
-  version++;observer?.disconnect();invalidateNext();active=false;clearAudio();session(false);
+  version++;stopLyricFrame();karaoke?.destroy();observer?.disconnect();invalidateNext();active=false;clearAudio();session(false);
   if(media){for(const name of Object.keys(handlers))try{media.setActionHandler(name,null)}catch{}
    media.metadata=null;media.playbackState='none';try{media.setPositionState()}catch{}}
   dialog.remove();api.close();
