@@ -1,3 +1,7 @@
+## 1.1.208
+
+- Arcade admite importar MIDI original exclusivamente como reto, sin reconstrucción MusicXML ni límite gráfico de páginas. El acompañamiento SMF 0/1 usa canales persistentes FluidSynth/MS Basic completo y conserva mensajes de control, panorámica, bend, programas, pedal, expresión, efectos MIDI, percusión y tempo. La melodía seleccionada se toca al piano; las notas de otras pistas se conservan. Letra MIDI opcional, fuente original y configuración portables en .parc. No se aplica humanización del acompañamiento original. Se avisa si el motor completo o los bancos requeridos no están disponibles.
+
 ## 1.1.207
 
 - La primera escucha prepara hasta dos canciones. Después se precargan hasta cuatro, con presupuesto de audio en memoria, cancelación de trabajos obsoletos y renderizado de una sola obra a la vez.

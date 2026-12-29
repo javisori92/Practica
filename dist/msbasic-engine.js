@@ -17,14 +17,14 @@ async function bank(){
  if(!bankPromise)bankPromise=(async()=>{let cache;try{cache=await caches.open(CACHE);const r=await cache.match(URL_BANK);if(r)try{return await validated(r)}catch{await cache.delete(URL_BANK)}}catch{}const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),90000);try{const resp=await fetch(URL_BANK,{mode:'cors',credentials:'omit',cache:'force-cache',signal:controller.signal});const copy=resp.clone(),buffer=await validated(resp);try{await cache?.put(URL_BANK,copy)}catch{}return buffer;}finally{clearTimeout(timer);}})().then(buffer=>{const current=bankPromise;setTimeout(()=>{if(bankPromise===current)bankPromise=null;},30000);return buffer;}).catch(e=>{bankPromise=null;throw e;});
  return bankPromise;
 }
-async function prime(context,presets){
+async function prime(context,presets,timeout=8000){
  const s=states.get(context);if(!s?.ready)return false;
  const unique=[...new Map(presets.filter(Boolean).map(p=>[p.bank+':'+p.program,p])).values()];
  const token=++id;
  return new Promise(resolve=>{
   const done=ok=>{clearTimeout(timer);s.node.port.removeEventListener('message',receive);resolve(ok&&s.ready);};
   const receive=e=>{if(e.data.token===token)done(e.data.type==='primed');};
-  const timer=setTimeout(()=>done(false),8000);
+  const timer=setTimeout(()=>done(false),Math.max(8000,Math.min(90000,Number(timeout)||8000)));
   s.node.port.addEventListener('message',receive);
   s.node.port.postMessage({type:'prime',token,presets:unique});
  });
@@ -36,7 +36,7 @@ async function prepare(context,output=root.PracticaOutput?.output?.(context)||co
  state={ready:false,node:null,master:null,output,error:'',cancelled:false,cancelWait:null};states.set(context,state);
  state.promise=(async()=>{
   try{
-   const bytes=await bank();if(state.cancelled)return false;await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/fluidsynth-2.4.6.js',document.baseURI));if(state.cancelled)return false;await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/processor.js?v=1.1.197',document.baseURI));if(state.cancelled)return false;
+   const bytes=await bank();if(state.cancelled)return false;await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/fluidsynth-2.4.6.js',document.baseURI));if(state.cancelled)return false;await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/processor.js?v=1.1.208',document.baseURI));if(state.cancelled)return false;
    const node=new AudioWorkletNode(context,'practica-fluid',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});state.node=node;context.addEventListener?.('statechange',()=>{if(context.state==='closed'){state.ready=false;try{node.port.postMessage({type:'close'});node.disconnect();state.master?.disconnect();}catch{}if(states.get(context)===state)states.delete(context);}});
    // Connect now so Safari can process the worklet. Later play() connects to
    // the app's active fixed-gain/limiter output, not the hardware directly.
@@ -49,6 +49,22 @@ async function prepare(context,output=root.PracticaOutput?.output?.(context)||co
    state.ready=true;lastError='';return true;
   }catch(e){state.error=e.message||String(e);lastError=state.error;console.warn('MS Basic:',state.error);state.ready=false;try{state.node?.port.postMessage({type:'close'});state.node?.disconnect();state.master?.disconnect()}catch{}if(states.get(context)===state)states.delete(context);return false;}
  })();return state.promise;
+}
+// Separate persistent channels in the existing FluidSynth instance. These
+// do not interfere with the independent channels used by the player's piano.
+async function prepareMidi(context){
+ const s=states.get(context);if(!s?.ready)return false;const token=++id;
+ const ok=await new Promise(resolve=>{const done=ok=>{clearTimeout(timer);s.node.port.removeEventListener('message',hear);resolve(ok&&s.ready);},hear=e=>{if(e.data.token===token)done(e.data.type==='midiPrepared')},timer=setTimeout(()=>done(false),20000);
+ s.node.port.addEventListener('message',hear);s.node.port.postMessage({type:'midiPrepare',token});});
+ if(!ok)return false;
+ // The expensive preparation must finish before the countdown begins.
+ const began=context.currentTime;for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,150));if(!s.ready||context.state!=='running')return false;if(context.currentTime>began)return true;}return false;
+}
+function startMidi(context,events,start){
+ const s=states.get(context);if(!s?.ready||!Array.isArray(events)||events.length>300000||!Number.isFinite(start))return null;
+ const token=++id;s.master.gain.setValueAtTime(.42,context.currentTime);
+ s.node.port.postMessage({type:'midiStart',token,start,events});
+ let stopped=false;return {stop(){if(!stopped){stopped=true;s.node.port.postMessage({type:'midiStop',token});s.master.gain.setValueAtTime(1,context.currentTime);}}};
 }
 function cancel(context){const state=states.get(context);if(!state)return;state.cancelled=true;state.ready=false;state.cancelWait?.();try{state.node?.port.postMessage({type:'close'});state.node?.disconnect();state.master?.disconnect();}catch{}if(states.get(context)===state)states.delete(context);}
 function route(s,output){if(!output||s.output===output)return true;if(!s.master){s.output=output;return true;}try{if(s.output)s.master.disconnect(s.output);else s.master.disconnect();s.master.connect(output);s.output=output;return true;}catch{return false;}}
@@ -81,5 +97,5 @@ function outputTime(context,stamp,fallback){
  }catch{}
  return Math.max(0,heard-delay/1000);
 }
-root.PracticaMSBasic=Object.freeze({delayMs:()=>delay,setDelay,outputTime,bank,prepare,prime,ready,cancel,hasPreset,supports:(bank,program)=>bankMeta?bankMeta.includes(bank+':'+program):undefined,play,error:()=>lastError,presets:()=>bankMeta?[...bankMeta]:[]});
+root.PracticaMSBasic=Object.freeze({delayMs:()=>delay,setDelay,outputTime,bank,prepare,prime,ready,prepareMidi,startMidi,cancel,hasPreset,supports:(bank,program)=>bankMeta?bankMeta.includes(bank+':'+program):undefined,play,error:()=>lastError,presets:()=>bankMeta?[...bankMeta]:[]});
 })(globalThis);
