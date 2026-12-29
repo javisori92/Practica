@@ -1942,7 +1942,11 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
    if(follow){const left=grid.scrollLeft,available=grid.clientWidth-KEY_WIDTH;if(x<left||x>left+available-24)grid.scrollLeft=Math.max(0,x-available*.22);}
   }else if(viewMode==='staff'&&staffStrip)staffStrip.update(Math.max(0,transportMeasure()-staffMeasureOffset),null,Math.max(0,transportBeat-staffBeatOffset),staffHost,follow,{},transportPlaying);
  }
- function editorAudioClock(now){return root.PracticaTiming?.outputTime(draftAudio,null,now,performance.timeOrigin)??draftAudio.currentTime;}
+ function fullTransport(){return root.PulsoTimbres?.engineFor?.(draftAudio)==='complete'}
+ function editorAudioClock(now){
+  const base=root.PracticaTiming?.outputTime(draftAudio,null,now,performance.timeOrigin)??draftAudio.currentTime;
+  return fullTransport()?root.PracticaMSBasic?.outputTime?.(draftAudio,now,base)??base:base;
+ }
  function beatFromAudioTime(audioTime){return clamp((transportAudition||transportModel).beatAt(audioTime-transportOrigin),transportAudition?0:transportModel.startBeat,transportAudition?.end??transportModel.timeline.total);}
  function transportPerformanceNow(){return beatFromAudioTime(editorAudioClock(performance.now()));}
  // Interpolate display frames between audio render quanta. The visual
@@ -1971,7 +1975,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
  }
  function transportJump(delta){transportSeek(transportMeasure()+delta,false);}
  function scheduleTransport(){
-  if(!transportPlaying)return;const now=draftAudio.currentTime,look=now+.16;
+  if(!transportPlaying)return;const now=draftAudio.currentTime,look=now+(fullTransport() ? .60 : .16);
   transportNodes=transportNodes.filter(a=>a.until>now);
   while(transportIndex<transportQueue.length&&transportOrigin+(transportAudition||transportModel).secAt(transportQueue[transportIndex].beat)<look){
    const note=transportQueue[transportIndex++],at=Math.max(now,transportOrigin+(transportAudition||transportModel).secAt(note.beat)),end=transportOrigin+(note.audioEndSec??(transportAudition||transportModel).secAt(note.end)),duration=end-at;if(duration<=.006)continue;
@@ -2036,7 +2040,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
    const audioRows=transportAudition?.rows||transportModel.notes,compatible=transportResume&&transportResume.xml===transportAuditionXml&&Math.abs(transportResume.written-transportBeat)<EPS,at=transportAudition?(compatible?transportResume.at:transportAudition.seek(transportBeat,0)):transportBeat;
    const clock=transportAudition||transportModel,to=transportAudition?.end??fragment?.end??transportModel.timeline.total,atSec=clock.secAt(at);transportResume=null;transportQueue=realizeDraftExpression(audioRows,clock,to).filter(n=>(n.audioEndSec??clock.secAt(n.end))>atSec+EPS).map(n=>n.beat<at?{...n,beat:at}:n);
    if(!transportQueue.length){silenceTransport();setStatus('No quedan notas desde este punto. Vuelve al principio.');return;}
-   transportIndex=0;transportOrigin=draftAudio.currentTime+.04-(transportAudition||transportModel).secAt(at);transportPending=false;transportPlaying=true;visualClock=null;transportUiTime=-Infinity;refreshTransport();
+   transportIndex=0;transportOrigin=draftAudio.currentTime+(fullTransport() ? .15 : .04)-(transportAudition||transportModel).secAt(at);transportPending=false;transportPlaying=true;visualClock=null;transportUiTime=-Infinity;refreshTransport();
    setStatus('Reproduciendo borrador · '+(root.PulsoTimbres.describe?.(draftAudio)||'MS Basic')+(transportAudition?' · Repeticiones':'')+expressionWarning+(transportModel.unmappedDrums?' · Se omiten golpes sin asignación MIDI':''),!!expressionWarning||!!transportModel.unmappedDrums);
    scheduleTransport();if(transportPlaying){transportTimer=setInterval(scheduleTransport,35);advanceTransport();}
   }catch(e){if(request!==transportEpoch||closed)return;silenceTransport();setStatus(e.message||'No se pudo reproducir el borrador.',true);}

@@ -1,3 +1,9 @@
+## 1.1.197
+
+- El reproductor permite escuchar todos los instrumentos o una selección por obra, con una mezcla independiente de la práctica. El teclado puede centrarse en el registro de un instrumento.
+- Acceso a barras, partitura continua, por compases y completa desde los ajustes de reproducción. Opciones para continuar en segundo plano y mantener la pantalla encendida según disponibilidad del dispositivo.
+- MS Basic completo toma como referencia la salida de audio con latencias largas, agrupa la ordenación de eventos de síntesis y admite un ajuste de imagen en el reproductor y el editor.
+
 ## 1.1.196
 
 - El editor lee el tempo de la obra completa al cambiar de pista y utiliza las mismas indicaciones para la barra, la regla y la reproducción.

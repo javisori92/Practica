@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+require('../dist/msbasic-engine.js');
+const engine=globalThis.PracticaMSBasic;
+const context={currentTime:12,getOutputTimestamp:()=>({contextTime:10.7,performanceTime:1000})};
+const near=(x,y)=>assert(Math.abs(x-y)<1e-6);
+near(engine.outputTime(context,1010,11.98),10.71);
+engine.setDelay(240);
+near(engine.outputTime(context,1010,11.98),10.47);
+near(engine.outputTime({},1010,11.98),11.74);
+near(engine.outputTime(context,3000,11.98),11.74);
+near(engine.outputTime({},3000,.02),0);
+engine.setDelay(0);
+near(engine.outputTime({},1010,11.98),11.98);

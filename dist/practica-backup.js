@@ -123,11 +123,13 @@
       if(has(p,'touchLatencyManual')){if(inst!=='piano'||typeof p.touchLatencyManual!=='boolean')fail('Modo de sincronización táctil no válido.');c.touchLatencyManual=p.touchLatencyManual;}
       if(has(p,'touchLatencyMs')){if(inst!=='piano'||!Number.isInteger(p.touchLatencyMs)||!num(p.touchLatencyMs,-250,250))fail('Corrección táctil no válida.');c.touchLatencyMs=p.touchLatencyMs;}
       if(has(p,'writtenHarmony')){const v=p.writtenHarmony;if(!object(v)||Object.keys(v).length>200)fail('Acompañamiento armonizado no válido.');c.writtenHarmony={};for(const [id,x] of Object.entries(v)){if(!text(id,512)||['__proto__','constructor','prototype'].includes(id)||!object(x)||typeof x.enabled!=='boolean'||!['sustained','half','quarter','arpeggio','ballad','waltz','pop'].includes(x.style)||!Number.isInteger(x.volume)||!num(x.volume,0,100))fail('Ajustes de acompañamiento armonizado no válidos.');c.writtenHarmony[id]={enabled:x.enabled,style:x.style,volume:x.volume};}}
-      if(has(p,'ensembleMix')){
-        const v=p.ensembleMix,validKey=k=>typeof k==='string'&&k.length>0&&k.length<=512&&!['__proto__','constructor','prototype'].includes(k);
-        if(!object(v)||Object.keys(v).length>100)fail('Mezcla de conjunto no válida.');c.ensembleMix={};
-        for(const [id,rows] of Object.entries(v)){if(!validKey(id)||!object(rows)||Object.keys(rows).length>128)fail('Mezcla de conjunto no válida.');c.ensembleMix[id]={};
-          for(const [track,x] of Object.entries(rows)){if(!validKey(track)||!object(x)||!Number.isInteger(x.volume)||!num(x.volume,0,100)||typeof x.mute!=='boolean'||typeof x.solo!=='boolean')fail('Pista de mezcla no válida.');c.ensembleMix[id][track]={volume:x.volume,mute:x.mute,solo:x.solo};}}
+      for(const k of ['listenAwake','listenBackground'])if(has(p,k)){if(typeof p[k]!=='boolean')fail('Ajuste de reproducción no válido.');c[k]=p[k];}
+      if(has(p,'playerView')){if(!['staff','roll'].includes(p.playerView))fail('Vista de reproducción no válida.');c.playerView=p.playerView;}
+      for(const field of ['ensembleMix','playerMix'])if(has(p,field)){
+        const v=p[field],validKey=k=>typeof k==='string'&&k.length>0&&k.length<=512&&!['__proto__','constructor','prototype'].includes(k);
+        if(!object(v)||Object.keys(v).length>100)fail('Mezcla de conjunto no válida.');c[field]={};
+        for(const [id,rows] of Object.entries(v)){if(!validKey(id)||!object(rows)||Object.keys(rows).length>128)fail('Mezcla de conjunto no válida.');c[field][id]={};
+          for(const [track,x] of Object.entries(rows)){if(!validKey(track)||!object(x)||!Number.isInteger(x.volume)||!num(x.volume,0,100)||typeof x.mute!=='boolean'||typeof x.solo!=='boolean')fail('Pista de mezcla no válida.');c[field][id][track]={volume:x.volume,mute:x.mute,solo:x.solo};}}
       }
       if(has(p,'accompaniment')) {if(typeof p.accompaniment!=='boolean')fail('Acompañamiento no válido.');c.accompaniment=p.accompaniment;}
       if(has(p,'expressiveAccompaniment')){if(typeof p.expressiveAccompaniment!=='boolean')fail('Acompañamiento expresivo no válido.');c.expressiveAccompaniment=p.expressiveAccompaniment;}

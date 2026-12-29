@@ -36,7 +36,7 @@ async function prepare(context,output=root.PracticaOutput?.output?.(context)||co
  state={ready:false,node:null,master:null,output,error:'',cancelled:false,cancelWait:null};states.set(context,state);
  state.promise=(async()=>{
   try{
-   const bytes=await bank();if(state.cancelled)return false;await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/fluidsynth-2.4.6.js',document.baseURI));if(state.cancelled)return false;await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/processor.js?v=1.1.160',document.baseURI));if(state.cancelled)return false;
+   const bytes=await bank();if(state.cancelled)return false;await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/fluidsynth-2.4.6.js',document.baseURI));if(state.cancelled)return false;await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/processor.js?v=1.1.197',document.baseURI));if(state.cancelled)return false;
    const node=new AudioWorkletNode(context,'practica-fluid',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});state.node=node;context.addEventListener?.('statechange',()=>{if(context.state==='closed'){state.ready=false;try{node.port.postMessage({type:'close'});node.disconnect();state.master?.disconnect();}catch{}if(states.get(context)===state)states.delete(context);}});
    // Connect now so Safari can process the worklet. Later play() connects to
    // the app's active fixed-gain/limiter output, not the hardware directly.
@@ -62,5 +62,24 @@ function play(context,{program=0,bank=0,note,time,duration,velocity=79,hold=fals
  const release=(_value,when)=>{if(stopped||released)return;released=true;s.node.port.postMessage({type:'release',id:serial,time:Math.max(context.currentTime,Number(when)||0)});clearTimeout(timer);timer=setTimeout(finish,1600);};
  return {o,v:{gain:{cancelScheduledValues(){},setTargetAtTime:release}}};
 }
-root.PracticaMSBasic=Object.freeze({bank,prepare,prime,ready,cancel,hasPreset,supports:(bank,program)=>bankMeta?bankMeta.includes(bank+':'+program):undefined,play,error:()=>lastError,presets:()=>bankMeta?[...bankMeta]:[]});
+// A late output timestamp can be valid after a heavy SF3 load. The generic
+// clock rejects delays above 800 ms. Never project a stalled timestamp
+// indefinitely or allow the picture to pass the audio render head.
+let delay=0;
+function setDelay(value){
+ delay=clamp(Math.round(Number(value)||0),0,1500);
+ try{localStorage.setItem('practica.fullDelayMs',String(delay))}catch{}
+}
+try{delay=clamp(Number(localStorage.getItem('practica.fullDelayMs'))||0,0,1500)}catch{}
+function outputTime(context,stamp,fallback){
+ let heard=fallback;
+ try{
+  const {contextTime,performanceTime}=context.getOutputTimestamp(),age=stamp-performanceTime;
+  const lag=context.currentTime-contextTime;
+  if(performanceTime>0&&contextTime>=0&&age>=-40&&age<1000&&lag>=0&&lag<5)
+   heard=Math.min(context.currentTime,contextTime+Math.min(age,100)/1000);
+ }catch{}
+ return Math.max(0,heard-delay/1000);
+}
+root.PracticaMSBasic=Object.freeze({delayMs:()=>delay,setDelay,outputTime,bank,prepare,prime,ready,cancel,hasPreset,supports:(bank,program)=>bankMeta?bankMeta.includes(bank+':'+program):undefined,play,error:()=>lastError,presets:()=>bankMeta?[...bankMeta]:[]});
 })(globalThis);

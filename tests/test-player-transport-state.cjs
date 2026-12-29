@@ -4,6 +4,7 @@ const block=source.slice(source.indexOf('let timbreGuideRequest=0,playerBeat=0,'
 const elements=new Map(), get=id=>{if(!elements.has(id))elements.set(id,{value:0,dataset:{},replaceChildren(){},attributes:{},hidden:false,classList:{toggle(){return false},add(){},remove(){}},style:{setProperty(){}},addEventListener(){},before(){},setAttribute(k,v){this.attributes[k]=v},getAttribute(k){return this.attributes[k]},showModal(){this.open=true},close(){this.open=false}});return elements.get(id)};
 get('bpm').value=120;
 const env={
+ safeGet:(k,d)=>d,navigator:{},clearInterval(){},
  allPlayer:()=>false,audio:null,view:'roll',PulsoTimbres:{engineMode:'compatible',engineFor:()=> 'compatible'},audibleNow:()=>7.25,
  $:get,notes:[{beat:0,duration:20}],segment:'all',practiceMeasureMap:()=>({edges:[0,1,5,8,11,14,17],end:20}),safeSet:()=>true,flowMode:'player',instrumentId:'piano',hearing:null,timeBeat:0,
  document:{createComment:()=>({after(){}}),body:{classList:{toggle(){}}},querySelector:()=>({prepend(){}}),activeElement:null},

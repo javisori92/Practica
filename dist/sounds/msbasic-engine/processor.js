@@ -54,7 +54,7 @@ class PracticaFluidProcessor extends AudioWorkletProcessor{
    this.events=this.events.filter(e=>e.id!==x.id||e.frame<frame);
    if(pending&&pending.frame<frame){this.events.push({type:x.type==='release'?'off':'stop',id:x.id,frame,order:++this.stamp});}
    const v=this.voices.get(x.id)||this.channels.find(v=>v?.id===x.id);if(v)this.events.push({type:x.type==='release'?'off':'stop',id:x.id,frame:Math.max(currentFrame,Math.round(x.time*sampleRate)),order:++this.stamp});}
-  this.events.sort((a,b)=>a.frame-b.frame||a.order-b.order);
+  this.pendingSort=true;
  }
  dispose(v,hard=false){if(!v)return;const fn=hard?M._fluid_synth_all_sounds_off:M._fluid_synth_noteoff;hard?fn(this.synth,v.channel):fn(this.synth,v.channel,v.note);this.voices.delete(v.id);if(hard)this.channels[v.channel]=null;else{v.release=currentFrame+Math.round(MAX_RELEASING_SECONDS*sampleRate);this.channels[v.channel]=v;}}
  execute(e){
@@ -73,6 +73,8 @@ class PracticaFluidProcessor extends AudioWorkletProcessor{
  }
  render(left,right,from,count){if(count<=0)return;M._fluid_synth_write_float(this.synth,count,this.left,0,1,this.right,0,1);const heap=M.HEAPF32;left.set(heap.subarray(this.left/4,this.left/4+count),from);right.set(heap.subarray(this.right/4,this.right/4+count),from);}
  process(_input,outputs){const [left,right]=outputs[0]||[];if(!this.ready||!left||!right)return true;
+  // Sort a chord or batch once per audio quantum, preserving message order.
+  if(this.pendingSort){this.events.sort((a,b)=>a.frame-b.frame||a.order-b.order);this.pendingSort=false;}
   let pos=0;try{const end=currentFrame+left.length;while(this.events.length&&this.events[0].frame<end){const e=this.events.shift(),next=Math.max(pos,e.frame-currentFrame);this.render(left,right,pos,next-pos);pos=next;this.execute(e);}this.render(left,right,pos,left.length-pos);if(this.warmFrames>0){
    // Test the real output before declaring readiness. Never route the probe to the speakers.
    for(let i=0;i<left.length;i++)this.peak=Math.max(this.peak,Math.abs(left[i]),Math.abs(right[i]));
