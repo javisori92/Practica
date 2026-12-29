@@ -1,3 +1,8 @@
+## 1.1.195
+
+- MS Basic compatible conserva una capa de muestras por instrumento en partituras multipista. Cuando falta espacio, prioriza los timbres sobre capas adicionales de intensidad y estéreo.
+- Se detecta y recorta el silencio inicial de las muestras para que se oigan las notas cortas incluso al cambiar su altura.
+
 ## 1.1.194
 
 - El editor multipista reproduce la percusión de MusicXML con las mismas asignaciones MIDI que Práctica. Al tocar su nombre se abre la mezcla. Los golpes sin correspondencia MIDI se omiten con aviso.
