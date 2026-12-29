@@ -6,7 +6,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
 const time=s=>Number.isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'–:––';
 const artist=p=>p.composer||p.author||p.subtitle||'Práctica';
 const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-function wav(samples,rate){
+function wav(samples,rate,mixed){
  const header=new DataView(new ArrayBuffer(44)),n=samples.length*2;
  for(const [index,str] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']])
   for(let i=0;i<str.length;i++)header.setUint8(index+i,str.charCodeAt(i));
@@ -16,7 +16,7 @@ function wav(samples,rate){
  for(const v of samples)peak=Math.max(peak,Math.abs(v));
  if(!(peak>0))throw Error('La partitura no produjo sonido.');
  const prefs=window.PracticaOutput?.get?.()||{volume:75,automatic:true};
- const gain=prefs.automatic?Math.min(12,.84/peak):1;
+ const gain=prefs.automatic&&!mixed?Math.min(12,.84/peak):1;
  const scale=Math.min(gain*prefs.volume/75,.94/peak)*32767,parts=[header];
  for(let i=0;i<samples.length;i+=65536){
   const block=new DataView(new ArrayBuffer(Math.min(65536,samples.length-i)*2));
@@ -42,8 +42,9 @@ async function render(model,valid){
   for(const event of PulsoPlayback.plan(t.notes,clock.secAt,end)){
    const n=event.note,m=n.midi+(t.transpose||0);
    if(m<0||m>127)continue;
+   if(n.playback?.songGain===0)continue;
    const key=E.noteTimbre(n,t);
-   const node=t.percussion?E.drum(a,m,event.on,PulsoPlayback.velocity(n),85,a.destination,key):
+   const node=t.percussion?E.drum(a,m,event.on,PulsoPlayback.velocity(n),85*(n.playback?.songGain??1),a.destination,key):
     bank.play(a,m,event.on,event.end-event.on,'accomp:'+key,false,event,a.destination,key);
    if(!node)throw Error('No se pudo preparar '+(t.name||key)+'.');
    if(++count%600===0){await new Promise(r=>setTimeout(r,0));if(!valid())return}
@@ -51,7 +52,7 @@ async function render(model,valid){
  }
  if(!count)throw Error('No hay notas para reproducir.');
  const buffer=await a.startRendering();
- if(valid())return wav(buffer.getChannelData(0),rate);
+ if(valid())return wav(buffer.getChannelData(0),rate,model.mixed);
 }
 function defaultArt(){
  const c=document.createElement('canvas');c.width=c.height=512;

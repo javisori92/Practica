@@ -1,3 +1,10 @@
+## 1.1.199
+
+- Mezclador en el transporte del editor con canales por pista, silencio, solo y salida general. Pulsa un porcentaje para restablecerlo. La mezcla se guarda en la obra y se aplica al reproducirla.
+- Lectura del volumen MusicXML, de los controles de volumen y expresión MIDI y de los niveles disponibles en los ajustes de audio de MuseScore. Al convertir a partitura se toma el nivel inicial de cada canal MIDI.
+- Selecciona y arrastra sobre una pista para marcar pulsos. Copia o corta, toca el punto de destino y pega añadiendo una voz o reemplazando el fragmento. La regla sigue marcando compases completos en todas las pistas.
+- Tijeras y Ctrl/Cmd+X para notas, fragmentos y compases. Se bloquean recortes que romperían figuras protegidas o ligadas.
+
 ## 1.1.198
 
 - Reproductor simple en el catálogo y en los ajustes de reproducción. Lista, búsqueda, favoritas, cola, aleatorio, repetición y controles multimedia del dispositivo.
