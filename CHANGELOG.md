@@ -1,3 +1,7 @@
+## 1.1.209
+
+- iPhone: el sonido en directo usa MS Basic compatible. iPhone/iPad: ruta de salida simplificada con protección de nivel. Los MIDI exclusivos de Arcade conservan sus mensajes originales y se renderizan con MS Basic completo en un Worker antes de comenzar la partida, evitando AudioWorklet en estos dispositivos. Si la preparación no puede completarse, se avisa y se utiliza acompañamiento compatible aproximado. Se conserva el formato y el contenido de todos los archivos.
+
 ## 1.1.208
 
 - Arcade admite importar MIDI original exclusivamente como reto, sin reconstrucción MusicXML ni límite gráfico de páginas. El acompañamiento SMF 0/1 usa canales persistentes FluidSynth/MS Basic completo y conserva mensajes de control, panorámica, bend, programas, pedal, expresión, efectos MIDI, percusión y tempo. La melodía seleccionada se toca al piano; las notas de otras pistas se conservan. Letra MIDI opcional, fuente original y configuración portables en .parc. No se aplica humanización del acompañamiento original. Se avisa si el motor completo o los bancos requeridos no están disponibles.

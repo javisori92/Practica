@@ -208,14 +208,17 @@ function create({storage,navigator:nav,schedule=root.setInterval?.bind(root),uns
   let input,gain,limiter,guard;
   try{
    input=ctx.createGain();gain=ctx.createGain();input.connect(gain);
-   if(typeof ctx.createWaveShaper==='function'){
+   const apple=/iPhone|iPad|iPod/i.test(nav?.userAgent||'')||nav?.platform==='MacIntel'&&nav?.maxTouchPoints>1;
+   if(apple&&typeof ctx.startRendering!=='function'&&typeof ctx.createDynamicsCompressor==='function'){
+    limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-2;limiter.knee.value=0;limiter.ratio.value=20;limiter.attack.value=.003;limiter.release.value=.12;gain.connect(limiter);limiter.connect(ctx.destination);
+   }else if(typeof ctx.createWaveShaper==='function'){
     limiter=ctx.createWaveShaper();limiter.curve=limiterCurve();limiter.oversample='4x';
     gain.connect(limiter);
     // Oversampling filters can themselves ring above the shaping threshold.
     // Catch those sample-domain excursions after the oversampling stage.
     guard=ctx.createWaveShaper();guard.curve=Float32Array.from({length:4097},(_,i)=>clamp(2*i/4096-1,-EMERGENCY,EMERGENCY));guard.oversample='none';limiter.connect(guard);guard.connect(ctx.destination);
    }else gain.connect(ctx.destination);
-   const bus={input,gain,limited:!!limiter,limiter,guard,measuredRoute:false,liveGuard:guard?.curve,pcmGuard:guard?Float32Array.from({length:4097},(_,i)=>clamp(2*i/4096-1,-PCM_CEILING,PCM_CEILING)):null,factor:LIVE_FACTOR,plans:new Map(),plan:null,revision:0,pre:[],post:[],raw:0,rawRms:0,peak:0,rms:0,last:ctx.currentTime};
+   const bus={input,gain,limited:!!guard,limiter,guard,measuredRoute:false,liveGuard:guard?.curve,pcmGuard:guard?Float32Array.from({length:4097},(_,i)=>clamp(2*i/4096-1,-PCM_CEILING,PCM_CEILING)):null,factor:LIVE_FACTOR,plans:new Map(),plan:null,revision:0,pre:[],post:[],raw:0,rawRms:0,peak:0,rms:0,last:ctx.currentTime};
    try{bus.pre=taps(ctx,input);bus.post=taps(ctx,guard||limiter||gain)}catch{}
    gain.gain.value=gainFor(bus);buses.set(ctx,bus);startMeter(ctx);return input;
   }catch{try{input?.disconnect();gain?.disconnect();limiter?.disconnect();guard?.disconnect()}catch{}return ctx.destination}

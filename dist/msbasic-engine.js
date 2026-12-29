@@ -36,7 +36,7 @@ async function prepare(context,output=root.PracticaOutput?.output?.(context)||co
  state={ready:false,node:null,master:null,output,error:'',cancelled:false,cancelWait:null};states.set(context,state);
  state.promise=(async()=>{
   try{
-   const bytes=await bank();if(state.cancelled)return false;await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/fluidsynth-2.4.6.js',document.baseURI));if(state.cancelled)return false;await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/processor.js?v=1.1.208',document.baseURI));if(state.cancelled)return false;
+   const bytes=await bank();if(state.cancelled)return false;await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/fluidsynth-2.4.6.js',document.baseURI));if(state.cancelled)return false;await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/processor.js?v=1.1.209',document.baseURI));if(state.cancelled)return false;
    const node=new AudioWorkletNode(context,'practica-fluid',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});state.node=node;context.addEventListener?.('statechange',()=>{if(context.state==='closed'){state.ready=false;try{node.port.postMessage({type:'close'});node.disconnect();state.master?.disconnect();}catch{}if(states.get(context)===state)states.delete(context);}});
    // Connect now so Safari can process the worklet. Later play() connects to
    // the app's active fixed-gain/limiter output, not the hardware directly.
@@ -65,6 +65,50 @@ function startMidi(context,events,start){
  const token=++id;s.master.gain.setValueAtTime(.42,context.currentTime);
  s.node.port.postMessage({type:'midiStart',token,start,events});
  let stopped=false;return {stop(){if(!stopped){stopped=true;s.node.port.postMessage({type:'midiStop',token});s.master.gain.setValueAtTime(1,context.currentTime);}}};
+}
+// Apple mobile Safari can accept a worklet but produce no audible stream.
+// Render the exact accompaniment in a normal Worker and play ordinary PCM;
+// the original events and the chart clock remain unchanged.
+const offlineMidi=new WeakMap();
+function cancelOfflineMidi(context){
+ const state=offlineMidi.get(context);if(!state)return;
+ offlineMidi.delete(context);state.cancelled=true;state.worker?.terminate();state.reject?.(Error('Preparación cancelada.'));
+}
+async function prepareOfflineMidi(context,plan,duration,key,output){
+ cancelOfflineMidi(context);
+ if(!context||typeof root.Worker!=='function'||!plan?.events||!(duration>0)||duration>600)throw Error('Este MIDI original es demasiado extenso o el navegador no puede prepararlo.');
+ const state={cancelled:false,worker:null,reject:null};offlineMidi.set(context,state);
+ let bytes=await bank();if(state.cancelled)throw Error('Preparación cancelada.');
+ const copy=bytes.slice(0);bytes=null;if(!ready(context))bankPromise=null;
+ return new Promise((resolve,reject)=>{
+  const chunks=[];let received=0,timer;
+  const worker=new Worker(new URL('midi-offline-worker.js?v=1.1.209',document.baseURI));state.worker=worker;
+  const fail=err=>{clearTimeout(timer);worker.terminate();if(offlineMidi.get(context)===state)offlineMidi.delete(context);reject(err instanceof Error?err:Error(String(err)));};
+  state.reject=fail;timer=setTimeout(()=>fail(Error('MS Basic ha tardado demasiado en preparar el MIDI.')),180000);
+  worker.onerror=e=>fail(Error(e.message||'No se pudo preparar el MIDI original.'));
+  worker.onmessage=e=>{
+   if(state.cancelled)return;const m=e.data||{};
+   try{
+    if(m.type==='error')throw Error(m.message);
+    if(m.type==='chunk'){
+     if(m.offset!==received||m.left.length!==m.right.length||!m.left.length)throw Error('Fragmento de audio incompleto.');
+     const buffer=context.createBuffer(2,m.left.length,m.sampleRate);buffer.copyToChannel(m.left,0);buffer.copyToChannel(m.right,1);
+     chunks.push({offset:m.offset/m.sampleRate,buffer});received+=buffer.length;return;
+    }
+    if(m.type!=='done')return;
+    if(received!==m.total||!Number.isFinite(m.peak))throw Error('Audio original incompleto.');
+    clearTimeout(timer);worker.terminate();state.worker=null;state.reject=null;
+    const gain=Math.min(.42,.85/Math.max(.001,m.peak));
+    resolve({start(when){
+     if(state.cancelled)throw Error('Preparación cancelada.');const nodes=[],g=context.createGain();g.gain.value=gain;g.connect(output||context.destination);
+     try{for(const row of chunks){const n=context.createBufferSource();n.buffer=row.buffer;n.connect(g);n.start(when+row.offset);nodes.push(n);}}
+     catch(error){for(const n of nodes)try{n.stop();n.disconnect()}catch{}g.disconnect();throw error;}
+     let stopped=false;return {stop(){if(stopped)return;stopped=true;for(const n of nodes)try{n.stop();n.disconnect()}catch{}try{g.disconnect()}catch{}chunks.length=0;if(offlineMidi.get(context)===state)offlineMidi.delete(context);}};
+    },discard(){cancelOfflineMidi(context);chunks.length=0;}});
+   }catch(error){fail(error);}
+  };
+  worker.postMessage({bank:copy,events:plan.events,presets:plan.presets,duration},[copy]);
+ });
 }
 function cancel(context){const state=states.get(context);if(!state)return;state.cancelled=true;state.ready=false;state.cancelWait?.();try{state.node?.port.postMessage({type:'close'});state.node?.disconnect();state.master?.disconnect();}catch{}if(states.get(context)===state)states.delete(context);}
 function route(s,output){if(!output||s.output===output)return true;if(!s.master){s.output=output;return true;}try{if(s.output)s.master.disconnect(s.output);else s.master.disconnect();s.master.connect(output);s.output=output;return true;}catch{return false;}}
@@ -97,5 +141,5 @@ function outputTime(context,stamp,fallback){
  }catch{}
  return Math.max(0,heard-delay/1000);
 }
-root.PracticaMSBasic=Object.freeze({delayMs:()=>delay,setDelay,outputTime,bank,prepare,prime,ready,prepareMidi,startMidi,cancel,hasPreset,supports:(bank,program)=>bankMeta?bankMeta.includes(bank+':'+program):undefined,play,error:()=>lastError,presets:()=>bankMeta?[...bankMeta]:[]});
+root.PracticaMSBasic=Object.freeze({delayMs:()=>delay,setDelay,outputTime,bank,prepare,prime,ready,prepareMidi,startMidi,prepareOfflineMidi,cancelOfflineMidi,cancel,hasPreset,supports:(bank,program)=>bankMeta?bankMeta.includes(bank+':'+program):undefined,play,error:()=>lastError,presets:()=>bankMeta?[...bankMeta]:[]});
 })(globalThis);
