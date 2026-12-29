@@ -1,3 +1,8 @@
+## 1.1.210
+
+- MIDI originales de Arcade: disponibles también en el reproductor simple, con todas las pistas y controles originales, no como partitura reconstruida. Se conservan las colas y la normalización del reproductor.
+- Cambiar pista principal desde Arcade o la ficha de biblioteca sin volver a importar. El editor Arcade puede crear una melodía personalizada vinculando ataques del MIDI original; los ajustes visuales, los récords anteriores y el archivo original permanecen independientes. La melodía personalizada viaja en el formato .parc.
+
 ## 1.1.209
 
 - iPhone: el sonido en directo usa MS Basic compatible. iPhone/iPad: ruta de salida simplificada con protección de nivel. Los MIDI exclusivos de Arcade conservan sus mensajes originales y se renderizan con MS Basic completo en un Worker antes de comenzar la partida, evitando AudioWorklet en estos dispositivos. Si la preparación no puede completarse, se avisa y se utiliza acompañamiento compatible aproximado. Se conserva el formato y el contenido de todos los archivos.

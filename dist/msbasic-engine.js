@@ -110,6 +110,53 @@ async function prepareOfflineMidi(context,plan,duration,key,output){
   worker.postMessage({bank:copy,events:plan.events,presets:plan.presets,duration},[copy]);
  });
 }
+// The simple player needs a single PCM asset for uninterrupted native-media
+// playback. Use the same original MIDI renderer, but do not touch the live
+// AudioContext or its cancellation state. The caller owns the playback token.
+async function renderMidiPCM(plan,duration,valid=()=>true){
+ if(!valid())return;
+ if(typeof root.Worker!=='function'||!Array.isArray(plan?.events)||plan.events.length>300000||
+    !(duration>0)||duration>600)throw Error('Este MIDI original es demasiado extenso o el navegador no puede prepararlo.');
+ // Bank downloads are shared. Cancel this caller's wait without aborting
+ // another mode's download or holding the serial renderer after closing.
+ let bytes=await new Promise((resolve,reject)=>{
+  const wait=setInterval(()=>{if(!valid()){clearInterval(wait);resolve(null);}},100);
+  bank().then(value=>{clearInterval(wait);resolve(value);},error=>{clearInterval(wait);reject(error);});
+ });
+ if(!bytes||!valid())return;
+ const copy=bytes.slice(0);bytes=null;
+ return new Promise((resolve,reject)=>{
+  const worker=new Worker(new URL('midi-offline-worker.js?v=1.1.209',document.baseURI));
+  const rate=32000,frames=Math.ceil((duration+.30)*rate);
+  let received=0,left,right,settled=false;
+  const complete=(error,result)=>{
+   if(settled)return;settled=true;clearTimeout(timer);clearInterval(watch);worker.terminate();
+   if(error)reject(error);else resolve(result);
+  };
+  const timer=setTimeout(()=>complete(Error('MS Basic ha tardado demasiado en preparar el MIDI.')),180000);
+  const watch=setInterval(()=>{if(!valid())complete(null);},100);
+  worker.onerror=e=>complete(Error(e.message||'No se pudo preparar el MIDI original.'));
+  worker.onmessage=e=>{
+   if(settled)return;if(!valid()){complete(null);return;}const m=e.data||{};
+   try{
+    if(m.type==='error')throw Error(m.message);
+    if(m.type==='chunk'){
+     if(m.offset!==received||m.sampleRate!==rate||m.total!==frames||
+        !(m.left instanceof Float32Array)||!(m.right instanceof Float32Array)||
+        m.left.length!==m.right.length||!m.left.length||m.offset+m.left.length>frames)
+       throw Error('Fragmento de audio incompleto.');
+     if(!left){left=new Float32Array(frames);right=new Float32Array(frames);}
+     left.set(m.left,received);right.set(m.right,received);received+=m.left.length;return;
+    }
+    if(m.type!=='done')return;
+    if(received!==frames||m.total!==frames||!Number.isFinite(m.peak))throw Error('Audio original incompleto.');
+    complete(null,{numberOfChannels:2,length:frames,sampleRate:rate,getChannelData(ch){return ch===0?left:right;}});
+   }catch(error){complete(error);}
+  };
+  try{worker.postMessage({bank:copy,events:plan.events,presets:plan.presets,duration},[copy]);}
+  catch(error){complete(error);}
+ });
+}
 function cancel(context){const state=states.get(context);if(!state)return;state.cancelled=true;state.ready=false;state.cancelWait?.();try{state.node?.port.postMessage({type:'close'});state.node?.disconnect();state.master?.disconnect();}catch{}if(states.get(context)===state)states.delete(context);}
 function route(s,output){if(!output||s.output===output)return true;if(!s.master){s.output=output;return true;}try{if(s.output)s.master.disconnect(s.output);else s.master.disconnect();s.master.connect(output);s.output=output;return true;}catch{return false;}}
 function hasPreset(context,program,bank=0){return !!states.get(context)?.presets?.has(bank+':'+program);}
@@ -141,5 +188,5 @@ function outputTime(context,stamp,fallback){
  }catch{}
  return Math.max(0,heard-delay/1000);
 }
-root.PracticaMSBasic=Object.freeze({delayMs:()=>delay,setDelay,outputTime,bank,prepare,prime,ready,prepareMidi,startMidi,prepareOfflineMidi,cancelOfflineMidi,cancel,hasPreset,supports:(bank,program)=>bankMeta?bankMeta.includes(bank+':'+program):undefined,play,error:()=>lastError,presets:()=>bankMeta?[...bankMeta]:[]});
+root.PracticaMSBasic=Object.freeze({delayMs:()=>delay,setDelay,outputTime,bank,prepare,prime,ready,prepareMidi,startMidi,prepareOfflineMidi,cancelOfflineMidi,renderMidiPCM,cancel,hasPreset,supports:(bank,program)=>bankMeta?bankMeta.includes(bank+':'+program):undefined,play,error:()=>lastError,presets:()=>bankMeta?[...bankMeta]:[]});
 })(globalThis);

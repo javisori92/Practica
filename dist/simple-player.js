@@ -38,6 +38,18 @@ function prepareOne(api,song,valid,budget){
  return next;
 }
 async function render(model,valid,budget){
+ // Native MIDI is not a score reconstruction: preserve the entire channel
+ // stream, timing and controls in FluidSynth. It intentionally bypasses the
+ // score-expression and per-note sampler, then uses the standard fixed-gain WAV.
+ if(model.nativeMidi){
+  const duration=Number(model.duration),rate=32000,channels=2,frames=Math.ceil((duration+.30)*rate);
+  if(!(duration>0)||duration>600)throw Error('El MIDI original supera los diez minutos que se pueden preparar en memoria.');
+  if(budget&&(frames/rate>budget.seconds||frames*channels*2+44>budget.bytes||
+     budget.rate&&budget.rate!==rate||budget.channels&&budget.channels!==channels))return;
+  const buffer=await window.PracticaMSBasic.renderMidiPCM(model.nativeMidi,duration,valid);
+  if(buffer&&valid())return wav(buffer,rate,model.analysisKey);
+  return;
+ }
  const {rows}=model;let clock=model.clock;
  const end=rows.reduce((b,t)=>t.notes.reduce((m,n)=>Math.max(m,n.beat+n.duration),Math.max(b,t.endBeat||0)),model.end);
  const E=window.PracticaEnsemble,bank=window.PulsoTimbres,instruments=new Set();

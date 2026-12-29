@@ -1,0 +1,32 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const h=fs.readFileSync('dist/index.html','utf8');
+vm.runInThisContext(h.slice(h.indexOf('/* Pulso: importación MusicXML/SMF'),h.indexOf('</script><script>/* Pulso: confidence-gated')));
+vm.runInThisContext(h.slice(h.indexOf('/* Pulso · tiempo original'),h.indexOf('</script><script>window.PulsoBank')));
+const A=require('../dist/piano-arcade.js'),B=require('../dist/portable-books.js'),P=require('../dist/arcade-parc.js'),V=require('../dist/voice-track.js');
+global.PracticaArcade=A;global.PracticaVoiceTrack=V;global.PracticaParc=P;
+const chunk=(tag,body)=>{const head=Buffer.alloc(8);head.write(tag);head.writeUInt32BE(body.length,4);return Buffer.concat([head,Buffer.from(body)])};
+const vlq=n=>{let b=[n&127];while(n>>=7)b.unshift((n&127)|128);return b};
+const e=(d,...data)=>[...vlq(d),...data];
+const track=[...e(0,0xc0,0),...e(0,0xc1,24),...e(0,0x90,60,80),...e(0,0x91,60,70),...e(120,0xb1,10,110),...e(120,0x80,60,0),...e(0,0x90,62,90),...e(240,0x80,62,0),...e(0,0x81,60,0),...e(0,0xff,0x2f,0)];
+const bytes=Buffer.concat([chunk('MThd',[0,0,0,1,1,224]),chunk('MTrk',track)]),file=new File([bytes],'overlay-qa.mid');
+(async()=>{
+ const p=await PulsoImport.read(file,{nativeArcade:true}),fingerprint=JSON.stringify(p.midiNative),originalTracks=JSON.stringify(p.tracks);p.arcadeMidiNative=true;p.arcadeOnly=true;p.title='QA MIDI';p.arcadeCodeIdentity={title:p.title,composer:'',edition:null};
+ const first=p.tracks.findIndex(t=>t.midiChannel===0),second=p.tracks.findIndex(t=>t.midiChannel===1),a=p.tracks[first],b=p.tracks[second],clock=PulsoTimeline.timeline(p);
+ const one={...p,arcadePrincipal:V.sourceConfig(p,first)},two={...p,arcadePrincipal:V.sourceConfig(p,second)};
+ assert.notEqual(A.challenge({...one,arcadeSource:a.sourceTrackId},a.notes,b.notes,clock).code,A.challenge({...two,arcadeSource:b.sourceTrackId},b.notes,a.notes,clock).code);
+ // Two source attacks are represented by one longer bar in a different octave.
+ const cfg=A.nativeCustomShape({version:1,notes:[{midi:72,beat:0,duration:1,links:a.notes.map(n=>n.midiEventId)}]});
+ const main=A.nativeCustomTargets(p,cfg);assert.deepEqual(main[0].linkedSources.map(n=>n.midi),[60,62]);
+ const chart=A.challenge({...p,arcadeMidiCustom:cfg,arcadeSource:'midi-custom-v1',principalOnlySound:true},main,b.notes,clock);
+ assert.equal(chart.nativeMidi.excluded,2);assert.equal(chart.nativeMidi.events.length,p.midiNative.events.length-4);
+ assert(chart.nativeMidi.events.some(x=>x[1]===0x91&&x[2]===60));
+ const all=A.nativeMidiPlan(p,[],clock,true);assert.equal(all.events.length,p.midiNative.events.length);assert.equal(all.excluded,0);
+ assert.equal(JSON.stringify(p.midiNative),fingerprint);assert.equal(JSON.stringify(p.tracks),originalTracks);
+ assert.throws(()=>A.nativeCustomShape({version:1,notes:[{beat:0,midi:60,duration:1,links:[a.notes[0].midiEventId,a.notes[0].midiEventId]}]}),/duplicado/);
+ assert.throws(()=>A.nativeCustomTargets(p,{version:1,notes:[{beat:0,midi:60,duration:1,links:[a.notes[0].midiEventId,b.notes[0].midiEventId]}]}),/pista MIDI/);
+ const source=await PulsoImport.notationSource(file),meta={title:p.title,subtitle:'',composer:'',instruments:null,order:null,arcadeOnly:true,arcadeMidiNative:true,arcadeMidiCustom:cfg,arcadePrincipal:one.arcadePrincipal};
+ const json=await P.pack({title:p.title,identity:p.arcadeCodeIdentity,selection:first,lesson:{meta,source},full:chart,compact:A.compactChart(chart),rules:A.RULES}),d=await P.unpack(json);
+ assert.deepEqual(d.lesson.meta.arcadeMidiCustom,cfg);assert.deepEqual(Buffer.from(d.lesson.source.bytes),bytes);
+ console.log('PASS raw MIDI track change, custom overlay with original attack ownership, full listening includes every event, portable bytes and overlay unchanged');
+})().catch(err=>{console.error(err);process.exit(1)});
