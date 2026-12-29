@@ -1172,6 +1172,7 @@ function enrichDraftExpression(rows,piece){
  for(const list of index.values())list.sort((a,b)=>a.beat-b.beat);
  let matched=0,missing=0;
  const enriched=rows.map(row=>{
+  if(row.percussion)return row;
   const list=index.get(key(row.xmlPart,row.staff,row.voice,row.writtenMidi))||[],beat=row.sourceBeat,duration=row.writtenDuration;
   let lo=0,hi=list.length;
   while(lo<hi){const mid=(lo+hi)>>1;if(list[mid].beat<beat-EPS)lo=mid+1;else hi=mid;}
@@ -1883,9 +1884,9 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
   transportNodes=transportNodes.filter(a=>a.until>now);
   while(transportIndex<transportQueue.length&&transportOrigin+(transportAudition||transportModel).secAt(transportQueue[transportIndex].beat)<look){
    const note=transportQueue[transportIndex++],at=Math.max(now,transportOrigin+(transportAudition||transportModel).secAt(note.beat)),end=transportOrigin+(note.audioEndSec??(transportAudition||transportModel).secAt(note.end)),duration=end-at;if(duration<=.006)continue;
-   let a;try{a=root.PulsoTimbres?.play(draftAudio,note.midi,at,duration,'guide',false,note.expression||{mixOnly:true,gain:note.level*Math.sqrt((note.velocity||88)/88),sampleVelocity:note.velocity||88},draftMaster,note.timbre||transportModel.timbre)}catch{}
+   let a;try{a=note.percussion?root.PracticaEnsemble.drum(draftAudio,note.midi,at,note.velocity,note.level*100,draftMaster,note.timbre):root.PulsoTimbres?.play(draftAudio,note.midi,at,duration,'guide',false,note.expression||{mixOnly:true,gain:note.level*Math.sqrt((note.velocity||88)/88),sampleVelocity:note.velocity||88},draftMaster,note.timbre||transportModel.timbre)}catch{}
    if(!a){silenceTransport();setStatus('No se pudo reproducir el sonido MS Basic de '+(note.timbre||transportModel.timbre)+'.',true);return;}
-   if(a)transportNodes.push({...a,until:end+.25});
+   if(a)transportNodes.push({...a,until:note.percussion?Math.max(end,at+.9)+.25:end+.25});
   }
  }
  function advanceTransport(){
@@ -1902,6 +1903,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
   try{const rows=rowsNow(),solo=rows.some(r=>rowMix(r).solo&&!rowMix(r).mute);
    const enabled=new Set(rows.filter(r=>{const state=rowMix(r);return !state.mute&&(!solo||state.solo)&&state.volume>0;}).map(r=>r.id));
    transportModel=draftPlayback(score,workspace?.playback?.(enabled)||[]);
+   transportModel.unmappedDrums=workspace?.unmappedDrums?.(enabled);
    transportModel.notes=transportModel.notes.filter(note=>{
     const state=mixRow(note.partId||partKey,note.staff);note.level=state.volume/100;
     return !state.mute&&(!solo||state.solo)&&note.level>0;
@@ -1912,7 +1914,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
     transportModel.notes=transportModel.notes.filter(a=>a.end>start+EPS&&a.beat<end-EPS&&(!keys||keys.has(a.sourceKey)));
    }
   }catch(e){fragment=null;setStatus(e.message,true);return;}
-  if(!transportModel.notes.length){fragment=null;setStatus('No hay notas que reproducir.');return;}
+  if(!transportModel.notes.length){fragment=null;setStatus(transportModel.unmappedDrums?'Percusión sin asignación MIDI. Revisa el instrumento de origen.':'No hay notas que reproducir.');return;}
   if(transportBeat===null){const span=transportModel.timeline.measures[mi];transportBeat=span.start+(editAnchor?.measure===mi?editAnchor.tick/span.m.div:0);}
   if(transportFinished||transportBeat>=transportModel.timeline.total-EPS){transportBeat=transportModel.startBeat;transportResume=null;transportFinished=false;}
   transportBeat=Math.max(transportModel.startBeat,transportBeat);
@@ -1944,7 +1946,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
    const clock=transportAudition||transportModel,to=transportAudition?.end??fragment?.end??transportModel.timeline.total,atSec=clock.secAt(at);transportResume=null;transportQueue=realizeDraftExpression(audioRows,clock,to).filter(n=>(n.audioEndSec??clock.secAt(n.end))>atSec+EPS).map(n=>n.beat<at?{...n,beat:at}:n);
    if(!transportQueue.length){silenceTransport();setStatus('No quedan notas desde este punto. Vuelve al principio.');return;}
    transportIndex=0;transportOrigin=draftAudio.currentTime+.04-(transportAudition||transportModel).secAt(at);transportPending=false;transportPlaying=true;visualClock=null;transportUiTime=-Infinity;refreshTransport();
-   setStatus('Reproduciendo borrador · MS Basic'+(transportAudition?' · Repeticiones':'')+expressionWarning,!!expressionWarning);
+   setStatus('Reproduciendo borrador · '+(root.PulsoTimbres.describe?.(draftAudio)||'MS Basic')+(transportAudition?' · Repeticiones':'')+expressionWarning+(transportModel.unmappedDrums?' · Se omiten golpes sin asignación MIDI':''),!!expressionWarning||!!transportModel.unmappedDrums);
    scheduleTransport();if(transportPlaying){transportTimer=setInterval(scheduleTransport,35);advanceTransport();}
   }catch(e){if(request!==transportEpoch||closed)return;silenceTransport();setStatus(e.message||'No se pudo reproducir el borrador.',true);}
  }
@@ -2990,10 +2992,10 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
    else mutate(()=>{const info=one(one(score.doc.documentElement,'part-list'),'score-part');one(info,'part-name').textContent=label;});
   });
   if(!workspace||id===partKey)panel.action('Seleccionar pista completa',()=>{if(row.staff)selectEditHand(row.staff);selectWholeTrack();});
-  if(workspace||standaloneEditInstrument)panel.action('Cambiar instrumento',()=>workspace?workspace.editInstrument(id):standaloneEditInstrument.click());
+  if(!row.percussion&&(workspace||standaloneEditInstrument))panel.action('Cambiar instrumento',()=>workspace?workspace.editInstrument(id):standaloneEditInstrument.click());
   if(workspace||standaloneDuplicateTrack)panel.action('Duplicar pista',()=>workspace?workspace.duplicateTrack(id):standaloneDuplicateTrack.click());
   if(workspace){panel.action('Eliminar pista',()=>workspace.removeTrack(id));body.lastElementChild.classList.add('pse-danger');}
-  body.prepend(n('strong','Pista'));label.after(swatch);level.before(n('strong','Mezcla'));
+  if(row.percussion)body.prepend(n('p','Percusión · Solo reproducción. Los golpes se conservan al guardar.','pse-copy'));else body.prepend(n('strong','Pista'));label.after(swatch);level.before(n('strong','Mezcla'));
   panel.show();
  }
  function editorPanel(title){
@@ -3212,7 +3214,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
     const local=localRows(),rows=workspace?workspace.rows(local.flatMap(r=>r.notes)):local,step=overviewStep(t),g=overviewGutter(),width=t.total*step,labels=overviewLabels(t,step);overview.dataset.zoom=String(step);
     const signature=[score,step,workspace?.revision?.(),workspace?rows.map(r=>r.id+':'+(r.staff||0)+':'+workspace.isTrackVisible(r.id)).join('|'):'',addStaff,handSignature()];if(overviewDrawKey&&signature.every((v,i)=>v===overviewDrawKey[i])){for(const e of overview.querySelectorAll('[data-column]')){const active=+e.dataset.column===mi;if(e.classList.contains('pse-track-measure'))e.classList.toggle('pse-track-active',active);else e.dataset.activeCell=String(active&&e.closest('.pse-track-row')?.classList.contains('pse-track-row-active'));}updateOverviewCursor();syncQuick();refreshMeasureColumns();return;}overviewDrawKey=signature;
     overviewRows=rows;if(allTracksButton){const all=workspace.allTracksVisible();allTracksButton.textContent=all?'Solo activa':'Todas';allTracksButton.setAttribute('aria-label',all?'Ocultar otras pistas del piano roll':'Mostrar todas las pistas en el piano roll');allTracksButton.setAttribute('aria-pressed',String(all));}const old=overview.scrollLeft,oldTop=overview.scrollTop;overviewBoard.style.width=Math.max(overview.clientWidth,width+g)+'px';overviewBoard.replaceChildren();
-    const makeLane=(label,row=null)=>{const line=n('div','','pse-track-row'+(row?'':' pse-track-ruler')),side=n('div','','pse-track-side'),lane=n('div','','pse-track-lane');lane.style.width=width+'px';if(row){const btn=button(label,e=>{if(rangeMode)return;if(workspace&&row.id!==workspace.id){if(e.shiftKey){workspace.toggleTrack(row.id);render();}else workspace.selectTrack(row.id,mi,row.staff);}else if(row.staff)selectEditHand(row.staff,e.shiftKey);},'pse-track-pick');line.style.setProperty('--track-color',row.color);line.classList.toggle('pse-track-row-active',(!workspace||row.id===workspace.id)&&(!row.staff||editableHands.has(row.staff)));btn.style.setProperty('--track-color',row.color);if(row.guide){btn.classList.add('pse-track-guide');btn.title='Abrir editor de Arcade';}btn.setAttribute('aria-pressed',String((!workspace||row.id===workspace.id)&&(!row.staff||editableHands.has(row.staff))));if(row.guide)side.append(btn);else decorateTrack(side,row,btn);
+    const makeLane=(label,row=null)=>{const line=n('div','','pse-track-row'+(row?'':' pse-track-ruler')),side=n('div','','pse-track-side'),lane=n('div','','pse-track-lane');lane.style.width=width+'px';if(row){const btn=button(label,e=>{if(rangeMode)return;if(workspace&&row.id!==workspace.id){if(e.shiftKey){workspace.toggleTrack(row.id);render();}else if(row.percussion)trackPanel(row);else workspace.selectTrack(row.id,mi,row.staff);}else if(row.staff)selectEditHand(row.staff,e.shiftKey);},'pse-track-pick');line.style.setProperty('--track-color',row.color);line.classList.toggle('pse-track-row-active',(!workspace||row.id===workspace.id)&&(!row.staff||editableHands.has(row.staff)));btn.style.setProperty('--track-color',row.color);if(row.guide){btn.classList.add('pse-track-guide');btn.title='Abrir editor de Arcade';}btn.setAttribute('aria-pressed',String((!workspace||row.id===workspace.id)&&(!row.staff||editableHands.has(row.staff))));if(row.guide)side.append(btn);else decorateTrack(side,row,btn);
     }else {side.textContent=label;
      if(label==='Pistas'&&(workspace||standaloneAddTrack)){
       const add=button('＋',()=>workspace?workspace.addTrack():standaloneAddTrack.click(),'pse-row-add');

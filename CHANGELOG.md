@@ -1,3 +1,8 @@
+## 1.1.194
+
+- El editor multipista reproduce la percusión de MusicXML con las mismas asignaciones MIDI que Práctica. Al tocar su nombre se abre la mezcla. Los golpes sin correspondencia MIDI se omiten con aviso.
+- El estado de reproducción del borrador distingue MS Basic completo y compatible.
+
 ## 1.1.193
 
 - En móvil el menú de herramientas se centra y deja espacio para el pie del editor y los gestos del sistema. En horizontal con poca altura reparte las cinco opciones en dos columnas.

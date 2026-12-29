@@ -528,9 +528,9 @@ async function open(options={}){
    const C=root.AudioContext||root.webkitAudioContext;if(!C)throw Error('No hay reproducción de audio disponible.');
    const context=previewCtx=new C();listenText('Detener');root.PulsoTimbres?.setContextPianoBank?.(context,'msbasic');await context.resume();
    if(previewCtx!==context)return;
-   const start=parsed.notation?.measureStarts?.[measure]||0,end=parsed.notation?.measureStarts?.[Math.min(measure+4,(parsed.notation?.measureStarts?.length||1)-1)]||parsed.notation?.end||start+4,notes=parsed.tracks.filter(t=>t.xmlPart===selection&&!t.compositeTrack&&!t.pianoHand&&!t.reduction).flatMap(t=>(t.notes||[]).map(n=>({...n,midi:n.midi+(root.PulsoScanBridge?.sourceTranspose?.(parsed,t)||t.transpose||0),timbre:root.PracticaEnsemble?.noteTimbre(n,t)||t.soundInstrument||'piano'}))).filter(n=>n.beat<end&&n.beat+n.duration>start).slice(0,300);
+   const start=parsed.notation?.measureStarts?.[measure]||0,end=parsed.notation?.measureStarts?.[Math.min(measure+4,(parsed.notation?.measureStarts?.length||1)-1)]||parsed.notation?.end||start+4,notes=referenceNotes(selection).filter(n=>n.beat<end&&n.beat+n.duration>start).slice(0,300);
    if(!notes.length){stopPreview();message('No hay notas en este fragmento.');return;}
-   const timbres=[...new Set(notes.map(n=>n.timbre))];message('Preparando sonidos MS Basic…');if(!root.PulsoTimbres?.prepareScore)throw Error('MS Basic no disponible.');await root.PulsoTimbres.prepareScore(context,timbres,{ensemble:true,output:context.destination});if(previewCtx!==context)return;message('MS Basic');const q=60/(parsed.bpm||90),at=context.currentTime+.06;for(const n of notes){const startAt=at+Math.max(0,n.beat-start)*q,duration=Math.max(.035,(Math.min(end,n.beat+n.duration)-Math.max(start,n.beat))*q);const sampled=root.PulsoTimbres.play(context,n.midi,startAt,duration,'guide',false,{note:n,sampleVelocity:n.playback?.velocity??88},context.destination,n.timbre);if(!sampled)throw Error('No se pudo reproducir '+n.timbre+'.');}
+   const timbres=[...new Set(notes.map(n=>n.timbre))];message('Preparando sonidos MS Basic…');if(!root.PulsoTimbres?.prepareScore)throw Error('MS Basic no disponible.');await root.PulsoTimbres.prepareScore(context,timbres,{ensemble:true,output:context.destination});if(previewCtx!==context)return;message('MS Basic');const q=60/(parsed.bpm||90),at=context.currentTime+.06;for(const n of notes){const startAt=at+Math.max(0,n.beat-start)*q,duration=Math.max(.035,(Math.min(end,n.beat+n.duration)-Math.max(start,n.beat))*q);const sampled=n.percussion?root.PracticaEnsemble.drum(context,n.midi,startAt,n.velocity,100,context.destination,n.timbre):root.PulsoTimbres.play(context,n.midi,startAt,duration,'guide',false,{note:n,sampleVelocity:n.playback?.velocity??88},context.destination,n.timbre);if(!sampled)throw Error('No se pudo reproducir '+n.timbre+'.');}
    listenText('Detener');previewTimer=setTimeout(stopPreview,Math.max(1000,(end-start)*q*1000+120));
   }catch(e){stopPreview();message(e.message)}}
  function draw(){
@@ -541,7 +541,7 @@ async function open(options={}){
   let principal=null;try{const cfg=root.PracticaVoiceTrack.readMetadata(xml,parsed);if(cfg)parsed.arcadePrincipal=cfg;principal=parsed.tracks[root.PracticaVoiceTrack.principalIndex(parsed)]?.xmlPart||null}catch{message('Los cambios afectan a la configuración Arcade. Revísala antes de guardar.');}
   for(const [index,p] of rows.entries()){
    const row=el('div','ew-track-row');row.dataset.selected=String(selection===p.id);const active=el('span','ew-track-dot');active.style.background=['#347950','#447fbd','#a86b32','#8c59ac'][index%4];const label=button(p.name,()=>{stopPreview();selection=p.id;draw()},'ew-track-name');label.prepend(active);label.setAttribute('aria-pressed',String(selection===p.id));row.append(label);
-   const notes=parsed.tracks.filter(t=>t.xmlPart===p.id&&!t.compositeTrack&&!t.pianoHand&&!t.reduction).flatMap(t=>t.notes||[]);
+   const notes=referenceNotes(p.id);
    for(let i=from;i<to;i++){const a=edges[i],z=edges[i+1],inBar=notes.filter(n=>Number.isFinite(a)&&Number.isFinite(z)&&n.beat<z&&n.beat+n.duration>a),b=button('',()=>{stopPreview();selection=p.id;measure=i;draw()},'ew-region');if(optionalPickup&&i===0)b.classList.add('ew-pickup-cell');b.setAttribute('aria-label',p.name+', compás '+(optionalPickup?i:i+1)+', '+inBar.length+' notas');b.setAttribute('aria-pressed',String(selection===p.id&&measure===i));if(inBar.length){b.classList.add('filled');b.style.setProperty('--track-color',['#347950','#447fbd','#a86b32','#8c59ac'][index%4]);const roll=el('span','ew-mini-roll');const lo=Math.min(...inBar.map(n=>n.midi)),hi=Math.max(...inBar.map(n=>n.midi));for(const n of inBar.slice(0,80)){const line=el('i');line.style.left=(100*Math.max(0,n.beat-a)/(z-a))+'%';line.style.width=Math.max(4,100*(Math.min(z,n.beat+n.duration)-Math.max(a,n.beat))/(z-a))+'%';line.style.top=(10+80*(hi-n.midi)/Math.max(1,hi-lo))+'%';roll.append(line);}b.append(roll)}else b.textContent='–';row.append(b);}board.append(row);
   }
   info.replaceChildren(el('small','ew-kicker',view==='arcade'?'RETO ARCADE':'PISTA SELECCIONADA'),el('h3','',rows.find(p=>p.id===selection)?.name||'Pista'));
@@ -561,19 +561,43 @@ async function open(options={}){
  function rollTrackIds(){const guide=guidePartId();return currentParts().filter(p=>p.id!==guide).map(p=>p.id);}
  function toggleRollTrack(id){if(id===selection||!rollTrackIds().includes(id))return;rollTracks.has(id)?rollTracks.delete(id):rollTracks.add(id);}
  function setRollTracks(all){rollTracks.clear();for(const id of all?rollTrackIds():[])rollTracks.add(id);}
- function rollPlayback(enabled){const api=root.PulsoPianoEditor,out=[];for(const id of rollTrackIds()){if(id===selection||(enabled&&!enabled.has(id)))continue;const part=currentProjection(id);try{const m=api.parse(part,{mono:!api.candidate(part),measureOnly:true}),audio=api.draftPlayback(m);out.push(...audio.notes.map(n=>({...n,partId:id,timbre:n.timbre||audio.timbre})));}catch{throw Error('No se puede reproducir la pista «'+currentParts().find(p=>p.id===id)?.name+'» junto con el borrador. Silénciala para continuar.');}}return out;}
+ // Unpitched parts live outside parsed.tracks. Use the same kit and drum
+ // numbers as the player, never the display position of an unpitched note.
+ function drumTracks(id){return (parsed.playbackOnlyTracks||[]).filter(t=>t.xmlPart===id&&t.percussion);}
+ function referenceNotes(id){
+  const tracks=parsed.tracks.filter(t=>t.xmlPart===id&&!t.compositeTrack&&!t.pianoHand&&!t.reduction);
+  return [...tracks,...drumTracks(id)].flatMap(t=>(t.notes||[]).filter(n=>Number.isInteger(n.midi)).map(n=>{
+   const percussion=!!(n.percussion||t.percussion),pitch=percussion?0:(root.PulsoScanBridge?.sourceTranspose?.(parsed,t)??t.transpose??0);
+   return {...n,partId:id,xmlPart:id,staff:1,voice:t.xmlVoice,voiceKey:t.sourceTrackId,sourceKey:n.sourceEventId,
+    sourceBeat:n.beat,writtenMidi:n.midi,midi:n.midi+pitch,writtenDuration:n.duration,end:n.beat+n.duration,writtenEnd:n.beat+n.duration,
+    velocity:n.playback?.velocity??(percussion?79:88),percussion,timbre:root.PracticaEnsemble?.noteTimbre(n,t)||(percussion?'drums':t.soundInstrument||'piano')};
+  }));
+ }
+ function rollPlayback(enabled){
+  const api=root.PulsoPianoEditor,out=[];
+  for(const id of rollTrackIds()){
+   if(id===selection||(enabled&&!enabled.has(id)))continue;
+   if(drumTracks(id).length){out.push(...referenceNotes(id));continue;}
+   const part=currentProjection(id);
+   try{const m=api.parse(part,{mono:!api.candidate(part),measureOnly:true}),audio=api.draftPlayback(m);out.push(...audio.notes.map(n=>({...n,partId:id,timbre:n.timbre||audio.timbre})));}
+   catch{throw Error('No se puede reproducir la pista «'+currentParts().find(p=>p.id===id)?.name+'» junto con el borrador. Silénciala para continuar.');}
+  }
+  return out;
+ }
  function trackRows(currentNotes){
-  if(!overviewCache){const api=root.PulsoPianoEditor;overviewCache=currentParts().map((part,i)=>{let notes=[],piano=false;try{const x=currentProjection(part.id);piano=api.candidate(x);const m=api.parse(x,{mono:!piano,measureOnly:true});notes=api.overviewNoteSpans(api.makeTimeline(m));}catch{notes=parsed.tracks.filter(t=>t.xmlPart===part.id&&!t.compositeTrack&&!t.pianoHand&&!t.reduction).flatMap(t=>t.notes||[]);}return {id:part.id,name:part.name,notes,piano,color:['#3478ed','#925ed7','#e48329','#369c8b','#c2768a'][i%5]};});}
+  if(!overviewCache){const api=root.PulsoPianoEditor;overviewCache=currentParts().map((part,i)=>{let notes=[],piano=false;if(drumTracks(part.id).length)notes=referenceNotes(part.id);else try{const x=currentProjection(part.id);piano=api.candidate(x);const m=api.parse(x,{mono:!piano,measureOnly:true});notes=api.overviewNoteSpans(api.makeTimeline(m));}catch{notes=parsed.tracks.filter(t=>t.xmlPart===part.id&&!t.compositeTrack&&!t.pianoHand&&!t.reduction).flatMap(t=>t.notes||[]);}return {id:part.id,name:part.name,notes,piano,percussion:drumTracks(part.id).length>0,color:['#3478ed','#925ed7','#e48329','#369c8b','#c2768a'][i%5]};});}
   const guide=guidePartId();return overviewCache.filter(row=>row.id!==guide).flatMap(row=>{const r=row.id===selection?{...row,notes:currentNotes}:row;return r.piano?[{...r,name:r.name+' · D',staff:1,color:'#3478ed',notes:r.notes.filter(n=>n.staff===1)},{...r,name:r.name+' · I',staff:2,color:'#925ed7',notes:r.notes.filter(n=>n.staff===2)}]:[r];});
  }
  async function commitCurrent(){if(!current)return;const snap=current.snapshot();measure=snap.measure;viewState={...snap,track:selection};if(snap.dirty&&snap.xml)await refresh(merge(xml,selection,snap.xml));}
  async function switchPart(id,at=measure,{skipCommit=false,staff=1,fromOverview=false}={}){
-  if(transitioning)return;if(id===guidePartId())return;transitioning=true;
+  if(transitioning)return;if(id===guidePartId())return;
+  if(drumTracks(id).length){current?.message("Percusión · Solo reproducción. Usa los tres puntos para ajustar el volumen o escucharla en solo.");return current;}
+  transitioning=true;
   const previous=current?{id:selection,measure,staff:current.snapshot().staff}:null;
   try{if(!skipCommit)await commitCurrent();const api=root.PulsoPianoEditor,part=currentProjection(id);let mode;try{mode=api.editorMode(part,options.tempoChoices||[]);}catch(e){throw Error('Esta pista tiene elementos que no se pueden editar con seguridad: '+e.message);}
    if(current){current.handover();current=null;}else if(dlg.open){childOpen=true;dlg.close('edit');}
    selection=id;measure=Math.max(0,Math.min(currentParts().find(p=>p.id===id).count-1,at));childOpen=true;
-   const context={id,trackMix,transfer,rename,partNames:currentParts, name:currentParts().find(p=>p.id===id)?.name,rows:trackRows,playback:rollPlayback,playbackXml:local=>merge(xml,id,local),isTrackVisible:v=>v===selection||rollTracks.has(v),toggleTrack:toggleRollTrack,setTracks:setRollTracks,allTracksVisible:()=>rollTrackIds().every(v=>v===selection||rollTracks.has(v)),dirty:()=>dirty,checkpoint:checkpointDocument,discardDraft:()=>draftHandle?.clear(),canUndo:()=>undo.length>0,canRedo:()=>redo.length>0,
+   const context={id,trackMix,transfer,rename,unmappedDrums:enabled=>(parsed.playbackOnlyTracks||[]).some(t=>t.percussion&&enabled.has(t.xmlPart)&&t.notes.some(n=>!Number.isInteger(n.midi))),partNames:currentParts, name:currentParts().find(p=>p.id===id)?.name,rows:trackRows,playback:rollPlayback,playbackXml:local=>merge(xml,id,local),isTrackVisible:v=>v===selection||rollTracks.has(v),toggleTrack:toggleRollTrack,setTracks:setRollTracks,allTracksVisible:()=>rollTrackIds().every(v=>v===selection||rollTracks.has(v)),dirty:()=>dirty,checkpoint:checkpointDocument,discardDraft:()=>draftHandle?.clear(),canUndo:()=>undo.length>0,canRedo:()=>redo.length>0,
     setTitle:v=>{if(v.trim()){name.value=v.trim();dirty=true;}},canExportNative:!!options.onExportNative,canExportHtml:!!options.onExportHtml,exportDocument:exportDocumentDirect,selectTrack:(v,m,staff)=>switchPart(v,m,{staff,fromOverview:true}).catch(e=>current?.message(e.message,true)),addTrack:addInstrumentDirect,removeTrack:removeInstrumentDirect,duplicateTrack:duplicateInstrumentDirect,editInstrument:editInstrumentDirect,exercise:options.onSave?exerciseDirect:null,practice:options.practice,saveAs:options.onSave?saveAsDirect:null,unfoldCopy:options.onSave?unfoldCopyDirect:null,revision:()=>xml,navigationState:currentNavigation,navigationEdit:editNavigationDirect,notationEdit:editNotationDirect,signatureEdit:editSignatureDirect,addMeasure:addMeasureDirect,hasMeasureClipboard:()=>!!measureClipboard,measureOps:async (m,range,directKind)=>{if(busy||transitioning)return;busy=true;const host=current?.element;if(host)host.dataset.saving='true';try{await commitCurrent();measure=m;busy=false;if(host)delete host.dataset.saving;openMeasureOps(range,directKind);}catch(e){current?.message(e.message,true);}finally{busy=false;if(host)delete host.dataset.saving;}},undo:()=>swapDirect(undo,redo),redo:()=>swapDirect(redo,undo),arcade:arcadeDirect};
    current=api.open({xml:part,...mode,partDraft:true,partLabel:context.name,initialMeasure:measure,recoveryRecord:!viewState&&options.recoveryRecord?.track===id?options.recoveryRecord:null,initialStaff:staff,durationPreference:viewState||options.durationPreference,initialTitle:name.value,commonMeterTempo:true,fixedMeasureCount:true,workspace:context,keepOpenAfterSave:options.keepOpenAfterSave!==false,saveLabel:options.saveLabel||'Guardar copia',onSave:async v=>{if(current?.snapshot().dirty)await refresh(merge(xml,id,v.xml));await saveDocument();},onSaveFile:options.onSaveFile?async()=>{await commitCurrent();return options.onSaveFile({xml:root.PracticaScoreFiles?.finalizePickup?.(xml)||xml,title:name.value});}:undefined,onClose:reason=>{if(current?.element?.isConnected)return;current=null;childOpen=false;closing=true;draftHandle?.detach();dlg.remove();options.onClose?.(reason);}});
    if(viewState){current.restore({...viewState,sameTrack:selection===viewState.track});if(at!==viewState.measure){if(fromOverview)current.seekFromOverview(measure);else current.seek(measure);}}
@@ -667,7 +691,7 @@ async function open(options={}){
  // old paged interface. Keep those tracks as visual references.
  const candidates=currentParts().filter(p=>p.id!==guidePartId()).sort((a,b)=>(a.id===selection?-1:b.id===selection?1:0));
  let first=null,lastError=null;
- for(const row of candidates){try{root.PulsoPianoEditor.editorMode(currentProjection(row.id),options.tempoChoices||[]);first=row.id;break;}catch(e){lastError=e;}}
+ for(const row of candidates){if(drumTracks(row.id).length)continue;try{root.PulsoPianoEditor.editorMode(currentProjection(row.id),options.tempoChoices||[]);first=row.id;break;}catch(e){lastError=e;}}
  if(!first){dlg.remove();return openProtected({...options,xml},lastError);}
  try{await switchPart(first,measure,{skipCommit:true,staff:options.initialStaff||1});return current;}
  catch(e){dlg.remove();return openProtected({...options,xml},e);}
