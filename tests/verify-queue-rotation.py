@@ -42,9 +42,10 @@ with sync_playwright() as pw:
   print('PASS cover rotation')
   pg.locator('.sp-song').first.click()
   pg.wait_for_function('window.mediaProbe?.currentTime>0.1',timeout=90000)
+  assert 32<pg.evaluate('mediaProbe.duration')<35
   pg.wait_for_timeout(4500)
   pg.locator('.sp-controls button').nth(2).click()
-  search.fill('Audit 5')
+  search.fill('Audit 3')
   pg.locator('.sp-song').first.click()
   pg.wait_for_function('mediaProbe.currentTime>0.1 && !mediaProbe.paused',timeout=45000)
   pg.locator('.sp-library nav button').nth(2).click()
@@ -52,5 +53,5 @@ with sync_playwright() as pw:
   assert pg.evaluate('mediaProbe.duration<18')
   pg.locator('.sp-time input').fill('980')
   pg.wait_for_function('mediaProbe.ended')
-  assert pg.locator('.sp-info strong').text_content()=='Audit 5'
+  assert pg.locator('.sp-info strong').text_content()=='Audit 3'
   print('PASS filtered queue')

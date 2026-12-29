@@ -1,3 +1,7 @@
+## 1.1.207
+
+- La primera escucha prepara hasta dos canciones. Después se precargan hasta cuatro, con presupuesto de audio en memoria, cancelación de trabajos obsoletos y renderizado de una sola obra a la vez.
+
 ## 1.1.206
 
 - Copiar, cortar, pegar, trasladar y repetir notas conserva la intensidad MIDI original. Las figuras vinculadas mantienen sus protecciones.

@@ -25,11 +25,23 @@ function wav(buffer,rate,analysisKey){
  }
  return new Blob(parts,{type:'audio/wav'});
 }
-async function render(model,valid){
+// Render one score at a time even across rapid song changes or dialog reopens.
+// Offline contexts retain their own decoded samples until rendering completes.
+let renderer=Promise.resolve();
+function prepareOne(api,song,valid,budget){
+ const next=renderer.then(async()=>{
+  if(!valid())return;
+  const model=await api.prepare(song);
+  if(valid())return render(model,valid,budget);
+ });
+ renderer=next.then(()=>{},()=>{});
+ return next;
+}
+async function render(model,valid,budget){
  const {rows}=model;let clock=model.clock;
  const end=rows.reduce((b,t)=>t.notes.reduce((m,n)=>Math.max(m,n.beat+n.duration),Math.max(b,t.endBeat||0)),model.end);
  const E=window.PracticaEnsemble,bank=window.PulsoTimbres,instruments=new Set();
- for(const t of rows)for(const n of t.notes)if(!t.percussion)instruments.add(E.noteTimbre(n,t));
+
  let count=0;
  // Combine the written staves/voices of each physical piano, but never
  // combine unrelated instruments. The shared engine owns audio durations,
@@ -37,6 +49,7 @@ async function render(model,valid){
  const groups=new Map(),notes=[];
  for(const [i,t] of rows.entries())for(const n of t.notes){
   const key=E.noteTimbre(n,t),group=(t.xmlPart?'part:'+t.xmlPart:t.midiTrack!=null?'midi:'+t.midiTrack+':'+t.midiChannel:'track:'+(t.trackId||i))+':'+key;
+  if(!t.percussion&&n.playback?.songGain!==0)instruments.add(key);
   let meta=groups.get(group);if(!meta){meta={id:group,piano:window.PracticaAccompaniment.pianoTimbre(key)&&!t.percussion,percussion:!!t.percussion,pedals:[],pedalKeys:new Set(),tracks:new Set(),explicitPedal:false};groups.set(group,meta);}
   if(!meta.tracks.has(t)){meta.tracks.add(t);for(const d of t.playbackPedals||[]){const k=d.beat+'|'+d.value;if(!meta.pedalKeys.has(k)){meta.pedalKeys.add(k);meta.pedals.push(d);}}}
   meta.explicitPedal||=!!meta.pedals.length||Number.isFinite(n.playback?.sustainUntil);
@@ -50,6 +63,9 @@ async function render(model,valid){
  const duration=clock.secAt(end)+.7,rate=duration>600?16000:24000;
  if(!(duration>0)||duration*rate>32000000)throw Error('La obra es demasiado larga para preparar en memoria. Usa la vista de partitura.');
  const Context=window.OfflineAudioContext||window.webkitOfflineAudioContext,frames=Math.ceil(duration*rate),channels=frames*2<=32000000?2:1;
+ // Avoid allocating an incompatible or oversized speculative buffer.
+ if(budget&&(duration>budget.seconds||frames*channels*2+44>budget.bytes||
+    budget.rate&&budget.rate!==rate||budget.channels&&budget.channels!==channels))return;
  const a=new Context(channels,frames,rate);bank.fallbackContext(a);
  await bank.prepareScore(a,[...instruments],{ensemble:true});if(!valid())return;
  const events=engine.interpret(notes,{clock,endBeat:end,plan:PulsoPlayback.plan,phrasing:true,leadNotes:lead,groupOf:n=>groups.get(n.expressionGroup)}).events;
@@ -63,6 +79,7 @@ async function render(model,valid){
    if(++count%600===0){await new Promise(r=>setTimeout(r,0));if(!valid())return}
  }
  if(!count)throw Error('No hay notas para reproducir.');
+ if(!valid())return;
  const buffer=await a.startRendering();
  if(valid())return wav(buffer,rate,model.analysisKey);
 }
@@ -331,15 +348,25 @@ function open(api){
    if(playing)resume();
   }
  }
- async function buildBatch(p,at,valid,rev){
+ const MiB=1024*1024;
+ const queueBudget=(navigator.deviceMemory||4)<=4?80*MiB:112*MiB;
+ const reserved=()=>batch.reduce((total,row)=>total+row.blob.size,0);
+ async function buildBatch(p,at,valid,rev,background=false){
   const rows=[];let seconds=0,header,bps,bytes=0;
-  for(let i=0;i<4;i++){
+  // Start after one transition is ready. Extend later batches off the critical path.
+  const limit=background?4:2;
+  const available=Math.min(72*MiB,queueBudget-reserved());
+  for(let i=0;i<limit;i++){
    const song=i?queue[at+i]:p;
    if(i&&(!song||repeat===2||rev!==revision||seconds+(api.duration(song)||0)>720))break;
    try{
-    const model=await api.prepare(song);if(!valid())return;
+    const budget=i||background?{bytes:available-bytes,seconds:720-seconds,
+     rate:header?.getUint32(24,true),channels:header?.getUint16(22,true)}:null;
+    if(budget&&((api.duration(song)||0)*32000>budget.bytes||budget.bytes<=44))break;
     if(i)statusProgress(i+1);
-    const blob=await render(model,valid);if(!valid()||!blob)return;
+    const blob=await prepareOne(api,song,()=>valid()&&(!i||rev===revision),budget);
+    if(!valid())return;
+    if(!blob)break;
     const h=new DataView(await blob.slice(0,44).arrayBuffer()),rate=h.getUint32(28,true);
     if(i&&(revision!==rev||repeat===2||bps!==rate||header.getUint32(24,true)!==h.getUint32(24,true)||bytes+blob.size>72*1024*1024))break;
     const duration=(blob.size-44)/rate;
@@ -349,6 +376,7 @@ function open(api){
    }catch(e){if(!rows.length)throw e;break}
   }
   if(!valid())return;
+  if(!rows.length)return;
   if(rows.length===1||revision!==rev||repeat===2)return {rows:rows.slice(0,1),blob:rows[0].blob};
   header.setUint32(4,36+bytes,true);header.setUint32(40,bytes,true);
   return {rows,blob:new Blob([header,...rows.map(r=>r.blob.slice(44))],{type:'audio/wav'})};
@@ -364,7 +392,7 @@ function open(api){
   if(!p||p===preparedFor||audio.paused||repeat===2||api.duration(p)>900)return;
   preparedFor=p;preparedPrefs=prefsKey();const token={};pendingNext=token;
   const valid=()=>dialog.open&&token===pendingNext&&preparedPrefs===prefsKey();
-  prepared=buildBatch(p,at,valid,revision).then(data=>valid()?(ready=data):null).catch(()=>null);
+  prepared=buildBatch(p,at,valid,revision,true).then(data=>valid()?(ready=data):null).catch(()=>null);
  }
  async function resume(){
   if(loading)return;
@@ -390,7 +418,7 @@ function open(api){
  async function start(p){
   const cached=p===preparedFor&&preparedPrefs===prefsKey()?prepared:null,token=++version,valid=()=>dialog.open&&version===token;
   current=p;loading=true;active=true;
-  if(!cached||!ready)clearAudio();
+  if(!cached){invalidateNext();clearAudio()}else if(!ready)clearAudio();
   status.textContent='Preparando la canción completa…';
   paint(p);read(p);metadata();drawList();revealCurrent();sync();
   try{
@@ -399,7 +427,7 @@ function open(api){
    invalidateNext();
    // The next title alone cannot identify a batch after filtering or reordering.
    if(data&&data.rows.some((r,i)=>queue[index+i]!==r.song))data=null;
-   if(!data)data=await buildBatch(p,index,valid,revision);
+   if(!data){if(url)clearAudio();data=await buildBatch(p,index,valid,revision)}
    if(!valid())return;
    install(data);loading=false;sync();api.remember(p.id);await resume();
   }catch(e){if(valid()){loading=false;sync();status.textContent=e.message||'No se pudo preparar la canción.'}}
