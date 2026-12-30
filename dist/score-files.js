@@ -256,7 +256,11 @@
     recoveryButtons.replaceChildren(resume,discard,recoveryButton('Más tarde','plain',()=>{recoveryPanel.hidden=true}));recoveryPanel.replaceChildren(recoveryHeading,recoveryText,recoveryButtons);recoveryPanel.hidden=false;
    }catch(e){if(ticket===check&&dialog.open)say('No se pudo consultar el almacenamiento de borradores.');}
   }
-  launch.onclick=()=>{screen(false);dialog.showModal();checkRecovery()};
+  launch.onclick=()=>{
+   screen(false);dialog.showModal();checkRecovery();
+   // An explicit editor request can overlap asset loading with draft selection.
+   root.PracticaEditorReady?.().catch(()=>{});
+  };
   by('scoreFilesNew').onclick=()=>screen(true);by('scoreFilesBack').onclick=()=>screen(false);
   by('scoreFilesLibrary').onclick=()=>{if(busy)return;if(!bridge.openEditorRepertoire){say('No se pudo abrir el repertorio del editor. Recarga Práctica.');return;}dialog.close();bridge.openEditorRepertoire()};
   function close(){if(!busy&&dialog.open)dialog.close();}

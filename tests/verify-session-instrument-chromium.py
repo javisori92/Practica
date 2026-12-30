@@ -11,6 +11,13 @@ with sync_playwright() as pw:
    assert marker in html
    probe="""window.__qaSession=()=>({profile:currentUser.instrument,pref:preferenceInstrument,inst:instrumentId,flow:flowMode,page,input,view,transpose:Number($('transpose').value),bank:PulsoTimbres.pianoBank,prefs:currentUser?Object.fromEntries([...namesByInstrument.keys()].map(id=>[id,userStore.prefs(currentUser.id,id)])):{},voice:!!piece?.voiceReduction,recital:flowMode==='recital',notes:notes.length});window.__qaPref=(k,v)=>safeSet(k,v);window.__qaResume=()=>storeResumeLesson({input,level,bpm:120,transpose:0});"""
    route.fulfill(response=r,body=html.replace(marker,probe+marker))
+  # Force deferred users-ui to finish after the local catalogue is already ready.
+  if width==1366:
+   import time
+   def delayed_users(route):
+    time.sleep(.5)
+    route.continue_()
+   pg.route('**/users-ui.js*',delayed_users)
   pg.route(lambda s:s.rstrip('/')==url.rstrip('/'),hook)
   pg.goto(url,wait_until='domcontentloaded');pg.locator('input[name=name]').fill('QA instrumental');pg.locator('select[name=instrument]').select_option(main);pg.get_by_role('button',name='Crear usuario').click()
   pg.wait_for_function("typeof __qaSession==='function'&&!!document.querySelector('#usersTrigger')")

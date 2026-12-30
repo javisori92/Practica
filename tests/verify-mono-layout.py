@@ -15,7 +15,20 @@ with sync_playwright() as pw:
    r=route.fetch();html=r.text();marker='})();\n</script>\n<script src="install-app.js'
    assert marker in html
    probe="""window.state=()=>({part,notes:notes.map(n=>n.midi),key:notes[0].keyFifths,backing:baseAccompanimentTracks(piece,part,instrumentId).map(t=>t.transpose),shift:piece.tracks[part].adaptShift,range:reductionRanges[instrumentId]});window.xml=async()=>new TextDecoder().decode((await PulsoEngrave.adaptationSource(piece,part)).bytes);"""
+   probe+="""
+   window.saveAndExit=()=>{
+    storeResumeLesson({input:'mic',level:'rhythm',bpm:92,transpose:+$('transpose').value});
+    go('home');window.started=null;
+    startFlow=()=>{window.started={part,segment,level,bpm:+$('bpm').value,inst:instrumentId}};
+   };
+   """
    route.fulfill(response=r,body=html.replace(marker,probe+marker))
+  if width==390:
+   import time
+   def delayed_users(route):
+    time.sleep(.45)
+    route.continue_()
+   pg.route('**/users-ui.js*',delayed_users)
   pg.route(lambda s:s.rstrip('/')==url.rstrip('/'),hook)
   pg.goto(url,wait_until='domcontentloaded');pg.locator('input[name=name]').fill('QA instrumental');pg.locator('select[name=instrument]').select_option(main);pg.get_by_role('button',name='Crear usuario').click()
   pg.wait_for_function("typeof state==='function'&&!!document.querySelector('#usersTrigger')")
@@ -35,6 +48,7 @@ with sync_playwright() as pw:
    print(main,bounds)
   layout()
   before=pg.evaluate('state()')
+  assert 'Re mayor / Si menor' in pg.locator('#practiceKeyHint').inner_text()
   pg.locator('#practiceToC').check()
   after=pg.evaluate('state()')
   assert after['key']==0 and [n%12 for n in after['notes'][:4]]==[0,4,7,0],after
@@ -55,8 +69,24 @@ with sync_playwright() as pw:
    assert not pg.locator('#practiceToC').is_checked()
    pg.locator('#practiceToC').check()
    pg.locator('#sourceKey').select_option('2')
+   assert 'Re mayor / Si menor' in pg.locator('#sourceKey :checked').inner_text()
    assert [n%12 for n in pg.evaluate('state().notes')[:4]]==[0,4,7,0]
    assert '<fifths>0</fifths>' in pg.evaluate('xml()')
    layout()
+  # Resume a saved instrumental part and segment, even without a MIDI key signature.
+  if not pg.locator('#segment').is_visible():pg.locator('#lessonAdvanced>summary').click()
+  pg.locator('#segment').select_option('1')
+  snapshot=pg.evaluate('state()')
+  pg.evaluate('saveAndExit()')
+  assert 'Do mayor' in pg.locator('#resumeLessonMeta').text_content()
+  pg.locator('#resumeLesson').click()
+  pg.wait_for_function('window.started!==null')
+  assert pg.evaluate('window.started')==dict(part=snapshot['part'],segment='1',level='rhythm',bpm=92,inst=main)
+  assert pg.locator('#practiceToC').is_checked()
+  if width==390:assert pg.locator('#sourceKey').input_value()=='2'
+  assert pg.evaluate('state()')==snapshot
+  layout()
+  pg.locator('#practiceToC').uncheck()
+  assert not pg.locator('#practiceToC').is_checked()
   assert not errors,errors
   pg.close()

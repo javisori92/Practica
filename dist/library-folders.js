@@ -55,12 +55,14 @@ function createStore(storage,known){
 // Avoid constructing a collator on each comparison during search and sorting.
 const labels=new Intl.Collator('es',{numeric:true,sensitivity:'base'}),titles=new Intl.Collator('es',{numeric:true});
 const eligible=(s,id,instrument)=>{const a=entry(s,typeof id==='string'?id:id.id).instruments;return a===null||a.includes(instrument)}, path=(s,id)=>{let r=[];while(id){const f=s.folders.find(x=>x.id===id);if(!f)break;r.unshift(f);id=f.parent}return r}, descendants=(s,id)=>new Set(s.folders.filter(f=>path(s,f.id).some(x=>x.id===id)).map(f=>f.id)), visibleFolders=(s,id)=>s.folders.filter(f=>f.parent===id), filterFolder=(s,p,id)=>entry(s,p.id).folder===id,sortPieces=(s,p,mode=sortMode)=>[...p].sort((a,b)=>{if(mode==='default')return (entry(s,a.id).order||1e9)-(entry(s,b.id).order||1e9);const key=x=>mode==='composer'?(x.composer||x.author||''):mode==='title'?x.title:mode==='type'?categoryLabel(entry(s,x.id)):mode==='film'?effectiveCategory(entry(s,x.id))==='soundtrack'?entry(s,x.id).film:'':mode==='game'?effectiveCategory(entry(s,x.id))==='videogames'?entry(s,x.id).game:'':entry(s,x.id)[mode];const av=String(key(a)||''),bv=String(key(b)||'');return Number(!av)-Number(!bv)||labels.compare(av,bv)||titles.compare(a.title,b.title)});
-function matchesCollection(s,p,collection,current,search=false){
+function matchesCollection(s,p,collection,current,search=false,paths=null){
  if(!['folders','books'].includes(collection))return true;
  const f=entry(s,p.id).folder;
- if(collection==='books'&&!current)return search&&path(s,f).some(x=>x.kind==='book');
- if(!search)return f===current;
- return !current||descendants(s,current).has(f);
+ if(!search)return collection==='books'&&!current?false:f===current;
+ if(!current&&collection==='folders')return true;
+ if(paths&&!paths.has(f))paths.set(f,path(s,f));
+ const trail=paths?paths.get(f):path(s,f);
+ return current?trail.some(x=>x.id===current):trail.some(x=>x.kind==='book');
 }
 let db, current=null, actions={}, scope=false, sortMode='default', known, rerender=()=>{}, navigate=()=>{}, instrument=()=>'', isLibrary=()=>true,isArcade=()=>false,preferencesChanged=()=>{};
 const state=()=>db.read(), idMeta=id=>entry(state(),id), setFolder=id=>{current=id||null}, allowed=(p,id)=>eligible(state(),p,id), setBookActions=x=>Object.assign(actions,x);
@@ -100,6 +102,17 @@ function locationFields(host,initial={}){
 function editFolder(f,kind='folder'){
  const s=state(),d=el('dialog'),form=el('form');form.method='dialog';const title=el('h2',f?'Editar carpeta':kind==='book'?'Nuevo libro':'Nueva carpeta');const field=(label,control)=>{const l=el('label',label);l.append(control);form.append(l)};form.append(title);const name=el('input');name.required=true;name.maxLength=140;name.value=f?.name||'';field('Nombre',name);const parent=el('select');options(parent,s,f?descendants(s,f.id):null);parent.value=f?.parent||current||'';field('Dentro de',parent);const author=el('input');author.value=f?.author||'';field('Autor (opcional)',author);const desc=el('textarea');desc.value=f?.description||'';desc.maxLength=5000;field('Descripción',desc);const error=el('p',null,'small error');form.append(error);const save=button('Guardar',()=>{});save.type='submit';save.onclick=null;form.append(save,button('Cancelar',()=>d.close()));form.onsubmit=e=>{e.preventDefault();try{if(!name.value.trim())throw Error('Escribe un nombre');if(f)db.change(f.id,name.value,parent.value||null,f.kind,author.value,desc.value);else{current=db.add(name.value,parent.value||null,kind,author.value,desc.value);d.close();navigate(path(state(),current).some(x=>x.kind==='book')?'books':'folders',current);return}d.close();rerender()}catch(err){error.textContent=err.message}};d.append(form);d.className='library-folder-dialog';document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal()
 }
+function folderCounts(s,pieces){
+ const parents=new Map(s.folders.map(f=>[f.id,f.parent])),direct=new Map(),totals=new Map();
+ for(const p of pieces){
+  const folder=entry(s,p.id).folder;
+  if(folder)direct.set(folder,(direct.get(folder)||0)+1);
+ }
+ for(const [folder,n] of direct){
+  for(let id=folder;id;id=parents.get(id))totals.set(id,(totals.get(id)||0)+n);
+ }
+ return totals;
+}
 function draw(pieces,search,collection){
  const panel=document.getElementById('libraryFolders');if(!panel)return;
  const s=state();if(current&&!s.folders.some(f=>f.id===current))current=null;
@@ -115,10 +128,15 @@ function draw(pieces,search,collection){
   if(f?.author)panel.append(el('p',f.author,'small muted'));
   if(f?.description)panel.append(el('p',f.description,'small muted'));
   const all=collection==='books'&&!current?s.folders.filter(x=>x.kind==='book'):visibleFolders(s,current);
-  const items=all.filter(x=>!search||norm([x.name,x.author,x.description].join(' ')).includes(search)).sort((a,b)=>Number(a.kind!=='book')-Number(b.kind!=='book')||a.name.localeCompare(b.name,'es',{numeric:true,sensitivity:'base'}));
-  const list=el('div',null,'folder-grid');
+  const terms=search?.split(/\s+/);
+  const items=all.filter(x=>{
+   if(!search)return true;
+   const text=norm([x.name,x.author,x.description].join(' '));
+   return terms.every(term=>text.includes(term));
+  }).sort((a,b)=>Number(a.kind!=='book')-Number(b.kind!=='book')||labels.compare(a.name,b.name));
+  const list=el('div',null,'folder-grid'),counts=folderCounts(s,pieces);
   for(const child of items){
-   const nested=descendants(s,child.id),count=pieces.filter(p=>nested.has(entry(s,p.id).folder)).length;
+   const count=counts.get(child.id)||0;
    const b=button(null,()=>navigate(collection,child.id));b.classList.add('folder-card');b.dataset.containerKind=child.kind;
    const mark=el('span',null,'folder-card-mark');mark.setAttribute('aria-hidden','true');
    const icon=document.createElementNS('http://www.w3.org/2000/svg','svg'),line=document.createElementNS('http://www.w3.org/2000/svg','path');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('width','19');icon.setAttribute('height','19');icon.setAttribute('fill','none');icon.setAttribute('stroke','currentColor');icon.setAttribute('stroke-width','1.7');icon.setAttribute('stroke-linecap','round');icon.setAttribute('stroke-linejoin','round');line.setAttribute('d',child.kind==='book'?'M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1zm0 0v15':'M3 6h7l2 3h9v11H3z');icon.append(line);mark.append(icon);

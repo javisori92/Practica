@@ -306,8 +306,8 @@ function open(api){
  dialog.innerHTML=`<div class="sp-shell">
  <header><div><small>PRÁCTICA</small><h2>Reproductor simple</h2></div></header>
  <section class="sp-library"><input type="search" placeholder="Buscar canción o autor" aria-label="Buscar canción o autor">
- <nav><button aria-pressed="true">Canciones</button><button>Favoritas</button><button>Cola</button></nav>
- <div class="sp-list"></div></section>
+ <nav><button aria-pressed="true">Canciones</button><button>Favoritas</button><button title="Ir a la canción actual en la cola">Cola <span class="sp-counter"></span></button></nav>
+ <div class="sp-list" role="list" aria-label="Canciones"></div></section>
  <section class="sp-current">
  <div class="sp-cover"><button class="sp-art" aria-label="Ampliar carátula"><img alt=""></button></div>
  <div class="sp-info"><div><strong></strong><span></span></div></div>
@@ -317,7 +317,8 @@ function open(api){
  <div class="sp-controls"></div><small class="sp-status" role="status"></small></section></div>`;
  document.body.append(dialog);
  const $=s=>dialog.querySelector(s),list=$('.sp-list'),search=$('[type=search]'),status=$('.sp-status'),cover=$('.sp-art img'),seek=$('.sp-time input');
- const songs=api.list.slice().sort((a,b)=>a.title.localeCompare(b.title,'es',{numeric:true,sensitivity:'base'}));
+ const titles=new Intl.Collator('es',{numeric:true,sensitivity:'base'});
+ const songs=api.list.slice().sort((a,b)=>titles.compare(a.title,b.title));
  const audio=new Audio();audio.preload='auto';
  const lyricToggle=$('.sp-karaoke-toggle'),lyricCheck=lyricToggle.querySelector('input'),karaoke=window.PracticaKaraoke?.mount($('.pr-karaoke'));let lyricSong=null,lyricFrame=0;
  function refreshLyrics(){if(current!==lyricSong){lyricSong=current;let rows=[];try{rows=api.lyrics?.(current)||[];}catch{}karaoke?.set(rows);lyricToggle.hidden=!rows.length;}
@@ -376,8 +377,14 @@ function open(api){
  $('.sp-cover').append(action('edit','Editar carátula',()=>edit(current)));
  const collapse=action('down','Ver canciones',()=>expand(false));$('header').append(collapse);
  function revealCurrent(){
-  const selected=chosenRow?.row;
-  if(selected)selected.scrollIntoView({block:'nearest'});
+  if(!list.clientHeight)return;
+  const pos=locations.get(tab===2?index:current);
+  if(pos==null)return;
+  if(windowed&&!chosenRow){
+   list.scrollTop=Math.max(0,pos*rowHeight-(list.clientHeight-rowHeight)/2);
+   renderWindow();
+  }
+  chosenRow?.row.scrollIntoView({block:'nearest'});
  }
  function expand(on){dialog.classList.toggle('expanded',on);if(!on)revealCurrent()}
  const portrait=matchMedia('(max-width:740px) and (orientation:portrait)');
@@ -408,30 +415,113 @@ function open(api){
    media.metadata=new MediaMetadata({title:current.title,artist:artist(current),album:'Práctica',artwork:[{src,sizes:basic?'512x512':'640x640',type:basic?'image/png':'image/jpeg'}]});
   }catch{}
  }
- const tabs=[...dialog.querySelectorAll('nav button')];
+ const tabs=[...dialog.querySelectorAll('nav button')],counter=$('.sp-counter');
+ function updateCount(){
+  counter.textContent=queue.length>1&&index>=0?(index+1)+'/'+queue.length:'';
+ }
  tabs.forEach((b,i)=>b.onclick=()=>{tab=i;search.value='';list.scrollTop=0;drawList();if(i===2)revealCurrent()});
  search.oninput=()=>{list.scrollTop=0;drawList()};
+ // Keep the entire selection for playback. Only mount covers, controls and
+ // durations around the viewport. The queue key is its slot, even for repeats.
+ let entries=[],locations=new Map(),windowed=false,rowHeight=0,frame=0;
+ const topGap=document.createElement('div'),endGap=document.createElement('div');
+ for(const gap of [topGap,endGap])gap.setAttribute('aria-hidden','true');
  function drawList(){
-  const favorites=new Set(api.favorites()),filter=normalize(search.value.trim());
+  const favorites=tab===1?new Set(api.favorites()):null,filter=normalize(search.value.trim());
+  const terms=filter.split(/\s+/);
+  updateCount();
   tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tab)));
-  const entries=[];
+  entries=[];locations.clear();
   (tab===2?queue:songs).forEach((song,i)=>{
-   if(tab===1&&!favorites.has(song.id))return;
+   if(favorites&&!favorites.has(song.id))return;
    if(filter){
     if(!searchText.has(song))searchText.set(song,normalize(song.title+' '+artist(song)));
-    if(!searchText.get(song).includes(filter))return;
+    const text=searchText.get(song);
+    if(!terms.every(term=>text.includes(term)))return;
    }
-   entries.push({song,i});
+   const key=tab===2?i:song;
+   locations.set(key,entries.length);
+   entries.push({song,i,key});
   });
-  const fragment=document.createDocumentFragment();rows.clear();chosenRow=null;
-  observer?.disconnect();pics.clear();
-  for(const {song:p,i} of entries){
+  const scroll=list.scrollTop;
+  rows.clear();chosenRow=null;observer?.disconnect();pics.clear();
+  windowed=entries.length>60;
+  list.classList.toggle('sp-window',windowed);
+  list.replaceChildren();
+  if(!entries.length){
+   const empty=document.createElement('div');empty.className='sp-empty';empty.setAttribute('role','listitem');
+   empty.textContent=filter?'No hay coincidencias.':'Pulsa el corazón de una canción para añadirla a Favoritas.';
+   if(filter){
+    const reset=document.createElement('button');reset.textContent='Limpiar búsqueda';
+    reset.onclick=()=>{search.value='';search.oninput();search.focus()};
+    empty.append(reset);
+   }
+   list.append(empty);return;
+  }
+  if(windowed){
+   rowHeight=parseFloat(getComputedStyle(list).getPropertyValue('--sp-row-height'))||72;
+   endGap.style.height=entries.length*rowHeight+'px';topGap.style.height='0px';
+   list.append(topGap,endGap);list.scrollTop=scroll;
+   renderWindow();
+  }else{
+   const fragment=document.createDocumentFragment();
+   entries.forEach((entry,pos)=>fragment.append(createRow(entry,pos)));
+   list.append(fragment);list.scrollTop=scroll;highlightCurrent();
+  }
+ }
+ function renderWindow(){
+  if(!windowed||!list.clientHeight)return;
+  const start=Math.max(0,Math.floor(list.scrollTop/rowHeight)-6);
+  const end=Math.min(entries.length,Math.ceil((list.scrollTop+list.clientHeight)/rowHeight)+6);
+  // Retain overlapping nodes so scrolling does not interrupt taps or keyboard focus.
+  for(const [key,record] of rows){
+   const pos=locations.get(key);
+   if(pos>=start&&pos<end)continue;
+   const image=record.main.firstChild,images=pics.get(image.song);
+   observer?.unobserve(image);images.delete(image);if(!images.size)pics.delete(image.song);
+   record.row.remove();rows.delete(key);
+  }
+  topGap.style.height=(start*rowHeight)+'px';
+  endGap.style.height=((entries.length-end)*rowHeight)+'px';
+  let tail=endGap;
+  for(let pos=end-1;pos>=start;pos--){
+   const entry=entries[pos],existing=rows.get(entry.key);
+   if(existing)tail=existing.row;
+   else{const row=createRow(entry,pos);list.insertBefore(row,tail);tail=row;}
+  }
+  highlightCurrent();
+ }
+ list.addEventListener('scroll',()=>{
+  if(windowed&&!frame)frame=requestAnimationFrame(()=>{frame=0;renderWindow()});
+ },{passive:true});
+ function resizeList(){
+  if(!windowed||!list.clientHeight)return;
+  const h=parseFloat(getComputedStyle(list).getPropertyValue('--sp-row-height'))||72;
+  if(h!==rowHeight){
+   const offset=list.scrollTop/rowHeight;
+   rowHeight=h;endGap.style.height=entries.length*h+'px';list.scrollTop=offset*h;
+  }
+  renderWindow();
+ }
+ const sizeObserver=window.ResizeObserver?new ResizeObserver(resizeList):null;
+ if(sizeObserver)sizeObserver.observe(list);else window.addEventListener('resize',resizeList);
+ list.addEventListener('keydown',e=>{
+  if(!e.target.matches('.sp-song')||e.ctrlKey||e.altKey||e.metaKey)return;
+  const pos=Number(e.target.parentNode.getAttribute('aria-posinset'))-1;
+  const target={Home:0,End:entries.length-1,ArrowUp:pos-1,ArrowDown:pos+1}[e.key];
+  if(!Number.isInteger(target)||!entries[target])return;
+  e.preventDefault();
+  const key=entries[target].key;
+  if(!rows.has(key)){list.scrollTop=target*rowHeight;renderWindow()}
+  rows.get(key)?.main.focus();
+ });
+ function createRow({song:p,i,key},pos){
    const row=document.createElement('div');row.className='sp-row';
-
+   row.setAttribute('role','listitem');row.setAttribute('aria-setsize',entries.length);row.setAttribute('aria-posinset',pos+1);
    const main=document.createElement('button');main.className='sp-song';
    main.innerHTML='<img alt="" loading="lazy"><span><strong></strong><small></small></span><small></small>';
    const image=main.firstChild;image.song=p;image.src=covers.get(p)||placeholder;
-   if(!pics.has(p))pics.set(p,[]);pics.get(p).push(image);
+   if(!pics.has(p))pics.set(p,new Set());pics.get(p).add(image);
    if(observer)observer.observe(image);else read(p);
    main.querySelector('strong').textContent=p.title;
    main.querySelector('small').textContent=artist(p);
@@ -451,13 +541,11 @@ function open(api){
     queue.splice(i,1);if(i<index)index--;invalidateNext();drawList();preload();
    }):action('queue','Reproducir a continuación',()=>{
     const old=queue.indexOf(p,index+1);if(old>=0)queue.splice(old,1);
-    queue.splice(index+1,0,p);status.textContent='A continuación · '+p.title;invalidateNext();preload();
+    queue.splice(index+1,0,p);updateCount();status.textContent='A continuación · '+p.title;invalidateNext();preload();
    });
-   rows.set(tab===2?i:p,{row,main,queueAction});
-   row.append(main,action('edit','Editar carátula de '+p.title,()=>edit(p)),queueAction);fragment.append(row);
-  }
-  list.replaceChildren(fragment);highlightCurrent();
-  if(!entries.length)list.textContent=filter?'No hay coincidencias.':'Pulsa el corazón de una canción para añadirla a Favoritas.';
+   rows.set(key,{row,main,queueAction});
+   row.append(main,action('edit','Editar carátula de '+p.title,()=>edit(p)),queueAction);
+   return row;
  }
  // A single native media resource can cross song boundaries even while the
  // browser freezes the page. Only join PCM with identical sample formats.
@@ -484,6 +572,7 @@ function open(api){
   if(media&&active&&!seek.disabled)try{media.setPositionState({duration:length,playbackRate:1,position:Math.min(length,t)})}catch{}
  }
  function sync(){
+  updateCount();
   $('.sp-info strong').textContent=current.title;$('.sp-info span').textContent=artist(current);
   favorite.setAttribute('aria-pressed',String(api.favorites().includes(current.id)));
   play.innerHTML=icon(audio.paused?'play':'pause');play.disabled=loading;
@@ -616,6 +705,7 @@ function open(api){
  dialog.onclose=()=>{
   window.removeEventListener('pageshow',reconcile);
   portrait.removeEventListener('change',adaptCover);
+  sizeObserver?.disconnect();window.removeEventListener('resize',resizeList);if(frame)cancelAnimationFrame(frame);
   document.removeEventListener('visibilitychange',reconcile);
   version++;stopLyricFrame();karaoke?.destroy();observer?.disconnect();invalidateNext();active=false;clearAudio();session(false);
   if(media){for(const name of Object.keys(handlers))try{media.setActionHandler(name,null)}catch{}

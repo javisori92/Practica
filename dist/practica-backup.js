@@ -108,9 +108,13 @@
       }
       if(p.resume!=null){
         const r=p.resume;
-        if(!object(r)||r.inst!==inst||!id(r.pieceId)||!Number.isSafeInteger(r.part)||r.part<0||r.part>512||!text(r.track,160)||!segment(r.segment)||!modes.includes(r.level)||!inputs.includes(r.input)||(r.inst!=='piano'||r.level==='expression')&&r.input!=='mic'||!Number.isInteger(r.bpm)||!num(r.bpm,35,220)||r.transpose!==undefined&&(!Number.isInteger(r.transpose)||!num(r.transpose,-127,127))) fail('Lección reciente no válida.');
+        if(!object(r)||r.inst!==inst||!id(r.pieceId)||!Number.isSafeInteger(r.part)||r.part<0||r.part>512||!text(r.track,160)||!segment(r.segment)||!modes.includes(r.level)||!inputs.includes(r.input)||(r.inst!=='piano'||r.level==='expression')&&r.input!=='mic'||!num(r.bpm,5,1000)||r.transpose!==undefined&&(!Number.isInteger(r.transpose)||!num(r.transpose,-127,127))) fail('Lección reciente no válida.');
         c.resume={pieceId:r.pieceId,inst,part:r.part,track:r.track,segment:r.segment,level:r.level,input:r.input,bpm:r.bpm};
         if(r.transpose!==undefined) c.resume.transpose=r.transpose;
+        if(r.practiceToC!=null){
+          if(r.practiceToC!==true||inst==='piano'||inst==='voice'||!Number.isInteger(r.sourceFifths)||Math.abs(r.sourceFifths)>7)fail('Tonalidad de la lección no válida.');
+          c.resume.practiceToC=true;c.resume.sourceFifths=r.sourceFifths;
+        }
         if(Number.isSafeInteger(r.savedAt)&&r.savedAt>=0)c.resume.savedAt=r.savedAt;
       }
       for(const field of ['showScoreLine','showBlueNote','showFingerings','showNoteNames'])if(has(p,field)){if(typeof p[field]!=='boolean')fail('Ajustes de partitura no válidos.');c[field]=p[field];}

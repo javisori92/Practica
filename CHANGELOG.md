@@ -1,3 +1,11 @@
+## 1.1.228
+
+- El reproductor simple muestra solo las filas cercanas a la pantalla y mantiene la cola entera. Incluye posición en la cola, navegación con flechas, Inicio y Fin, y búsqueda por palabras.
+- En el reproductor simple, los conjuntos se preparan sin generar la partitura combinada. La selección de instrumentos y la mezcla se mantienen.
+- Práctica recupera la parte, los compases y el transporte al continuar desde Inicio. Las armaduras muestran las dos tonalidades relativas. Las copias incluyen el transporte y admiten el tempo decimal de la partitura.
+- Partituras permite combinar título, autor y carpetas en la búsqueda y limpiarla sin perder la selección de carpeta. Se agilizan el recuento en subcarpetas y los récords de Arcade.
+- Corregida la desaparición intermitente de Usuarios al iniciar. Se limita la precarga del editor en conexiones lentas y dispositivos de poca memoria.
+
 ## 1.1.227
 
 - Catálogo y búsqueda más ágiles, actualización parcial del teclado y del reproductor, desplazamiento del editor y marcadores de Arcade optimizados.

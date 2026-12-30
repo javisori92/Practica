@@ -25,8 +25,16 @@ with sync_playwright() as pw:
  # Trigger re-render and prove chosen folder still active.
  pg.locator('[data-library-view=list]').click()
  assert pg.locator('#libraryListRows [data-piece=demo]').is_visible()
+ pg.locator('#search').fill('zzz')
+ pg.locator('#libraryListEmpty button').wait_for()
+ pg.locator('#search').fill('qa metodo unidad')
+ pg.locator('#libraryListRows [data-piece=demo]').wait_for()
+ pg.locator('#search').fill('xyz-no-existe')
+ pg.locator('#libraryListEmpty button').click()
+ assert pg.locator('#search').input_value()=='' and pg.evaluate('PracticaLibraryFolders.current()')==child
  pg.locator('#libraryListRows [data-favorite=demo]').click()
  pg.locator('#libraryListOptions').click()
+ pg.locator('.library-options-batch summary').click()
  pg.locator('#libraryBatchToggle').click()
  assert not pg.locator('#libraryListOptionsDialog').is_visible()
  pg.locator('#libraryListRows [data-batch-piece=demo]').click()

@@ -12,3 +12,22 @@ const data={scores:[],attempts:[],expression:[],prefs:{piano:{micSensitivity:23}
 const copy=B.make(profile,data,['piano','voice']);assert.deepEqual(B.parse(JSON.stringify(copy),['piano','voice']).data.prefs,data.prefs);
 assert.match(html,/function selectableInstrumentFlow\(mode=flowMode\)\{return \['lesson','recital','player'\]/);
 console.log('PASS profile is immutable; session settings follow instrument, resume timestamp survives backup, Arcade excluded.');
+const registry=require('../dist/users-store.js');
+const mem=new Map(),storage={getItem:k=>mem.get(k),setItem:(k,v)=>mem.set(k,v)};
+const allowed=['piano','voice','alto-sax'];
+const store=registry.createStore(storage,allowed,undefined,()=>profile.id);
+store.add(profile);
+const adapted={...resume,inst:'alto-sax',track:'Alto',practiceToC:true,sourceFifths:-3,bpm:96.5,savedAt:resume.savedAt+1};
+store.setPrefs(profile.id,'alto-sax',{resume:adapted});
+store.setPrefs(profile.id,'voice',{resume});
+const recent=store.resumeLessons(profile.id,'voice');
+assert.deepEqual(recent,[adapted,resume]);
+recent[0].sourceFifths=7;
+assert.equal(store.prefs(profile.id,'alto-sax').resume.sourceFifths,-3);
+const restored={...data,prefs:{...data.prefs,'alto-sax':{resume:adapted}}};
+assert.deepEqual(B.parse(JSON.stringify(B.make(profile,restored,allowed)),allowed).data.prefs,restored.prefs);
+for(const value of [-8,1.5,'0',8,null]){
+ const invalid={...restored,prefs:{'alto-sax':{resume:{...adapted,sourceFifths:value}}}};
+ assert.throws(()=>B.make(profile,invalid,allowed));
+}
+console.log('PASS isolated resume records, manual source signatures, decimal tempo and backup validation.');

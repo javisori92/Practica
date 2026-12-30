@@ -31,15 +31,29 @@
   // Only retain preferences, never the parsed history. A changed storage
   // value (including a write in another tab) invalidates the snapshot.
   let previous,preferences;
-  function preferenceSnapshot(id,inst){
-   require_(instruments.has(inst),'Instrumento no válido.');
+  function profilePreferences(id){
    const raw=storage?.getItem(key);
    if(!preferences||raw!==previous){
     preferences=new Map(readAll(raw).profiles.map(p=>[p.id,p.data.prefs]));
     previous=raw;
    }
    require_(preferences.has(id),'Ese usuario ya no está disponible.');
-   const value=preferences.get(id)[inst];
+   return preferences.get(id);
+  }
+  function resumeLessons(id,preferred){
+   // One snapshot for all instruments. Do not copy history or Arcade records here.
+   const data=profilePreferences(id),recent=[];
+   for(const inst of [preferred,...[...instruments].filter(i=>i!==preferred)]){
+    const value=data[inst]?.resume;
+    if(object(value)&&value.inst===inst)recent.push(value);
+   }
+   const stamp=v=>Number.isSafeInteger(v.savedAt)?v.savedAt:0;
+   recent.sort((a,b)=>stamp(b)-stamp(a));
+   return typeof structuredClone==='function'?structuredClone(recent):JSON.parse(JSON.stringify(recent));
+  }
+  function preferenceSnapshot(id,inst){
+   require_(instruments.has(inst),'Instrumento no válido.');
+   const value=profilePreferences(id)[inst];
    return object(value)?value:{};
   }
   function change(fn){
@@ -101,7 +115,7 @@
    return typeof structuredClone==='function'?structuredClone(value):JSON.parse(JSON.stringify(value));
   }
   function setPrefs(id,inst,next){require_(instruments.has(inst)&&object(next),'Ajustes no válidos.');return change(s=>{const p=required(s,id);p.data.prefs[inst]={...next};});}
-  return Object.freeze({read,current,select,update,remove,retrieve,list,setList,prefs,setPrefs,recordAttempt,recordBest,allResults,
+  return Object.freeze({read,current,select,update,remove,retrieve,list,setList,prefs,setPrefs,resumeLessons,recordAttempt,recordBest,allResults,
    add:info=>insert(info,null),restore:(info,data)=>insert(info,data,true) });
  }
  const api=Object.freeze({KEY,createStore});

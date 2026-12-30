@@ -21,3 +21,21 @@ with sync_playwright() as pw:
  p.context.set_offline(True)
  p.evaluate('PracticaEditorReady()')
  assert not errors,errors
+
+ # No speculative editor download on low-memory devices. The entry button
+ # must still start loading while the user chooses what to edit.
+ q=b.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,service_workers='block')
+ q.add_init_script("Object.defineProperty(navigator,'deviceMemory',{value:2})")
+ q.on('pageerror',lambda e: errors.append(str(e)))
+ q.goto('http://127.0.0.1:'+str(s.server_port))
+ q.locator('input[name=name]').fill('QA memoria')
+ q.locator('select[name=instrument]').select_option('piano')
+ with q.expect_navigation():q.get_by_role('button',name='Crear usuario').click()
+ q.locator('#pianoSoundWelcomeKeep').click()
+ q.locator('#scoreFilesOpen').wait_for()
+ q.wait_for_timeout(4700)
+ assert not q.locator('script[src*="piano-score-editor"]').count()
+ q.locator('#scoreFilesOpen').click()
+ q.wait_for_function('!!window.PulsoPianoEditor',timeout=7000)
+ assert q.locator('script[src*="piano-score-editor"]').count()==1
+ assert not errors,errors

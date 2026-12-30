@@ -32,7 +32,8 @@ with sync_playwright() as pw:
   pg.locator('#libraryCompatibilityControls input').check()
   pg.locator('#libraryListOptionsDone').click()
   pg.locator('#search').fill('Ejercicio local 45')
-  assert pg.locator('#libraryListRows tr').count()==1
+  pg.wait_for_function("document.querySelectorAll('#libraryListRows tr').length===1",timeout=4000)
+  assert 'Ejercicio local 45' in pg.locator('#libraryListRows tr').inner_text()
   pg.locator('#catalogBack').click()
   pg.locator('#homePage [data-page="library"]').click()
   assert pg.locator('#search').input_value()=='Ejercicio local 45'
