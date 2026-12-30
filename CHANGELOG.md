@@ -1,3 +1,7 @@
+## 1.1.222
+
+- Captura monofónica con reloj de audio y ruta de compatibilidad. Verificación espectral de octavas agudas y graves con fundamental débil.
+
 ## 1.1.221
 
 - En partituras grandes se dibujan las celdas de pista próximas al área visible y se agrupan las miniaturas. La regla conserva todos los compases y el piano roll limita antes las notas visibles.
