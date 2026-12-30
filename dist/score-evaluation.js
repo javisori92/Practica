@@ -571,6 +571,28 @@
         if(n.time+EPS<(lastPitch.get(a.midi)??-Infinity)||matches.has(n.index)||d>limits.get(n.index).window+EPS||d>=dist)continue;
         e=n;dist=d;
       }
+      // A late first attack may have been closer to the next repetition.
+      // Reassign only if the final scorer can keep every attack in order.
+      for(let j=last-1;j>=first;j--){
+        const target=list[j],prior=matches.get(target.index);
+        if(!prior||prior.time>a.time||target.time!==lastPitch.get(a.midi)||
+           Math.abs(target.time-a.time)>limits.get(target.index).window+EPS)continue;
+        if(e&&e.time>=target.time&&dist<=Math.abs(target.time-a.time))break;
+        let k=j;
+        while(k>0&&j-k<8&&matches.has(list[k].index))k--;
+        if(matches.has(list[k].index)||lateTargets.has(list[k].index))break;
+        const span=list.slice(k,j+1),played=span.slice(1).map(n=>matches.get(n.index));
+        if(!played.length)break;
+        const revised=new Map();
+        alignPitch(span,[...played,a],limits,beat,revised,new Set());
+        if(revised.size!==span.length)break;
+        for(const n of span){const hit=revised.get(n.index);matches.set(n.index,hit);ownership.set(hit,n);}
+        for(const n of span){
+          reassessGroup(groupOf.get(n.index));
+          for(const idx of previousOf.get(n.index)||[])assess(byIndex.get(idx));
+        }
+        e=target;break;
+      }
       if(e){
         matches.set(e.index,a);ownership.set(a,e);lastPitch.set(a.midi,e.time);
         const i=groupOf.get(e.index);maxMatchedGroup=Math.max(maxMatchedGroup,i);reassessGroup(i);

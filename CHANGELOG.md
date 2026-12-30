@@ -1,3 +1,7 @@
+## 1.1.217
+
+- La evaluación en directo reconsidera los ataques ambiguos de notas repetidas con el criterio de la evaluación final, incluidos los acordes.
+
 ## 1.1.216
 
 - Reproductor simple. Los MIDI originales y las canciones largas arrancan en cuanto está listo su propio audio. La precarga de la cola continúa durante la escucha. Dos ejercicios breves de hasta 25 segundos pueden seguir preparándose juntos para mantener la transición con la pantalla bloqueada.
