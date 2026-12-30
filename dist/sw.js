@@ -1,5 +1,5 @@
 // Pin the public app shell to one installed release; never intercept outside this app.
-const CACHE = 'practica-static-v1.1.224';
+const CACHE = 'practica-static-v1.1.225';
 const RELEASE = CACHE.slice('practica-static-v'.length);
 const ENGINE_CACHE = 'practica-engine-v1.2.1';
 const BASE = new URL(self.registration.scope);
@@ -14,8 +14,28 @@ const shellURL = file => new URL(file,BASE).href;
 const shellRequest = file => new Request(shellURL(file), {cache:'reload'});
 const versionMarker = '<meta name="application-version" content="'+RELEASE+'">';
 async function verifyRelease(response) {
-  if (!response || !response.ok || !(await response.text()).includes(versionMarker))
-    throw new Error('Public app release not ready: '+RELEASE);
+  // The marker is in the first 300 bytes. Stop both network probes and
+  // the cache check early. The atomic addAll still stores the full shell.
+  if (response?.ok) {
+    if (!response.body?.getReader || typeof TextDecoder === 'undefined') {
+      if ((await response.text()).includes(versionMarker)) return;
+    } else {
+      const reader=response.body.getReader(), decoder=new TextDecoder();
+      let prefix='';
+      try {
+        while (prefix.length < 8192) {
+          const {value,done}=await reader.read();
+          if (done) break;
+          prefix+=decoder.decode(value.subarray(0,8192),{stream:true});
+          if (prefix.includes(versionMarker)) return;
+          if (prefix.includes('</head>')) break;
+        }
+      } finally {
+        reader.cancel().catch(()=>{});
+      }
+    }
+  }
+  throw new Error('Public app release not ready: '+RELEASE);
 }
 // Never refresh parts of an active shell. Installation is the only time a
 // complete replacement is fetched. Verify the app version before / after

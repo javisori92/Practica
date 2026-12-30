@@ -1,3 +1,7 @@
+## 1.1.225
+
+- Comprobación de versión por lectura parcial durante la instalación. Pruebas de actualización y apertura del editor sin conexión.
+
 ## 1.1.224
 
 - Ajustes de almacenamiento con limpieza selectiva de audio, partituras renderizadas y análisis. Reserva de espacio para datos personales.
