@@ -1,3 +1,7 @@
+## 1.1.218
+
+- La reproducción de la grabadora y la pausa de la guía siguen el reloj audible. La práctica reajusta la latencia ante cambios persistentes de salida. La prueba de cursor utiliza el mapa de tempo con rubato.
+
 ## 1.1.217
 
 - La evaluación en directo reconsidera los ataques ambiguos de notas repetidas con el criterio de la evaluación final, incluidos los acordes.

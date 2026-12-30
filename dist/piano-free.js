@@ -193,7 +193,11 @@ function mount({profile,getAudio,prepare,sound,click,release,stopSound,canOpen,p
  for(const id of ['pfMetronome','pfAutoQuantize','pfQuantizeGrid','pfBpm','pfBeats','pfKeyNames','pfPlayClick'])el(id).addEventListener('change',()=>syncTiming(true));
  el('pfRestoreTiming').onclick=()=>{if(mode!=='idle'||current?.rawDuration===undefined)return;try{current=restoreTiming(current);dirty=true;resetPreview();fitRecord();refresh();draw();say('Tiempos originales restaurados.')}catch(e){say(e.message)}};
  syncTiming();
- function elapsed(){return mode==='play'&&audio?audio.currentTime-audioAnchor:clock()-anchor}
+ function elapsed(){
+  if(mode!=='play'||!audio)return clock()-anchor;
+  const heard=root.PracticaTiming?.outputTime(audio,null,performance.now(),performance.timeOrigin);
+  return (Number.isFinite(heard)?heard:audio.currentTime)-audioAnchor;
+ }
  function playbackTime(){return mode==='play'?clamp(Math.max(playStartTime,elapsed()*rate),0,current?.duration||0):mode==='practice'?elapsed()*rate:mode==='record'?elapsed():previewTime}
  function selectedNote(){return current?.notes.find(n=>n.id===selectedId)||null}
  function resetPreview(){previewTime=playStartTime=0;selectedId=null;previewDrag=null;noteBoxes=[];repeatCache=null}

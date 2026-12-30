@@ -9,7 +9,7 @@ const env={clearInterval,setTimeout,clearTimeout,console,$:get,notes:[{midi:60,b
  originalClock:()=>({bpm:120,secAt:b=>b/2,beatAt:t=>t*2}),currentBpm:()=>120,cap:(x,a,b)=>Math.max(a,Math.min(x,b)),showTarget(){},draw(){},tell(){},status(s){env.notice=s},session:null,piece:{id:'qa',tracks:[{}]},performance:{now:()=>1,timeOrigin:0},
  syncPianoReading(){},requestAnimationFrame(){},silence:n=>silenced.push(...n),resetRollEffects(){},updateTransport(){},getAudio:()=>audio,now:()=>clock,ensureAnim(){},
  PulsoTimbres:{prepareScore:()=>wait(),engineFor:()=>'compatible',current:'piano',pianoBank:'msbasic',wait:()=>wait(),analysisReady:async()=>true,preload:async()=>true,activeBank:()=> 'msbasic',estimateTone:(_a,n)=>n},normalizationKey:()=> 'qa-guide',PracticaOutput:{preparePerformance:async()=>null,performancePlan:()=>null},prepareFixedAudio(){},scoreAllowsLift:()=>false,playTone:(m,t,d)=>{const n={m,t,d};events.push(n);return n},
- syncHarmonyControls(){},stopHarmonyPreview(){},window:{PracticaTiming:{outputTime:()=>clock}},playerPlaybackSource:async(p,n)=>n};
+ syncHarmonyControls(){},stopHarmonyPreview(){},audibleNow:()=>clock,window:{PracticaTiming:{outputTime:()=>clock}},playerPlaybackSource:async(p,n)=>n};
 const c=vm.createContext(Object.assign(env,{navigator:{},allPlayer:()=>false,part:0,lessonClock:()=>({bpm:120}),PracticaAccompaniment:require("../dist/piano-accompaniment.js")}));
 const scripts=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]);
 vm.runInContext(scripts.find(s=>s.includes("root.PulsoPlayback=Object.freeze")),c);

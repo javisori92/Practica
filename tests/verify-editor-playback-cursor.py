@@ -22,6 +22,8 @@ with sync_playwright() as pw:
   # rendering audio in blocks. The editor must interpolate only the
   # display, remain within 18ms of this reported clock and never rewind.
   p.evaluate('''()=>{PulsoTimbres.prepareScore=async()=>{};PulsoTimbres.play=(ctx,m,at,d)=>{window.qaAudio=ctx;const o=ctx.createOscillator(),v=ctx.createGain();v.gain.value=0;o.connect(v);v.connect(ctx.destination);o.start(at);o.stop(at+d);return {o,v};};window.PracticaTiming={outputTime:ctx=>(window.qaMeasured=Math.floor(ctx.currentTime*25)/25)};}''')
+  # Compare in seconds using the actual expressive tempo map, not a fixed 120 BPM.
+  p.evaluate("""()=>{const r=window.PracticaRubato;window.PracticaRubato={...r,build(...args){const result=r.build(...args);window.qaSeconds=result.secAt;return result}}}""")
   p.evaluate('x=>PracticaEditorWorkspace.open({xml:x,onSave:async()=>{}})',xml)
   d=p.locator('.pse-piano-dialog[open]');d.wait_for()
   for mode in ('Barras','Partitura'):
@@ -30,7 +32,7 @@ with sync_playwright() as pw:
    play=d.get_by_role('button',name='Reproducir borrador');play.click()
    selector='.pse-roll-play-cursor' if mode=='Barras' else '[data-editor-cursor-overlay]'
    p.wait_for_function('s=>document.querySelector(s)&&window.qaAudio',arg=selector,timeout=60000)
-   r=p.evaluate('''async sel=>{const out=[];let start=performance.now();await new Promise(resolve=>{function tick(now){const e=document.querySelector(sel),track=document.querySelector('.pse-track-cursor'),overview=track.closest('[data-zoom]'),tx=new DOMMatrix(getComputedStyle(track).transform).m41/Number(overview.dataset.zoom);out.push({now,beat:Number(e.dataset.beat),track:tx,audio:qaAudio.currentTime,coarse:qaMeasured,transform:e.style.transform,hidden:sel.includes('roll')?document.querySelector('[data-transport-cursor]').style.display==='none':document.querySelector('[data-editor-cursor]').style.display==='none'});if(now-start<1800)requestAnimationFrame(tick);else resolve();}requestAnimationFrame(tick)});return out}''',selector)
+   r=p.evaluate('''async sel=>{const out=[];let start=performance.now();await new Promise(resolve=>{function tick(now){const e=document.querySelector(sel),track=document.querySelector('.pse-track-cursor'),overview=track.closest('[data-zoom]'),tx=new DOMMatrix(getComputedStyle(track).transform).m41/Number(overview.dataset.zoom);out.push({now,seconds:qaSeconds(Number(e.dataset.beat)),beat:Number(e.dataset.beat),track:tx,audio:qaAudio.currentTime,coarse:qaMeasured,transform:e.style.transform,hidden:sel.includes('roll')?document.querySelector('[data-transport-cursor]').style.display==='none':document.querySelector('[data-editor-cursor]').style.display==='none'});if(now-start<1800)requestAnimationFrame(tick);else resolve();}requestAnimationFrame(tick)});return out}''',selector)
    # Relative drift against raw coarse clock; initial scheduled lead can only
    # affect the first few samples. Distinct intermediate frames demonstrate
    # something better than moving once per audio-block clock update.
@@ -38,7 +40,7 @@ with sync_playwright() as pw:
    assert all(x['hidden'] and abs(x['track']-x['beat'])<.002 and x['transform'].startswith('translate3d') for x in r),r[:3]
    assert all(d>=-1e-6 for d in mov),mov
    assert fine>=len(mov)*.75,(mode,fine,len(mov),mov[:35])
-   err=[(x['beat']-r[0]['beat'])/2-(x['coarse']-r[0]['coarse']) for x in r]
+   err=[(x['seconds']-r[0]['seconds'])-(x['coarse']-r[0]['coarse']) for x in r]
    assert max(err)-min(err)<=.037,(mode,err[:30],max(err)-min(err))
    print('PASS',w,mode,len(r),'frames, interpolated',fine,'drift envelope',round((max(err)-min(err))*1000,1),'ms', 'max frame',round(max(dt),1),flush=True)
    d.get_by_role('button',name='Pausar reproducción').click();p.wait_for_function('s=>!document.querySelector(s)',arg=selector)
