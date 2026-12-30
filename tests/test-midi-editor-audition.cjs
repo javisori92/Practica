@@ -1,0 +1,20 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const h=fs.readFileSync('dist/index.html','utf8');
+vm.runInThisContext(h.slice(h.indexOf('/* Pulso: importación MusicXML/SMF'),h.indexOf('</script><script>/* Pulso: confidence-gated')));
+vm.runInThisContext(h.slice(h.indexOf('/* Pulso · tiempo original'),h.indexOf('</script><script>window.PulsoBank')));
+const A=require('../dist/piano-arcade.js'),S=require('../dist/arcade-sequencer.js');global.PracticaArcade=A;
+const chunk=(tag,body)=>{const head=Buffer.alloc(8);head.write(tag);head.writeUInt32BE(body.length,4);return Buffer.concat([head,Buffer.from(body)])};
+const vlq=n=>{let b=[n&127];while(n>>=7)b.unshift((n&127)|128);return b};const e=(d,...data)=>[...vlq(d),...data];
+const track=[...e(0,0xff,0x51,3,7,161,32),...e(0,0xc0,0),...e(0,0xc1,24),...e(0,0xb0,7,90),...e(0,0xb1,10,110),...e(0,0x90,60,80),...e(0,0x91,65,70),...e(120,0xe0,5,64),...e(0,0xb0,64,127),...e(120,0x80,60,31),...e(120,0xb0,64,0),...e(120,0x81,65,22),...e(120,0xff,0x2f,0)];
+const bytes=Buffer.concat([chunk('MThd',[0,0,0,1,1,224]),chunk('MTrk',track)]),file=new File([bytes],'midi-editor-qa.mid');
+(async()=>{
+ const p=await PulsoImport.read(file,{nativeArcade:true});p.arcadeMidiNative=true;const snapshot=JSON.stringify(p),rows=p.tracks.filter(t=>!t.compositeTrack).map(t=>({id:t.sourceTrackId,t})),clock=PulsoTimeline.timeline(p),all=new Set(rows.map(r=>r.id)),volumes=new Map([[0,100],[1,100]]),none=new Set();
+ const full=S.nativeEditorAuditionPlan(p,rows,all,volumes,none,clock,A);assert.deepEqual(full,A.nativeMidiPlan(p,[],clock,true));
+ const one=S.nativeEditorAuditionPlan(p,rows,new Set([rows[0].id]),volumes,none,clock,A);assert(one.events.some(r=>(r[1]&240)===224));assert(one.events.some(r=>r[1]===0xb1&&r[2]===10));assert(!one.events.some(r=>r[1]===0x91||r[1]===0x81));assert(one.events.some(r=>r[1]===0x90));
+ const scaled=S.nativeEditorAuditionPlan(p,rows,all,new Map([[0,50],[1,100]]),none,clock,A);assert.deepEqual(scaled.events[0],[0,176,7,50]);assert(scaled.events.some(r=>r[1]===176&&r[2]===7&&r[3]===45));assert(scaled.events.some(r=>r[1]===0x90&&r[3]===80));
+ const notes=rows.flatMap(r=>r.t.notes).map(n=>n.midi===60?{...n,midi:61}:n),draft=S.nativeEditorDraftPiece(p,notes,A);assert.equal(draft.tracks[0].notes[0].midi,61);assert.deepEqual(draft.midiNative.events.filter(r=>!r[6]),p.midiNative.events.filter(r=>!r[6]));
+ const edited=S.nativeEditorAuditionPlan(draft,rows,all,volumes,none,clock,A);assert(edited.events.some(e=>e[1]===0x90&&e[2]===61));assert(!edited.events.some(e=>e[1]===0x90&&e[2]===60));
+ const linked=S.nativeEditorAuditionPlan(draft,rows,all,volumes,new Set([rows[0].t.notes[0].midiEventId]),clock,A);assert(!linked.events.some(e=>e[1]===0x90||e[1]===0x80));assert(linked.events.some(e=>e[1]===0x91));assert.equal(JSON.stringify(p),snapshot);
+ console.log('PASS MIDI editor: full stream matches native Arcade engine, solo/mute preserve controllers, volume audition changes only CC7, uncommitted edit/reserved attacks non-destructive');
+})().catch(err=>{console.error(err);process.exit(1)});

@@ -284,3 +284,24 @@
 #arcadeDialog .arcade-physical-label{position:absolute;left:2px;right:2px;bottom:9px;font:800 clamp(.7rem,1.3vw,.98rem)/1.2 system-ui,sans-serif;color:#31415a;text-align:center;pointer-events:none}
 #arcadeDialog .arcade-key.black .arcade-physical-label{color:#e2eefc;bottom:8px}
 #arcadeDialog .arcade-key.is-held .arcade-physical-label{color:#123d3a}
+
+/* The pre-game challenge is a short card: the Start action is immediately
+   after the title/metrics; all optional controls retain their original IDs. */
+#arcadeDialog #arcadeLobby>.arcade-intro{padding:clamp(14px,3vw,24px);gap:10px}
+#arcadeDialog #arcadeLobby #arcadeIntroTitle{font-size:clamp(1.25rem,5vw,2rem);line-height:1.15}
+#arcadeDialog #arcadeLobby #arcadeDetails{font-size:.92rem}
+#arcadeDialog #arcadeLobby #arcadeStart{width:min(100%,360px);min-height:50px}
+#arcadeDialog .arcade-lobby-options{max-width:520px}
+#arcadeDialog .arcade-lobby-options>summary{justify-content:flex-start;gap:8px;flex-wrap:wrap}
+#arcadeDialog .arcade-lobby-options>summary small{flex:1;min-width:0;font-size:.73rem;font-weight:600;text-align:right;line-height:1.3;color:#b1c2d5}
+#arcadeDialog .arcade-lobby-options-body{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:4px 12px 12px;min-width:0}
+#arcadeDialog .arcade-lobby-options-body #arcadeTimbre{padding:6px 0;font-size:.84rem;max-width:none}
+#arcadeDialog .arcade-lobby-options-body :is(.arcade-input-options,#arcadeCompactChoice,.arcade-disclosure){width:100%;max-width:none}
+#arcadeDialog .arcade-lobby-options-body :is(#arcadeMidiLyricsOption,#arcadeBackingOption,#arcadeDebugOption){border:1px solid #557391;border-radius:10px;background:#172b44;box-sizing:border-box;padding:9px 10px;align-items:center}
+#arcadeDialog .arcade-lobby-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:7px;min-width:0}
+#arcadeDialog .arcade-lobby-actions:has(>button:not([hidden])){border-top:1px solid #364f6c;padding-top:8px}
+#arcadeDialog .arcade-lobby-actions:not(:has(>button:not([hidden]))){display:none}
+#arcadeDialog .arcade-lobby-actions .text-button{display:flex;align-items:center;justify-content:center;min-height:48px;min-width:0;width:100%;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box;border:1px solid #557391;border-radius:9px;background:#1a304a;color:#e5f1ff;padding:8px 10px;font-size:.86rem;text-align:center;line-height:1.25}
+#arcadeDialog .arcade-lobby-actions .text-button:focus-visible{outline:2px solid #97e9dc;outline-offset:2px}
+#arcadeDialog .arcade-lobby-options .arcade-disclosure summary{min-height:48px}
+@media(max-width:350px){#arcadeDialog #arcadeLobby>.arcade-intro{padding:12px;gap:8px}#arcadeDialog .arcade-lobby-options-body{padding-inline:9px}#arcadeDialog .arcade-lobby-options>summary{padding-inline:10px}}

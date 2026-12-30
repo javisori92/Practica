@@ -82,7 +82,7 @@ async function prepareOfflineMidi(context,plan,duration,key,output,tail=.30,endi
  const copy=bytes.slice(0);bytes=null;if(!ready(context))bankPromise=null;
  return new Promise((resolve,reject)=>{
   const chunks=[];let received=0,timer;
-  const worker=new Worker(new URL('midi-offline-worker.js?v=1.1.212',document.baseURI));state.worker=worker;
+  const worker=new Worker(new URL('midi-offline-worker.js?v=1.1.213',document.baseURI));state.worker=worker;
   const fail=err=>{clearTimeout(timer);worker.terminate();if(offlineMidi.get(context)===state)offlineMidi.delete(context);reject(err instanceof Error?err:Error(String(err)));};
   state.reject=fail;timer=setTimeout(()=>fail(Error('MS Basic ha tardado demasiado en preparar el MIDI.')),180000);
   worker.onerror=e=>fail(Error(e.message||'No se pudo preparar el MIDI original.'));
@@ -99,12 +99,15 @@ async function prepareOfflineMidi(context,plan,duration,key,output,tail=.30,endi
     if(received!==m.total||!Number.isFinite(m.peak))throw Error('Audio original incompleto.');
     clearTimeout(timer);worker.terminate();state.worker=null;state.reject=null;
     const gain=Math.min(.42,.85/Math.max(.001,m.peak));
-    resolve({start(when){
-     if(state.cancelled)throw Error('Preparación cancelada.');const nodes=[],g=context.createGain();g.gain.value=gain;g.connect(output||context.destination);
-     try{for(const row of chunks){const n=context.createBufferSource();n.buffer=row.buffer;n.connect(g);n.start(when+row.offset);nodes.push(n);}}
+    resolve({start(when,{offset=0,reusable=false}={}){
+     if(state.cancelled||!chunks.length)throw Error('Preparación cancelada.');if(!Number.isFinite(offset)||offset<0)throw Error('Posición MIDI no válida.');
+     const nodes=[],g=context.createGain();g.gain.value=gain;g.connect(output||context.destination);
+     // Render from time zero (controllers/held voices/reverb are stateful),
+     // then seek in the exact PCM, never replay a truncated MIDI message list.
+     try{for(const row of chunks){const at=Math.max(0,offset-row.offset);if(at>=row.buffer.duration)continue;const n=context.createBufferSource();n.buffer=row.buffer;n.connect(g);n.start(when+Math.max(0,row.offset-offset),at);nodes.push(n);}}
      catch(error){for(const n of nodes)try{n.stop();n.disconnect()}catch{}g.disconnect();throw error;}
-     let stopped=false;return {stop(){if(stopped)return;stopped=true;for(const n of nodes)try{n.stop();n.disconnect()}catch{}try{g.disconnect()}catch{}chunks.length=0;if(offlineMidi.get(context)===state)offlineMidi.delete(context);}};
-    },discard(){cancelOfflineMidi(context);chunks.length=0;}});
+     let stopped=false;return {stop(){if(stopped)return;stopped=true;for(const n of nodes)try{n.stop();n.disconnect()}catch{}try{g.disconnect()}catch{}if(!reusable){chunks.length=0;if(offlineMidi.get(context)===state)offlineMidi.delete(context);}}};
+    },discard(){if(offlineMidi.get(context)===state)cancelOfflineMidi(context);chunks.length=0;}});
    }catch(error){fail(error);}
   };
   worker.postMessage({bank:copy,events:endingEvents,presets:plan.presets,duration,tail},[copy]);
@@ -126,7 +129,7 @@ async function renderMidiPCM(plan,duration,valid=()=>true){
  if(!bytes||!valid())return;
  const copy=bytes.slice(0);bytes=null;
  return new Promise((resolve,reject)=>{
-  const worker=new Worker(new URL('midi-offline-worker.js?v=1.1.212',document.baseURI));
+  const worker=new Worker(new URL('midi-offline-worker.js?v=1.1.213',document.baseURI));
   const rate=32000,frames=Math.ceil((duration+.30)*rate);
   let received=0,left,right,settled=false;
   const complete=(error,result)=>{

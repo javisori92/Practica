@@ -1,3 +1,10 @@
+## 1.1.213
+
+- Los MIDI originales SMF 0/1 con reinicios iniciales GM1 y Roland GS se importan sin descartar datos musicales. Se conservan los mensajes y bytes de la fuente; otros SysEx siguen protegidos.
+- La edición de la pista principal automática se refleja al jugar; las barras Arcade personalizadas vinculadas siguen sus notas de origen conservando ajustes visuales y se comprueba que no se superpongan.
+- Los MIDI se editan y clasifican también desde Partituras y Editor > Repertorio, con título, autor y subtítulo independientes del archivo original. El editor reproduce el flujo nativo con MS Basic y respeta los controles originales.
+- Arcade: botón Jugar prioritario, opciones secundarias plegadas y teclado táctil móvil fijo de 12 teclas blancas, con melodía centrada y todas las teclas con el mismo estilo.
+
 ## 1.1.212
 
 - Arcade conserva dos segundos adicionales de cola sonora antes de los resultados. La puntuación se cierra en el mismo instante que antes, sin nuevos ataques. MS Basic MIDI deja liberar pedales y notas pendientes al final y consume la reverberación, con fundido final suave si queda sonido; el archivo original y el reproductor simple no cambian.

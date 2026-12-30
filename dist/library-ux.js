@@ -21,7 +21,7 @@ function boot(){
    // Edit opens the musical editor directly. Keep secondary actions inside
    // one panel and leave the actual live button's visibility/handler intact.
    const edit=decorate(by('scanEditSaved'),'Editar','edit'),more=create('sheetMoreMenu','Más','more');
-   const arcade=decorate(by('sheetPlayArcade'),'Arcade','play');actions.append(practice,listen,arcade,edit,more);
+   const arcade=decorate(by('sheetPlayArcade'),'Arcade','play'),nativeEdit=decorate(by('sheetEditMidi'),'Editar MIDI','edit'),nativeData=decorate(by('sheetNativeMetadata'),'Datos','tools');nativeData.setAttribute('aria-label','Editar datos MIDI');nativeData.title='Editar datos MIDI';actions.append(practice,listen,arcade,edit,nativeEdit,nativeData,more);
    const menus=document.createElement('div');menus.className='sheet-popovers';sheetShell.append(menus);
    const panels=new Map();
    function panel(b,id,title){
@@ -91,7 +91,7 @@ function boot(){
    old.forEach(x=>{x.hidden=true;x.classList.add('library-hidden-source')});
    const dialog=document.createElement('dialog');dialog.id='addScoreDialog';dialog.setAttribute('aria-labelledby','addScoreTitle');dialog.innerHTML='<header><h2 id="addScoreTitle">Añadir partitura</h2><form method="dialog"><button class="icon" aria-label="Cerrar">×</button></form></header><p>Elige cómo quieres incorporar la partitura a tu repertorio.</p><div class="add-score-methods"></div>';
    const methods=dialog.querySelector('.add-score-methods');document.body.append(dialog);
-   const options=[['Importar archivo','MuseScore, MusicXML o MIDI. También PDF o foto como referencia.',primary],['Escanear una foto','Reconocimiento local de una melodía. Revisa las notas antes de guardarlas.',by('scanScore')],['Audiveris · PDF y fotos','Reconocimiento musical avanzado mediante el servicio Audiveris configurado.',by('audiverisScan')]];
+   const options=[['Importar archivo','MuseScore, MusicXML o MIDI. También PDF o foto como referencia.',primary],['Importar MIDI original','Conserva las pistas y controles del archivo MIDI para Arcade, edición MIDI y reproductor simple.',by('arcadeImportMidi')],['Escanear una foto','Reconocimiento local de una melodía. Revisa las notas antes de guardarlas.',by('scanScore')],['Audiveris · PDF y fotos','Reconocimiento musical avanzado mediante el servicio Audiveris configurado.',by('audiverisScan')]];
    options.forEach(([title,desc,action])=>{if(!action)return;const m=document.createElement('button');m.className='add-score-method';m.type='button';const t=document.createElement('strong');t.textContent=title;const sub=document.createElement('small');sub.textContent=desc;m.append(t,sub);m.onclick=()=>{dialog.close();action.click()};methods.append(m)});
    // Existing editor workflow creates a blank piano score, with no notes.
    // Resolve the controls on click because score-files sets them up dynamically.
