@@ -1,3 +1,10 @@
+## 1.1.216
+
+- Reproductor simple. Los MIDI originales y las canciones largas arrancan en cuanto está listo su propio audio. La precarga de la cola continúa durante la escucha. Dos ejercicios breves de hasta 25 segundos pueden seguir preparándose juntos para mantener la transición con la pantalla bloqueada.
+- Se reutiliza el WAV sin pérdida en el dispositivo con una caché de hasta 96 MiB. La clave incluye el usuario, la pieza, la interpretación y los ajustes de audio. La primera escucha conserva la síntesis completa y la normalización.
+- El botón Siguiente puede usar la primera canción preparada sin esperar al resto de la cola.
+- La letra y su interruptor quedan sobre la barra de tiempo en el reproductor simple. Arcade prescinde de la letra sin eliminar los datos del MIDI.
+
 ## 1.1.215
 
 - Arcade abre el piano mientras prepara el MIDI. «Afinando instrumentos» muestra el avance según la lectura del banco, los bloques de audio recibidos y las fases del motor. El porcentaje indica trabajo completado. La cuenta atrás espera a que pulses «Empezar».

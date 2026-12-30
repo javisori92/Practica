@@ -28,11 +28,54 @@ function wav(buffer,rate,analysisKey){
 // Render one score at a time even across rapid song changes or dialog reopens.
 // Offline contexts retain their own decoded samples until rendering completes.
 let renderer=Promise.resolve();
-function prepareOne(api,song,valid,budget){
+// Keep the final lossless WAV, including its measured gain. Cache hits bypass
+// the offline render queue, even during speculative work for another title.
+const cacheName='practica-listening-wav-v1',capacity=96*1024*1024;
+let writes=Promise.resolve();
+async function audioKey(api,song,model){
+ try{
+  if(!globalThis.caches||!globalThis.crypto?.subtle||!model.analysisKey)return;
+  const bytes=new TextEncoder().encode(JSON.stringify([api.user,song,model,window.PracticaOutput.get()]));
+  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+  return new URL('audio-cache/'+Array.from(hash,x=>x.toString(16).padStart(2,'0')).join(''),document.baseURI).href;
+ }catch{} // Private browsing or a non-serializable source: render normally.
+}
+async function fromDisk(key,budget){
+ if(!key)return;
+ try{
+  const cache=await caches.open(cacheName),entry=await cache.match(key);
+  if(!entry)return;
+  const size=Number(entry.headers.get('X-Wav-Bytes'));
+  if(!size||size>capacity||budget&&size>budget.bytes)return;
+  const blob=await entry.blob(),header=new DataView(await blob.slice(0,44).arrayBuffer());
+  if(size===blob.size&&header.getUint32(0)===0x52494646&&header.getUint32(40,true)===size-44)return blob;
+ }catch{}
+}
+function keepAudio(key,blob){
+ if(!key||!blob||blob.size>capacity)return;
+ writes=writes.then(async()=>{
+  const cache=await caches.open(cacheName),entries=await cache.keys();
+  let total=blob.size;
+  for(const entry of entries.reverse()){
+   const size=Number((await cache.match(entry))?.headers.get('X-Wav-Bytes'));
+   if(!size||entry.url===key||total+size>capacity)await cache.delete(entry);
+   else total+=size;
+  }
+  await cache.put(key,new Response(blob,{headers:{'X-Wav-Bytes':String(blob.size)}}));
+ }).catch(()=>{}); // Storage pressure must never interrupt playback.
+}
+async function prepareOne(api,song,valid,budget){
+ if(!valid())return;
+ const model=await api.prepare(song);
+ if(!valid())return;
+ const key=await audioKey(api,song,model),hit=await fromDisk(key,budget);
+ if(!valid())return;
+ if(hit)return hit;
  const next=renderer.then(async()=>{
   if(!valid())return;
-  const model=await api.prepare(song);
-  if(valid())return render(model,valid,budget);
+  const blob=await render(model,valid,budget);
+  if(valid())keepAudio(key,blob);
+  return blob;
  });
  renderer=next.then(()=>{},()=>{});
  return next;
@@ -205,9 +248,10 @@ function open(api){
  <section class="sp-current">
  <div class="sp-cover"><button class="sp-art" aria-label="Ampliar carátula"><img alt=""></button></div>
  <div class="sp-info"><div><strong></strong><span></span></div></div>
+ <label class="sp-karaoke-toggle" hidden><input type="checkbox" checked>Mostrar letra</label>
  <div class="pr-karaoke" aria-label="Letra sincronizada" hidden></div>
  <div class="sp-time"><input type="range" min="0" max="1000" value="0" aria-label="Posición"><div><span>0:00</span><span></span></div></div>
- <div class="sp-controls"></div><label class="sp-karaoke-toggle" hidden><input type="checkbox" checked>Mostrar letra</label><small class="sp-status" role="status"></small></section></div>`;
+ <div class="sp-controls"></div><small class="sp-status" role="status"></small></section></div>`;
  document.body.append(dialog);
  const $=s=>dialog.querySelector(s),list=$('.sp-list'),search=$('[type=search]'),status=$('.sp-status'),cover=$('.sp-art img'),seek=$('.sp-time input');
  const songs=api.list.slice().sort((a,b)=>a.title.localeCompare(b.title,'es',{numeric:true,sensitivity:'base'}));
@@ -371,10 +415,12 @@ function open(api){
  const MiB=1024*1024;
  const queueBudget=(navigator.deviceMemory||4)<=4?80*MiB:112*MiB;
  const reserved=()=>batch.reduce((total,row)=>total+row.blob.size,0);
- async function buildBatch(p,at,valid,rev,background=false){
+ async function buildBatch(p,at,valid,rev,background=false,onFirst){
   const rows=[];let seconds=0,header,bps,bytes=0;
-  // Start after one transition is ready. Extend later batches off the critical path.
-  const limit=background?4:2;
+  // Bundle short exercises for frozen-page transitions. For full songs
+  // start with the requested WAV and build the queue after "playing".
+  const short=s=>s&&!s.arcadeMidiNative&&api.duration(s)>0&&api.duration(s)<=25;
+  const limit=background?4:short(p)&&short(queue[at+1])?2:1;
   const available=Math.min(72*MiB,queueBudget-reserved());
   for(let i=0;i<limit;i++){
    const song=i?queue[at+i]:p;
@@ -393,6 +439,12 @@ function open(api){
     if(i&&seconds+duration>720)break;
     header=h;bps=rate;
     rows.push({song,blob,start:seconds,duration});seconds+=duration;bytes+=blob.size-44;
+    if(!i&&onFirst){
+     onFirst({rows:rows.slice(),blob});
+     // Let an explicit skip take priority over subsequent queue renders.
+     await Promise.resolve();
+     if(!valid())return;
+    }
    }catch(e){if(!rows.length)throw e;break}
   }
   if(!valid())return;
@@ -412,7 +464,13 @@ function open(api){
   if(!p||p===preparedFor||audio.paused||repeat===2||api.duration(p)>900)return;
   preparedFor=p;preparedPrefs=prefsKey();const token={};pendingNext=token;
   const valid=()=>dialog.open&&token===pendingNext&&preparedPrefs===prefsKey();
-  prepared=buildBatch(p,at,valid,revision,true).then(data=>valid()?(ready=data):null).catch(()=>null);
+  // A tap on Next should not wait for all four prefetched songs.
+  prepared=new Promise(resolve=>{
+   buildBatch(p,at,valid,revision,true,resolve).then(data=>{
+    if(valid()&&data)ready=data;
+    resolve(null);
+   },()=>resolve(null));
+  });
  }
  async function resume(){
   if(loading)return;
@@ -439,7 +497,7 @@ function open(api){
   const cached=p===preparedFor&&preparedPrefs===prefsKey()?prepared:null,token=++version,valid=()=>dialog.open&&version===token;
   current=p;loading=true;active=true;
   if(!cached){invalidateNext();clearAudio()}else if(!ready)clearAudio();
-  status.textContent='Preparando la canción completa…';
+  status.textContent='Preparando audio…';
   paint(p);read(p);metadata();drawList();revealCurrent();sync();
   try{
    let data=cached?(ready||await cached):null;
