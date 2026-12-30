@@ -737,6 +737,17 @@ function arcadeTailMidiEvents(plan,duration){
  for(let ch=0;ch<16;ch++){for(const cc of pedals[ch])release.push([end,176+ch,cc,0]);if(held[ch].size)release.push([end,176+ch,123,0]);}
  return release.length&&original.length+release.length<=300000?[...original,...release]:original;
 }
+// Starts are ordered, ends need not be (overlapping sustained notes).
+function visibleStart(notes){
+ const ends=new Float64Array(notes.length);
+ let end=-Infinity;
+ for(let i=0;i<notes.length;i++)ends[i]=end=Math.max(end,notes[i].end);
+ return cutoff=>{
+  let lo=0,hi=ends.length;
+  while(lo<hi){const mid=(lo+hi)>>>1;if(ends[mid]<cutoff)lo=mid+1;else hi=mid;}
+  return lo;
+ };
+}
 function judge(chart){
  const states=chart.notes.map(n=>({...n,status:'waiting',attack:null,quality:0,durationCredit:0})),by=new Map(),held=new Map(),extras=[];
  const weightTotal=states.reduce((sum,n)=>sum+(n.weight||1),0)||1;
@@ -832,7 +843,7 @@ function judge(chart){
   const recovered=states.filter(n=>n.recovered&&n.durationCredit>0);
   return {...metrics(),goldPerfect,goldCount:goldMeasures.length,...(recovered.length?{recoveredNotes:recovered.length,recoveredDurationPoints:Math.round(DURATION_POINTS*recovered.reduce((sum,n)=>sum+n.durationCredit*(n.weight||1),0)/weightTotal)}:{})};
  }
- return {states,on,off,tick,metrics,finish};
+ return {states,firstVisible:visibleStart(states),on,off,tick,metrics,finish};
 }
 /* All effects are presentation only: time, scoring and hit regions are untouched.
    Use bounded particles and short local glows rather than large strobing flashes. */
@@ -840,6 +851,7 @@ const FX_LIMIT=220,FX_RINGS=18,FX_CELEBRATIONS=64;
 const FX_PALETTES={miss:['#ff717e','#ffad8c'],combo:['#ffd674','#ffffff','#ffad49'],hit:['#a8fff1','#fff','#6df9de','#72c8ff','#b99cff'],foil:['#60eecf','#f4bd45','#d9a8ff','#60bef8','#ff92b0'],gold:['#ffe68a','#fff7c0','#ffc34b']};
 function arcadeEffects(random=Math.random){
  const particles=[],rings=[],celebrations=[],awards=new Set();
+ const spareParticles=[];
  let last=null,emission=0,streak=0,comboUntil=-Infinity,combo=0,goldActive=false,goldAt=-Infinity,recordSeen=false,quality=1;
  function burst(x,kind,count,force=1){
   const palette=FX_PALETTES[kind];
@@ -847,7 +859,12 @@ function arcadeEffects(random=Math.random){
   for(let i=0;i<amount&&particles.length<limit;i++){
    const life=(.38+random()*.62)*Math.sqrt(force),speed=(100+random()*260)*force,dot=random()<.70;
    const angle=(random()-.5)*Math.PI*.82;
-   particles.push({x:x+(random()-.5)*.032,y:-2-random()*9,vx:Math.sin(angle)*speed,vy:-Math.cos(angle)*speed,life,max:life,size:dot?.85+random()*1.35:1.3+random()*2.2,dot,color:palette[Math.floor(random()*palette.length)]});
+   const particle=spareParticles.pop()||{};
+   particle.x=x+(random()-.5)*.032;particle.y=-2-random()*9;
+   particle.vx=Math.sin(angle)*speed;particle.vy=-Math.cos(angle)*speed;
+   particle.life=particle.max=life;particle.size=dot?.85+random()*1.35:1.3+random()*2.2;
+   particle.dot=dot;particle.color=palette[Math.floor(random()*palette.length)];
+   particles.push(particle);
   }
  }
  function ring(x,kind,strength=1){if(rings.length>=FX_RINGS)rings.shift();rings.push({x,kind,age:0,life:kind==='combo'?.7:.45,strength})}
@@ -875,7 +892,14 @@ function arcadeEffects(random=Math.random){
   // Expire against real elapsed time, not a frame count. On a render stall
   // cap physics integration, but never leave old particles hanging around.
   const elapsed=last===null?0:Math.max(0,t-last),dt=Math.min(.09,elapsed);last=t;
-  for(let i=particles.length-1;i>=0;i--){const a=particles[i];a.life-=elapsed;if(a.life<=0){particles.splice(i,1);continue}a.x+=a.vx*dt/Math.max(1,width);a.y+=a.vy*dt+.5*340*dt*dt;a.vy+=340*dt;a.vx*=Math.exp(-1.22*dt);}
+  let alive=0;const drag=Math.exp(-1.22*dt);
+  for(const a of particles){
+   a.life-=elapsed;
+   if(a.life<=0){spareParticles.push(a);continue;}
+   a.x+=a.vx*dt/Math.max(1,width);a.y+=a.vy*dt+.5*340*dt*dt;a.vy+=340*dt;a.vx*=drag;
+   particles[alive++]=a;
+  }
+  particles.length=alive;
   for(let i=celebrations.length-1;i>=0;i--){const a=celebrations[i];a.life-=elapsed;if(a.life<=0||a.y>-height*.16){celebrations.splice(i,1);continue}
    a.phase+=a.flutter*dt;a.rotation+=a.spin*dt;
    a.x+=(a.vx+Math.sin(a.phase)*22)*dt/Math.max(1,width);a.y+=a.vy*dt+.5*a.gravity*dt*dt;a.vy+=a.gravity*dt;a.vx*=Math.exp(-a.drag*dt);}
@@ -1402,7 +1426,8 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
    keyboard.style.setProperty('--arcade-height',Math.max(68,Math.min(white*4.3,d.clientHeight*.31,200))+'px');
   }
  }
- function buildKeys(){keyboard.replaceChildren();renderKeys=new Map();const labels=new Map();if(inputMode==='pc')for(const v of physicalKeys.values())labels.set(v.m,v.label);for(const k of displayRegister.keys){const b=document.createElement('button');b.type='button';b.className='arcade-key '+(k.dark?'black':'white');b.dataset.midi=k.m;b.style.left=(k.x*100)+'%';b.style.width=(k.w*100)+'%';const label=labels.get(k.m);b.setAttribute('aria-label',name(k.m)+(label?' · '+label:''));if(label){const span=document.createElement('span');span.className='arcade-physical-label';span.textContent=label;b.append(span);}keyboard.append(b);renderKeys.set(k.m,b);}
+ const keyByPitch=new Map();
+ function buildKeys(){keyByPitch.clear();for(const key of displayRegister.keys)keyByPitch.set(key.m,key);keyboard.replaceChildren();renderKeys=new Map();const labels=new Map();if(inputMode==='pc')for(const v of physicalKeys.values())labels.set(v.m,v.label);for(const k of displayRegister.keys){const b=document.createElement('button');b.type='button';b.className='arcade-key '+(k.dark?'black':'white');b.dataset.midi=k.m;b.style.left=(k.x*100)+'%';b.style.width=(k.w*100)+'%';const label=labels.get(k.m);b.setAttribute('aria-label',name(k.m)+(label?' · '+label:''));if(label){const span=document.createElement('span');span.className='arcade-physical-label';span.textContent=label;b.append(span);}keyboard.append(b);renderKeys.set(k.m,b);}
   sizeKeys();paintKeys();
  }
  function draw(t){if(!chart||!ctx||mode!=='playing')return;if(intense&&Number.isFinite(lastDraw)&&t-lastDraw>.075)slowUntil=t+1.35;const economy=intense&&t<slowUntil,interval=economy?1/30:intense?1/60:0;if(t-lastDraw<interval-.002)return;lastDraw=t;const renderStarted=root.performance?.now?.()??0,w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const lane=laneGeometry(w),laneWidth=lane.width;const dpr=intense?Math.max(1,Math.min(1.5,root.devicePixelRatio||1,Math.sqrt(600000/(w*h)))):Math.min(2,root.devicePixelRatio||1);if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
@@ -1416,7 +1441,10 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   }
   ctx.fillStyle=intense?'#30466b80':'#203247';for(const k of displayRegister.keys)if(!k.dark)ctx.fillRect(lane.x(k.x),0,1,h);
   const px=h/LOOK,hit=h-2,contacts=[],separators=[],trails=intense?[]:null,trailLimit=economy?FX_TRAIL_ECONOMY:FX_TRAIL_LIMIT,held=intense?new Set([...presses.values()].map(x=>x.m)):null;
-  for(const n of game.states){if(n.end<t-(intense?FX_BURN_TIME:.22))continue;if(n.at>t+LOOK+.1)break;const k=displayRegister.keys.find(k=>k.m===n.midi);if(!k)continue;const visual=repeatGeometry(n,px);if(visual.separator)separators.push({x:lane.x(k.x),width:k.w*laneWidth,top:hit-(visual.separator.to-t)*px,bottom:hit-(visual.separator.from-t)*px});const y=hit-(visual.end-t)*px,bottom=hit-(n.at-t)*px,top=Math.max(-8,y),height=Math.max(2,Math.min(hit+4,bottom)-top);if(height<=2&&bottom<0)continue;
+  const cutoff=t-(intense?FX_BURN_TIME:.22);
+  for(let i=game.firstVisible(cutoff);i<game.states.length;i++){
+   const n=game.states[i];if(n.at>t+LOOK+.1)break;if(n.end<cutoff)continue;
+   const k=keyByPitch.get(n.midi);if(!k)continue;const visual=repeatGeometry(n,px);if(visual.separator)separators.push({x:lane.x(k.x),width:k.w*laneWidth,top:hit-(visual.separator.to-t)*px,bottom:hit-(visual.separator.from-t)*px});const y=hit-(visual.end-t)*px,bottom=hit-(n.at-t)*px,top=Math.max(-8,y),height=Math.max(2,Math.min(hit+4,bottom)-top);if(height<=2&&bottom<0)continue;
    if(intense){
     const gap=Math.min(3,k.w*laneWidth*.08),x=lane.x(k.x)+gap,bw=Math.max(3,k.w*laneWidth-gap*2);
     if(y<hit)neonBar(ctx,x,top,bw,height,n.status,Math.abs(n.at-t)<.40||n.status==='held'||n.status==='good',n.gold);

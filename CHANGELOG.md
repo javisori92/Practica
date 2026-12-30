@@ -1,3 +1,7 @@
+## 1.1.220
+
+- Arcade localiza las barras visibles con un índice temporal, reutiliza partículas y accede directamente a cada tecla.
+
 ## 1.1.219
 
 - La normalización y la codificación WAV del reproductor simple se ejecutan en un Worker. Se transfieren los canales sin duplicar la memoria y se cancela el trabajo obsoleto.
