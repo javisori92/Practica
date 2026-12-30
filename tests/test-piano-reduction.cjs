@@ -49,3 +49,13 @@ const octave=ctx.fitInstrumentMelody([n(57,0),n(72,1)],[58,90],0,0);assert.equal
 const lower=ctx.fitInstrumentMelody([n(57,0),n(88,1)],[58,90],0,0);assert.equal(lower.shift,1);assert.deepEqual(Array.from(lower.notes,x=>x.midi),[58,89]);assert.equal(ctx.fitInstrumentMelody([n(57,0),n(91,1)],[58,90],0,0),null);
 assert.equal(ctx.adaptedKey(0,2),2);assert.equal(ctx.adaptedKey(0,9),3);assert.equal(ctx.adaptedKey(1,7),2);
 console.log('Concert pitch, destination transposition, octave priority, uniform nearest tonal shift, incompatible ambitus, transposed key all verified.');
+// The default strict routine remains available. Practice may fold octaves.
+for(const fifths of [-7,-3,0,2,6,7])for(const dest of [0,-2,-9,-14,12]){
+ const tonic=(7*fifths+60)%12;
+ const source=[24,60,96].map((x,i)=>({...n(x+tonic,i),keyFifths:fifths}));
+ const adapted=ctx.fitInstrumentMelody(source,[58,90],0,dest,fifths,true,true);
+ assert.equal(adapted.key,0);
+ assert(adapted.folded>0);
+ assert(adapted.notes.every((v,i)=>v.beat===i&&v.midi>=58&&v.midi<=90&&v.midi%12===0&&v.writtenLabel==='Do'));
+ assert.equal(source[0].midi,24+tonic);
+}

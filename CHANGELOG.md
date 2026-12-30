@@ -1,3 +1,7 @@
+## 1.1.226
+
+- Práctica monofónica con selector de pista adaptable, ajuste al registro y transporte opcional a Do mayor escrito o La menor. Lectura de la armadura inicial MIDI.
+
 ## 1.1.225
 
 - Comprobación de versión por lectura parcial durante la instalación. Pruebas de actualización y apertura del editor sin conexión.

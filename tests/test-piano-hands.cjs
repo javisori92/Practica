@@ -82,7 +82,7 @@ ctx.PracticaDifficulty=require('../dist/score-difficulty.js');ctx.pieceClassific
 ctx.ensureScoreMetadata=p=>Promise.resolve(p);
 const folders=require("../dist/library-folders.js");ctx.libraryFolders={originSubtitle:folders.originSubtitle,idMeta:()=>({}),sheet:()=>{}};
 ctx.PulsoEngrave={original:()=>Promise.resolve(null)};
-for(const callback of ['cancelSession','stopGuide','renderLibrary','prepNotes','renderSheet','rememberLibraryPiece'])ctx[callback]=()=>{};
+for(const callback of ['cancelSession','stopGuide','renderLibrary','resetPracticeKey','prepNotes','renderSheet','rememberLibraryPiece'])ctx[callback]=()=>{};
 ctx.namesByInstrument=new Map([['piano',['piano','Piano']]]);
 ctx.profileInstrument=ctx.instrumentId='piano';
 ctx.catalogueIssue=()=>false;
