@@ -1,0 +1,24 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const h=fs.readFileSync('dist/index.html','utf8');
+vm.runInThisContext(h.slice(h.indexOf('/* Reproducción expresiva:'),h.indexOf('</script>',h.indexOf('/* Reproducción expresiva:'))));
+vm.runInThisContext(h.slice(h.indexOf('/* Pulso: importación MusicXML/SMF'),h.indexOf('</script><script>/* Pulso: confidence-gated')));
+vm.runInThisContext(h.slice(h.indexOf('/* Pulso · tiempo original'),h.indexOf('</script><script>window.PulsoBank')));
+const A=require('../dist/piano-arcade.js'),S=require('../dist/arcade-sequencer.js');global.PracticaArcade=A;global.PracticaEnsemble=require('../dist/ensemble-mix.js');
+const chunk=(tag,body)=>{const head=Buffer.alloc(8);head.write(tag);head.writeUInt32BE(body.length,4);return Buffer.concat([head,Buffer.from(body)])};
+const vlq=n=>{let b=[n&127];while(n>>=7)b.unshift((n&127)|128);return b};const e=(d,...data)=>[...vlq(d),...data];
+const track=[...e(0,0xff,0x51,3,7,161,32),...e(0,0xc0,0),...e(0,0xc1,24),...e(0,0xb0,7,90),...e(0,0xb0,64,127),...e(0,0x90,60,80),...e(0,0x91,60,70),...e(120,0xe0,5,64),...e(120,0x80,60,31),...e(120,0xb0,64,0),...e(120,0x81,60,22),...e(120,0xff,0x2f,0)];
+(async()=>{
+ const p=await PulsoImport.read(new File([Buffer.concat([chunk('MThd',[0,0,0,1,1,224]),chunk('MTrk',track)])],'qa.mid'),{nativeArcade:true});p.arcadeMidiNative=true;
+ const snapshot=JSON.stringify(p),rows=p.tracks.filter(t=>!t.compositeTrack).map(t=>({id:t.sourceTrackId,t,notes:t.notes})),clock=PulsoTimeline.timeline(p),all=new Set(rows.map(r=>r.id));
+ const source=rows[0].notes[0],other=rows[1].notes[0],run=(piece,allowed,guides)=>S.compatibleNativeAuditionRows(piece,rows,allowed,guides,clock,1.25);
+ const normal=run(p,all,[]);assert.equal(normal.length,2);assert.equal(normal.find(n=>n.row===rows[0].id).duration,.75);assert.equal(normal.find(n=>n.row===rows[0].id).playback.songGain,90/127);assert.equal(normal.find(n=>n.row===rows[1].id).timbre,'guitar');
+ const guides=run(p,all,[source]);assert.equal(guides.length,2);assert.equal(guides.find(n=>n.row==='@arcade').midi,60);assert.equal(guides.find(n=>n.row==='@arcade').timbre,'piano');assert.equal(guides.filter(n=>n.midiEventId===source.midiEventId).length,1);assert(guides.some(n=>n.midiEventId===other.midiEventId&&n.row===rows[1].id));
+ const one=run(p,new Set([rows[1].id]),[]);assert.equal(one.length,1);assert.equal(one[0].midiEventId,other.midiEventId);
+ const draft=S.nativeEditorDraftPiece(p,rows.flatMap(r=>r.notes).map(n=>n===source?{...n,midi:61}:n),A);
+ assert.equal(run(draft,all,[]).find(n=>n.midiEventId===source.midiEventId).midi,61);
+ assert.equal(JSON.stringify(p),snapshot);
+ assert.deepEqual(draft.midiNative.events.filter(r=>!r[6]),p.midiNative.events.filter(r=>!r[6]));
+ const editor=fs.readFileSync('dist/arcade-sequencer.js','utf8');assert(!editor.includes('prepareOfflineMidi'));assert(editor.includes('fallbackContext?.(ctx)'));assert(h.includes('PracticaMSBasic.prepareOfflineMidi(a,c.nativeMidi,c.duration'));
+ console.log('PASS recommended preview: edited pitch, original attacks, tempo, sustain, velocity, volume, track selection, original control data, Arcade unchanged');
+})().catch(err=>{console.error(err);process.exit(1)});

@@ -1,3 +1,7 @@
+## 1.1.214
+
+- Los editores de melodía Arcade y MIDI utilizan siempre MS Basic recomendado (compatible), sin descargar ni renderizar el banco completo en memoria para la preescucha. La reproducción de juego y del reproductor conserva su motor y los MIDI originales y cambios guardados permanecen intactos. Se mantienen los ataques vinculados, la selección de pistas, el tempo, el volumen y el pedal disponible en la preescucha compatible.
+
 ## 1.1.213
 
 - Los MIDI originales SMF 0/1 con reinicios iniciales GM1 y Roland GS se importan sin descartar datos musicales. Se conservan los mensajes y bytes de la fuente; otros SysEx siguen protegidos.
