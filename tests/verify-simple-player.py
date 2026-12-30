@@ -33,7 +33,9 @@ with sync_playwright() as pw:
   pg.locator('#simpleCatalog').click()
   pg.locator('#simplePlayer input[type=search]').fill('QA compatible')
   assert pg.locator('.sp-song').count()==2
+  pg.evaluate("window.firstSong=document.querySelector('.sp-song')")
   pg.locator('.sp-song').first.click()
+  assert pg.evaluate("firstSong===document.querySelector('.sp-song')")
   pg.wait_for_timeout(2300)
   print(w,pg.locator('.sp-status').text_content(),pg.locator('.sp-time').text_content(),errors)
 
@@ -44,6 +46,7 @@ with sync_playwright() as pw:
   pg.locator('.sp-library nav button').nth(2).click()
   assert pg.locator('.sp-song').count()==2
   if w==390:
+   pg.evaluate("window.queueRow=document.querySelector('.sp-song')")
    pg.locator('.sp-art').click()
    assert pg.locator('#simplePlayer').evaluate('el=>el.classList.contains("expanded")')
    pg.locator('#simplePlayer header button').last.click()
@@ -57,6 +60,7 @@ with sync_playwright() as pw:
    session.send('Page.setWebLifecycleState',{'state':'active'})
    pg.wait_for_timeout(250)
    assert pg.locator('.sp-info strong').text_content()=='QA compatible 2'
+   assert pg.evaluate("queueRow===document.querySelector('.sp-song') && document.querySelectorAll('.sp-song')[1].getAttribute('aria-current')==='true'")
    assert 45<int(pg.locator('.sp-time input').input_value())<500
    print('Passed frozen transition',pg.locator('.sp-time input').input_value())
   else:pg.locator('.sp-time input').fill('980')

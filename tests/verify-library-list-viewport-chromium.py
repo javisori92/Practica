@@ -19,6 +19,10 @@ with sync_playwright() as pw:
   localStorage.setItem(key,JSON.stringify(s));}""")
   pg.reload(wait_until='domcontentloaded');pg.wait_for_timeout(250)
 
+  keep=pg.locator('#pianoSoundWelcomeKeep')
+  keep.wait_for(state='visible',timeout=4000)
+  assert pg.locator('#pianoSoundWelcome').evaluate("d=>d.getBoundingClientRect().top>=0&&d.getBoundingClientRect().bottom<=innerHeight+1&&d.scrollWidth<=d.clientWidth+1")
+  keep.click()
   pg.locator('#homePage [data-page="library"]').click()
   pg.locator('[data-library-view="list"]').click()
   pg.wait_for_timeout(150)
@@ -26,6 +30,9 @@ with sync_playwright() as pw:
    return pg.evaluate("""()=>{const r=e=>{const b=e.getBoundingClientRect();return [Math.round(b.top),Math.round(b.bottom),Math.round(b.height)]};const list=document.querySelector('#libraryListWrap');return {top:r(document.querySelector('.top')),lib:r(document.querySelector('#library')),bar:r(document.querySelector('.menu-library-bar')),title:r(document.querySelector('#library .menu-library-bar .library-title')),list:r(list),head:r(list.querySelector('th')),last:r(list.querySelector('tbody tr:last-child')),scroll:list.scrollTop,max:list.scrollHeight-list.clientHeight,doc:document.documentElement.scrollHeight,w:document.documentElement.scrollWidth,win:innerHeight,y:scrollY}}""")
   before=geometry();print('list',w,h,before,flush=True)
   assert before['list'][1]<=h+1 and before['list'][2]>=66 and before['y']==0,before
+  # The first 48 rows trigger another batch on approach to the end.
+  pg.locator('#libraryListWrap').evaluate('e=>e.scrollTop=e.scrollHeight')
+  pg.locator('#libraryListRows tr').nth(48).wait_for(state='attached',timeout=4000)
   pg.locator('#libraryListWrap').evaluate('e=>e.scrollTop=e.scrollHeight')
   pg.wait_for_timeout(100)
   after=geometry();print('last',w,h,after,flush=True)
@@ -33,13 +40,13 @@ with sync_playwright() as pw:
   assert abs(after['head'][0]-after['list'][0])<=2 and after['y']==0 and after['w']<=w+2,after
   pg.locator('#libraryListOptions').click()
   pg.locator('#libraryListOptionsDialog').wait_for()
-  assert pg.locator('#filters').is_visible()
+  assert pg.locator('#libraryDifficultySelect').is_visible()
   pg.locator('#libraryCollectionSelect').select_option('folders')
   assert pg.locator('#libraryListOptionsDialog').is_visible() and pg.locator('#libraryFolders').is_visible()
   pg.locator('#libraryCollectionSelect').select_option('all')
   pg.locator('#libraryListOptionsDone').click()
   pg.locator('#search').fill('Ejercicio local 45')
-  assert pg.locator('#libraryListRows tr').count()==1
+  pg.wait_for_function("document.querySelectorAll('#libraryListRows tr').length===1",timeout=4000)
   pg.locator('#search').fill('')
   pg.locator('[data-library-view="cards"]').click()
   assert not pg.locator('body').evaluate("e=>e.classList.contains('library-list-viewport')")

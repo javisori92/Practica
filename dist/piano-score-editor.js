@@ -3598,7 +3598,21 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
     else{cur.style.transform='';cur.style.left=x+'px';}
    }
   }
-  function syncQuick(){const dest=viewMode==='bars'?grid:overview,max=Math.max(0,dest.scrollWidth-dest.clientWidth),left=dest.scrollLeft,tm=editorTimeline(),beat=(left+18)/(dest===grid?pxBeat():overviewStep(tm));if(quickTarget&&(quickTarget.index>=tm.measures.length||Math.abs(left-quickTarget.left)>2))quickTarget=null;const span=quickTarget?tm.measures[quickTarget.index]:tm.measures.find(r=>r.end>beat+EPS)||tm.measures.at(-1);const last=tm.measures.at(-1).m.number;quickRange.max=String(tm.measures.length-1);quickRange.value=String(span.m.index);quickRange.disabled=tm.measures.length<=1;quickLabel.textContent=String(span.m.number).padStart(2,'0')+'.1';quickRange.setAttribute('aria-valuetext','Compás '+span.m.number+' de '+last);}
+  function syncQuick(){
+   const dest=viewMode==='bars'?grid:overview,left=dest.scrollLeft,tm=editorTimeline(),measures=tm.measures;
+   const beat=(left+18)/(dest===grid?pxBeat():overviewStep(tm));
+   if(quickTarget&&(quickTarget.index>=measures.length||Math.abs(left-quickTarget.left)>2))quickTarget=null;
+   let lo=0,hi=measures.length;
+   while(lo<hi){const mid=(lo+hi)>>>1;if(measures[mid].end<=beat+EPS)lo=mid+1;else hi=mid}
+   const span=measures[quickTarget?.index??lo]||measures.at(-1);
+   const max=String(measures.length-1),value=String(span.m.index),disabled=measures.length<=1;
+   if(quickRange.max!==max)quickRange.max=max;
+   if(quickRange.value!==value)quickRange.value=value;
+   if(quickRange.disabled!==disabled)quickRange.disabled=disabled;
+   const label=String(span.m.number).padStart(2,'0')+'.1',description='Compás '+span.m.number+' de '+measures.at(-1).m.number;
+   if(quickLabel.textContent!==label)quickLabel.textContent=label;
+   if(quickRange.getAttribute('aria-valuetext')!==description)quickRange.setAttribute('aria-valuetext',description);
+  }
   const expectedScroll=new Map();function setLinkedScroll(elem,left){elem.scrollLeft=left;expectedScroll.set(elem,elem.scrollLeft);}function syncOverview(from,to){if(syncing)return;const expected=expectedScroll.get(from);if(expected!==undefined){expectedScroll.delete(from);if(Math.abs(from.scrollLeft-expected)<2){syncQuick();return;}}syncing=true;if(viewMode==='bars'){const a=from===grid?pxBeat():overviewStep(),b=to===grid?pxBeat():overviewStep(),target=from.scrollLeft/a*b;if((from===grid||from.scrollWidth>from.clientWidth+1)&&Math.abs(to.scrollLeft-target)>1)setLinkedScroll(to,target);}syncQuick();syncing=false;}
  const overviewTouches=new Map();let overviewDrag=null,overviewPinch=null,overviewGesture=false,overviewClickUntil=0,overviewFrame=0,overviewPending=null;
  function overviewGeometry(){const [a,b]=overviewTouches.values();return a&&b?{x:(a.x+b.x)/2,d:Math.max(12,Math.hypot(a.x-b.x,a.y-b.y))}:null;}

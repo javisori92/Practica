@@ -19,10 +19,10 @@ body:has(#simplePlayer[open]){overflow:hidden}
 #simplePlayer nav button{border-radius:20px;font-size:14px;font-weight:650;min-height:38px;padding:0 15px}
 #simplePlayer nav [aria-pressed=true]{color:white;background:var(--accent)}
 .sp-list{overflow:auto;overscroll-behavior:contain;min-height:0;scroll-padding:10px;color:var(--muted);font-size:14px}
-.sp-row{display:flex;align-items:center;min-height:72px;border-radius:15px;padding:6px;gap:1px;border-bottom:1px solid var(--soft)}
+.sp-row{content-visibility:auto;contain-intrinsic-block-size:auto 59px;display:flex;align-items:center;min-height:72px;border-radius:15px;padding:6px;gap:1px;border-bottom:1px solid var(--soft)}
 .sp-row.chosen{background:var(--tint);color:var(--accent)}
 #simplePlayer .sp-song{min-width:0;flex:1;display:grid;align-items:center;gap:12px;grid-template-columns:52px minmax(0,1fr) auto;text-align:left}
-.sp-song img{width:100%;border-radius:10px;aspect-ratio:1}
+.sp-song>span{min-width:0}.sp-song img{width:100%;border-radius:10px;aspect-ratio:1}
 .sp-song strong,.sp-song small,.sp-info strong,.sp-info span{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;line-height:1.5}
 .sp-song strong{color:var(--ink);font-weight:700;font-size:15px}
 .chosen .sp-song strong{color:var(--accent)}
@@ -57,7 +57,7 @@ body:has(#simplePlayer[open]){overflow:hidden}
 @media(max-width:740px){
  .sp-shell{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr) auto;padding:max(10px,env(safe-area-inset-top)) 12px max(8px,env(safe-area-inset-bottom));gap:10px}
  #simplePlayer .sp-song{grid-template-columns:44px minmax(0,1fr) auto;gap:8px}
- .sp-library{gap:7px}.sp-row{min-height:60px;padding:5px}
+ .sp-library{gap:7px}.sp-row{contain-intrinsic-block-size:auto 49px;min-height:60px;padding:5px}
  #simplePlayer .sp-row .sp-icon{width:36px}
  .sp-current{border-radius:18px;padding:12px;gap:6px}
  #simplePlayer:not(.expanded) .sp-current{display:grid;grid-template-columns:52px minmax(0,1fr);grid-template-rows:auto auto auto auto;gap:4px 10px}

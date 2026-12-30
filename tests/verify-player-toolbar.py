@@ -35,6 +35,7 @@ with sync_playwright() as pw:
    loc=pg.locator('#'+id)
    if w<1300:loc.tap()
    else:loc.click()
+  assert pg.locator('#studioMore svg').get_attribute('data-lucide')!=pg.locator('#playerOptions svg').get_attribute('data-lucide')
   action('studioMore');pg.locator('#studioOptionsDialog').wait_for();action('studioOptionsClose')
   action('playerSpeed');pg.locator('#playerOptionsDialog').wait_for();action('playerOptionsDone')
   action('playerOptions');pg.locator('#playerOptionsDialog').wait_for();action('playerOptionsDone')
@@ -73,6 +74,7 @@ with sync_playwright() as pw:
   if mode=='lesson':
    pg.locator('#keyboard [data-midi="62"]').tap()
   pg.locator('#exitFocus').tap()
+  pg.locator('#sessionConfirmApply').tap(timeout=5000)
   print(f'PASS {mode} landscape full-height controls, focus exit, no regression in touch flow',flush=True)
  assert not errors,errors
  b.close()

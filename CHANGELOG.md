@@ -1,3 +1,9 @@
+## 1.1.227
+
+- Catálogo y búsqueda más ágiles, actualización parcial del teclado y del reproductor, desplazamiento del editor y marcadores de Arcade optimizados.
+- Lectura por lotes de los metadatos de partituras antiguas. Se evita reconstruir el catálogo al abrir una pieza.
+- Correcciones en móviles pequeños para los controles de reproducción, la elección de piano y los botones de ajustes. Iconos distintos para las ayudas de lectura y la configuración de reproducción.
+
 ## 1.1.226
 
 - Práctica monofónica con selector de pista adaptable, ajuste al registro y transporte opcional a Do mayor escrito o La menor. Lectura de la armadura inicial MIDI.

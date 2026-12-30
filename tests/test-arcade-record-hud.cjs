@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const src=fs.readFileSync('dist/piano-arcade.js','utf8'),start=src.indexOf(' function updateRecordHud(points)'),end=src.indexOf(' function feedback(t)',start);
+const src=fs.readFileSync('dist/piano-arcade.js','utf8'),start=src.indexOf(' function updateRecordHud(points)'),end=src.indexOf(' function feedback(',start);
 const elements=new Map();const $=id=>{if(!elements.has(id)){const classes=new Set();elements.set(id,{textContent:'',classList:{contains:c=>classes.has(c),toggle:(c,v)=>v?classes.add(c):classes.delete(c)}})}return elements.get(id)};
 const env=vm.createContext({$,recordAtStart:null,fmt:n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.')});
 vm.runInContext(src.slice(start,end),env);
