@@ -1,3 +1,7 @@
+## 1.1.221
+
+- En partituras grandes se dibujan las celdas de pista próximas al área visible y se agrupan las miniaturas. La regla conserva todos los compases y el piano roll limita antes las notas visibles.
+
 ## 1.1.220
 
 - Arcade localiza las barras visibles con un índice temporal, reutiliza partículas y accede directamente a cada tecla.
