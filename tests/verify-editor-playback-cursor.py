@@ -17,6 +17,7 @@ with sync_playwright() as pw:
   p.goto(f'http://127.0.0.1:{server.server_port}/');p.set_default_timeout(60000)
   p.locator('input[name=name]').fill('QA Playback');p.locator('select[name=instrument]').select_option('piano');p.get_by_role('button',name='Crear usuario').click()
   if p.locator('#pianoSoundWelcomeKeep').is_visible():p.locator('#pianoSoundWelcomeKeep').click()
+  p.evaluate('window.PracticaEditorReady?.()')
   p.wait_for_function('window.PracticaEditorWorkspace&&window.PulsoPianoEditor&&window.PulsoTimbres')
   # Probe a deliberately coarse 25Hz audible clock, like a browser
   # rendering audio in blocks. The editor must interpolate only the

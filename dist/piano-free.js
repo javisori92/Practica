@@ -428,7 +428,7 @@ function mount({profile,getAudio,prepare,sound,click,release,stopSound,canOpen,p
  el('pfExport').onclick=()=>{try{const r=validate(current),a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(r)],{type:'application/json;charset=utf-8'}));a.href=u;a.download=(r.title.replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,100)||'grabacion')+'.record';d.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);say(r.rawDuration===undefined?'Archivo exportado con tiempos originales.':'Archivo exportado con tiempos cuantizados y originales.')}catch(e){say(e.message)}};
  el('pfEditScore').onclick=async()=>{if(mode!=='idle'||!current||!onEditScore)return;
   if(!confirm('¿Abrir una copia como partitura editable? Se aproximarán los tiempos al compás y la rejilla; los tiempos exactos, matices y pedal seguirán disponibles en la grabación original.'))return;
-  try{const draft=toEditableScore(current);close();await onEditScore(draft,()=>trigger.click());}
+  try{await root.PracticaEditorReady?.();const draft=toEditableScore(current);close();await onEditScore(draft,()=>trigger.click());}
   catch(e){if(!d.open)trigger.click();say(e?.message||'No se pudo abrir la grabación en el editor.');}
  };
  function close(){if(mode!=='idle')stop();showPanel('');d.close()}

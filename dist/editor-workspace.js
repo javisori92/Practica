@@ -418,6 +418,7 @@ async function saveExercise(xml,title,start,end,onSave){
   return onSave({xml:result,title,piano:true,saveAs:true});
  }
 async function open(options={}){
+ if(root.PracticaEditorReady)await root.PracticaEditorReady();
  if(!options.draftHandle&&!options.pages?.length&&!options.forceReview)options={...options,draftHandle:root.PracticaEditorRecovery?.start('score',options.recoveryContext||{},options.recoveryRecord||null)};
  if(options.pages?.length||options.forceReview)return root.PulsoEditor.open(options);
  if(!hasParts(options.xml)){

@@ -1,3 +1,7 @@
+## 1.1.223
+
+- El editor de piano y sus tres hojas de estilo se cargan bajo demanda o con Inicio inactivo. Las aperturas concurrentes comparten la descarga y se mantiene la instalación sin conexión.
+
 ## 1.1.222
 
 - Captura monofónica con reloj de audio y ruta de compatibilidad. Verificación espectral de octavas agudas y graves con fundamental débil.
