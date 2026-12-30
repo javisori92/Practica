@@ -99,9 +99,24 @@ async function fromDisk(key,budget){
   if(size===blob.size&&header.getUint32(0)===0x52494646&&header.getUint32(40,true)===size-44)return blob;
  }catch{}
 }
+async function audioStorage(clear=false){
+ if(!globalThis.caches)return null;
+ const job=writes.then(async()=>{
+  if(clear)await caches.delete(cacheName);
+  if(!await caches.has(cacheName))return {count:0,bytes:0};
+  const cache=await caches.open(cacheName),keys=await cache.keys();
+  let bytes=0;
+  for(const key of keys)bytes+=Number((await cache.match(key))?.headers.get('X-Wav-Bytes'))||0;
+  return {count:keys.length,bytes};
+ }).catch(()=>null);
+ writes=job;
+ return job;
+}
 function keepAudio(key,blob){
  if(!key||!blob||blob.size>capacity)return;
  writes=writes.then(async()=>{
+  const space=await navigator.storage?.estimate?.();
+  if(space?.quota&&space.quota-space.usage<blob.size+16*1024*1024)return;
   const cache=await caches.open(cacheName),entries=await cache.keys();
   let total=blob.size;
   for(const entry of entries.reverse()){
@@ -583,5 +598,5 @@ function open(api){
  dialog.showModal();sync();drawList();paint(current);read(current);
  if(api.current)start(current);else status.textContent='Elige una canción para escucharla.';
 }
-window.PracticaSimple={open};
+window.PracticaSimple={open,audioStorage};
 })();

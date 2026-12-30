@@ -82,7 +82,15 @@ function create({indexedDB=root.indexedDB,crypto=root.crypto,now=()=>Date.now(),
  }
  async function forget(pieceId){return transact((tx,done)=>{const q=tx.objectStore('meta').getAll();q.onsuccess=()=>{for(const m of q.result)if(m.pieceId===pieceId)remove(tx,m.key);done(true)}})}
  async function discard(key){if(key)return transact((tx,done)=>{remove(tx,key);done(true)})}
- return Object.freeze({fingerprint,read,write,forget,discard,prune});
+ async function storage(clear=false){
+  return transact((tx,done)=>{
+   const meta=tx.objectStore('meta');
+   if(clear){meta.clear();tx.objectStore('payload').clear();done({count:0,bytes:0});return}
+   const req=meta.getAll();
+   req.onsuccess=()=>done({count:req.result.length,bytes:req.result.reduce((sum,m)=>sum+m.size,0)});
+  });
+ }
+ return Object.freeze({fingerprint,read,write,forget,discard,prune,storage});
 }
 root.PracticaScoreCache=Object.freeze({create,WEEK,LIMIT,COUNT});
 })(typeof window==='object'?window:globalThis);

@@ -1,3 +1,7 @@
+## 1.1.224
+
+- Ajustes de almacenamiento con limpieza selectiva de audio, partituras renderizadas y análisis. Reserva de espacio para datos personales.
+
 ## 1.1.223
 
 - El editor de piano y sus tres hojas de estilo se cargan bajo demanda o con Inicio inactivo. Las aperturas concurrentes comparten la descarga y se mantiene la instalación sin conexión.
