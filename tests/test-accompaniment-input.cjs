@@ -46,7 +46,8 @@ assert.match(html,/s\.mic\?\.stop\(\);s\.midi\?\.stop\(\);s\.accomp\?\.stop\(\)/
 const captureCode=html.slice(html.indexOf('function performanceInputTime('),html.indexOf('function audibleNow('))+html.slice(html.indexOf('function scoreFeedbackTarget('),html.indexOf('function captureOff('));
 const calls=[];
 const s={input:'touch',level:'notes',step:0,accepted:new Set(),actual:[],held:new Map(),beatSeconds:.5,accomp:{end:3,until:0,playSlice:(from,to,t,sec)=>calls.push([from,to,t,sec(to)-sec(from)]),tick:()=>{}}};
-const inputCtx={instrumentId:'piano',piece:p,part:2,pianoHands:()=>[0,1,2],session:s,groups:[{beat:0,notes:[{midi:60,beat:0,duration:1},{midi:64,beat:0,duration:1}]},{beat:1,notes:[{midi:62,beat:1,duration:1}]}],relativeTime:t=>t,segment:'all',PulsoEngrave:{feedback:()=>{}},now:()=>12,chooseBase:()=>{},status:()=>{},name:m=>String(m),beginRollTail:()=>{},showTarget:()=>{}};
+require('../dist/score-evaluation.js');
+const inputCtx={PulsoScore:globalThis.PulsoScore,instrumentId:'piano',piece:p,part:2,pianoHands:()=>[0,1,2],session:s,groups:[{beat:0,notes:[{midi:60,beat:0,duration:1},{midi:64,beat:0,duration:1}]},{beat:1,notes:[{midi:62,beat:1,duration:1}]}],relativeTime:t=>t,segment:'all',PulsoEngrave:{feedback:()=>{}},now:()=>12,chooseBase:()=>{},status:()=>{},name:m=>String(m),beginRollTail:()=>{},showTarget:()=>{}};
 vm.createContext(inputCtx);vm.runInContext(html.slice(html.indexOf('function motionSlice('),html.indexOf('function beginRollTail('))+captureCode,inputCtx);
 inputCtx.captureOn(61,1,'p1');assert.equal(calls.length,0);
 inputCtx.captureOn(60,2,'p2');assert.equal(calls.length,0);

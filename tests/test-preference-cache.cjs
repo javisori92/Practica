@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {createStore}=require('../dist/users-store.js');
+let raw;
+const store=createStore({getItem:()=>raw,setItem:(key,next)=>raw=next},['piano'],'test',()=> 'one');
+store.add({name:'Test',instrument:'piano'});
+store.setPrefs('one','piano',{metro:{bpm:85}});
+store.prefs('one','piano').metro.bpm=40;
+assert.equal(store.prefs('one','piano').metro.bpm,85);
+raw=raw.replace('"bpm":85','"bpm":91');
+assert.equal(store.prefs('one','piano').metro.bpm,91);
+const saved=raw;raw='broken';
+assert.throws(()=>store.prefs('one','piano'));
+raw=saved;store.remove('one');
+assert.throws(()=>store.prefs('one','piano'));

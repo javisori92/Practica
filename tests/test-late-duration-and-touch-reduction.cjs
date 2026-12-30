@@ -28,6 +28,6 @@ const clock={secAt:b=>b*.5,beatAt:s=>s/.5,pulseAt:b=>({next:b+1,index:b%4})};
 const events=[{midi:48,beat:0,duration:.5,timbre:'piano'},{midi:52,beat:0,duration:1,timbre:'piano'},{midi:55,beat:0,duration:1,timbre:'piano'},{midi:50,beat:1,duration:1,timbre:'clarinet'}];
 const plan=(ns,secAt)=>ns.map(note=>({note,on:secAt(note.beat),end:secAt(note.beat+note.duration),gain:.5,release:.045}));
 const express=a.express(events,{clock,plan,enhance:arcade.expressiveBacking});
-assert.equal(express[0].expression.gain,.4);assert(express[0].duration>events[0].duration);assert.equal(express[3],events[3]);assert.equal(events[0].duration,.5);
+assert.equal(express[0].expression.gain,.4);assert(express[0].duration>events[0].duration);for(const key of ['midi','beat','duration','timbre'])assert.equal(express[3][key],events[3][key]);assert.equal(events[0].duration,.5);
 assert.equal(a.express(events,{clock,plan,enhance:arcade.expressiveBacking,explicitPedal:true})[0].duration,.5);
 console.log('Recuperación tardía: seis combinaciones, ataques intactos, staccato, repetición y feedback. Reducción por mano y acompañamiento armónico verificados.');

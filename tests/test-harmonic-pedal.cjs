@@ -74,7 +74,7 @@ for(const [i,n] of mix.entries()){
 }
 assert.ok(wet.some((n,i)=>n.trackId==='piano-a'&&n.duration>dryMix[i].duration),'isolated accompaniment piano receives expressive pedal at actual player tempo');
 assert.match(html,/defaultEnabled=eligible;/);
-assert.match(html,/flowMode==='player'\?\(\(\)=>\{const t=originalClock\(\),scale=t.bpm\/currentBpm\(\)/);
+assert(html.includes("flowMode==='player'?(options.clock||makePlayerBaseClock())"));
 console.log('PASS ensemble expression: separate piano tracks, identical note attacks/written durations/volume, exact measured MIDI, no flute pedal, drums untouched, written pedal honored with automatic option off, shared player clock and default enabled with local authored marks.');
 const waves=[...Array.from({length:3},(_,m)=>[
  n(m===2?50:48,m*4,4),

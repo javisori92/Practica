@@ -12,9 +12,9 @@ assert(c.continuousPageBudget([150,200,600,100],4)<c.continuousPageBudget([150,2
 assert(c.continuousPageBudget([150,200,600,100],4)<c.continuousPageBudget([150,200,600,100],4,false,true));
 // Auto layout reflows at the chosen zoom; a fixed or written system map
 // must instead keep its grouping and apply zoom in the viewport.
-assert.match(html,/fresh\.layoutZoom=fresh\.requestedSystemCount\|\|fresh\.sourceBreaks\?0:layoutZoom/);
+assert.match(html,/fresh\.layoutZoom=respect\|\|fresh\.requestedSystemCount\|\|fresh\.sourceBreaks\?0:layoutZoom/);
 assert.match(html,/nativeReflowWidth\(layoutWidth,layoutZoom\)/);
 assert.match(html,/!state\.requestedSystemCount&&!state\.sourceBreaks&&state\.layoutZoom!==scoreZoomValue/);
-assert.match(html,/desiredZoom\/baseZoom/);
-assert.match(html,/if\(motion==='systems'&&!fits\(fresh\)\)setStatus/);
+assert(html.includes('sy.zoomBounds={minimum:base/baseZoom,maximum:base/baseZoom*1.8}'));
+assert(html.includes("if(motion==='systems'&&!respect&&!fits(fresh))"));
 console.log('Adaptive groups, single oversized bar, local width budget and native zoom reflow.');

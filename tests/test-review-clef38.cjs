@@ -14,5 +14,5 @@ assert.match(css,/(?:^|\n)#engravedFixed\.flow-signature:not\(\[hidden\]\)::befo
 assert.match(css,/body\[data-page="results"\] #engravedCursor\{display:none!important\}/);
 assert.match(h,/review\?0:clock\?Math\.max\(0,timeBeat\)/);
 assert.match(h,/clock,null,!hearing&&guidePausedBeat===null&&!review/);
-assert.match(h,/if\(review\)\{\s*\$\('engravedCursor'\)\.hidden=true;clearTarget\(\)/);
+assert.match(h,/if\(review\)\{\s*\$\('engravedPaper'\)\.style\.transform='';\s*\$\('engravedCursor'\)\.hidden=true;clearTarget\(\)/);
 console.log('Result review: normal leading signature, transparent separate staff bridge, no performance cursor, fixed context follows measures while scrolling.');

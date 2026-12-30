@@ -305,3 +305,22 @@
 #arcadeDialog .arcade-lobby-actions .text-button:focus-visible{outline:2px solid #97e9dc;outline-offset:2px}
 #arcadeDialog .arcade-lobby-options .arcade-disclosure summary{min-height:48px}
 @media(max-width:350px){#arcadeDialog #arcadeLobby>.arcade-intro{padding:12px;gap:8px}#arcadeDialog .arcade-lobby-options-body{padding-inline:9px}#arcadeDialog .arcade-lobby-options>summary{padding-inline:10px}}
+
+#arcadeDialog[data-mode="tuning"] :is(.arcade-hud,#arcadeProgress){visibility:hidden}
+#arcadeDialog #arcadeTune:not([hidden]){
+ position:absolute;inset:0;display:grid;place-items:center;overflow:auto;
+ background:radial-gradient(ellipse at center,#50468b55,transparent 74%);
+}
+#arcadeTune .tune-card{
+ box-sizing:border-box;width:min(22rem,92%);display:grid;gap:clamp(8px,2vh,18px);
+ padding:clamp(10px,3vh,24px);text-align:center;border-radius:20px;
+ border:1px solid #afaaff55;background:#192840;color:#f8faff;box-shadow:0 12px 40px #060e204d;
+}
+#tuneTitle{font-size:clamp(16px,3vh,21px)}
+#tuneMeter:not([hidden]){display:flex;align-items:center;gap:12px;font-variant-numeric:tabular-nums}
+#tunePercent{min-width:5ch;color:#b5eee9}
+#arcadeDialog #tuneProgress{direction:ltr;appearance:none;flex:1;min-width:0;height:10px;border:0;border-radius:99px;background:#354662;overflow:hidden}
+#tuneProgress::-webkit-progress-bar{background:#354662}
+#tuneProgress::-webkit-progress-value{background:linear-gradient(90deg,#988aff,#57e6cc);border-radius:99px}
+#tuneProgress::-moz-progress-bar{background:linear-gradient(90deg,#988aff,#57e6cc)}
+#arcadeDialog #tuneBegin{justify-self:center;min-height:44px;padding:8px 32px;border:0;border-radius:14px;background:#6be4cc;color:#102537;font-weight:750}

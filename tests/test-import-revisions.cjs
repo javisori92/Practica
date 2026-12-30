@@ -38,6 +38,6 @@ assert.throws(()=>R.commit(s,initial,[revised,other],old.id));assert.deepEqual(s
 s=store();assert.throws(()=>R.commit(s,'stale',[revised],old.id));assert.equal(JSON.parse(s.getItem(P+'pieces')).length,2);
 const html=fs.readFileSync('dist/index.html','utf8');
 assert.match(html,/value="keep">Conservar ambas/);assert.match(html,/value="replace"/);assert.match(html,/value="cancel" autofocus/);
-assert.match(html,/PracticaImports\.commitCatalog\(catalogStore,localStorage,expectedCatalog,nextImported,replacing\?\.id\)/);
-assert.match(html,/await PulsoEngrave\.forget\(replacing\.id\)/);
+assert.match(html,/PracticaImports\.commitCatalog\(catalogStore,localStorage,expectedCatalog,nextImported,sessionPrevious\?null:replacing\?\.id\)/);
+assert(html.includes('await PulsoEngrave.forget(replacing.id,replacing.notationStorageId||replacing.id)'));
 console.log('Importar: contenido/nombre/título, copia independiente, reemplazo de registros de todos los usuarios, cancelación, rollback y datos antiguos OK');

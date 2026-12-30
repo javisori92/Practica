@@ -46,7 +46,7 @@ for(const [v,expected] of [[0,null],[50,null],[100,69]]){
  assert.equal(pitch.midi,expected);
  assert.ok(pitch.level>.002&&pitch.level<.0022);
 }
-assert(html.includes("strategy:pianoStrategy,sensitivity:safeGet('micSensitivity',50)"));
+assert(html.includes("strategy:pianoStrategy,requiresHold:()=>session===s&&requireHeldChord(s,groups[s.step]),sensitivity:safeGet('micSensitivity',50)"));
 assert(html.includes("audioContext:a,sensitivity:safeGet('micSensitivity',50),onReading"));
 assert.match(html,/micDialog\.addEventListener\('close',\(\)=>\{stopTouchCalibration\(\);stopMicTest\(\);PracticaOutput\.restore\(\)\}/);
 async function modelTest(v,strategy,amp,count){

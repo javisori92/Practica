@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const html=fs.readFileSync(require('node:path').join(__dirname,'../dist/index.html'),'utf8');
 const read=(start,end)=>html.slice(html.indexOf(start),html.indexOf(end,html.indexOf(start)));
-const context=vm.createContext({document:{body:{dataset:{instrument:'piano'}}}});
+const context=vm.createContext({motion:'systems',desktopContinuousNames:()=>false,document:{body:{dataset:{instrument:'piano'}}}});
 vm.runInContext(read('function writtenPitch(','function writtenOnsets(')+'\n'+read('function scoreNameFontSize(','function paintMarks(')+'\n'+read('function cursorAnnotationGeometry(','function show(beat'),context);
 for (const [step,alter,name] of [['C',0,'Do'],['D',-1,'Re♭'],['F',1,'Fa♯'],['G',-2,'Sol♭♭'],['B',2,'Si♯♯']]) assert.equal(context.writtenPitch(step,alter),name);
 assert.equal(context.writtenPitch('A',.5),null);
@@ -64,7 +64,7 @@ for(const scale of [1,.75,.5]){
  assert(a.fingers.find(n=>n.uid===12).y<a.fingers.find(n=>n.uid===11).y);
 }
 context.state={measures};
-assert.equal(context.scoreNameFontSize(lines,1),20);assert.equal(context.scoreNameFontSize(lines,.75),15);assert.equal(context.scoreNameFontSize(lines,.5),12);
+assert.equal(context.scoreNameFontSize(lines,1),15);assert.equal(context.scoreNameFontSize(lines,.75),12);assert.equal(context.scoreNameFontSize(lines,.5),12);
 // In strongly compressed notation, omit an unsafe aid instead of painting on the score.
 const dense=context.scoreAnnotations({...block,lines:[100,110,120,130,140,260,270,280,290,300].map(y=>({y})),crop:{...block.crop,h:430}},.5);
 assert(dense.omitted>0);

@@ -6,7 +6,7 @@ const context=vm.createContext({
  $:()=>({clientHeight:250}),noteNamesEnabled:true,
  mappedHeads:()=>[],TextDecoder,TextEncoder
 });
-vm.runInContext(read('function labelSafeScale(','function scoreAnnotations(')+'\n'+read('function writtenPitch(','function writtenOnsets(')+'\n'+read('function spacingLyricSource(','async function render(src'),context);
+vm.runInContext(read('function scoreMeasureGroups(','function explicitSystemBreaks(')+read('function labelSafeScale(','function scoreAnnotations(')+'\n'+read('function writtenPitch(','function writtenOnsets(')+'\n'+read('function spacingLyricSource(','async function render(src'),context);
 const pair=(name,staff,center)=>({note:{name,staff},head:{center}});
 const anchors=[
  {beat:0,x:10,pairs:[pair('Do',1,10),pair('Sol♭♭',1,11),pair('La',2,14)]},

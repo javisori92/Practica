@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const h=fs.readFileSync('dist/index.html','utf8'),read=(a,b)=>h.slice(h.indexOf(a),h.indexOf(b,h.indexOf(a)));
-const ctx={close:(a,b)=>Math.abs(a-b)<.001,document:{body:{dataset:{instrument:'piano'}}}};
+const ctx={motion:'systems',desktopContinuousNames:()=>false,close:(a,b)=>Math.abs(a-b)<.001,document:{body:{dataset:{instrument:'piano'}}}};
 vm.createContext(ctx);
 vm.runInContext(read('function engravedColumns(','async function render(')+read('function nativeX(','let noteNamesEnabled')+read('function scoreNameFontSize(','function clearTarget(')+read('function mappedHeads(','function paintTarget('),ctx);
 const G={sign:'G',line:2,octaveChange:0},F={sign:'F',line:4,octaveChange:0};
@@ -35,5 +35,5 @@ assert.deepEqual(Array.from(ctx.targetHeads(actual,{pitches:[64],staff:2},lines)
 assert.match(h,/scoreFeedbackTarget\(\[note\]\)/);
 assert.match(h,/scoreFeedbackTarget\(g\.notes\.filter\(n=>n\.midi===m\)\),true/);
 assert.match(h,/visualTime=s\.level!==.*audibleNow/);
-assert.match(h,/function audibleNow\(\)\{return window\.PracticaTiming\.outputTime/);
+assert(h.includes('baseTime=window.PracticaTiming.outputTime(a,null,stamp,performance.timeOrigin)'));
 console.log('Piano: displaced chord grouping, glyph centres, shared annotation coordinates, exact beat interpolation and individual staff colouring.');

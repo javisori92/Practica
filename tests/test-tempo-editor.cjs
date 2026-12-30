@@ -58,7 +58,7 @@ const undo=api.parse(edited,{mono:true}),redo=api.parse(api.serialize(score),{mo
  const scaled=ctx.lessonClock(60);assert.equal(scaled.bpmAt(0),60);assert.equal(scaled.bpmAt(2),45);assert(Math.abs(scaled.secAt(4)-2*original.secAt(4))<1e-9);
  assert.equal(ctx.lessonClock(60,false).bpmAt(2),60,'adaptive notes mode intentionally remains constant');
  ctx.segment='1';const fragment=ctx.lessonClock(60);assert.equal(fragment.bpm,45);assert(Math.abs(fragment.secAt(1)-60/45)<1e-9);
- assert.match(html,/s\.clock\?s\.clock\.beatAt\(dt\)/);assert.match(html,/s\.musicEnd=clock\?clock\.secAt\(endBeat\)/);assert.match(html,/tempoScale=tempoMap\?tempoMap.bpm\/currentBpm\(\)/);
+ assert.match(html,/s\.clock\?s\.clock\.beatAt\(dt\)/);assert.match(html,/s\.musicEnd=clock\?clock\.secAt\(endBeat\)/);assert.match(html,/const clock=originalClock\(\),scale=clock.bpm\/currentBpm\(\)/);
  // Validate actual bundled MuseScore import and export, without audio.
  const path=require('node:path'),Module=require('node:module'),source=path.resolve('dist/engraving/v1.2.1/webmscore.js'),code=fs.readFileSync(source,'utf8');
  global.location=new URL('file://'+source);global.fetch=undefined;

@@ -18,6 +18,6 @@ const block=(first,last,w)=>({first,last,crop:{w,h:200},lines:[]});
 const shared=ctx.sharedVerticalBase([block(0,3,1500),block(4,4,400)],390,1500,500,false,()=>0,true);
 assert.equal(shared,370/1500,'a single ending does not get the independent readability floor');
 assert.equal(ctx.sharedVerticalBase([block(0,1,1500),block(2,2,4000)],390,1500,500,false,()=>0,true),shared,'a dense singleton scrolls without shrinking all ordinary systems');
-assert.match(h,/if\(motion==='systems'&&!fresh.requestedSystemCount&&fresh.exactMeasures\)/);
+assert.match(h,/if\(motion==='systems'&&!respect&&!fresh.requestedSystemCount&&fresh.exactMeasures\)/);
 assert.match(h,/retry.measures.length===fresh.measures.length&&JSON.stringify\(retry.starts\)===JSON.stringify\(fresh.starts\)/);
 console.log('PASS automatic ending planner width/density, prefer explicit unless severe, dense singleton unchanged, uniform scale, require exact verified measure mapping');

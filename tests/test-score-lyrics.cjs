@@ -1,10 +1,10 @@
 'use strict';
 const fs=require('fs'),assert=require('assert/strict');
 const html=fs.readFileSync('dist/index.html','utf8');
-assert.match(html,/function practiceLyricSource\(bytes,hide=false\)/);
+assert.match(html,/function practiceLyricSource\(bytes,hide=false,adaptive=false\)/);
 assert.match(html,/querySelectorAll\('note > lyric'\)/);
 assert.match(html,/for\(const lyric of lyrics\)lyric\.remove\(\)/);
-const lyricTransform=html.indexOf('practiceLyricSource(bytes,hideLyrics)'),layoutTransform=html.indexOf('layout=nativeLayout(bytes,responsiveWidth,wideNames,wideSafety,systemCount,systemWidthFactor,adaptiveBreaks)');
+const lyricTransform=html.indexOf('practiceLyricSource(bytes,hideLyrics,wantHorizontal||responsiveWidth>0)'),layoutTransform=html.indexOf('layout=nativeLayout(bytes,responsiveWidth,wideNames,wideSafety,systemCount,systemWidthFactor,adaptiveBreaks)');
 assert(lyricTransform>=0&&layoutTransform>lyricTransform,'Hide lyrics before native width calculation, also for fixed systems.');
 assert.match(html,/hideLyrics=pianoView&&!lyricsEnabled/);
 assert.match(html,/function setLyrics\(enabled\)[\s\S]*?open\(\.\.\.lastOpen,true,true\)/);

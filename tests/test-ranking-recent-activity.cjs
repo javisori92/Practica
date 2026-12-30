@@ -25,7 +25,7 @@ for(const [month,day,hours] of [[2,29,23],[9,25,25]]){
  assert.deepEqual(ids(actual),['end-minus-one','start']);
 }
 assert.match(h,/const activity=attemptRows\.filter\(query\)/);
-assert.match(h,/scoreRows\.filter\(query\)\.sort\(\(a,b\)=>\(rankTotal\(b\)\?\?-1\)-\(rankTotal\(a\)\?\?-1\)\|\|b.when-a.when\)/);
+assert.match(h,/scoreRows\.filter\(r=>query\(r\)&&rankTotal\(r\)!==null\)\.sort\(\(a,b\)=>\(rankTotal\(b\)\?\?-1\)-\(rankTotal\(a\)\?\?-1\)\|\|b.when-a.when\)/);
 assert.match(h,/rankFilterPanel.*rankActiveFilters/);
 assert.match(h,/rankFilterDone'\)\.onclick=.*rankFilterPanel'\)\.open=false/);
 console.log('Actividad local: no récords duplicados, intentos interrumpidos y empates, filtros, ayer/hoy, cambio de día de 23/25 h, fallback y orden.');

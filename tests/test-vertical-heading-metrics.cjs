@@ -14,7 +14,7 @@ for(const width of [390,844,1024,1366]){
  const scale=width/1070*.94,got=ctx.verticalHeadingMetrics(first,[first,next,short],page,scale,width,400);
  assert(Math.abs(got.insetRight-80*scale)<1e-8,'outer edge of final bar at x=1000');
  assert(Math.abs(got.insetLeft-90*scale)<1e-8,'first system indent retained; common title alignment');
- assert(got.titleSize>=18&&got.titleSize<=34);if(small)assert(got.titleSize>=small);small=got.titleSize;
+ assert(Math.abs(got.titleSize-22*.352778/1.75*25*scale)<1e-8);if(small)assert(got.titleSize>=small);small=got.titleSize;
 }
 assert.equal(JSON.stringify([first,next,short]),before,'layout is read only, including the short ending');
 const fallback=ctx.verticalHeadingMetrics(first,[first,next,short],{querySelectorAll:()=>[]},.3,390,400);

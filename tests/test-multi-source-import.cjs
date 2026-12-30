@@ -10,7 +10,7 @@ const off=vlq(480),V=require('../dist/vocal-mode.js');
 (async()=>{
  const p=await c.PulsoImport.read(file(smf(0,[[0,0xc0,73,0,0x90,60,95,0,0xc1,40,0,0x91,60,80,0,0x99,36,100,...off,0x80,60,21,0,0x81,60,15,0,0x89,36,0,0,0xc0,71,0,0x90,62,70,...off,0x80,62,20]])));
  const real=p.tracks.filter(t=>!t.compositeTrack);
- assert.equal(p.playbackRevision,2);assert.equal(real.length,2);assert.equal(p.playbackOnlyTracks.length,1);
+ assert.equal(p.playbackRevision,3);assert.equal(real.length,2);assert.equal(p.playbackOnlyTracks.length,1);
  assert.equal(real[0].soundInstrument,'flute');assert.equal(real[1].soundInstrument,'violin');
  assert.deepEqual(Array.from(real[0].notes,n=>n.playback.program),[73,71]);
  assert.equal(real[0].notes[0].playback.releaseVelocity,21);

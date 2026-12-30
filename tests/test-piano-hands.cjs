@@ -5,7 +5,7 @@ const bank=JSON.parse(html.match(/window\.PulsoBank = (\{.*?\});?\s*<\/script>/s
 const generated=html.slice(html.indexOf("const durations=[[4,'whole'"),html.indexOf('function sourceFor'));
 const helper=html.slice(html.indexOf('function pianoHands('),html.indexOf('function catalogueIssue('));
 const xml=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;');
-const ctx={enc:new TextEncoder(),xml,sort:(a,b)=>a-b};
+const ctx={nativeArcadeEditable:()=>false,enc:new TextEncoder(),xml,sort:(a,b)=>a-b};
 const source=html.slice(html.indexOf('function sourceFor('),html.indexOf('const box='));
 const guide=html.slice(html.indexOf('function handForNote('),html.indexOf('function pieceRegister('));
 vm.runInNewContext(generated+'\n'+helper+'\n'+source+'\n'+guide+'\nthis.generated=generated;this.pianoHands=pianoHands;',ctx);

@@ -1,3 +1,10 @@
+## 1.1.215
+
+- Arcade abre el piano mientras prepara el MIDI. «Afinando instrumentos» muestra el avance según la lectura del banco, los bloques de audio recibidos y las fases del motor. El porcentaje indica trabajo completado. La cuenta atrás espera a que pulses «Empezar».
+- Se descarta la preparación pendiente al salir, girar el móvil o enviar la app a segundo plano antes de empezar. Una partida en curso conserva la pausa.
+- Las preferencias se consultan sin volver a procesar todo el historial cuando los datos no han cambiado. El catálogo reutiliza los récords durante el dibujo de las filas y el teclado agrupa los cambios de tamaño por fotograma.
+- Pruebas actualizadas para la guía de práctica, la lectura de partituras, las claves, los acordes, la biblioteca y la carga MIDI.
+
 ## 1.1.214
 
 - Los editores de melodía Arcade y MIDI utilizan siempre MS Basic recomendado (compatible), sin descargar ni renderizar el banco completo en memoria para la preescucha. La reproducción de juego y del reproductor conserva su motor y los MIDI originales y cambios guardados permanecen intactos. Se mantienen los ataques vinculados, la selección de pistas, el tempo, el volumen y el pedal disponible en la preescucha compatible.

@@ -12,10 +12,28 @@ function listPresets(buffer){
  if(!out.includes('0:0')||!out.includes('128:0'))throw Error('Faltan programas de MS Basic.');
  return [...new Set(out)];
 }
-async function validated(r){if(!r?.ok)throw Error('No se pudo descargar MS Basic.');const buffer=await r.arrayBuffer();if(buffer.byteLength!==BYTES)throw Error('Descarga MS Basic incompleta.');if(!root.crypto?.subtle)throw Error('No se puede verificar la integridad del banco.');const digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',buffer))].map(x=>x.toString(16).padStart(2,'0')).join('');if(digest!==HASH)throw Error('La descarga de MS Basic no coincide con la original.');bankMeta=listPresets(buffer);return buffer;}
-async function bank(){
- if(!bankPromise)bankPromise=(async()=>{let cache;try{cache=await caches.open(CACHE);const r=await cache.match(URL_BANK);if(r)try{return await validated(r)}catch{await cache.delete(URL_BANK)}}catch{}const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),90000);try{const resp=await fetch(URL_BANK,{mode:'cors',credentials:'omit',cache:'force-cache',signal:controller.signal});const copy=resp.clone(),buffer=await validated(resp);try{await cache?.put(URL_BANK,copy)}catch{}return buffer;}finally{clearTimeout(timer);}})().then(buffer=>{const current=bankPromise;setTimeout(()=>{if(bankPromise===current)bankPromise=null;},30000);return buffer;}).catch(e=>{bankPromise=null;throw e;});
- return bankPromise;
+// Stream directly into one fixed-size allocation, including cached responses.
+async function readBank(r,report){
+ if(!r.body?.getReader)return r.arrayBuffer();
+ const reader=r.body.getReader(),bytes=new Uint8Array(BYTES);
+ let offset=0;
+ try{
+  for(;;){
+   const {done,value}=await reader.read();if(done)break;
+   if(offset+value.length>BYTES){await reader.cancel();throw Error('Banco MS Basic demasiado grande.');}
+   bytes.set(value,offset);offset+=value.length;report(offset/BYTES);
+  }
+ }finally{reader.releaseLock();}
+ if(offset!==BYTES)throw Error('Descarga MS Basic incompleta.');
+ return bytes.buffer;
+}
+async function validated(r,report){if(!r?.ok)throw Error('No se pudo descargar MS Basic.');const buffer=await readBank(r,report);if(buffer.byteLength!==BYTES)throw Error('Descarga MS Basic incompleta.');if(!root.crypto?.subtle)throw Error('No se puede verificar la integridad del banco.');const digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',buffer))].map(x=>x.toString(16).padStart(2,'0')).join('');if(digest!==HASH)throw Error('La descarga de MS Basic no coincide con la original.');bankMeta=listPresets(buffer);return buffer;}
+const bankListeners=new Set();
+function reportBank(fraction){for(const callback of bankListeners)callback(fraction);}
+async function bank(onProgress){
+ if(onProgress)bankListeners.add(onProgress);
+ if(!bankPromise)bankPromise=(async()=>{let cache;try{cache=await caches.open(CACHE);const r=await cache.match(URL_BANK);if(r)try{return await validated(r,reportBank)}catch{await cache.delete(URL_BANK)}}catch{}const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),90000);try{const resp=await fetch(URL_BANK,{mode:'cors',credentials:'omit',cache:'force-cache',signal:controller.signal});const copy=resp.clone(),buffer=await validated(resp,reportBank);try{await cache?.put(URL_BANK,copy)}catch{}return buffer;}finally{clearTimeout(timer);}})().then(buffer=>{const current=bankPromise;setTimeout(()=>{if(bankPromise===current)bankPromise=null;},30000);return buffer;}).catch(e=>{bankPromise=null;throw e;});
+ try{return await bankPromise;}finally{bankListeners.delete(onProgress);}
 }
 async function prime(context,presets,timeout=8000){
  const s=states.get(context);if(!s?.ready)return false;
@@ -30,13 +48,13 @@ async function prime(context,presets,timeout=8000){
  });
 }
 function ready(context){return !!states.get(context)?.ready;}
-async function prepare(context,output=root.PracticaOutput?.output?.(context)||context?.destination){
+async function prepare(context,output=root.PracticaOutput?.output?.(context)||context?.destination,onProgress){
  if(!context||context.state==='closed'||!context.audioWorklet)return false;
  let state=states.get(context);if(state?.promise){if(output)route(state,output);return state.promise;}
  state={ready:false,node:null,master:null,output,error:'',cancelled:false,cancelWait:null};states.set(context,state);
  state.promise=(async()=>{
   try{
-   const bytes=await bank();if(state.cancelled)return false;await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/fluidsynth-2.4.6.js',document.baseURI));if(state.cancelled)return false;await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/processor.js?v=1.1.209',document.baseURI));if(state.cancelled)return false;
+   const bytes=await bank(onProgress);if(state.cancelled)return false;await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/fluidsynth-2.4.6.js',document.baseURI));if(state.cancelled)return false;await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/processor.js?v=1.1.209',document.baseURI));if(state.cancelled)return false;
    const node=new AudioWorkletNode(context,'practica-fluid',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});state.node=node;context.addEventListener?.('statechange',()=>{if(context.state==='closed'){state.ready=false;try{node.port.postMessage({type:'close'});node.disconnect();state.master?.disconnect();}catch{}if(states.get(context)===state)states.delete(context);}});
    // Connect now so Safari can process the worklet. Later play() connects to
    // the app's active fixed-gain/limiter output, not the hardware directly.
@@ -74,11 +92,11 @@ function cancelOfflineMidi(context){
  const state=offlineMidi.get(context);if(!state)return;
  offlineMidi.delete(context);state.cancelled=true;state.worker?.terminate();state.reject?.(Error('Preparación cancelada.'));
 }
-async function prepareOfflineMidi(context,plan,duration,key,output,tail=.30,endingEvents=plan.events){
+async function prepareOfflineMidi(context,plan,duration,key,output,tail=.30,endingEvents=plan.events,onProgress){
  cancelOfflineMidi(context);
  if(!context||typeof root.Worker!=='function'||!plan?.events||!(duration>0)||duration>600)throw Error('Este MIDI original es demasiado extenso o el navegador no puede prepararlo.');
  const state={cancelled:false,worker:null,reject:null};offlineMidi.set(context,state);
- let bytes=await bank();if(state.cancelled)throw Error('Preparación cancelada.');
+ let bytes=await bank(f=>onProgress?.(f*.45));onProgress?.(.45);if(state.cancelled)throw Error('Preparación cancelada.');
  const copy=bytes.slice(0);bytes=null;if(!ready(context))bankPromise=null;
  return new Promise((resolve,reject)=>{
   const chunks=[];let received=0,timer;
@@ -93,7 +111,7 @@ async function prepareOfflineMidi(context,plan,duration,key,output,tail=.30,endi
     if(m.type==='chunk'){
      if(m.offset!==received||m.left.length!==m.right.length||!m.left.length)throw Error('Fragmento de audio incompleto.');
      const buffer=context.createBuffer(2,m.left.length,m.sampleRate);buffer.copyToChannel(m.left,0);buffer.copyToChannel(m.right,1);
-     chunks.push({offset:m.offset/m.sampleRate,buffer});received+=buffer.length;return;
+     chunks.push({offset:m.offset/m.sampleRate,buffer});received+=buffer.length;onProgress?.(.45+.55*received/m.total);return;
     }
     if(m.type!=='done')return;
     if(received!==m.total||!Number.isFinite(m.peak))throw Error('Audio original incompleto.');

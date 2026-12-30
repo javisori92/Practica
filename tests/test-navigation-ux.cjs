@@ -8,7 +8,7 @@ assert.ok(h.indexOf('id="import"')<h.indexOf('id="pieces"'));
 for(const id of ['sheetPractice','sheetListen','setupStart','lessonAdvanced','rutaProfile'])assert.equal((h.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
 assert.ok(css.includes('body.live-session .setup-quick-start'));
 assert.ok(css.includes('min-height:44px'));
-const el=(tag,text='',cls='')=>({tag,textContent:text,cls,dataset:{},attrs:{},children:[],append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},setAttribute(k,v){this.attrs[k]=v},querySelectorAll(){return this.children.flatMap(x=>x.children?.filter(c=>c.dataset.favorite)||[])},focus(){this.focused=true}});
+const el=(tag,text='',cls='')=>({tag,textContent:text,cls,dataset:{},attrs:{},children:[],append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},setAttribute(k,v){this.attrs[k]=v},querySelector:q=>q==='tbody'?els.libraryListRows:null,querySelectorAll(){return this.children.flatMap(x=>x.children?.filter(c=>c.dataset.favorite)||[])},focus(){this.focused=true}});
 const els={pieces:el('ul'),pieceCount:el('span'),search:{value:''},libraryFilterSummary:el('span'),libraryListWrap:el('div'),libraryListRows:el('tbody'),libraryListEmpty:el('p')};
 for(const id of ['libraryBatchActions','libraryBatchToggle','libraryBatchSelection','libraryBatchCount','libraryBatchExport','libraryBatchAll','libraryBatchClear','library'])els[id]=el('div');els.library.classList={toggle(){}};
 const profiles={piano:{},flute:{}};let who='piano';

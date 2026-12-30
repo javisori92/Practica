@@ -33,7 +33,7 @@ l=one([n(60,0)]);l.tick(.5);assert.equal(l.state(0).value,'miss');let delayed=a(
 const many=Array.from({length:8000},(_,i)=>n(60+i%6,i*.2,.2));l=one(many);const started=Date.now();for(const x of many){const ev=a(x.midi,x.time,.2);l.attack(ev);l.release(ev);l.tick(x.time);l.drain(x.time)}assert(Date.now()-started<12000);assert.equal(l.state(7999).value,'hit');
 // Preserve user preferences; the absent bool is automatic, exported bools
 // still override. A one-pixel cursor itself follows the shared music clock.
-assert.match(h,/line===null\?level!=='notes':line===true/);assert.match(h,/p.scoreLineMode=v.line/);assert.match(h,/\(\(near\|\|flow\|\|clock\)\?'1px'/);assert.match(h,/clock,null,!hearing&&guidePausedBeat===null&&!review\)/);
+assert.match(h,/line===null\?level!=='notes':line===true/);assert.match(h,/p.scoreLineMode=v.line/);assert.match(h,/\(near\|\|flow\|\|clock\)\?'1px'/);assert.match(h,/clock,null,!hearing&&guidePausedBeat===null&&!review\)/);
 assert.match(h,/if\(!s.polyphonic\)\{\s*const seconds=b=>/);assert.match(h,/if\(dt<0\)return;\s*if\(!s.live\)/);assert.match(h,/Evaluación al terminar/);
 // The production capture path accepts rapid correct attacks without imposing
 // the metronome in Solo notas. The cursor immediately targets the next group.

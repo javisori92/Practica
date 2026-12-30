@@ -14,9 +14,9 @@
    return {name:clean,instrument};
   };
   const blank=()=>({scores:[],attempts:[],expression:[],prefs:{}});
-  function readAll(){
+  function readAll(raw=storage?.getItem(key)){
    if(!storage)return empty();
-   const raw=storage.getItem(key);if(!raw)return empty();
+   if(!raw)return empty();
    const parsed=JSON.parse(raw);
    require_(object(parsed)&&parsed.version===1&&Array.isArray(parsed.profiles),'Los usuarios del dispositivo no se pueden leer. No se sobrescribirán.');
    const seen=new Set(),profiles=parsed.profiles.map(p=>{
@@ -28,10 +28,24 @@
    });
    return {version:1,activeId:profiles.some(p=>p.id===parsed.activeId)?parsed.activeId:profiles[0]?.id||null,profiles};
   }
+  // Only retain preferences, never the parsed history. A changed storage
+  // value (including a write in another tab) invalidates the snapshot.
+  let previous,preferences;
+  function preferenceSnapshot(id,inst){
+   require_(instruments.has(inst),'Instrumento no válido.');
+   const raw=storage?.getItem(key);
+   if(!preferences||raw!==previous){
+    preferences=new Map(readAll(raw).profiles.map(p=>[p.id,p.data.prefs]));
+    previous=raw;
+   }
+   require_(preferences.has(id),'Ese usuario ya no está disponible.');
+   const value=preferences.get(id)[inst];
+   return object(value)?value:{};
+  }
   function change(fn){
    let st;try{st=readAll();}catch(e){throw Error('No se pudieron leer los usuarios. No se han cambiado tus datos.');}
    const value=fn(st);
-   try{require_(storage,'Sin almacenamiento');storage.setItem(key,JSON.stringify(st));}catch(e){throw Error('No se pudo guardar en este dispositivo. Comprueba el espacio disponible.');}
+   try{require_(storage,'Sin almacenamiento');storage.setItem(key,JSON.stringify(st));preferences=previous=undefined;}catch(e){throw Error('No se pudo guardar en este dispositivo. Comprueba el espacio disponible.');}
    return value;
   }
   const find=(s,id)=>s.profiles.find(p=>p.id===id);
@@ -82,7 +96,10 @@
    for(const p of readAll().profiles)for(const k of lists)for(const row of p.data[k])out[k].push({...row,alias:p.name});
    return out;
   }
-  function prefs(id,inst){require_(instruments.has(inst),'Instrumento no válido.');const p=retrieve(id);return object(p.data.prefs[inst])?p.data.prefs[inst]:{};}
+  function prefs(id,inst){
+   const value=preferenceSnapshot(id,inst);
+   return typeof structuredClone==='function'?structuredClone(value):JSON.parse(JSON.stringify(value));
+  }
   function setPrefs(id,inst,next){require_(instruments.has(inst)&&object(next),'Ajustes no válidos.');return change(s=>{const p=required(s,id);p.data.prefs[inst]={...next};});}
   return Object.freeze({read,current,select,update,remove,retrieve,list,setList,prefs,setPrefs,recordAttempt,recordBest,allResults,
    add:info=>insert(info,null),restore:(info,data)=>insert(info,data,true) });
