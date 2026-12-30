@@ -1,3 +1,7 @@
+## 1.1.219
+
+- La normalización y la codificación WAV del reproductor simple se ejecutan en un Worker. Se transfieren los canales sin duplicar la memoria y se cancela el trabajo obsoleto.
+
 ## 1.1.218
 
 - La reproducción de la grabadora y la pausa de la guía siguen el reloj audible. La práctica reajusta la latencia ante cambios persistentes de salida. La prueba de cursor utiliza el mapa de tempo con rubato.

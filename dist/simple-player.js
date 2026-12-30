@@ -6,14 +6,14 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
 const time=s=>Number.isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'–:––';
 const artist=p=>p.composer||p.author||p.subtitle||'Práctica';
 const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-function wav(buffer,rate,analysisKey){
+function wav(buffer,rate,analysisKey,prefs=globalThis.PracticaOutput.get()){
  const count=buffer.numberOfChannels,channels=Array.from({length:count},(_,ch)=>buffer.getChannelData(ch));
  const header=new DataView(new ArrayBuffer(44)),n=buffer.length*count*2;
  for(const [index,str] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']])
   for(let i=0;i<str.length;i++)header.setUint8(index+i,str.charCodeAt(i));
  for(const [i,v] of [[4,36+n],[16,16],[24,rate],[28,rate*count*2],[40,n]])header.setUint32(i,v,true);
  for(const [i,v] of [[20,1],[22,count],[32,count*2],[34,16]])header.setUint16(i,v,true);
- const output=window.PracticaOutput,prefs=output.get(),analysis=output.cachePCM(buffer,rate,analysisKey);
+ const output=globalThis.PracticaOutput,analysis=output.cachePCM(buffer,rate,analysisKey);
  if(!(analysis.peak>0))throw Error('La partitura no produjo sonido.');
  // The media element plays this fixed-gain PCM unchanged. Its relative
  // song mix is already present; the device gain is applied exactly once.
@@ -24,6 +24,54 @@ function wav(buffer,rate,analysisKey){
   parts.push(block);
  }
  return new Blob(parts,{type:'audio/wav'});
+}
+// The same encoder runs on both paths. Hand the worker only completed,
+ // disposable PCM buffers, never the active audio context or its sampler.
+if(typeof document==='undefined'&&typeof importScripts==='function'){
+ importScripts('audio-output.js?v=1.1.213');
+ self.onmessage=({data:{channels,rate,prefs}})=>{
+  try{
+   const pcm={numberOfChannels:channels.length,length:channels[0].length,getChannelData:i=>channels[i]};
+   self.postMessage({blob:wav(pcm,rate,null,prefs)});
+  }catch(error){self.postMessage({error:error.message});}
+ };
+ self.postMessage({ready:true});
+ return;
+}
+const encoderURL=document.currentScript?.src;
+function encodeAudio(buffer,rate,key,valid){
+ const fallback=()=>valid()?wav(buffer,rate,key):undefined;
+ if(!encoderURL||!window.Worker)return fallback();
+ let worker;
+ try{worker=new Worker(encoderURL);}catch{return fallback();}
+ return new Promise((resolve,reject)=>{
+  let sent=false,done=false;
+  const finish=(value,error)=>{
+   if(done)return;
+   done=true;clearInterval(poll);clearTimeout(timer);worker.terminate();
+   if(error)reject(error);else resolve(value);
+  };
+  const failed=()=>{
+   if(sent)return finish(null,Error('Se interrumpió el procesamiento de audio.'));
+   try{finish(fallback());}catch(e){finish(null,e);}
+  };
+  const poll=setInterval(()=>{if(!valid())finish();},100);
+  const timer=setTimeout(failed,12000);
+  worker.onerror=event=>{event.preventDefault();failed();};
+  worker.onmessageerror=failed;
+  worker.onmessage=({data})=>{
+   if(done||!valid())return finish();
+   if(data.ready){
+    clearTimeout(timer);
+    try{
+     const channels=Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i));
+     worker.postMessage({channels,rate,prefs:window.PracticaOutput.get()},[...new Set(channels.map(c=>c.buffer))]);
+     sent=true;
+    }catch{failed();}
+   }else if(data.error)finish(null,Error(data.error));
+   else finish(data.blob);
+  };
+ });
 }
 // Render one score at a time even across rapid song changes or dialog reopens.
 // Offline contexts retain their own decoded samples until rendering completes.
@@ -90,7 +138,7 @@ async function render(model,valid,budget){
   if(budget&&(frames/rate>budget.seconds||frames*channels*2+44>budget.bytes||
      budget.rate&&budget.rate!==rate||budget.channels&&budget.channels!==channels))return;
   const buffer=await window.PracticaMSBasic.renderMidiPCM(model.nativeMidi,duration,valid);
-  if(buffer&&valid())return wav(buffer,rate,model.analysisKey);
+  if(buffer&&valid())return encodeAudio(buffer,rate,model.analysisKey,valid);
   return;
  }
  const {rows}=model;let clock=model.clock;
@@ -136,7 +184,7 @@ async function render(model,valid,budget){
  if(!count)throw Error('No hay notas para reproducir.');
  if(!valid())return;
  const buffer=await a.startRendering();
- if(valid())return wav(buffer,rate,model.analysisKey);
+ if(valid())return encodeAudio(buffer,rate,model.analysisKey,valid);
 }
 function defaultArt(){
  const c=document.createElement('canvas');c.width=c.height=512;
