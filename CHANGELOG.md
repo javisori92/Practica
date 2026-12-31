@@ -1,3 +1,9 @@
+## 1.1.229
+
+- Práctica conserva la fuente rítmica escrita en las adaptaciones a instrumentos monofónicos, incluso al doblar octavas. Las figuras, silencios, tresillos, puntillos, barras de unión y ligaduras de unión de la voz seleccionada no se regeneran. Las reducciones de piano separan las voces escritas de la mano elegida. MIDI mantiene ataques y duraciones; no contiene una notación gráfica original.
+- Transporte opcional a Do mayor / La menor también para piano, preservando ambas manos, acordes, claves, acompañamientos y datos de reanudación; el original no cambia.
+- Para viento con acompañamiento en la misma partitura MuseScore/MusicXML o MIDI multipista, nuevo modo Tocar con acompañamiento: solo suenan las pistas acompañantes mientras avanza la partitura del solista a un tempo regulable; sin micrófono, grabación, puntuación ni registros.
+
 ## 1.1.228
 
 - El reproductor simple muestra solo las filas cercanas a la pantalla y mantiene la cola entera. Incluye posición en la cola, navegación con flechas, Inicio y Fin, y búsqueda por palabras.

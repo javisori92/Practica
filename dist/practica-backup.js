@@ -112,7 +112,7 @@
         c.resume={pieceId:r.pieceId,inst,part:r.part,track:r.track,segment:r.segment,level:r.level,input:r.input,bpm:r.bpm};
         if(r.transpose!==undefined) c.resume.transpose=r.transpose;
         if(r.practiceToC!=null){
-          if(r.practiceToC!==true||inst==='piano'||inst==='voice'||!Number.isInteger(r.sourceFifths)||Math.abs(r.sourceFifths)>7)fail('Tonalidad de la lección no válida.');
+          if(r.practiceToC!==true||inst==='voice'||!Number.isInteger(r.sourceFifths)||Math.abs(r.sourceFifths)>7)fail('Tonalidad de la lección no válida.');
           c.resume.practiceToC=true;c.resume.sourceFifths=r.sourceFifths;
         }
         if(Number.isSafeInteger(r.savedAt)&&r.savedAt>=0)c.resume.savedAt=r.savedAt;

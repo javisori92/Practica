@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#172641"><meta name="apple-mobile-web-app-title" content="Práctica"><meta name="application-version" content="1.1.228"><script src="audio-output.js?v=1.1.213"></script><script src="msbasic-engine.js?v=1.1.216"></script><script src="piano-key-native-glyphs.js?v=1.1.57"></script><script src="piano-key-staff.js?v=1.1.139"></script><link rel="icon" href="practica.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><title>Práctica · Estudio musical</title><style>:root{color-scheme:light;--bg:#f6f5fb;--paper:#fff;--ink:#221b35;--muted:#665e79;--soft:#ece8f3;--accent:#6745cf;--accent-dark:#5134aa;--tint:#eee8ff;--stage:#1b1430;--stage-grid:#352b4c;--green:#107e65;--shadow:0 12px 35px #35245c0a;--radius:21px;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,input,select{font:inherit}button{cursor:pointer}button:disabled,select:disabled,input:disabled{opacity:.55;cursor:not-allowed}[hidden]{display:none!important}a{color:var(--accent-dark)}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #9a7eff;outline-offset:3px}input,select{color:var(--ink);border:1px solid #ded7ea;border-radius:10px;background:#fff;padding:7px;min-width:0}select{max-width:100%}.top{background:#ffffffed;border-bottom:1px solid var(--soft);position:relative;z-index:1}.top-inner{max-width:1180px;margin:auto;height:70px;padding:0 24px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}.brand{display:flex;justify-self:start;align-items:center;gap:12px;color:var(--ink);font-weight:770;font-size:23px;background:none;border:0;padding:0;letter-spacing:-.7px}.brand small{font-size:10px;font-weight:650;letter-spacing:.13em;color:var(--muted);margin-left:7px}.mark{display:grid;place-items:center;height:39px;width:39px;background:#231633;color:#cbbaff;border-radius:14px;box-shadow:0 4px 10px #2c194134}.tabs{display:flex;gap:5px;background:#f3f0f9;padding:4px;border-radius:13px}.tabs button,.segments button{border:0;background:none;color:var(--muted);border-radius:9px;padding:9px 13px;font-size:13px;font-weight:660;white-space:nowrap}.tabs .active{background:#fff;color:var(--accent-dark);box-shadow:0 1px 5px #37256315}.icon{width:37px;height:37px;border:1px solid var(--soft);border-radius:12px;background:#fff;color:var(--muted);font-weight:740;font-size:17px;display:inline-grid;place-items:center}.top .icon{justify-self:end}.shell{max-width:1180px;margin:auto;padding:28px 24px 12px}.app-grid{display:grid;grid-template-columns:257px minmax(0,1fr);gap:22px;align-items:start}.card{border:1px solid #eae5f1;border-radius:var(--radius);background:var(--paper);box-shadow:var(--shadow)}.library{padding:21px 17px}.overline{font-size:10px;font-weight:790;letter-spacing:.14em;color:#735ba2;line-height:1.55}.minidot{display:inline-block;width:7px;height:7px;margin:0 4px 1px 0;border-radius:99px;background:#9372ed}.library-title{display:flex;align-items:center;justify-content:space-between;margin:9px 0 13px}.library-title h2,h2{font-size:23px;margin:0;letter-spacing:-.65px}.tiny-number{background:var(--tint);border-radius:9px;padding:4px 8px;color:var(--accent-dark);font-size:12px;font-weight:740}.segments{display:inline-flex;gap:3px;padding:3px;background:#f3f0f8;border-radius:12px;max-width:100%;flex-wrap:wrap}.segments button{font-size:12px;padding:7px 9px}.segments button.selected{background:#fff;color:var(--accent-dark);box-shadow:0 1px 5px #37256315}.pieces{list-style:none;padding:0;margin:13px 0;display:grid;gap:5px;max-height:430px;overflow:auto}.piece{width:100%;display:flex;align-items:center;text-align:left;gap:9px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--ink);padding:8px}.piece.selected{border-color:#e4d7ff;background:#f4eeff}.piece:hover{background:#f5f2fa}.piece-mark{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;color:#6042ae;background:#ede6f8;font-size:15px}.piece-data{min-width:0}.piece-data strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}.piece-data small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.button{border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:730;text-decoration:none;padding:10px 14px;min-height:42px;border-radius:12px;white-space:nowrap}.button.primary{color:white;background:var(--accent);box-shadow:0 4px 10px #6745cf32}.button.primary:hover{background:var(--accent-dark)}.button.secondary{color:var(--accent-dark);background:#f3efff;border-color:#e8dfff}.button.plain{background:transparent;color:var(--accent-dark);border-color:#eae5f1}.wide{width:100%}.text-button{border:0;background:none;color:var(--accent-dark);font-size:12px;font-weight:680;padding:4px 2px;text-align:left}.small{font-size:12px;line-height:1.5}.library-note{margin:8px 0;color:var(--muted)}.work{min-width:0;display:grid;gap:12px}.work-head{position:relative;padding:2px 0 1px}.work-head .guide{position:absolute;right:0;top:3px}.work-head h1{font-size:clamp(28px,4vw,47px);letter-spacing:-.055em;font-weight:785;margin:5px 135px 5px 0;line-height:1.03;overflow-wrap:anywhere}.muted{color:var(--muted)}#pieceMeta{margin:5px 0 0;font-size:13px}.track-row{margin-top:9px;display:flex;gap:8px;align-items:center;font-size:12px;font-weight:680}.warning{color:#8e4a12;margin:7px 0 0}.stage{overflow:hidden;background:var(--stage);color:#ede8fb;border-color:#302740}.stage-top{padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:4px;border-bottom:1px solid var(--stage-grid)}.stage .segments{background:#2c2240}.stage .segments button{color:#d6cbe9}.stage .segments button.selected{background:#4b3969;color:#fff}.stage-details{display:flex;align-items:center;gap:6px;font-size:11px;color:#d9cdef;white-space:nowrap}.dark-icon{width:30px;height:30px;background:#2c2240;border-color:#4b3966;color:#eee4ff}.canvas-wrap{height:clamp(195px,31vh,340px);position:relative;overflow:hidden;isolation:isolate}canvas{width:100%;height:100%;display:block}.overlay{position:absolute;inset:0;display:grid;place-content:center;background:#1a102a9c;pointer-events:none}.overlay strong{font-size:58px;color:#fff;text-shadow:0 2px 18px #3a1967}.next-pill{position:absolute;left:8px;top:8px;font-size:11px;border-radius:11px;padding:5px 8px;background:#2b2043d9;color:#e9d9ff;pointer-events:none;max-width:calc(100% - 16px);text-overflow:ellipsis;overflow:hidden;white-space:nowrap}.next-pill:empty{display:none}.keyboard{height:92px;position:relative;isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none;background:#d3c8e9;display:flex}.pkey{position:absolute;top:0;padding:0;touch-action:none;border-radius:0 0 6px 6px;appearance:none;font-size:11px;font-weight:740;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px}.pkey.white{height:100%;border:1px solid #b9aecb;background:linear-gradient(180deg,#f5f0ff,#fff 66%);color:#675483;z-index:1}.pkey.black{height:62%;background:linear-gradient(180deg,#352946,#21172e);color:#e1d3f0;border:1px solid #160d20;z-index:2;box-shadow:0 3px 4px #1c102548;font-size:9px}.pkey.target.white{background:#dbccff;color:#412682}.pkey.target.black{background:#7150ba}.pkey.down{background:#9e7aff!important;color:#221636!important}.stage-foot{min-height:33px;padding:7px 10px;display:flex;align-items:center;gap:8px;font-size:11px;color:#cfc1e4}.stage-foot #status{flex:1}.stage-foot #liveMic{color:#84e4c4}.transport{padding:9px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.tempo{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;margin-left:auto;color:var(--muted)}.tempo input{width:56px;padding:6px 4px;text-align:center}.beat-lights{margin-left:6px;display:flex;gap:4px;max-width:105px;overflow:hidden}.beat-lights i{width:7px;height:7px;border-radius:50%;background:#dfd7ec;flex:none}.beat-lights i.on{background:#7c56e7;box-shadow:0 0 0 2px #e4d7ff}.settings,.reference{padding:14px}.setting-row,.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.setting-row .segments{margin-top:5px}.setting-row #micConfig{font-size:11px;display:grid;gap:5px}.mode-label{margin:12px 0 5px}.level-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.level{display:grid;gap:4px;text-align:left;padding:9px;border:1px solid var(--soft);background:white;color:var(--ink);border-radius:12px}.level.selected{background:#f4eeff;border-color:#cbb6ff}.level span{font-size:10px;color:var(--accent-dark);font-weight:740}.level strong{font-size:12px}.level small{color:var(--muted);font-size:11px;line-height:1.3}.settings #settingsHint{margin:8px 0 0}.result,.ranking{padding:20px}.ranking h1,.result h2{margin:4px 0;font-size:34px;letter-spacing:-.045em}.rank-filters{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.rank-filters label{display:grid;gap:4px;font-size:12px;font-weight:700}.rank-filters select{max-width:250px}.rank-row{display:grid;grid-template-columns:25px minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--soft);padding:11px 0}.rank-row strong,.rank-row small{overflow-wrap:anywhere}.rank-row small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.rank-row .value{color:var(--accent-dark);font-weight:790}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.metric{background:#f6f2fd;padding:9px;border-radius:12px;min-width:0}.metric strong,.metric small{display:block}.metric strong{font-size:23px;color:var(--accent-dark)}.metric small{font-size:11px;color:var(--muted)}.save-row{display:flex;gap:5px;flex-wrap:wrap}.save-row input{min-height:40px}.detail-list{max-height:220px;overflow:auto;margin:8px 0}.detail-list li{font-size:12px;margin:4px 0}.reference img{max-width:100%;max-height:65vh;display:block;margin:auto;border-radius:10px}.reference .row div:first-child{flex:1;min-width:0}.reference h2{overflow-wrap:anywhere}.toast{position:fixed;z-index:7;bottom:max(15px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#2c2140;color:#fff;padding:12px 15px;border-radius:13px;box-shadow:0 7px 20px #0004;max-width:calc(100vw - 20px);width:max-content;font-size:13px;line-height:1.5}dialog{border:1px solid var(--soft);border-radius:20px;padding:19px;color:var(--ink);width:min(500px,calc(100vw - 28px))}dialog::backdrop{background:#21153277}dialog .close{float:right}dialog li,dialog p{font-size:14px;line-height:1.55;margin-bottom:8px}footer{display:flex;justify-content:space-between;gap:7px;font-size:11px;color:var(--muted);padding:17px 0}.error{color:#a12739}
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#172641"><meta name="apple-mobile-web-app-title" content="Práctica"><meta name="application-version" content="1.1.229"><script src="audio-output.js?v=1.1.213"></script><script src="msbasic-engine.js?v=1.1.216"></script><script src="piano-key-native-glyphs.js?v=1.1.57"></script><script src="piano-key-staff.js?v=1.1.139"></script><link rel="icon" href="practica.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><title>Práctica · Estudio musical</title><style>:root{color-scheme:light;--bg:#f6f5fb;--paper:#fff;--ink:#221b35;--muted:#665e79;--soft:#ece8f3;--accent:#6745cf;--accent-dark:#5134aa;--tint:#eee8ff;--stage:#1b1430;--stage-grid:#352b4c;--green:#107e65;--shadow:0 12px 35px #35245c0a;--radius:21px;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,input,select{font:inherit}button{cursor:pointer}button:disabled,select:disabled,input:disabled{opacity:.55;cursor:not-allowed}[hidden]{display:none!important}a{color:var(--accent-dark)}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #9a7eff;outline-offset:3px}input,select{color:var(--ink);border:1px solid #ded7ea;border-radius:10px;background:#fff;padding:7px;min-width:0}select{max-width:100%}.top{background:#ffffffed;border-bottom:1px solid var(--soft);position:relative;z-index:1}.top-inner{max-width:1180px;margin:auto;height:70px;padding:0 24px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}.brand{display:flex;justify-self:start;align-items:center;gap:12px;color:var(--ink);font-weight:770;font-size:23px;background:none;border:0;padding:0;letter-spacing:-.7px}.brand small{font-size:10px;font-weight:650;letter-spacing:.13em;color:var(--muted);margin-left:7px}.mark{display:grid;place-items:center;height:39px;width:39px;background:#231633;color:#cbbaff;border-radius:14px;box-shadow:0 4px 10px #2c194134}.tabs{display:flex;gap:5px;background:#f3f0f9;padding:4px;border-radius:13px}.tabs button,.segments button{border:0;background:none;color:var(--muted);border-radius:9px;padding:9px 13px;font-size:13px;font-weight:660;white-space:nowrap}.tabs .active{background:#fff;color:var(--accent-dark);box-shadow:0 1px 5px #37256315}.icon{width:37px;height:37px;border:1px solid var(--soft);border-radius:12px;background:#fff;color:var(--muted);font-weight:740;font-size:17px;display:inline-grid;place-items:center}.top .icon{justify-self:end}.shell{max-width:1180px;margin:auto;padding:28px 24px 12px}.app-grid{display:grid;grid-template-columns:257px minmax(0,1fr);gap:22px;align-items:start}.card{border:1px solid #eae5f1;border-radius:var(--radius);background:var(--paper);box-shadow:var(--shadow)}.library{padding:21px 17px}.overline{font-size:10px;font-weight:790;letter-spacing:.14em;color:#735ba2;line-height:1.55}.minidot{display:inline-block;width:7px;height:7px;margin:0 4px 1px 0;border-radius:99px;background:#9372ed}.library-title{display:flex;align-items:center;justify-content:space-between;margin:9px 0 13px}.library-title h2,h2{font-size:23px;margin:0;letter-spacing:-.65px}.tiny-number{background:var(--tint);border-radius:9px;padding:4px 8px;color:var(--accent-dark);font-size:12px;font-weight:740}.segments{display:inline-flex;gap:3px;padding:3px;background:#f3f0f8;border-radius:12px;max-width:100%;flex-wrap:wrap}.segments button{font-size:12px;padding:7px 9px}.segments button.selected{background:#fff;color:var(--accent-dark);box-shadow:0 1px 5px #37256315}.pieces{list-style:none;padding:0;margin:13px 0;display:grid;gap:5px;max-height:430px;overflow:auto}.piece{width:100%;display:flex;align-items:center;text-align:left;gap:9px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--ink);padding:8px}.piece.selected{border-color:#e4d7ff;background:#f4eeff}.piece:hover{background:#f5f2fa}.piece-mark{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;color:#6042ae;background:#ede6f8;font-size:15px}.piece-data{min-width:0}.piece-data strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}.piece-data small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.button{border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:730;text-decoration:none;padding:10px 14px;min-height:42px;border-radius:12px;white-space:nowrap}.button.primary{color:white;background:var(--accent);box-shadow:0 4px 10px #6745cf32}.button.primary:hover{background:var(--accent-dark)}.button.secondary{color:var(--accent-dark);background:#f3efff;border-color:#e8dfff}.button.plain{background:transparent;color:var(--accent-dark);border-color:#eae5f1}.wide{width:100%}.text-button{border:0;background:none;color:var(--accent-dark);font-size:12px;font-weight:680;padding:4px 2px;text-align:left}.small{font-size:12px;line-height:1.5}.library-note{margin:8px 0;color:var(--muted)}.work{min-width:0;display:grid;gap:12px}.work-head{position:relative;padding:2px 0 1px}.work-head .guide{position:absolute;right:0;top:3px}.work-head h1{font-size:clamp(28px,4vw,47px);letter-spacing:-.055em;font-weight:785;margin:5px 135px 5px 0;line-height:1.03;overflow-wrap:anywhere}.muted{color:var(--muted)}#pieceMeta{margin:5px 0 0;font-size:13px}.track-row{margin-top:9px;display:flex;gap:8px;align-items:center;font-size:12px;font-weight:680}.warning{color:#8e4a12;margin:7px 0 0}.stage{overflow:hidden;background:var(--stage);color:#ede8fb;border-color:#302740}.stage-top{padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:4px;border-bottom:1px solid var(--stage-grid)}.stage .segments{background:#2c2240}.stage .segments button{color:#d6cbe9}.stage .segments button.selected{background:#4b3969;color:#fff}.stage-details{display:flex;align-items:center;gap:6px;font-size:11px;color:#d9cdef;white-space:nowrap}.dark-icon{width:30px;height:30px;background:#2c2240;border-color:#4b3966;color:#eee4ff}.canvas-wrap{height:clamp(195px,31vh,340px);position:relative;overflow:hidden;isolation:isolate}canvas{width:100%;height:100%;display:block}.overlay{position:absolute;inset:0;display:grid;place-content:center;background:#1a102a9c;pointer-events:none}.overlay strong{font-size:58px;color:#fff;text-shadow:0 2px 18px #3a1967}.next-pill{position:absolute;left:8px;top:8px;font-size:11px;border-radius:11px;padding:5px 8px;background:#2b2043d9;color:#e9d9ff;pointer-events:none;max-width:calc(100% - 16px);text-overflow:ellipsis;overflow:hidden;white-space:nowrap}.next-pill:empty{display:none}.keyboard{height:92px;position:relative;isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none;background:#d3c8e9;display:flex}.pkey{position:absolute;top:0;padding:0;touch-action:none;border-radius:0 0 6px 6px;appearance:none;font-size:11px;font-weight:740;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px}.pkey.white{height:100%;border:1px solid #b9aecb;background:linear-gradient(180deg,#f5f0ff,#fff 66%);color:#675483;z-index:1}.pkey.black{height:62%;background:linear-gradient(180deg,#352946,#21172e);color:#e1d3f0;border:1px solid #160d20;z-index:2;box-shadow:0 3px 4px #1c102548;font-size:9px}.pkey.target.white{background:#dbccff;color:#412682}.pkey.target.black{background:#7150ba}.pkey.down{background:#9e7aff!important;color:#221636!important}.stage-foot{min-height:33px;padding:7px 10px;display:flex;align-items:center;gap:8px;font-size:11px;color:#cfc1e4}.stage-foot #status{flex:1}.stage-foot #liveMic{color:#84e4c4}.transport{padding:9px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.tempo{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;margin-left:auto;color:var(--muted)}.tempo input{width:56px;padding:6px 4px;text-align:center}.beat-lights{margin-left:6px;display:flex;gap:4px;max-width:105px;overflow:hidden}.beat-lights i{width:7px;height:7px;border-radius:50%;background:#dfd7ec;flex:none}.beat-lights i.on{background:#7c56e7;box-shadow:0 0 0 2px #e4d7ff}.settings,.reference{padding:14px}.setting-row,.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.setting-row .segments{margin-top:5px}.setting-row #micConfig{font-size:11px;display:grid;gap:5px}.mode-label{margin:12px 0 5px}.level-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.level{display:grid;gap:4px;text-align:left;padding:9px;border:1px solid var(--soft);background:white;color:var(--ink);border-radius:12px}.level.selected{background:#f4eeff;border-color:#cbb6ff}.level span{font-size:10px;color:var(--accent-dark);font-weight:740}.level strong{font-size:12px}.level small{color:var(--muted);font-size:11px;line-height:1.3}.settings #settingsHint{margin:8px 0 0}.result,.ranking{padding:20px}.ranking h1,.result h2{margin:4px 0;font-size:34px;letter-spacing:-.045em}.rank-filters{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.rank-filters label{display:grid;gap:4px;font-size:12px;font-weight:700}.rank-filters select{max-width:250px}.rank-row{display:grid;grid-template-columns:25px minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--soft);padding:11px 0}.rank-row strong,.rank-row small{overflow-wrap:anywhere}.rank-row small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.rank-row .value{color:var(--accent-dark);font-weight:790}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.metric{background:#f6f2fd;padding:9px;border-radius:12px;min-width:0}.metric strong,.metric small{display:block}.metric strong{font-size:23px;color:var(--accent-dark)}.metric small{font-size:11px;color:var(--muted)}.save-row{display:flex;gap:5px;flex-wrap:wrap}.save-row input{min-height:40px}.detail-list{max-height:220px;overflow:auto;margin:8px 0}.detail-list li{font-size:12px;margin:4px 0}.reference img{max-width:100%;max-height:65vh;display:block;margin:auto;border-radius:10px}.reference .row div:first-child{flex:1;min-width:0}.reference h2{overflow-wrap:anywhere}.toast{position:fixed;z-index:7;bottom:max(15px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#2c2140;color:#fff;padding:12px 15px;border-radius:13px;box-shadow:0 7px 20px #0004;max-width:calc(100vw - 20px);width:max-content;font-size:13px;line-height:1.5}dialog{border:1px solid var(--soft);border-radius:20px;padding:19px;color:var(--ink);width:min(500px,calc(100vw - 28px))}dialog::backdrop{background:#21153277}dialog .close{float:right}dialog li,dialog p{font-size:14px;line-height:1.55;margin-bottom:8px}footer{display:flex;justify-content:space-between;gap:7px;font-size:11px;color:var(--muted);padding:17px 0}.error{color:#a12739}
 @media(max-width:800px){.brand small{display:none}.shell{padding:17px 12px 6px}.top-inner{height:61px;padding:0 12px}.app-grid{grid-template-columns:minmax(0,1fr);gap:11px}.work{grid-row:1;gap:8px}.library{padding:13px}.pieces{grid-template-columns:repeat(2,minmax(0,1fr))}.work-head h1{font-size:32px}.canvas-wrap{height:clamp(150px,27vh,270px)}.keyboard{height:90px}#keyHelp{display:none}}
 @media(max-width:370px){.work-head h1{font-size:28px;margin-right:101px}.guide{padding:6px;font-size:11px}.top-inner{padding:0 7px}.shell{padding-left:6px;padding-right:6px}.stage-details{gap:4px}.tempo{margin-left:0}.setting-row{align-items:flex-start;flex-wrap:wrap}.canvas-wrap{height:155px}.pkey{font-size:9px}.level{padding:6px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
@@ -669,11 +669,11 @@ body[data-flow=player] #playerOptionsDialog{max-height:88vh;max-height:88dvh;ove
       <button id="libraryMoreRows" type="button" class="button secondary" hidden></button><input id="files" type="file" accept=".mid,.midi,.xml,.musicxml,.mxl,.mscz,.mscx,.pdf,.practica-partituras,.practica-libro,.parc,.prac,.json,image/*" hidden>
     </aside>
     <section class="work" aria-labelledby="pieceTitle">
-      <div id="flowSteps"><button class="text-button flow-back" id="backToCatalog" type="button">Cambiar partitura</button><span class="overline" id="setupLabel"></span></div><div class="work-head" id="flowHeading"><span class="flow-chip" id="flowInstrument"></span><h1 id="pieceTitle"></h1><p id="pieceMeta" class="muted"></p><p id="reductionNotice" class="small muted" role="status" hidden></p><button class="text-button" type="button" id="adaptationExport" hidden>Descargar adaptación · MusicXML</button><div id="pianistRolePanel" class="pianist-role-panel" hidden><label class="pianist-role-toggle"><input type="checkbox" id="pianistRoleChoice" aria-describedby="pianistRoleHint"><span><strong>Pianista acompañante</strong><small>Interpreta el piano mientras suena el instrumento solista.</small></span></label><p class="small muted" id="pianistRoleHint"></p></div><div id="trackRow" class="track-row" hidden><label for="track">Parte</label><select id="track"></select></div><div id="practiceKey" hidden>
+      <div id="flowSteps"><button class="text-button flow-back" id="backToCatalog" type="button">Cambiar partitura</button><span class="overline" id="setupLabel"></span></div><div class="work-head" id="flowHeading"><span class="flow-chip" id="flowInstrument"></span><h1 id="pieceTitle"></h1><p id="pieceMeta" class="muted"></p><p id="reductionNotice" class="small muted" role="status" hidden></p><button class="text-button" type="button" id="adaptationExport" hidden>Descargar adaptación</button><div id="pianistRolePanel" class="pianist-role-panel" hidden><label class="pianist-role-toggle"><input type="checkbox" id="pianistRoleChoice" aria-describedby="pianistRoleHint"><span><strong>Pianista acompañante</strong><small>Interpreta el piano mientras suena el instrumento solista.</small></span></label><p class="small muted" id="pianistRoleHint"></p></div><div id="trackRow" class="track-row" hidden><label for="track">Parte</label><select id="track"></select></div><div id="practiceKey" hidden>
 <label><input type="checkbox" id="practiceToC" aria-describedby="practiceKeyHint"> Transportar a Do mayor</label>
 <label id="sourceKeyRow" hidden>Armadura original<select id="sourceKey"></select></label>
 <span class="small muted" id="practiceKeyHint"></span></div><p id="warning" class="small warning" hidden></p></div>
-      <section id="voicePanel" hidden><h3>Canto y solfeo</h3><label>Nivel de afinación<select id="voiceDifficulty"><option value="easy">Fácil · ±50 cents</option><option value="medium">Intermedio · ±35 cents</option><option value="advanced">Avanzado · ±20 cents</option></select></label><label class="voice-check"><input id="voiceExact" type="checkbox"> Exigir la octava escrita</label><label>Dibujo de voz<select id="voiceDisplay"><option value="bars">Barras glass</option><option value="curve">Curva de afinación</option></select></label><label id="voiceVerseWrap" hidden>Estrofa<select id="voiceVerse"></select></label><label>Umbral de voz <output id="voiceThresholdValue">Automático</output><input id="voiceThreshold" type="range" min="0" max="40" step="1" value="0"></label><p class="small muted">La octava libre admite voces graves y agudas. Sube el umbral si el micrófono recoge el altavoz; bájalo para sonidos suaves. Usa auriculares o micrófono externo si puedes.</p></section><section id="modePanel"><h2>Cómo practicar</h2><div id="practiceChoices"><button type="button" class="pract-choice" data-pract-mode="notes" aria-pressed="true"><strong>Solo notas</strong><small>La partitura te espera.</small></button><button type="button" class="pract-choice" data-pract-mode="rhythm" aria-pressed="false"><strong>Ritmo</strong><small>Sigue el tempo indicado y respeta las duraciones.</small></button><button type="button" class="pract-choice" data-pract-mode="pulse" aria-pressed="false"><strong>Práctica completa</strong><small>Pulso fijo. La partitura no se para.</small></button><button type="button" class="pract-choice" id="expressionMode" data-pract-mode="expression" aria-pressed="false" hidden><strong>Reto de expresión</strong><small>Articulación y matices con micrófono.</small></button></div>
+      <section id="voicePanel" hidden><h3>Canto y solfeo</h3><label>Nivel de afinación<select id="voiceDifficulty"><option value="easy">Fácil · ±50 cents</option><option value="medium">Intermedio · ±35 cents</option><option value="advanced">Avanzado · ±20 cents</option></select></label><label class="voice-check"><input id="voiceExact" type="checkbox"> Exigir la octava escrita</label><label>Dibujo de voz<select id="voiceDisplay"><option value="bars">Barras glass</option><option value="curve">Curva de afinación</option></select></label><label id="voiceVerseWrap" hidden>Estrofa<select id="voiceVerse"></select></label><label>Umbral de voz <output id="voiceThresholdValue">Automático</output><input id="voiceThreshold" type="range" min="0" max="40" step="1" value="0"></label><p class="small muted">La octava libre admite voces graves y agudas. Sube el umbral si el micrófono recoge el altavoz; bájalo para sonidos suaves. Usa auriculares o micrófono externo si puedes.</p></section><section id="modePanel"><h2>Cómo practicar</h2><div id="practiceChoices"><button type="button" class="pract-choice" data-pract-mode="notes" aria-pressed="true"><strong>Solo notas</strong><small>La partitura te espera.</small></button><button type="button" class="pract-choice" data-pract-mode="rhythm" aria-pressed="false"><strong>Ritmo</strong><small>Sigue el tempo indicado y respeta las duraciones.</small></button><button type="button" class="pract-choice" data-pract-mode="pulse" aria-pressed="false"><strong>Práctica completa</strong><small>Pulso fijo. La partitura no se para.</small></button><button type="button" class="pract-choice" id="expressionMode" data-pract-mode="expression" aria-pressed="false" hidden><strong>Reto de expresión</strong><small>Articulación y matices con micrófono.</small></button><button type="button" class="pract-choice" id="freeBackingMode" data-pract-mode="backing" aria-pressed="false" hidden><strong>Tocar con acompañamiento</strong><small>Escucha las otras pistas y toca siguiendo la partitura. Sin micrófono ni puntuación.</small></button></div>
 <div class="tempo-panel" id="tempoPanel" hidden>
  <div class="tempo-caption"><strong>Tempo de práctica</strong><output id="tempoRead" for="bpm">♩ = 84</output></div>
  <div class="tempo-edit"><button class="icon" id="tempoDown" type="button" aria-label="Bajar cinco pulsaciones">−</button><label class="sr-only" for="bpm">Tempo en negras por minuto</label><input id="bpm" type="number" min="35" max="220" inputmode="numeric" value="80"><button class="icon" id="tempoUp" type="button" aria-label="Subir cinco pulsaciones">+</button><button id="tempoReset" class="button plain" type="button">Original</button></div>
@@ -743,7 +743,7 @@ body[data-flow=player] #playerOptionsDialog{max-height:88vh;max-height:88dvh;ove
 </div>
 <section id="rankingPage" hidden class="card ranking"><button class="text-button flow-back" data-back="home" type="button">Menú principal</button><div class="overline"><span class="minidot"></span> MARCAS DE ESTE DISPOSITIVO</div><h1>Récords</h1><p class="muted" id="rankIntro">Tu actividad y mejores marcas en este dispositivo.</p><div id="rankModalities" role="group" aria-label="Modalidad de récords"><button type="button" data-rank-flow="lesson" aria-pressed="true">Práctica</button><button type="button" data-rank-flow="recital" aria-pressed="false">Recital</button><button type="button" data-rank-flow="arcade" aria-pressed="false">Arcade</button><button type="button" data-rank-flow="expression" aria-pressed="false">Expresión</button></div><div class="rank-level-select"><label for="rankLevel">Nivel de la partitura</label><select id="rankLevel"><option value="all">Todos los niveles</option></select></div><div class="rank-tabs" role="tablist" aria-label="Tipo de consulta"><button id="rankTabSummary" role="tab" aria-selected="false" aria-controls="rankSummaryPanel" tabindex="-1" type="button">Resumen</button><button id="rankTabMarks" role="tab" aria-selected="true" aria-controls="rankMarksPanel" type="button">Mejores marcas</button><button id="rankTabHistory" role="tab" aria-selected="false" aria-controls="rankHistoryPanel" tabindex="-1" type="button">Historial y evolución</button></div><details id="rankFilterPanel" class="rank-filter-panel"><summary><span class="rank-filter-name"><strong>Filtros</strong><span id="rankActiveFilters" class="small muted"></span></span><span class="rank-filter-chevron" aria-hidden="true">⌄</span></summary><div class="rank-filter-body"><div class="rank-filters"><label id="rankScopeWrap">Registros <select id="rankScope"><option value="user">Mi usuario</option><option value="all">Todos los usuarios</option><option value="legacy">Marcas anteriores</option></select></label><label>Instrumento <select id="rankInstrument"></select></label><label>Pieza <select id="rankPiece"></select></label><label hidden>Modalidad <select id="rankFlow"><option value="all">Todas</option><option value="lesson">Práctica</option><option value="recital">Recital</option><option value="expression">Reto de expresión</option><option value="arcade">Arcade</option></select></label><label>Modo <select id="rankMode"><option value="all">Todos</option><option value="notes">Solo notas</option><option value="rhythm">Ritmo</option><option value="pulse">Práctica completa</option></select></label></div><details class="rank-advanced"><summary>Filtros avanzados</summary><div class="rank-filters rank-filters-advanced"><label id="rankHandsWrap" hidden>Manos <select id="rankHands"><option value="all">Todas</option><option>Mano derecha</option><option>Mano izquierda</option><option>Ambas manos</option></select></label><label>Entrada <select id="rankInput"><option value="all">Todas</option><option value="touch">Piano táctil</option><option value="mic">Micrófono</option><option value="midi">Teclado USB · MIDI</option></select></label><label id="rankCriterionWrap">Evaluación <select id="rankCriterion"><option value="all">Todos los criterios</option><option value="current">Precisión actual</option><option value="previous">Criterios anteriores</option></select></label><label id="rankDifficultyWrap">Exigencia <select id="rankDifficulty"><option value="all">Todas</option><option value="flexible">Flexible</option><option value="balanced">Equilibrada</option><option value="expert">Experta</option></select></label><label id="rankTempoWrap">Tempo <select id="rankTempo"><option value="all">Todos</option></select></label></div></details><button id="rankFilterDone" type="button" class="button secondary">Listo</button></div></details><section id="rankMarksPanel" role="tabpanel" aria-labelledby="rankTabMarks"><h2 class="rank-section-heading">Mejores marcas</h2><p id="rankFairness" class="small muted">Compara únicamente piezas, modos, entradas, tempos y criterios iguales.</p><div id="rankList"></div></section><section id="rankSummaryPanel" role="tabpanel" aria-labelledby="rankTabSummary" hidden><h2 class="rank-section-heading" id="rankActivityTitle">Actividad de hoy</h2><p id="rankSummaryFairness" class="small muted"></p><div id="rankTopList"></div><div id="rankSummary" hidden></div></section>
 <section id="rankHistoryPanel" class="rank-trend" role="tabpanel" aria-labelledby="rankTabHistory" hidden><h2 id="rankTrendTitle">Evolución</h2><p class="muted small">Compara hasta 50 intentos del mismo alumno con la misma pieza, instrumento y configuración.</p><label for="rankSeries">Alumno y serie</label><select id="rankSeries"></select><div id="rankGraph"></div></section></section>
-<footer>© Práctica · Estudio musical <small class="app-version">v1.1.228</small> <span>El micrófono solo se activa al probarlo, afinar o tocar. · <a href="./sounds/ATTRIBUTION.txt" target="_blank" rel="noopener">Créditos de los sonidos</a></span></footer>
+<footer>© Práctica · Estudio musical <small class="app-version">v1.1.229</small> <span>El micrófono solo se activa al probarlo, afinar o tocar. · <a href="./sounds/ATTRIBUTION.txt" target="_blank" rel="noopener">Créditos de los sonidos</a></span></footer>
 </main>
 <div id="scoreIntro" hidden role="dialog" aria-modal="true" aria-labelledby="scoreIntroTitle" aria-describedby="scoreIntroSubtitle scoreIntroAuthor">
  <section class="score-intro-card" aria-labelledby="scoreIntroTitle">
@@ -2339,7 +2339,7 @@ function timeline(piece){
 root.PulsoTimeline=Object.freeze({timeline});
 })(typeof window==='object'?window:globalThis);
 </script><script>window.PulsoBank = {"songs":[{"id":"demo","title":"Primeros pasos","author":"Ejercicio original · MIDI de prueba","diff":"Fácil","bpm":84,"meter":[4,4],"tracks":[{"name":"Melodía","notes":[{"midi":60,"beat":0,"duration":1},{"midi":62,"beat":1,"duration":1},{"midi":64,"beat":2,"duration":1},{"midi":65,"beat":3,"duration":1},{"midi":67,"beat":4,"duration":1},{"midi":65,"beat":5,"duration":1},{"midi":64,"beat":6,"duration":1},{"midi":62,"beat":7,"duration":1},{"midi":60,"beat":8,"duration":2}]}]},{"id":"twinkle","title":"Estrellita","author":"Melodía tradicional · fragmento","diff":"Fácil","bpm":88,"meter":[4,4],"tracks":[{"name":"Melodía","notes":[{"midi":60,"beat":0,"duration":1},{"midi":60,"beat":1,"duration":1},{"midi":67,"beat":2,"duration":1},{"midi":67,"beat":3,"duration":1},{"midi":69,"beat":4,"duration":1},{"midi":69,"beat":5,"duration":1},{"midi":67,"beat":6,"duration":2},{"midi":65,"beat":8,"duration":1},{"midi":65,"beat":9,"duration":1},{"midi":64,"beat":10,"duration":1},{"midi":64,"beat":11,"duration":1},{"midi":62,"beat":12,"duration":1},{"midi":62,"beat":13,"duration":1},{"midi":60,"beat":14,"duration":2}]}]},{"id":"ode","title":"Himno a la alegría","author":"L. van Beethoven · fragmento","diff":"Fácil","bpm":90,"meter":[4,4],"tracks":[{"name":"Melodía","notes":[{"midi":64,"beat":0,"duration":1},{"midi":64,"beat":1,"duration":1},{"midi":65,"beat":2,"duration":1},{"midi":67,"beat":3,"duration":1},{"midi":67,"beat":4,"duration":1},{"midi":65,"beat":5,"duration":1},{"midi":64,"beat":6,"duration":1},{"midi":62,"beat":7,"duration":1},{"midi":60,"beat":8,"duration":1},{"midi":60,"beat":9,"duration":1},{"midi":62,"beat":10,"duration":1},{"midi":64,"beat":11,"duration":1},{"midi":64,"beat":12,"duration":1.5},{"midi":62,"beat":13.5,"duration":0.5},{"midi":62,"beat":14.0,"duration":2}]}]},{"id":"frere","title":"Frère Jacques","author":"Melodía tradicional · fragmento","diff":"Fácil","bpm":90,"meter":[4,4],"tracks":[{"name":"Melodía","notes":[{"midi":60,"beat":0,"duration":1},{"midi":62,"beat":1,"duration":1},{"midi":64,"beat":2,"duration":1},{"midi":60,"beat":3,"duration":1},{"midi":60,"beat":4,"duration":1},{"midi":62,"beat":5,"duration":1},{"midi":64,"beat":6,"duration":1},{"midi":60,"beat":7,"duration":1},{"midi":64,"beat":8,"duration":1},{"midi":65,"beat":9,"duration":1},{"midi":67,"beat":10,"duration":2},{"midi":64,"beat":12,"duration":1},{"midi":65,"beat":13,"duration":1},{"midi":67,"beat":14,"duration":2}]}]},{"id":"waltz","title":"Vals en tres","author":"Ejercicio original · acentos","diff":"Intermedio","bpm":86,"meter":[3,4],"tracks":[{"name":"Melodía","notes":[{"midi":60,"beat":0,"duration":1},{"midi":64,"beat":1,"duration":1},{"midi":67,"beat":2,"duration":1},{"midi":72,"beat":3,"duration":1.5},{"midi":71,"beat":4.5,"duration":0.5},{"midi":69,"beat":5.0,"duration":1},{"midi":67,"beat":6.0,"duration":2},{"midi":64,"beat":9.0,"duration":1},{"midi":65,"beat":10.0,"duration":0.5},{"midi":62,"beat":10.5,"duration":0.5},{"midi":60,"beat":11.0,"duration":1}]}]},{"id":"eighths","title":"Corcheas al paso","author":"Ejercicio original · subdivisión","diff":"Intermedio","bpm":84,"meter":[4,4],"tracks":[{"name":"Melodía","notes":[{"midi":60,"beat":0,"duration":0.5},{"midi":62,"beat":0.5,"duration":0.5},{"midi":64,"beat":1.0,"duration":0.5},{"midi":65,"beat":1.5,"duration":0.5},{"midi":67,"beat":2.0,"duration":1},{"midi":67,"beat":3.5,"duration":0.5},{"midi":65,"beat":4.0,"duration":0.5},{"midi":64,"beat":4.5,"duration":0.5},{"midi":62,"beat":5.0,"duration":1},{"midi":64,"beat":6.0,"duration":0.5},{"midi":65,"beat":6.5,"duration":0.5},{"midi":64,"beat":7.0,"duration":0.5},{"midi":62,"beat":7.5,"duration":0.5},{"midi":60,"beat":8.0,"duration":2}]}]},{"id":"minuet","title":"Minueto en sol","author":"C. Petzold · fragmento adaptado","diff":"Intermedio","bpm":96,"meter":[3,4],"tracks":[{"name":"Melodía","notes":[{"midi":74,"beat":0,"duration":1},{"midi":67,"beat":1,"duration":0.5},{"midi":69,"beat":1.5,"duration":0.5},{"midi":71,"beat":2.0,"duration":0.5},{"midi":72,"beat":2.5,"duration":0.5},{"midi":74,"beat":3.0,"duration":1},{"midi":67,"beat":4.0,"duration":1},{"midi":67,"beat":5.0,"duration":1},{"midi":76,"beat":6.0,"duration":1},{"midi":72,"beat":7.0,"duration":0.5},{"midi":74,"beat":7.5,"duration":0.5},{"midi":76,"beat":8.0,"duration":0.5},{"midi":78,"beat":8.5,"duration":0.5},{"midi":79,"beat":9.0,"duration":1},{"midi":67,"beat":10.0,"duration":1},{"midi":67,"beat":11.0,"duration":1}]}]},{"id":"chords","title":"Dos manos","author":"Ejercicio original · acordes","diff":"Intermedio","bpm":75,"meter":[4,4],"tracks":[{"name":"Ambas manos","notes":[{"midi":48,"beat":0,"duration":2},{"midi":60,"beat":0,"duration":1},{"midi":64,"beat":1,"duration":1},{"midi":50,"beat":2,"duration":2},{"midi":67,"beat":2,"duration":1},{"midi":62,"beat":3,"duration":1},{"midi":53,"beat":4,"duration":2},{"midi":65,"beat":4,"duration":1},{"midi":69,"beat":5,"duration":1},{"midi":55,"beat":6,"duration":2},{"midi":60,"beat":6,"duration":1},{"midi":64,"beat":7,"duration":1},{"midi":48,"beat":8,"duration":2},{"midi":67,"beat":8,"duration":2}]},{"name":"Mano derecha","notes":[{"midi":60,"beat":0,"duration":1},{"midi":64,"beat":1,"duration":1},{"midi":67,"beat":2,"duration":1},{"midi":62,"beat":3,"duration":1},{"midi":65,"beat":4,"duration":1},{"midi":69,"beat":5,"duration":1},{"midi":60,"beat":6,"duration":1},{"midi":64,"beat":7,"duration":1},{"midi":67,"beat":8,"duration":2}]},{"name":"Mano izquierda","notes":[{"midi":48,"beat":0,"duration":2},{"midi":50,"beat":2,"duration":2},{"midi":53,"beat":4,"duration":2},{"midi":55,"beat":6,"duration":2},{"midi":48,"beat":8,"duration":2}]}]},{"id":"jingle-bells","title":"Jingle Bells","author":"James Lord Pierpont · arreglo a una voz","diff":"Fácil","bpm":76,"meter":[4,4],"fifths":0,"tracks":[{"name":"Melodía","notes":[{"midi":67,"beat":0,"duration":0.5},{"midi":76,"beat":0.5,"duration":0.5},{"midi":74,"beat":1.0,"duration":0.5},{"midi":72,"beat":1.5,"duration":0.5},{"midi":67,"beat":2.0,"duration":1},{"midi":67,"beat":3.5,"duration":0.25},{"midi":67,"beat":3.75,"duration":0.25},{"midi":67,"beat":4.0,"duration":0.5},{"midi":76,"beat":4.5,"duration":0.5},{"midi":74,"beat":5.0,"duration":0.5},{"midi":72,"beat":5.5,"duration":0.5},{"midi":69,"beat":6.0,"duration":1},{"midi":69,"beat":7.5,"duration":0.5},{"midi":69,"beat":8.0,"duration":0.5},{"midi":77,"beat":8.5,"duration":0.5},{"midi":76,"beat":9.0,"duration":0.5},{"midi":74,"beat":9.5,"duration":0.5},{"midi":71,"beat":10.0,"duration":1},{"midi":71,"beat":11.5,"duration":0.5},{"midi":79,"beat":12.0,"duration":0.5},{"midi":79,"beat":12.5,"duration":0.5},{"midi":77,"beat":13.0,"duration":0.5},{"midi":74,"beat":13.5,"duration":0.5},{"midi":76,"beat":14.0,"duration":1.5},{"midi":67,"beat":15.5,"duration":0.5},{"midi":67,"beat":16.0,"duration":0.5},{"midi":76,"beat":16.5,"duration":0.5},{"midi":74,"beat":17.0,"duration":0.5},{"midi":72,"beat":17.5,"duration":0.5},{"midi":67,"beat":18.0,"duration":1},{"midi":67,"beat":19.5,"duration":0.5},{"midi":67,"beat":20.0,"duration":0.5},{"midi":76,"beat":20.5,"duration":0.5},{"midi":74,"beat":21.0,"duration":0.5},{"midi":72,"beat":21.5,"duration":0.5},{"midi":69,"beat":22.0,"duration":1},{"midi":69,"beat":23.5,"duration":0.5},{"midi":69,"beat":24.0,"duration":0.5},{"midi":77,"beat":24.5,"duration":0.5},{"midi":76,"beat":25.0,"duration":0.5},{"midi":74,"beat":25.5,"duration":0.5},{"midi":79,"beat":26.0,"duration":0.5},{"midi":79,"beat":26.5,"duration":0.5},{"midi":79,"beat":27.0,"duration":0.5},{"midi":79,"beat":27.5,"duration":0.5},{"midi":81,"beat":28.0,"duration":0.5},{"midi":79,"beat":28.5,"duration":0.5},{"midi":77,"beat":29.0,"duration":0.5},{"midi":74,"beat":29.5,"duration":0.5},{"midi":72,"beat":30.0,"duration":1.5},{"midi":76,"beat":32.0,"duration":0.5},{"midi":76,"beat":32.5,"duration":0.5},{"midi":76,"beat":33.0,"duration":1},{"midi":76,"beat":34.0,"duration":0.5},{"midi":76,"beat":34.5,"duration":0.5},{"midi":76,"beat":35.0,"duration":1},{"midi":76,"beat":36.0,"duration":0.5},{"midi":79,"beat":36.5,"duration":0.5},{"midi":72,"beat":37.0,"duration":0.75},{"midi":74,"beat":37.75,"duration":0.25},{"midi":76,"beat":38.0,"duration":1},{"midi":77,"beat":40.0,"duration":0.5},{"midi":77,"beat":40.5,"duration":0.5},{"midi":77,"beat":41.0,"duration":0.75},{"midi":77,"beat":41.75,"duration":0.25},{"midi":77,"beat":42.0,"duration":0.5},{"midi":76,"beat":42.5,"duration":0.5},{"midi":76,"beat":43.0,"duration":0.5},{"midi":76,"beat":43.5,"duration":0.25},{"midi":76,"beat":43.75,"duration":0.25},{"midi":76,"beat":44.0,"duration":0.5},{"midi":74,"beat":44.5,"duration":0.5},{"midi":74,"beat":45.0,"duration":0.5},{"midi":76,"beat":45.5,"duration":0.5},{"midi":74,"beat":46.0,"duration":1},{"midi":79,"beat":47.0,"duration":1},{"midi":76,"beat":48.0,"duration":0.5},{"midi":76,"beat":48.5,"duration":0.5},{"midi":76,"beat":49.0,"duration":1},{"midi":76,"beat":50.0,"duration":0.5},{"midi":76,"beat":50.5,"duration":0.5},{"midi":76,"beat":51.0,"duration":1},{"midi":76,"beat":52.0,"duration":0.5},{"midi":79,"beat":52.5,"duration":0.5},{"midi":72,"beat":53.0,"duration":0.75},{"midi":74,"beat":53.75,"duration":0.25},{"midi":76,"beat":54.0,"duration":1},{"midi":77,"beat":56.0,"duration":0.5},{"midi":77,"beat":56.5,"duration":0.5},{"midi":77,"beat":57.0,"duration":0.75},{"midi":77,"beat":57.75,"duration":0.25},{"midi":77,"beat":58.0,"duration":0.5},{"midi":76,"beat":58.5,"duration":0.5},{"midi":76,"beat":59.0,"duration":0.5},{"midi":76,"beat":59.5,"duration":0.25},{"midi":76,"beat":59.75,"duration":0.25},{"midi":79,"beat":60.0,"duration":0.5},{"midi":79,"beat":60.5,"duration":0.5},{"midi":77,"beat":61.0,"duration":0.5},{"midi":74,"beat":61.5,"duration":0.5},{"midi":72,"beat":62.0,"duration":2}]}]},{"id":"carol-of-the-bells","title":"Carol of the Bells (Shchedryk)","author":"Mykola Leontovych · arreglo a una voz","diff":"Intermedio","bpm":108,"meter":[3,4],"fifths":-2,"tracks":[{"name":"Melodía","notes":[{"midi":70,"beat":0,"duration":1},{"midi":69,"beat":1,"duration":0.5},{"midi":70,"beat":1.5,"duration":0.5},{"midi":67,"beat":2.0,"duration":1},{"midi":70,"beat":3.0,"duration":1},{"midi":69,"beat":4.0,"duration":0.5},{"midi":70,"beat":4.5,"duration":0.5},{"midi":67,"beat":5.0,"duration":1},{"midi":70,"beat":6.0,"duration":1},{"midi":69,"beat":7.0,"duration":0.5},{"midi":70,"beat":7.5,"duration":0.5},{"midi":67,"beat":8.0,"duration":1},{"midi":70,"beat":9.0,"duration":1},{"midi":69,"beat":10.0,"duration":0.5},{"midi":70,"beat":10.5,"duration":0.5},{"midi":67,"beat":11.0,"duration":1},{"midi":70,"beat":12.0,"duration":1},{"midi":69,"beat":13.0,"duration":0.5},{"midi":70,"beat":13.5,"duration":0.5},{"midi":67,"beat":14.0,"duration":1},{"midi":70,"beat":15.0,"duration":1},{"midi":69,"beat":16.0,"duration":0.5},{"midi":70,"beat":16.5,"duration":0.5},{"midi":67,"beat":17.0,"duration":1},{"midi":70,"beat":18.0,"duration":1},{"midi":69,"beat":19.0,"duration":0.5},{"midi":70,"beat":19.5,"duration":0.5},{"midi":67,"beat":20.0,"duration":1},{"midi":70,"beat":21.0,"duration":1},{"midi":69,"beat":22.0,"duration":0.5},{"midi":70,"beat":22.5,"duration":0.5},{"midi":67,"beat":23.0,"duration":1},{"midi":70,"beat":24.0,"duration":1},{"midi":69,"beat":25.0,"duration":0.5},{"midi":70,"beat":25.5,"duration":0.5},{"midi":67,"beat":26.0,"duration":1},{"midi":70,"beat":27.0,"duration":1},{"midi":69,"beat":28.0,"duration":0.5},{"midi":70,"beat":28.5,"duration":0.5},{"midi":67,"beat":29.0,"duration":1},{"midi":70,"beat":30.0,"duration":1},{"midi":69,"beat":31.0,"duration":0.5},{"midi":70,"beat":31.5,"duration":0.5},{"midi":67,"beat":32.0,"duration":1},{"midi":70,"beat":33.0,"duration":1},{"midi":69,"beat":34.0,"duration":0.5},{"midi":70,"beat":34.5,"duration":0.5},{"midi":67,"beat":35.0,"duration":1},{"midi":70,"beat":36.0,"duration":1},{"midi":69,"beat":37.0,"duration":0.5},{"midi":70,"beat":37.5,"duration":0.5},{"midi":67,"beat":38.0,"duration":1},{"midi":70,"beat":39.0,"duration":1},{"midi":69,"beat":40.0,"duration":0.5},{"midi":70,"beat":40.5,"duration":0.5},{"midi":67,"beat":41.0,"duration":1},{"midi":70,"beat":42.0,"duration":1},{"midi":69,"beat":43.0,"duration":0.5},{"midi":70,"beat":43.5,"duration":0.5},{"midi":67,"beat":44.0,"duration":1},{"midi":70,"beat":45.0,"duration":1},{"midi":69,"beat":46.0,"duration":0.5},{"midi":70,"beat":46.5,"duration":0.5},{"midi":67,"beat":47.0,"duration":1},{"midi":74,"beat":48.0,"duration":1},{"midi":72,"beat":49.0,"duration":0.5},{"midi":74,"beat":49.5,"duration":0.5},{"midi":70,"beat":50.0,"duration":1},{"midi":74,"beat":51.0,"duration":1},{"midi":72,"beat":52.0,"duration":0.5},{"midi":74,"beat":52.5,"duration":0.5},{"midi":70,"beat":53.0,"duration":1},{"midi":74,"beat":54.0,"duration":1},{"midi":72,"beat":55.0,"duration":0.5},{"midi":74,"beat":55.5,"duration":0.5},{"midi":70,"beat":56.0,"duration":1},{"midi":74,"beat":57.0,"duration":1},{"midi":72,"beat":58.0,"duration":0.5},{"midi":74,"beat":58.5,"duration":0.5},{"midi":70,"beat":59.0,"duration":1},{"midi":79,"beat":60.0,"duration":1},{"midi":79,"beat":61.0,"duration":0.5},{"midi":79,"beat":61.5,"duration":0.5},{"midi":77,"beat":62.0,"duration":0.5},{"midi":75,"beat":62.5,"duration":0.5},{"midi":74,"beat":63.0,"duration":1},{"midi":74,"beat":64.0,"duration":0.5},{"midi":74,"beat":64.5,"duration":0.5},{"midi":72,"beat":65.0,"duration":0.5},{"midi":70,"beat":65.5,"duration":0.5},{"midi":72,"beat":66.0,"duration":1},{"midi":72,"beat":67.0,"duration":0.5},{"midi":72,"beat":67.5,"duration":0.5},{"midi":74,"beat":68.0,"duration":0.5},{"midi":72,"beat":68.5,"duration":0.5},{"midi":67,"beat":69.0,"duration":1},{"midi":67,"beat":70.0,"duration":0.5},{"midi":67,"beat":70.5,"duration":0.5},{"midi":67,"beat":71.0,"duration":1},{"midi":62,"beat":72.0,"duration":0.5},{"midi":64,"beat":72.5,"duration":0.5},{"midi":66,"beat":73.0,"duration":0.5},{"midi":67,"beat":73.5,"duration":0.5},{"midi":69,"beat":74.0,"duration":0.5},{"midi":70,"beat":74.5,"duration":0.5},{"midi":72,"beat":75.0,"duration":0.5},{"midi":74,"beat":75.5,"duration":0.5},{"midi":72,"beat":76.0,"duration":1},{"midi":70,"beat":77.0,"duration":1},{"midi":62,"beat":78.0,"duration":0.5},{"midi":64,"beat":78.5,"duration":0.5},{"midi":66,"beat":79.0,"duration":0.5},{"midi":67,"beat":79.5,"duration":0.5},{"midi":69,"beat":80.0,"duration":0.5},{"midi":70,"beat":80.5,"duration":0.5},{"midi":72,"beat":81.0,"duration":0.5},{"midi":74,"beat":81.5,"duration":0.5},{"midi":72,"beat":82.0,"duration":1},{"midi":70,"beat":83.0,"duration":1},{"midi":70,"beat":84.0,"duration":1},{"midi":69,"beat":85.0,"duration":0.5},{"midi":70,"beat":85.5,"duration":0.5},{"midi":67,"beat":86.0,"duration":1},{"midi":70,"beat":87.0,"duration":1},{"midi":69,"beat":88.0,"duration":0.5},{"midi":70,"beat":88.5,"duration":0.5},{"midi":67,"beat":89.0,"duration":1},{"midi":70,"beat":90.0,"duration":1},{"midi":69,"beat":91.0,"duration":0.5},{"midi":70,"beat":91.5,"duration":0.5},{"midi":67,"beat":92.0,"duration":1},{"midi":70,"beat":93.0,"duration":1},{"midi":69,"beat":94.0,"duration":0.5},{"midi":70,"beat":94.5,"duration":0.5},{"midi":67,"beat":95.0,"duration":1},{"midi":70,"beat":96.0,"duration":1},{"midi":69,"beat":97.0,"duration":0.5},{"midi":70,"beat":97.5,"duration":0.5},{"midi":67,"beat":98.0,"duration":1},{"midi":70,"beat":99.0,"duration":1},{"midi":69,"beat":100.0,"duration":0.5},{"midi":70,"beat":100.5,"duration":0.5},{"midi":67,"beat":101.0,"duration":1},{"midi":70,"beat":102.0,"duration":1},{"midi":69,"beat":103.0,"duration":0.5},{"midi":70,"beat":103.5,"duration":0.5},{"midi":67,"beat":104.0,"duration":1},{"midi":70,"beat":105.0,"duration":1},{"midi":69,"beat":106.0,"duration":0.5},{"midi":70,"beat":106.5,"duration":0.5},{"midi":67,"beat":107.0,"duration":0.5}]}]}],"demoMidi":"TVRoZAAAAAYAAAABAeBNVHJrAAAAdgD/Aw5QcmltZXJvcyBwYXNvcwD/UQMK5i4A/1gEBAIYCACQPEyDYIA8AACQPkyDYIA+AACQQEyDYIBAAACQQUyDYIBBAACQQ0yDYIBDAACQQUyDYIBBAACQQEyDYIBAAACQPkyDYIA+AACQPEyHQIA8AAD/LwA="};
-</script><script src="library-folders.js?v=1.1.228"></script><script src="piano-polyphonic.js?v=1.1.185"></script><script src="piano-accompaniment.js?v=1.1.213"></script><script src="expressive-melody.js?v=1.1.213"></script><script src="expressive-rubato.js?v=1.1.213"></script><script src="written-harmony.js?v=1.1.109"></script><script src="principal-score.js?v=1.1.79"></script><script src="tie-engraving.js?v=1.1.185"></script><link rel="stylesheet" href="arcade-sequencer.css?v=1.1.185"><script src="arcade-sequencer.js?v=1.1.216"></script><script src="voice-track.js?v=1.1.185"></script><script src="piano-timing.js?v=1.0.12"></script><script src="piano-midi.js?v=1.1.55"></script><script src="midi-output.js?v=1.1.76"></script><script src="score-nav.js?v=1.1.185" defer></script><script src="omr-review.js?v=1.1.17" defer></script><script src="editor-recovery.js?v=1.1.158" defer></script><script>
+</script><script src="library-folders.js?v=1.1.228"></script><script src="piano-polyphonic.js?v=1.1.185"></script><script src="piano-accompaniment.js?v=1.1.213"></script><script src="expressive-melody.js?v=1.1.213"></script><script src="expressive-rubato.js?v=1.1.213"></script><script src="written-harmony.js?v=1.1.109"></script><script src="principal-score.js?v=1.1.229"></script><script src="tie-engraving.js?v=1.1.185"></script><link rel="stylesheet" href="arcade-sequencer.css?v=1.1.185"><script src="arcade-sequencer.js?v=1.1.216"></script><script src="voice-track.js?v=1.1.185"></script><script src="piano-timing.js?v=1.0.12"></script><script src="piano-midi.js?v=1.1.55"></script><script src="midi-output.js?v=1.1.76"></script><script src="score-nav.js?v=1.1.185" defer></script><script src="omr-review.js?v=1.1.17" defer></script><script src="editor-recovery.js?v=1.1.158" defer></script><script>
 (()=>{
  const assets=new Map();
  function load(url,style){
@@ -2368,7 +2368,7 @@ root.PulsoTimeline=Object.freeze({timeline});
   },4000);
  },{once:true});
 })();
-</script><script src="score-editor.js?v=1.1.223" defer></script><script src="editor-workspace.js?v=1.1.223" defer></script><script src="photo-omr.js" defer></script><script src="score-files.js?v=1.1.228" defer></script><script src="scan-flow.js?v=1.1.185" defer></script><script src="audiveris-scan.js?v=1.1.223" defer></script><script src="users-store.js?v=1.1.228"></script><script src="import-revisions.js"></script><script src="portable-books.js?v=1.1.213"></script><script src="arcade-link.js?v=1.1.127"></script><script src="arcade-parc.js?v=1.1.165"></script><script src="score-metadata.js?v=1.1.185"></script><script src="score-difficulty.js?v=1.1.92"></script><script src="score-cache.js?v=1.1.224"></script><script src="practica-backup.js?v=1.1.228" defer></script><script src="users-ui.js?v=1.1.106" defer></script><script>(() => {
+</script><script src="score-editor.js?v=1.1.223" defer></script><script src="editor-workspace.js?v=1.1.223" defer></script><script src="photo-omr.js" defer></script><script src="score-files.js?v=1.1.228" defer></script><script src="scan-flow.js?v=1.1.185" defer></script><script src="audiveris-scan.js?v=1.1.223" defer></script><script src="users-store.js?v=1.1.228"></script><script src="import-revisions.js"></script><script src="portable-books.js?v=1.1.213"></script><script src="arcade-link.js?v=1.1.127"></script><script src="arcade-parc.js?v=1.1.165"></script><script src="score-metadata.js?v=1.1.185"></script><script src="score-difficulty.js?v=1.1.92"></script><script src="score-cache.js?v=1.1.224"></script><script src="practica-backup.js?v=1.1.229" defer></script><script src="users-ui.js?v=1.1.106" defer></script><script>(() => {
 'use strict';
 const tag='1.2.1', cdn='https://cdn.jsdelivr.net/npm/webmscore@'+tag+'/webmscore.js';
 const $=id=>document.getElementById(id);
@@ -2378,6 +2378,7 @@ const close=(a,b)=>Math.abs(a-b)<.00005;
 const sort=(a,b)=>a-b;
 let database, engine, epoch=0, key='', state=null, selectedSystem=-1, lastAnchor='';
 const originals=new Map();
+const practiceEditionBases=new WeakMap();
 // Expire only derived SVG and geometry, never the originals or results.
 // Bump this schema whenever the engraving/anchor geometry changes, not for unrelated UI/audio releases.
 // The content keys already incorporate the score and all layout options.
@@ -2695,6 +2696,7 @@ function reducedScoreSource(p,part,original){
  if(Number.isInteger(tr.adaptDelta))for(const k of keys.values())k.f=adaptedKey(k.f,tr.adaptDelta);
  let beats=new Set(),lastMeter='',lastDynamic='',cursor=0;
  const realDur=durations.map(([q,t,d])=>({len:tick(q),type:t,dot:d}));
+ const irregularType=len=>realDur.find(d=>[3,5,7,9].some((n,i)=>d.len*[2,4,4,8][i]===len*n));
  const names={'Do':'C','Re':'D','Mi':'E','Fa':'F','Sol':'G','La':'A','Si':'B'};
  const natural={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
  function spell(n){
@@ -2707,7 +2709,7 @@ function reducedScoreSource(p,part,original){
  const gcd=(a,b)=>b?gcd(b,a%b):a;
  function atom(n,a,z){
   const len=z-a,exact=realDur.find(d=>d.len===len);
-  let d=exact||realDur.find(d=>[3,5,7,9].some((n,i)=>d.len*[2,4,4,8][i]===len*n))||realDur.find(d=>d.len<=len)||realDur.at(-1);
+  let d=exact||irregularType(len)||realDur.find(d=>d.len<=len)||realDur.at(-1);
   // A nonstandard fraction is written as an irregular duration, not rounded
   // to a different rhythmic value. The duration ticks remain authoritative.
   const g=gcd(d.len,len),mod=exact?'':'<time-modification><actual-notes>'+d.len/g+'</actual-notes><normal-notes>'+len/g+'</normal-notes></time-modification>';
@@ -2718,7 +2720,7 @@ function reducedScoreSource(p,part,original){
  }
  function interval(n,a,z){
   let out='';while(a<z){const remain=z-a,exact=realDur.find(d=>d.len===remain);
-   const standard=exact||((remain%tick(.0625)===0||remain>tick(1))?realDur.find(d=>d.len<remain):null);
+   const standard=exact||(!irregularType(remain)&&(remain%tick(.0625)===0||remain>tick(1))?realDur.find(d=>d.len<remain):null);
    const stop=standard?Math.min(z,a+standard.len):z;
    out+=atom(n,a,stop);a=stop;
   }return out;
@@ -2806,7 +2808,16 @@ function hideSilentPianoParts(bytes){
  return enc.encode(new XMLSerializer().serializeToString(doc));
 }
 function sourceFor(piece,part,o,principalOnly=false,practicePiano=false,writtenNavigation=false){
- if(piece.navigation){if(writtenNavigation){piece={...piece,notation:piece.navigation.writtenNotation};}else{o={...o,format:'musicxml',bytes:piece.navigation.bytes,originalFile:null,sourceHasBreaks:false};}}
+ if(Number.isInteger(piece.practicePianoDelta)){
+  const base=practiceEditionBases.get(piece);if(!base)throw Error('No se pudo recuperar la partitura original.');
+  const source=sourceFor(base,part,o,principalOnly,practicePiano,writtenNavigation);
+  if(source.format==='musicxml'){
+   const bytes=window.PracticaPrincipal.transpose(source.bytes,piece.practicePianoDelta,0,'piano',{preserveStaff:true,sourceFifths:piece.practiceManualFifths});
+   const written=writtenOnsets(bytes,source.notation.measureStarts);return {...source,bytes,notation:{...source.notation,beats:[...written.keys()].map(Number).sort((a,b)=>a-b)}};
+  }
+  if(source.format==='midi')return {...source,bytes:window.PracticaPrincipal.transposeMidi(source.bytes,piece.practicePianoDelta,piece.practiceManualFifths)};
+ }
+ if(piece.navigation){if(writtenNavigation&&(!piece.tracks[part]?.reduction||piece.tracks[part]?.adaptUniform)){piece={...piece,notation:piece.navigation.writtenNotation};}else{o={...o,format:'musicxml',bytes:piece.navigation.bytes,originalFile:null,sourceHasBreaks:false};}}
  if(piece.playerAll){if(o?.format==='musicxml')return {...o,notation:piece.notation};if(o?.format==='midi')return {...o,notation:piece.notation};}
  const pianoPart=piece.tracks[part]?.pianoGroupId&&piece.tracks[part]?.xmlPart;
  if(pianoPart&&o?.format==='musicxml'){
@@ -2815,7 +2826,22 @@ function sourceFor(piece,part,o,principalOnly=false,practicePiano=false,writtenN
    return {...o,bytes,notation:{...piece.notation,beats:[...written.keys()].map(Number).sort((a,b)=>a-b),approximate:piece.notation.approximate||!written.size}};
  }
 
- if(piece.tracks[part]?.reduction){const t=piece.tracks[part];if(o?.format==='musicxml'&&t.adaptUniform&&t.xmlPart&&Number.isInteger(t.adaptSource)){const source=piece.tracks[t.adaptSource];try{const bytes=window.PracticaPrincipal.extract(o.bytes,source,piece.notation);const adapted=window.PracticaPrincipal.transpose(bytes,t.adaptDelta,t.transpose,t.soundInstrument);const written=writtenOnsets(adapted,piece.notation.measureStarts);return {...o,bytes:adapted,notation:{...piece.notation,beats:[...written.keys()].map(Number).sort((a,b)=>a-b)}};}catch{}}return reducedScoreSource(piece,part,o);}
+ if(piece.tracks[part]?.reduction){
+  const t=piece.tracks[part],source=piece.tracks[t.adaptSource];
+  if(o?.format==='musicxml'&&source?.xmlPart&&Number.isInteger(t.adaptDelta)&&!piece.voiceReduction){
+   const api=window.PracticaPrincipal,targets=[];
+   // Uniform, single-voice transport can keep the exact order of written
+   // repeats/ending signs. Folded or chord reductions link every source
+   // figure to its original attack (including every tied continuation).
+   const originalWritten=t.adaptUniform&&piece.navigation&&writtenNavigation;
+   const opts=originalWritten?{}:{melody:t.notes.map(n=>({...n,adaptOriginalMidi:n.adaptOriginalMidi??n.midi-t.adaptDelta})),targets};
+   const bytes=api.extract(o.bytes,source,piece.notation,opts);
+   const adapted=api.transpose(bytes,t.adaptDelta,t.transpose,t.soundInstrument,{targets:originalWritten?undefined:targets,sourceFifths:t.sourceFifths});
+   const written=writtenOnsets(adapted,piece.notation.measureStarts);
+   return {...o,bytes:adapted,notation:{...piece.notation,beats:[...written.keys()].map(Number).sort((a,b)=>a-b)}};
+  }
+  return reducedScoreSource(piece,part,o);
+ }
  if(o?.format==='internal')return generated(piece,part);
  if(o){
   const track=piece.tracks[part];
@@ -3811,7 +3837,7 @@ function clear(preserveFeedback=false){
  clearFixedStaffJoin();state=null;syncSystemCount();syncFingeringControls();syncLyricsControl();$('engravedScore').classList.remove('portrait-flow','reading-aids-overflow');document.body.classList.remove('has-portrait-flow');clearTarget();lastPortraitTarget=null;$('engravedFixed').hidden=true;$('engravedFixed').removeAttribute('data-stamp');if(!preserveFeedback)clearFeedback();$('engravedSystem').textContent='Partitura';$('engravedPrev').disabled=true;$('engravedNext').disabled=true;$('engravedImage').replaceChildren();$('engravedScore').hidden=true;$('engravedCursor').hidden=true;
 }
 function setStatus(message,retry=false){$('engravedStatus').textContent=message;$('engravedStatus').hidden=!message;$('engravedRetry').hidden=!retry;document.dispatchEvent(new Event('practica:engraving-status'))}
-function adaptationEngravingKey(piece,part){return JSON.stringify([piece.id,part,piece.tracks?.[part]?.soundInstrument||'',piece.tracks?.[part]?.adaptDelta??'',piece.tracks?.[part]?.sourceFifths??'',piece.title,piece.subtitle,piece.composer]);}
+function adaptationEngravingKey(piece,part){return JSON.stringify([piece.id,part,piece.tracks?.[part]?.soundInstrument||'',piece.tracks?.[part]?.adaptDelta??'',piece.tracks?.[part]?.sourceFifths??'',piece.practicePianoDelta??'',piece.title,piece.subtitle,piece.composer]);}
 function engravingReadiness(piece,part){
  if(key!==adaptationEngravingKey(piece,part))return 'pending';
  return $('engravedRetry').hidden?(state?'ready':'pending'):'error';
@@ -6222,7 +6248,7 @@ function draftMeasure(fresh,index,selected,onPick){
  }
  return {svg,mapped};
 }
-window.PulsoEngrave={draftLayout,draftContinuous,draftMeasure,resultLayout,resultStrip,adaptationSource:async(p,part)=>sourceFor(p,part,await original(p.id)),videoLayout,readiness:engravingReadiness,fingeringFragment,fingeringHit,assessmentAt:beat=>assessments.get(Number(beat).toFixed(5))?.value,open,clear,show,setNoteNames,remember,setFingerings,setLyrics,initScoreZoom,initSystemCount,initRespectLayout,forget,original,generated,feedback,review,liveFeedback,clearFeedback,clearTarget,preview,clearPreview,exportWrittenPdf,convertMuseScore,convertMidiForEditing,navigationVisits,renderNativeMSBasic,exportDraft,followNext:()=>{jump=true}};
+window.PulsoEngrave={registerPracticeBase:(variant,base)=>practiceEditionBases.set(variant,base),draftLayout,draftContinuous,draftMeasure,resultLayout,resultStrip,adaptationSource:async(p,part)=>sourceFor(p,part,await original(p.id),!Number.isInteger(p.practicePianoDelta),Number.isInteger(p.practicePianoDelta)),videoLayout,readiness:engravingReadiness,fingeringFragment,fingeringHit,assessmentAt:beat=>assessments.get(Number(beat).toFixed(5))?.value,open,clear,show,setNoteNames,remember,setFingerings,setLyrics,initScoreZoom,initSystemCount,initRespectLayout,forget,original,generated,feedback,review,liveFeedback,clearFeedback,clearTarget,preview,clearPreview,exportWrittenPdf,convertMuseScore,convertMidiForEditing,navigationVisits,renderNativeMSBasic,exportDraft,followNext:()=>{jump=true}};
 })();
 </script><script>/* Local sample playback. Source and license in ./sounds/ATTRIBUTION.txt. */
 (() => {
@@ -7014,6 +7040,7 @@ function ensureScoreMetadata(p){
 }
 const voiceNodes=new Map(), pointers=new Map(), nativeContacts=new Map(),nativeTouchLatencies=[], physical=new Map(), visibleKeys=new Map(), pressedKeyHands=new Map();
 let notes=[],groups=[],layout=[],timeBeat=0,measure=4, segment='all', page='practice', focus=false;
+let freeBackingPractice=false;
 const phone=matchMedia('(max-width: 600px) and (orientation: portrait), (max-width: 900px) and (max-height: 500px) and (orientation: landscape)');
 const compactKeys=matchMedia('(max-width: 600px) and (orientation: portrait)');
 const landscapePiano=matchMedia('(orientation: landscape) and (max-width: 950px) and (max-height: 500px)');
@@ -7548,6 +7575,21 @@ function baseAccompanimentTracks(p,index,id){
  }
  return [];
 }
+function freeBackingRows(p=piece,index=part,id=instrumentId){
+ if(flowMode!=='lesson'||!window.PracticaWindBars?.winds.has(id)||!p?.tracks?.[index]?.notes?.length)return [];
+ const chosen=p.tracks[index],source=p.tracks[chosen.adaptSource]||chosen;
+ // Do not play any other written voice of the same selected instrument part.
+ // Distinct MIDI channels can be genuine accompaniment in a single SMF track.
+ return baseAccompanimentTracks(p,index,id).filter(t=>t.notes?.length&&
+  !(source.xmlPart&&t.xmlPart===source.xmlPart)&&
+  !(Number.isInteger(source.midiTrack)&&t.midiTrack===source.midiTrack&&t.midiChannel===source.midiChannel));
+}
+function freeBackingAvailable(){return freeBackingRows().length>0;}
+function freeBackingActive(){return freeBackingPractice&&freeBackingAvailable();}
+function freeBackingEnd(rows,offset,limit){
+ const end=rows.reduce((m,t)=>t.notes.reduce((e,n)=>Math.max(e,n.beat+n.duration-offset),m),0);
+ return Math.max(.001,Math.min(limit-offset,Math.max(end,notes.reduce((e,n)=>Math.max(e,n.beat+n.duration),0),(piece.notation?.end||0)-offset)));
+}
 function accompanimentTracks(p,index,id){
  if(p.playerAll)return p.playerAll.rows;
  const rows=baseAccompanimentTracks(p,index,id);
@@ -7593,7 +7635,8 @@ async function loadWrittenHarmony(p){
 function harmonyPrefs(p){return PracticaWrittenHarmony.setting(instrumentPrefs(preferenceInstrument).writtenHarmony?.[p.id]);}
 function saveHarmonyPrefs(p,value){const prefs=instrumentPrefs(preferenceInstrument),all={...(prefs.writtenHarmony||{}),[p.id]:value};prefs.writtenHarmony=PracticaWrittenHarmony.prefs(all);userStore.setPrefs(currentUser.id,preferenceInstrument,prefs);}
 function harmonyAvailable(p){return !!writtenHarmonyCache.get(p?.id)?.chords?.some(c=>Number.isInteger(c.root));}
-function writtenPedalSpec(p,limit=Infinity){const chords=writtenHarmonyCache.get(p?.id)?.chords;if(!chords?.some(c=>Number.isInteger(c.root))||!p.notation)return null;const original=p.tracks.filter(t=>!t.pianoHand&&!t.compositeTrack&&!t.reduction&&!t.percussion),piano=original.filter(t=>t.soundInstrument==='piano');return {chords,starts:p.notation.measureStarts,end:p.notation.end,limit,sounding:(piano.length?piano:original).flatMap(t=>t.notes||[])};}
+function practiceHarmonyChords(p,chords){return Number.isInteger(p?.practicePianoDelta)?chords?.map(c=>Number.isInteger(c.root)?{...c,root:((c.root+p.practicePianoDelta)%12+12)%12}:c):chords;}
+function writtenPedalSpec(p,limit=Infinity){const chords=practiceHarmonyChords(p,writtenHarmonyCache.get(p?.id)?.chords);if(!chords?.some(c=>Number.isInteger(c.root))||!p.notation)return null;const original=p.tracks.filter(t=>!t.pianoHand&&!t.compositeTrack&&!t.reduction&&!t.percussion),piano=original.filter(t=>t.soundInstrument==='piano');return {chords,starts:p.notation.measureStarts,end:p.notation.end,limit,sounding:(piano.length?piano:original).flatMap(t=>t.notes||[])};}
 function harmonyPlan(p,index,selected,options,{offset=0,limit=Infinity,ceilingTranspose=0}={}){
  const raw=writtenHarmonyCache.get(p.id), H=window.PracticaWrittenHarmony;if(!raw||!H||!options.enabled)return [];
  const sounding=p.tracks.filter(t=>!t.pianoHand&&!t.compositeTrack&&!t.reduction).flatMap(t=>t.notes||[]);
@@ -7601,10 +7644,10 @@ function harmonyPlan(p,index,selected,options,{offset=0,limit=Infinity,ceilingTr
  const both=selected===track?.notes&&(track.pianoRole==='both'||track.name==='Ambas manos'||track.name?.endsWith(' · Ambas manos')),right=both?pianoHands(p,index)[0]:undefined;
  const ceilingNotes=Number.isInteger(right)&&p.tracks[right]?.notes.length?p.tracks[right].notes:selected;
  const melody=ceilingNotes.map(n=>({...n,midi:n.midi+ceilingTranspose}));
- return H.generate({chords:raw.chords,starts:p.notation.measureStarts,end:p.notation.end,sounding:sounding.length?sounding:selected,melody,meters:track?.meters||p.meters,meter:track?.meter||p.meter,style:options.style,volume:options.volume,offset,limit});
+ return H.generate({chords:practiceHarmonyChords(p,raw.chords),starts:p.notation.measureStarts,end:p.notation.end,sounding:sounding.length?sounding:selected,melody,meters:track?.meters||p.meters,meter:track?.meter||p.meter,style:options.style,volume:options.volume,offset,limit});
 }
-function harmonyEnabled(){return !allPlayer()&&level!=='expression'&&harmonyAvailable(piece)&&harmonyPrefs(piece).enabled&&harmonyPrefs(piece).volume>0;}
-function activeHarmony(overrideClock=null){if(!harmonyEnabled())return [];const [offset,limit]=segment==='all'?[0,Infinity]:writtenBounds(Number(segment));const generated=harmonyPlan(piece,part,piece.tracks[part].notes,harmonyPrefs(piece),{offset,limit,ceilingTranspose:Number($('transpose').value)||0});const clock=flowMode==='player'?(overrideClock||playerClock()):flowMode==='recital'?originalClock():lessonClock(currentBpm(),level!=='notes');return window.PracticaAccompaniment.mixBacking?.(generated,notes,clock.secAt)||generated;}
+function harmonyEnabled(){return !freeBackingActive()&&!allPlayer()&&level!=='expression'&&harmonyAvailable(piece)&&harmonyPrefs(piece).enabled&&harmonyPrefs(piece).volume>0;}
+function activeHarmony(overrideClock=null){if(!harmonyEnabled())return [];const [offset,limit]=segment==='all'?[0,Infinity]:writtenBounds(Number(segment));const generated=harmonyPlan(piece,part,piece.tracks[part].notes,harmonyPrefs(piece),{offset,limit,ceilingTranspose:Number($('transpose').value)||0});const clock=flowMode==='player'?(overrideClock||playerClock()):flowMode==='recital'?originalClock():lessonClock(currentBpm(),freeBackingActive()||level!=='notes');return window.PracticaAccompaniment.mixBacking?.(generated,notes,clock.secAt)||generated;}
 function stopHarmonyPreview(){harmonyPreviewEpoch++;clearTimeout(harmonyPreviewTimer);if(harmonyPreviewNodes.length)silence(harmonyPreviewNodes);harmonyPreviewNodes=[];document.querySelectorAll('[data-harmony-preview]').forEach(b=>b.textContent='Probar acompañamiento');}
 async function previewHarmony(p,plan,clock,button){
  if(button.textContent==='Detener prueba'){stopHarmonyPreview();return;}
@@ -7634,7 +7677,7 @@ function buildHarmonyControls(host,p,{preview,change,busy=()=>false,liveToggle=f
 function syncHarmonyControls(){
  let host=$('writtenHarmonyPanel');if(!host){host=item('section');host.id='writtenHarmonyPanel';$('accompPanel').after(host);}
  const player=flowMode==='player';if(player&&host.parentElement!==$('playerOptionsDialog'))$('playerOptionsDialog').insertBefore(host,$('playerHarmonyAnchor'));else if(!player&&host.previousElementSibling!==$('accompPanel'))$('accompPanel').after(host);
- if(allPlayer()||!harmonyAvailable(piece)||!player&&level==='expression'){host.hidden=true;return;}
+ if(freeBackingActive()||allPlayer()||!harmonyAvailable(piece)||!player&&level==='expression'){host.hidden=true;return;}
  const busy=!!session||!!hearing||!!guidePreparing||!!playerPreparing||!!preparingIntroStart;
  if(harmonyControl?.host===host&&harmonyControl.piece===piece&&harmonyControl.flow===flowMode){host.hidden=false;for(const e of host.querySelectorAll('input,select,button')){const disabled=busy&&!(player&&e.type==='checkbox');if(e.disabled!==disabled)e.disabled=disabled;}return;}
  harmonyControl={host,piece,flow:flowMode};buildHarmonyControls(host,piece,{liveToggle:player,busy:()=>!!session||!!hearing||!!preparingIntroStart||guidePreparing||playerPreparing,preview:(options,b)=>{const [offset,limit]=segment==='all'?[0,Infinity]:writtenBounds(Number(segment));previewHarmony(piece,harmonyPlan(piece,part,piece.tracks[part].notes,options,{offset,limit,ceilingTranspose:Number($('transpose').value)||0}),flowMode==='player'?playerClock():flowMode==='recital'?originalClock():lessonClock(currentBpm(),false),b);},change:toggleChanged=>{if(player){if(toggleChanged&&(hearing||playerPreparing))jumpPlayer(playerCurrent(),true);else syncPlayer();}else{syncAccompaniment();syncTempo();}}});
@@ -7681,8 +7724,8 @@ function accompanimentEvents(options={}){
    const c=E.pedalCoverage(whole,{clock:originalClock(),endBeat:wholeEnd,pedals:trackPedals,explicitPedal:trackExplicit});trackCoverage={...c,blocked:c.blocked.map(([a,b])=>[a-offset,b-offset])};}
   ensembleOptions.set(id,{trackIds,piano,pedals:trackPedals,explicitPedal:trackExplicit,coverageOverride:trackCoverage});
  }
- const metricClock=flowMode==='player'||flowMode==='recital'?expressionClock(clock,offset):clock;
- const voiced=E.express(events,{clock:metricClock,offset,explicitPedal,pedals,coverageOverride,coverageEndBeat:events.reduce((m,n)=>Math.max(m,n.beat+n.duration),coverageEndBeat),plan:PulsoPlayback.plan,ensembleOptions,phrasing:flowMode==='player',melodyAnalysis:flowMode==='player'?analysis:null,writtenHarmony:writtenPedalSpec(piece,end-offset),enabled:window.PracticaOutput?.get?.().expressive!==undefined||safeGet(flowMode==='player'?'playerExpressive':'expressiveAccompaniment',true)!==false});
+ const metricClock=flowMode==='player'||flowMode==='recital'||freeBackingActive()?expressionClock(clock,offset):clock;
+ const voiced=E.express(events,{clock:metricClock,offset,explicitPedal,pedals,coverageOverride,coverageEndBeat:events.reduce((m,n)=>Math.max(m,n.beat+n.duration),coverageEndBeat),plan:PulsoPlayback.plan,ensembleOptions,phrasing:flowMode==='player'||freeBackingActive(),melodyAnalysis:flowMode==='player'?analysis:null,writtenHarmony:writtenPedalSpec(piece,end-offset),enabled:window.PracticaOutput?.get?.().expressive!==undefined||safeGet(flowMode==='player'?'playerExpressive':'expressiveAccompaniment',true)!==false});
  if(allPlayer()||flowMode==='player'&&analysis?.melody?.length)return voiced;
  const lead=flowMode==='player'&&instrumentId==='piano'?E.pianoMelody(notes,playerBassPredicate(offset))?.melody||notes:notes;
  return E.mixBacking(voiced,lead,clock.secAt);
@@ -7709,7 +7752,7 @@ function syncEnsembleMixer(rows,available){
 }
 function syncAccompaniment(){
  $('recitalAudioWrap').hidden=$('recitalAudioHint').hidden=input!=='mic';
- const rows=accompanimentTracks(piece,part,instrumentId),available=rows.length>0&&level!=='expression';
+ const free=freeBackingActive(),rows=free?freeBackingRows():accompanimentTracks(piece,part,instrumentId),available=rows.length>0&&level!=='expression';
  syncHarmonyControls();const harmonic=harmonyEnabled();
  if(typeof syncEnsembleMixer==='function')syncEnsembleMixer(rows,available);
  const other=pianistActive()?'la parte solista y las pistas restantes':globalThis.PracticaEnsemble?.isEnsemble(piece)?'las pistas acompañantes':instrumentId==='piano'?'la otra mano':'las demás voces';
@@ -7724,6 +7767,10 @@ function syncAccompaniment(){
  $('accompHeadphones').disabled=!!session||!!hearing;
  $('accompHint').textContent=flowMode==='recital'?'Escucha '+other+' al tempo original.':level!=='notes'?'El acompañamiento sigue el pulso elegido.':'Tras acertar, escucharás '+other+' hasta la siguiente nota. Puedes cambiar el tempo.';
  if(input==='mic'&&$('accompChoice').checked)$('accompHint').textContent+=instrumentId==='voice'?' Se recomiendan auriculares o un micrófono externo. Si usas altavoces, baja el volumen y ajusta el umbral de voz; el filtrado no garantiza separar ambas fuentes.':' Los auriculares son necesarios: el micrófono no distingue con fiabilidad tu instrumento del sonido reproducido.';
+ if(free){
+  $('accompPanel').hidden=false;$('accompChoice').parentElement.hidden=true;$('accompChoice').checked=true;$('accompHeadphonesWrap').hidden=true;$('accompExpressiveWrap').hidden=!rows.some(t=>t.timbre==='piano');
+  $('accompHint').textContent='Solo suena el acompañamiento de la partitura. Puedes usar los altavoces; la interpretación no se graba ni se evalúa.';
+ }
  syncPianistRole();
  if($('accompHeadphonesWrap').lastChild)$('accompHeadphonesWrap').lastChild.textContent=instrumentId==='voice'?' Uso auriculares o micrófono externo':' Uso auriculares para que el micrófono no recoja el acompañamiento';
 }
@@ -7762,7 +7809,13 @@ function pianoReductionVoices(p){
  const voices=p.tracks.filter(t=>!t.pianoHand&&!t.compositeTrack&&t.notes?.length);
  if(!voices.length)return null;
  const staff=t=>String(t.xmlStaff??(/pentagrama (\d+)/.exec(t.name||'')?.[1]||'1'));
- return {right:voices.filter(t=>staff(t)==='1').flatMap(t=>t.notes),left:voices.filter(t=>staff(t)==='2').flatMap(t=>t.notes)};
+ const primary=rows=>rows.slice().sort((a,b)=>{
+  const score=t=>t.notes.reduce((sum,n)=>sum+n.midi,0)/t.notes.length;
+  return score(b)-score(a)||Number(a.xmlVoice||1)-Number(b.xmlVoice||1);
+ })[0];
+ const right=primary(voices.filter(t=>staff(t)==='1')),left=primary(voices.filter(t=>staff(t)==='2'));
+ const ordered=[right,left,...voices.filter(t=>t!==right&&t!==left)].filter(Boolean);
+ return {right:right?.notes||[],left:left?.notes||[],rightSource:right?p.tracks.indexOf(right):undefined,leftSource:left?p.tracks.indexOf(left):undefined,writtenSources:ordered.map(t=>({source:p.tracks.indexOf(t),right:staff(t)==='1'}))};
 }
 // MusicXML is written pitch; SMF is always concert pitch.
 const transpositionSteps=Object.freeze({0:0,1:1,2:1,3:2,4:2,5:3,6:3,7:4,8:5,9:5,10:6,11:6});
@@ -7783,7 +7836,7 @@ function adaptedPitchLabel(n,midi,delta,fifths=0){
  return steps[best.i]+(best.alter<0?'♭'.repeat(-best.alter):'♯'.repeat(best.alter));
 }
 function fitInstrumentMelody(source,range,sourceTranspose=0,destTranspose=0,fifths=0,allowFold=false,toC=false){
- const melody=source.map(n=>({...n})),delta=sourceTranspose-destTranspose,[lo,hi]=range;
+ const melody=source.map(n=>({...n,adaptOriginalMidi:n.adaptOriginalMidi??n.midi})),delta=sourceTranspose-destTranspose,[lo,hi]=range;
  if(!melody.length||melody.some(n=>!Number.isInteger(n.midi)||n.midi<0||n.midi>127))return null;
  const low=melody.reduce((m,n)=>Math.min(m,n.midi+delta),Infinity),high=melody.reduce((m,n)=>Math.max(m,n.midi+delta),-Infinity);
  const minShift=lo-low,maxShift=hi-high;if(minShift>maxShift&&!allowFold)return null;
@@ -7825,12 +7878,12 @@ function fitInstrumentMelody(source,range,sourceTranspose=0,destTranspose=0,fift
 }
 function reducePianoMelody(source,range,sourceTranspose=0,destTranspose=0,fifths=0,allowFold=false,toC=false){
  const attacks=[...source].filter(n=>Number.isInteger(n.midi)&&Number.isFinite(n.beat)&&Number.isFinite(n.duration)&&n.duration>0).sort((a,b)=>a.beat-b.beat||b.midi-a.midi||b.duration-a.duration);
- const melody=[];
+ const melody=[],writtenVoice=!!attacks[0]?.voiceKey&&attacks.every(n=>n.voiceKey===attacks[0].voiceKey);
  for(const raw of attacks){
   const last=melody.at(-1),start=raw.beat;
   if(last&&Math.abs(last.beat-start)<1e-5)continue; // highest simultaneous attack
   if(last&&last.beat+last.duration>start+1e-5){
-   if(last.midi>=raw.midi)continue; // don't replace a sustained upper voice with a lower one
+   if(writtenVoice||last.midi>=raw.midi)continue; // never truncate an authored written figure
    last.duration=start-last.beat; // the new higher voice takes over
   }
   const {fingerings,string,fret,playback,...n}=raw; // piano-specific technique/pedal is not inherited
@@ -7902,8 +7955,16 @@ function practicePiece(p,id){
  if(byInstrument.has(id)){const cached=byInstrument.get(id);if(cached!==p)for(const k of ['title','subtitle','composer','author','diff','bpm'])cached[k]=p[k];return cached}
  const tracks=[],info=[],direct=[];let attempted=false;
  if(voices){
-   attempted=true;const right=voices.right.length>0,reduced=reducePianoMelody(right?voices.right:voices.left,reductionRanges[id],0,transpose,p.fifths,id!=='piano');
-   if(reduced){const name='Reducción de piano · '+(right?'voz superior':'mano izquierda')+' · '+adaptationTag(reduced);tracks.push({name,notes:reduced.notes,transpose,reduction:true,soundInstrument:id,adaptDelta:reduced.delta,adaptShift:reduced.shift});info.push({...reduced,right,midi:!!voices.midi,identifiedHands:!!voices.identifiedHands});}
+   attempted=true;const fallbackRight=voices.right.length>0;
+   const candidates=voices.writtenSources?.length?voices.writtenSources.filter(v=>v.right===fallbackRight):[{source:fallbackRight?voices.rightSource:voices.leftSource,right:fallbackRight}];
+   for(const {source:sourceIndex,right} of candidates){
+    const source=p.tracks[sourceIndex],raw=source?.notes||(right?voices.right:voices.left),reduced=reducePianoMelody(raw,reductionRanges[id],source?sourcePitchTranspose(p,source):0,transpose,source?.fifths??p.fifths,id!=='piano');
+    if(!reduced)continue;
+    const label=candidates.length>1?(right?'Mano derecha':'Mano izquierda')+' · Voz '+(source.xmlVoice||1):(right?'voz superior':'mano izquierda');
+    const name='Reducción de piano · '+label+' · '+adaptationTag(reduced);
+    tracks.push({name,notes:reduced.notes,transpose,reduction:true,soundInstrument:id,adaptDelta:reduced.delta,adaptShift:reduced.shift,...(source?.xmlPart?{xmlPart:source.xmlPart,xmlStaff:source.xmlStaff,xmlVoice:source.xmlVoice,adaptSource:sourceIndex}:{} )});
+    info.push({...reduced,right,midi:!!voices.midi,identifiedHands:!!voices.identifiedHands});
+   }
  }else{
    const ensemble=globalThis.PracticaVoiceTrack?.requiresVoice(p),mono=new Set(PulsoImport.primaryTracks(p)),choices=ensemble?PracticaVoiceTrack.originals(p).map(x=>x.index):[...mono];
    for(const i of choices){const t=p.tracks[i],from=sourcePitchTranspose(p,t),sourceId=t.soundInstrument||p.scanInst||p.layoutInfo?.filter(x=>x.voices!==0)?.[0]?.instrumentTag,monophonic=mono.has(i)||ensemble&&PracticaVoiceTrack.monophonic(t.notes);
@@ -8249,6 +8310,7 @@ function renderLibrary(){
  if(!p.length){const empty=item('li',emptyMessage,'small muted catalog-empty');emptyAction(empty);$('pieces').append(empty)}
 }
 function selectPiece(id,prepared=null,resume=null){
+ freeBackingPractice=false;
  const originalPiece=pieces.find(a=>a.id===id);if(!originalPiece)return;
  pianistRole=null;cancelSession();stopGuide();nativeAudioPiece=null;nativeAudioPending=null;nativeAudioResolved=null;nativeAudioFailedPiece=null;const source=prepared||originalPiece,p=flowMode==='player'&&playerWholeEligible(source)?playerEnsemblePiece(source):practicePiece(source,instrumentId);piece=p;if(flowMode==='player')view=playerInitialView(p);ensureScoreMetadata(originalPiece);const choices=p.playerAll?[p.playerAll.index]:practiceTracks(p,instrumentId), hands=p.playerAll?[]:instrumentId==='piano'?pianoHands(p):[];
  part=resume?.part??(hands.length&&choices.includes(hands.filter(Number.isInteger).at(-1))?hands.filter(Number.isInteger).at(-1):choices[0])??0;
@@ -8316,9 +8378,9 @@ function updateOriginalTempo(){
  $('flowBpm').textContent=indication(clock)+' · '+clock.leadCount+' '+(clock.leadCount===1?'pulso':'pulsos')+' de entrada';
 }
 function syncTimingDifficulty(){
- const timed=flowMode==='recital'||['rhythm','pulse'].includes(level);
+ const timed=!freeBackingActive()&&(flowMode==='recital'||['rhythm','pulse'].includes(level));
  const setting=$('timingDifficulty'),value=safeGet('timingDifficulty','balanced')||'balanced';
- const windHold=flowMode==='lesson'&&level==='notes'&&typeof view!=='undefined'&&(view==='windbars'||view==='windmix');
+ const windHold=!freeBackingActive()&&flowMode==='lesson'&&level==='notes'&&typeof view!=='undefined'&&(view==='windbars'||view==='windmix');
  $('timingDifficultyPanel').hidden=!timed&&!windHold;
  const difficultyLabel=typeof document!=='undefined'?document.querySelector('label[for="timingDifficulty"]'):null;if(difficultyLabel)difficultyLabel.textContent=windHold?'Exigencia de afinación':'Exigencia rítmica';
  setting.setAttribute?.('aria-label',windHold?'Exigencia de afinación':'Exigencia rítmica');
@@ -8331,8 +8393,8 @@ function syncTimingDifficulty(){
  $('timingDifficultyHint').textContent=margin+(keyboard?' Las notas ordinarias se aceptan desde el '+(value==='flexible'?25:value==='expert'?75:50)+'% de su duración. Staccato: un toque breve. '+(input==='touch'?'Piano táctil: hasta 40 ms de margen al soltar notas largas ordinarias. '+(value==='flexible'?'no se exige enlazar físicamente las notas del legato.':value==='expert'?'legato: hasta 60 ms de separación, según la duración.':'legato: hasta 100 ms de separación, según la duración.'):'Legato MIDI: margen de 25 ms de referencia, ajustado al tempo y nivel.')+' Las ligaduras de unión y el tenuto conservan su exigencia.':'');
 }
 function syncTempo(){
- const bpm=currentBpm(), clock=lessonClock(bpm,level!=='notes');
- const timed=(level!=='notes'||($('accompChoice').checked===true&&!$('accompPanel').hidden||harmonyEnabled()))&&flowMode!=='recital', canChoose=flowMode!=='recital'&&offersMetro(level);
+ const free=freeBackingActive(),bpm=currentBpm(), clock=lessonClock(bpm,free||level!=='notes');
+ const timed=(free||level!=='notes'||($('accompChoice').checked===true&&!$('accompPanel').hidden||harmonyEnabled()))&&flowMode!=='recital', canChoose=!free&&flowMode!=='recital'&&offersMetro(level);
  const liveChoice=session&&!session.recital&&!session.expression&&offersMetro(session.level);
  const enabled=!!(session?(liveChoice&&session.metronome):(canChoose&&wantedMetro()));
  $('tempoPanel').hidden=!timed;
@@ -8348,7 +8410,7 @@ function syncTempo(){
  $('liveTempo').hidden=!session||session.level==='notes';
  const c=session?.met||clock;
  $('liveTempo').textContent=indication(c,session?.bpm??bpm);
- $('metroHint').textContent=input==='mic'&&enabled?'Usa auriculares para que el micro no recoja los clics.':level==='pulse'?'El tempo fija el avance. Siempre suena un compás de entrada; el metrónomo durante la pieza es opcional.':level==='rhythm'?'La partitura avanza al tempo elegido tras un compás de entrada. Se evalúan intervalos y duraciones; el pulso absoluto se puntúa en Práctica completa.':level==='expression'?'La partitura sigue este tempo después del compás de entrada.':'';
+ $('metroHint').textContent=free?'El tempo modifica proporcionalmente todo el acompañamiento y el avance de la partitura.':input==='mic'&&enabled?'Usa auriculares para que el micro no recoja los clics.':level==='pulse'?'El tempo fija el avance. Siempre suena un compás de entrada; el metrónomo durante la pieza es opcional.':level==='rhythm'?'La partitura avanza al tempo elegido tras un compás de entrada. Se evalúan intervalos y duraciones; el pulso absoluto se puntúa en Práctica completa.':level==='expression'?'La partitura sigue este tempo después del compás de entrada.':'';
  if(flowMode==='recital')updateOriginalTempo();
  syncTimingDifficulty();
  $('lessonAdvanced').hidden=flowMode==='player';
@@ -8415,7 +8477,7 @@ function syncReadingPreferences(){
  PulsoEngrave.initRespectLayout(safeGet('scoreRespectLayout',null),value=>safeSet('scoreRespectLayout',value));
  PulsoEngrave.initSystemCount(safeGet('scoreSystemCount',0),value=>safeSet('scoreSystemCount',value));
  const line=safeGet('showScoreLine',null);
- document.body.dataset.scoreLine=String(line===null?level!=='notes':line===true);
+ document.body.dataset.scoreLine=String(line===null?(freeBackingActive()||level!=='notes'):line===true);
  cascadePalette=normalizedCascade(safeGet('cascadeColors',null));
  cascadeZoom=safeGet('cascadeVerticalZoom',100);
  cascadeVerticalGuides=safeGet('cascadeVerticalGuides',true);cascadeHorizontalGuides=safeGet('cascadeHorizontalGuides',true);cascadeEffects=safeGet('cascadeEffects',true)!==false;
@@ -8425,6 +8487,9 @@ function syncReadingPreferences(){
  }
 }
 function updateSettings(){
+ const backingAvailable=freeBackingAvailable();$('freeBackingMode').hidden=!backingAvailable;
+ if(!backingAvailable)freeBackingPractice=false;
+ const free=freeBackingActive();
  const can=instrumentId!=='voice'&&expressionEligible().length>0;
  if(level==='expression'&&!can)level='pulse';
  $('expressionMode').hidden=!can;
@@ -8433,15 +8498,15 @@ function updateSettings(){
  document.body.dataset.input=input;document.body.dataset.level=level;document.body.dataset.instrument=instrumentId;
  syncPianoFocus();syncReadingPreferences();if(instrumentId==='voice')syncVoiceSettings();
  selected('[data-input]',b=>b.dataset.input===input);
- selected('[data-level]',b=>b.dataset.level===level); selected('[data-pract-mode]',b=>b.dataset.practMode===level);
+ selected('[data-level]',b=>!free&&b.dataset.level===level); selected('[data-pract-mode]',b=>b.dataset.practMode===(free?'backing':level));
  $('touchChordReductionPanel').hidden=!touchReductionAllowed();
  $('touchChordReduction').checked=touchReductionAllowed()&&safeGet('touchChordReduction',false)===true;
  $('touchChordReduction').disabled=!!session||!!hearing;
  $('entryPanel').hidden=instrumentId!=='piano';$('segmentSettings').hidden=flowMode==='recital'||flowMode==='player';
  const micMode=safeGet('pianoMicMode','auto');
- $('recitalInput').value=input==='mic'&&instrumentId==='piano'&&micMode==='normal'?'mic-normal':input;$('micRequest').hidden=flowMode==='player'||input!=='mic';
- $('micConfig').hidden=input!=='mic'||instrumentId==='piano';
- $('segmentHint').hidden=segment==='all';
+ $('recitalInput').value=input==='mic'&&instrumentId==='piano'&&micMode==='normal'?'mic-normal':input;$('micRequest').hidden=free||flowMode==='player'||input!=='mic';
+ $('micConfig').hidden=free||input!=='mic'||instrumentId==='piano';
+ $('segmentHint').hidden=free||segment==='all';
 
  const chord=hasSimultaneousNotes(notes,groups);
  const pianoMic=instrumentId==='piano'&&input==='mic',polyPiano=usePolyphonicMic(input,instrumentId,level,notes,groups,micMode);
@@ -8449,12 +8514,12 @@ function updateSettings(){
  qa('[data-pract-mode]').forEach(b=>{const desc=b.querySelector('small');if(b.dataset.practMode==='notes')desc.textContent=instrumentId==='voice'?'Mantén la nota afinada y deja un breve silencio.':polyPiano?'Espera el análisis de cada nota o acorde.':'La partitura te espera.';if(b.dataset.practMode==='rhythm')desc.textContent=polyPiano?'Sigue el tempo indicado. Se analiza al terminar.':'Sigue el tempo indicado y respeta las duraciones.';if(b.dataset.practMode==='pulse')desc.textContent=polyPiano?'Pulso fijo. Se analiza al terminar.':'Pulso fijo. La partitura no se para.'});
  $('micRequest').textContent=blockedMic?'Esta parte contiene notas simultáneas. '+(pianoMic?'Cambia a Micrófono automático, elige una mano de una sola voz o utiliza MIDI.':'Elige una parte o una pieza de una sola voz.'):'Al comenzar, permite el acceso al micrófono. Se usa solo durante la sesión.';
  const txt=input==='midi'?'Conecta un teclado USB MIDI. Las notas y los acordes se reciben sin analizar audio; se evalúa la pulsación y liberación de cada tecla.':input==='mic'?(polyPiano?'Google Onsets and Frames reconoce notas simultáneas de manera experimental. Solo notas espera el análisis de cada acorde; Ritmo, Completa y Recital analizan al final. Usa auriculares con metrónomo.':chord?'Esta parte necesita una sola voz.':('El micro escucha una sola nota cada vez. Toca cerca del dispositivo.'+(offersMetro(level)&&flowMode!=='recital'?' Usa auriculares si activas el metrónomo.':''))):(level==='notes'?'Puedes tocar con uno o varios dedos. En ordenador también valen las teclas A–K.':level==='rhythm'?'Empieza cuando quieras. Se evalúan los intervalos y las duraciones relativos a tu tempo.':'Cuenta de entrada y metrónomo. Cambia las ppm antes de empezar.');
- $('settingsHint').textContent=txt;$('settingsHint').classList.toggle('error',blockedMic);
+ $('settingsHint').textContent=free?'Toca tu parte mientras escuchas las otras pistas. No se usa el micrófono, ni se guardan resultados.':txt;$('settingsHint').classList.toggle('error',!free&&blockedMic);
  $('midiSetup').hidden=instrumentId!=='piano'||input!=='midi';
  if(input==='midi'&&!$('midiHint').textContent)$('midiHint').textContent=window.PianoMIDI?.supported()?'Conecta el teclado por USB. Busca dispositivos o pulsa Iniciar.':'Web MIDI no está disponible en este navegador. Prueba Chrome o Edge en el ordenador, o elige otra entrada.';
  $('pianoMicHint').hidden=!pianoMic||blockedMic;
  $('pianoMicHint').textContent=polyPiano?'Reconocimiento polifónico experimental de Google. Primera carga con conexión; el audio se analiza aquí sin subir grabaciones. Solo notas: toca las notas del acorde juntas y espera la confirmación. Se analizan los ataques y la simultaneidad acústica del acorde. Ritmo, Completa y Recital: análisis al terminar, que puede tardar varios minutos.':blockedMic?'El micrófono normal no puede distinguir varias notas simultáneas. Elige una mano sin acordes o cambia a Micrófono automático.':(micMode==='normal'?'Micrófono normal seleccionado. Detección directa de una nota a la vez.':'Esta parte tiene una sola línea melódica. Se usa el micrófono normal, con detección directa de notas.');
- syncAccompaniment();syncTempo();
+ syncAccompaniment();syncTempo();syncTunerEntry();if(free||$('start').textContent.includes('acompañamiento')||$('start').textContent==='Ⅱ Pausar'||$('start').textContent==='▶ Continuar')updateTransport();
 }
 let selectedMidiDevice=null;
 async function inspectMidi(){
@@ -8592,17 +8657,17 @@ function paintLivePitch(s,r){
 function updateTransport(){
  if(typeof midiOutputUI!=='undefined')midiOutputUI?.render();
  const exitLabel=flowMode==='player'?'Salir del reproductor':flowMode==='recital'?'Salir del recital':'Salir de la práctica';$('exitFocus').setAttribute('aria-label',exitLabel);$('exitFocus').title=exitLabel;
- const live=!!session, listening=!!hearing,guideBusy=listening||guidePreparing;
+ const free=freeBackingActive(),live=!!session, listening=!!hearing,guideBusy=listening||guidePreparing;
  const watch=live&&session.input==='mic'&&!session.pending&&!session.polyphonic;
  document.body.dataset.pianoPoly=String(!!session?.polyphonic);
  $('livePitch').hidden=!watch;
- $('focusMode').textContent=flowMode==='player'?'REPRODUCTOR':session?.recital?(session?.recitalTake?'RECITAL · ● GRABANDO':'RECITAL'):session?.expression?'RETO DE EXPRESIÓN':session?(session.level==='rhythm'?'RITMO · PULSO ELEGIDO':session.level==='pulse'?'PRÁCTICA COMPLETA · PULSO FIJO':'SOLO NOTAS'):'PRÁCTICA';
+ $('focusMode').textContent=free?'TOCAR CON ACOMPAÑAMIENTO':flowMode==='player'?'REPRODUCTOR':session?.recital?(session?.recitalTake?'RECITAL · ● GRABANDO':'RECITAL'):session?.expression?'RETO DE EXPRESIÓN':session?(session.level==='rhythm'?'RITMO · PULSO ELEGIDO':session.level==='pulse'?'PRÁCTICA COMPLETA · PULSO FIJO':'SOLO NOTAS'):'PRÁCTICA';
  if(!watch)resetLivePitch();
  document.body.classList.toggle('live-session',live);document.body.classList.toggle('listening',listening);
  $('start').hidden=live;$('stop').hidden=!live;$('restart').hidden=!live;
  $('stop').textContent=session?.resultPending?'Ver resultados':session?.finishing?'Cancelar análisis':session?.pending||session?.recital?'Cancelar':'Terminar';
  $('stop').setAttribute('aria-label',$('stop').textContent);$('stop').title=$('stop').textContent;
- $('start').setAttribute('aria-label',flowMode==='recital'?'Comenzar recital':'Iniciar práctica');$('start').title=$('start').getAttribute('aria-label');
+ $('start').setAttribute('aria-label',free?(guideBusy?'Pausar acompañamiento':guidePausedBeat!==null?'Continuar acompañamiento':'Tocar con acompañamiento'):flowMode==='recital'?'Comenzar recital':'Iniciar práctica');$('start').title=$('start').getAttribute('aria-label');
  $('restart').setAttribute('aria-label','Reiniciar');$('restart').title='Reiniciar';
  const guideText=guideBusy?'Pausar guía':guidePausedBeat!==null?'Continuar guía':'Escuchar guía';
  $('guide').setAttribute('aria-label',guideText);$('guide').title=guideText;
@@ -8610,11 +8675,18 @@ function updateTransport(){
  $('restart').disabled=!!session?.finishing;
  qa('[data-view]').filter(b=>b.dataset.view==='roll').forEach(b=>b.disabled=!['piano','voice'].includes(instrumentId));
  if(window.PracticaWindBars?.winds.has(instrumentId))qa('#viewOptions [data-view]').forEach(b=>b.disabled=!!session||guideBusy);
- $('guide').hidden=live||flowMode==='player';$('guide').disabled=live;$('guideStop').hidden=live||flowMode==='player'||!(guideBusy||guidePausedBeat!==null);$('guideStop').disabled=live;
+ $('guide').hidden=free||live||flowMode==='player';$('guide').disabled=live;$('guideStop').hidden=free||live||flowMode==='player'||!(guideBusy||guidePausedBeat!==null);$('guideStop').disabled=live;
  $('setupStart').disabled=live||guideBusy;$('segment').disabled=live||guideBusy;
  for(const id of ['bpm','tempoUp','tempoDown','tempoReset','metroChoice','recitalInput','midiConnect','midiDevice','accompHeadphones'])$(id).disabled=live||guideBusy;
+ if(free){
+  $('start').hidden=false;$('start').textContent=guideBusy?'Ⅱ Pausar':guidePausedBeat!==null?'▶ Continuar':'▶ Tocar con acompañamiento';
+  $('setupStart').textContent='Tocar con acompañamiento';
+  $('stop').hidden=!(guideBusy||guidePausedBeat!==null);$('stop').textContent='Detener';
+  $('stop').setAttribute('aria-label','Detener acompañamiento');$('stop').title='Detener acompañamiento';
+  $('restart').hidden=true;
+ }else if(flowMode==='lesson'&&!live){$('start').innerHTML='<span aria-hidden="true">▶</span> Empezar práctica';$('setupStart').textContent='Empezar práctica';}
  syncAccompaniment();if(instrumentId==='voice')syncVoiceReference();
- $('track').disabled=live||guideBusy;$('transpose').disabled=live;
+ $('track').disabled=live||guideBusy;$('transpose').disabled=live;$('practiceToC').disabled=$('sourceKey').disabled=live||guideBusy;
  syncTempo();
  qa('[data-level],[data-input],[data-pract-mode]').forEach(x=>x.disabled=live||guideBusy);
 }
@@ -8866,7 +8938,7 @@ let wakeToken=null,wakePending=false,playerTimer=0;
 function releaseScreen(){
  const token=wakeToken;wakeToken=null;token?.release().catch(()=>{});
 }
-function screenWanted(){return flowMode==='player'&&hearing&&!document.hidden&&$('listenAwake').checked}
+function screenWanted(){return !!hearing&&!document.hidden&&(hearing.freeBacking||flowMode==='player'&&$('listenAwake').checked)}
 async function syncScreen(){
  if(!screenWanted()){releaseScreen();return}
  if(!navigator.wakeLock||wakeToken||wakePending)return;
@@ -8879,8 +8951,8 @@ async function syncScreen(){
  finally{wakePending=false}
 }
 function listenTick(){
- const h=hearing;if(!h||flowMode!=='player')return;
- const hidden=document.hidden&&$('listenBackground').checked;
+ const h=hearing;if(!h||flowMode!=='player'&&!h.freeBacking)return;
+ const hidden=!h.freeBacking&&document.hidden&&$('listenBackground').checked;
  h.lookAhead=hidden?5:h.normalAhead;
  try{
   const t=now();advancePlayerAudio(h,t);if(h.metro)advancePlayerClicks(h,t);
@@ -8980,7 +9052,7 @@ function pauseGuide(){
  if(flowMode==='player'||!hearing&&!guidePreparing)return;
  if(hearing){const h=hearing,t=audibleNow();guidePausedBeat=playbackPosition(h,Number.isFinite(t)?t:now());}
  else guidePausedBeat=guidePausedBeat??0;
- stopGuide(true);status('Guía en pausa · continúa donde estabas.');
+ stopGuide(true);status(freeBackingActive()?'Acompañamiento en pausa · continúa donde estabas.':'Guía en pausa · continúa donde estabas.');
 }
 let playbackSourceOwner=null,playbackSourcePending=null;
 async function playerPlaybackSource(p,list,offset){
@@ -9071,27 +9143,37 @@ async function guide(){
  const a=getAudio();if(!a){tell('Este navegador no puede reproducir la guía.');return}
  const activation=resumeGuideAudio(a); // invoke resume inside the Play gesture, before rendering or storage waits
  const request=++timbreGuideRequest, wanted=PulsoTimbres.current;
- const isPlayer=flowMode==='player';
+ const isPlayer=flowMode==='player',free=freeBackingActive();
  if(isPlayer){playerPreparing=true;syncPlayer();showTarget()}else{guidePreparing=true;updateTransport()}
  let startingMidiOut=null,startingNodes=[];
  try{
  if(!await activation)throw Error('No se pudo reactivar el audio. Pulsa Reproducir de nuevo.');
  if(request!==timbreGuideRequest)return;
+ if(free){
+  const until=performance.now()+20000;let readiness=PulsoEngrave.readiness(piece,part);
+  if(readiness!=='ready')status('Preparando la partitura antes de empezar…');
+  while(readiness==='pending'&&performance.now()<until){await new Promise(r=>setTimeout(r,90));if(request!==timbreGuideRequest)return;readiness=PulsoEngrave.readiness(piece,part);}
+  if(readiness!=='ready')throw Error('No se pudo preparar la partitura. Reintenta antes de tocar con acompañamiento.');
+ }
  if(isPlayer&&nativeMSBasicWanted()){try{await startNativeMSBasic(a,request);return;}catch(error){if(request!==timbreGuideRequest)return;console.warn('Práctica: escucha nativa no disponible; se utiliza MS Basic compatible.',error);nativeAudioFailedPiece=piece;PulsoTimbres.fallbackContext(a);nativeAudioPending=null;nativeAudioResolved=null;status('Preparando MS Basic compatible…');tell('Se usará MS Basic compatible: no se pudo preparar la interpretación original.');}}
 
  const offset=segment==='all'?0:writtenBounds(Number(segment))[0];
  const ensemblePlayer=isPlayer&&window.PracticaEnsemble?.isEnsemble(piece);
  const playbackNotes=isPlayer?(allPlayer()?[]:await boundedGuideStartup(playerPlaybackSource(piece,notes,offset),1800,notes)):notes;
- const fullEnd=playerEnd(),sourceTracks=ensemblePlayer?ensembleRows(piece,part,instrumentId):[],rawBacking=ensemblePlayer?PracticaAccompaniment.prepare(sourceTracks,offset,segment==='all'?Infinity:writtenBounds(Number(segment))[1]):[];
+ const limit=segment==='all'?Infinity:writtenBounds(Number(segment))[1];
+ const freeRows=free?freeBackingRows():[],fullEnd=free?freeBackingEnd(freeRows,offset,limit):playerEnd();
+ const sourceTracks=free?(PracticaEnsemble.isEnsemble(piece)?PracticaEnsemble.mixTracks(freeRows,ensembleMixPrefs(piece)):freeRows):ensemblePlayer?ensembleRows(piece,part,instrumentId):[];
+ const rawBacking=free||ensemblePlayer?PracticaAccompaniment.prepare(sourceTracks,offset,limit):[];
  const baseClock=isPlayer?makePlayerBaseClock():null,authoredTempo=isPlayer&&PracticaOutput.get().expressive?await boundedGuideStartup(playerAuthoredTempo(piece),600,true):false;
  if(request!==timbreGuideRequest)return;
  const performancePlan=isPlayer?playerMusicalAnalysis([...playbackNotes,...rawBacking],baseClock,fullEnd,offset,authoredTempo):null;
- const listeningClock=performancePlan?.clock,analysis=performancePlan?.analysis;
+ const listeningClock=free?lessonClock(currentBpm(),true):performancePlan?.clock,analysis=performancePlan?.analysis;
  if(isPlayer)playerExpressiveClockCache={piece,key:playerClockKey(),clock:listeningClock};
- const backing=[...(ensemblePlayer?accompanimentEvents({rows:sourceTracks,events:rawBacking,clock:listeningClock,analysis}):[]),...(isPlayer?activeHarmony(listeningClock):[])].map(e=>allPlayer()&&!e.percussion?{...e,midi:e.midi+(Number($('transpose').value)||0)}:e).filter(e=>e.midi>=0&&e.midi<=127);
+ const backing=[...(ensemblePlayer||free?accompanimentEvents({rows:sourceTracks,events:rawBacking,clock:listeningClock,analysis}):[]),...(isPlayer?activeHarmony(listeningClock):[])].map(e=>allPlayer()&&!e.percussion?{...e,midi:e.midi+(Number($('transpose').value)||0)}:e).filter(e=>e.midi>=0&&e.midi<=127);
  const primaryTimbre=n=>isPlayer?PracticaEnsemble.noteTimbre(n,piece.tracks[part]||{}):wanted;
- const required=[...new Set([...(isPlayer?playbackNotes.map(primaryTimbre):[wanted]),...backing.map(n=>n.timbre||(n.percussion?'drums':'piano'))])];
- status(PulsoTimbres.engineFor(a)==='complete'?'Preparando MS Basic completo… · la primera descarga ocupa 49 MB.':'Preparando los instrumentos compatibles…');const sampled=await PulsoTimbres.prepareScore(a,required,{ensemble:!!ensemblePlayer});
+ if(free&&!backing.length)throw Error('No hay acompañamiento audible en este tramo. Revisa las pistas, el mezclador y el tramo elegido.');
+ const required=[...new Set([...(free?[]:isPlayer?playbackNotes.map(primaryTimbre):[wanted]),...backing.map(n=>n.timbre||(n.percussion?'drums':'piano'))])];
+ status(PulsoTimbres.engineFor(a)==='complete'?'Preparando MS Basic completo… · la primera descarga ocupa 49 MB.':'Preparando los instrumentos compatibles…');const sampled=await PulsoTimbres.prepareScore(a,required,{ensemble:!!(ensemblePlayer||free)});
  
  await boundedGuideStartup(PulsoTimbres.analysisReady(a,required),220,null);
  if(request!==timbreGuideRequest)return;
@@ -9101,12 +9183,12 @@ async function guide(){
  const loop=isPlayer&&playerLoop.enabled;
  if(loop&&(from<playerLoop.a||from>=playerLoop.b))from=playerLoop.a;
  else if(from>=fullEnd-.001)from=0;
- const to=loop?playerLoop.b:fullEnd,beatSec=60/currentBpm(),tempoMap=isPlayer?listeningClock:null,secAt=b=>tempoMap?tempoMap.secAt(b):b*beatSec,beatAt=t=>tempoMap?tempoMap.beatAt(t):t/beatSec,end=secAt(to);
+ const to=loop?playerLoop.b:fullEnd,beatSec=60/currentBpm(),tempoMap=isPlayer||free?listeningClock:null,secAt=b=>tempoMap?tempoMap.secAt(b):b*beatSec,beatAt=t=>tempoMap?tempoMap.beatAt(t):t/beatSec,end=secAt(to);
  // Resume sustained notes already in progress, clipped to the selected playback window.
  const expressive=isPlayer?playerExpressiveState(playbackNotes):null;
  const melodyRole=isPlayer&&!analysis?.melody?.length&&instrumentId==='piano'&&!allPlayer()?PracticaAccompaniment.pianoMelody(playbackNotes,playerBassPredicate(offset)):null;
  const buildPlan=limit=>{
-  let events=PulsoPlayback.plan(isPlayer?playbackNotes:notes,secAt,limit,offset),virtualSpans=[];
+  let events=free?[]:PulsoPlayback.plan(isPlayer?playbackNotes:notes,secAt,limit,offset),virtualSpans=[];
   const writtenEvents=events;
   if(expressive?.eligible&&!playbackNotes.some(n=>n.playback?.measuredVelocity)&&(window.PracticaOutput?.get?.().expressive!==undefined||safeGet('playerExpressive',expressive.defaultEnabled)!==false)){
    const E=window.PracticaAccompaniment,metricClock=expressionClock({...tempoMap,secAt,beatAt},offset);
@@ -9114,7 +9196,7 @@ async function guide(){
     events=planned.events;virtualSpans=planned.spans;
    }else if(!expressive.ensemble){events=E.expressivePass(events,{clock:metricClock,bass:()=>false,shapeDynamics:true});}
   }
-  if(!isPlayer){const metricClock=lessonClock(currentBpm(),false),pedals=instrumentId==='piano'?(selectedPlayerPedals(piece,part)||[]):[];events=PracticaAccompaniment.interpret(notes,{clock:{...metricClock,secAt,beatAt},endBeat:limit,offset,plan:PulsoPlayback.plan,groupOf:()=>({piano:instrumentId==='piano',pedals,explicitPedal:!!pedals.length,bass:playerBassPredicate(offset),allowSingleVoice:false})}).events;}
+  if(!isPlayer&&!free){const metricClock=lessonClock(currentBpm(),false),pedals=instrumentId==='piano'?(selectedPlayerPedals(piece,part)||[]):[];events=PracticaAccompaniment.interpret(notes,{clock:{...metricClock,secAt,beatAt},endBeat:limit,offset,plan:PulsoPlayback.plan,groupOf:()=>({piano:instrumentId==='piano',pedals,explicitPedal:!!pedals.length,bass:playerBassPredicate(offset),allowSingleVoice:false})}).events;}
   if(isPlayer&&playbackNotes.length)events=PracticaAccompaniment.phrasePass(events,{clock:expressionClock({...tempoMap,secAt,beatAt},offset),endBeat:fullEnd,sourceNotes:playbackNotes,bass:playerBassPredicate(offset),leadNotes:analysis?.melody});
   if(analysis?.gainFor)events=events.map(e=>{const g=analysis.gainFor(e.note);return g===1?e:{...e,songGain:(e.note.playback?.songGain??1)*g};});
   if(melodyRole)events=PracticaAccompaniment.mixPlayback(events,melodyRole.melody,secAt,e=>melodyRole.isBacking(e.note));
@@ -9135,7 +9217,7 @@ async function guide(){
  if(PulsoTimbres.engineMode==='complete'&&PulsoTimbres.engineFor(a)==='compatible')tell('El motor completo no está disponible. Se utiliza MS Basic compatible.');
  if(!sampled||activeBank==='basic'||!ensemblePlayer&&wanted==='piano'&&activeBank!==PulsoTimbres.pianoBank){const label={msbasic:'MS Basic',fluidr3:'FluidR3',salamander:'Salamander · Ligera','salamander-alta':'Salamander · Alta','salamander-completa':'Salamander · Completa'}[activeBank];tell(activeBank==='basic'?'Escucha con sonido básico mientras se cargan las muestras.':'Se utiliza temporalmente '+(label||'otro banco')+' mientras se prepara el sonido elegido.');}
  let midiOut=null;try{midiOut=isPlayer?midiOutputUI?.router.begin(a):null;}catch{tell('No se pudo iniciar MIDI; se utilizará el sonido local.');}startingMidiOut=midiOut;
- const volumeKey=normalizationKey(isPlayer?'player':'guide',(midiOut?'midi':'local')+'|'+activeBank);
+ const volumeKey=normalizationKey(isPlayer?'player':free?'free-backing':'guide',(midiOut?'midi':'local')+'|'+activeBank);
  try{
  const previous=PracticaOutput.performancePlan(a,volumeKey);
  if(previous?.method==='preflight'&&fromSec>0){PracticaOutput.preparePerformance(a,[],{key:volumeKey});}
@@ -9147,7 +9229,7 @@ async function guide(){
    return [{midi:e.note.midi+pitchShift,on:e.on,end:e.end,kind:'guide',timbre:primaryTimbre(e.note),expression:withRoleMix(e,e,0)}];
   });
   let analyzed=null;
-  if(isPlayer&&!midiOut&&PracticaOutput.get().automatic){
+  if((isPlayer||free)&&!midiOut&&PracticaOutput.get().automatic){
    status('Analizando el volumen de la canción…');
    analyzed=await boundedGuideStartup(PulsoTimbres.preflight(a,specs,volumeKey,{valid:()=>request===timbreGuideRequest}),1250,null);
    if(request!==timbreGuideRequest)return;
@@ -9178,12 +9260,12 @@ async function guide(){
  const nodes=startingNodes;for(const e of active)nodes.push(schedule(e,fromSec));
  playerPreparing=guidePreparing=false;
  const first=events.findIndex(e=>e.on>=fromSec-1e-6);
- hearing={start,outputStart:start+fromSec,audibleStarted:false,beatSec,secAt,beatAt,end,to,loop,nodes,events,schedule,midiOut,metro:!!(isPlayer&&playerMetroEnabled),tempoMap,nextClick:tempoMap?(from<1e-7?tempoMap.firstPulse:tempoMap.pulseAt(from-1e-6).next):null,idx:first<0?events.length:first,from,lookAhead:isPlayer?.85:.15,warm:rows=>PulsoTimbres.preload(a,warmEvents(rows)),warmAt:0};
+ hearing={freeBacking:free,start,outputStart:start+fromSec,audibleStarted:false,beatSec,secAt,beatAt,end,to,loop,nodes,events,schedule,midiOut,metro:!!(isPlayer&&playerMetroEnabled),tempoMap,nextClick:tempoMap?(from<1e-7?tempoMap.firstPulse:tempoMap.pulseAt(from-1e-6).next):null,idx:first<0?events.length:first,from,lookAhead:isPlayer||free?.85:.15,warm:rows=>PulsoTimbres.preload(a,warmEvents(rows)),warmAt:0};
  // Fill the Web Audio queue before rendering a large native score. A frame
  // stall (especially rotating or drawing a grand staff) must not open a
  // spurious gap inside a ligature. Stop/seek already cancels queued nodes.
- if(isPlayer){startListening();advancePlayerAudio(hearing,now());if(hearing.metro)advancePlayerClicks(hearing,now());}
- updateTransport();syncPlayer();status(isPlayer?(allPlayer()?(playerAudibleTracks().size===piece.playerAll.rows.length?'Reproduciendo todos los instrumentos · ':'Reproduciendo selección · ')+PulsoTimbres.describe(a):'Reproduciendo · '+(activeBank==='msbasic'?PulsoTimbres.describe(a):activeBank.startsWith('salamander')?'Salamander Grand':'FluidR3')):'Escucha de referencia · no puntúa');ensureAnim();
+ if(isPlayer||free){startListening();advancePlayerAudio(hearing,now());if(hearing.metro)advancePlayerClicks(hearing,now());}
+ updateTransport();syncPlayer();status(isPlayer?(allPlayer()?(playerAudibleTracks().size===piece.playerAll.rows.length?'Reproduciendo todos los instrumentos · ':'Reproduciendo selección · ')+PulsoTimbres.describe(a):'Reproduciendo · '+(activeBank==='msbasic'?PulsoTimbres.describe(a):activeBank.startsWith('salamander')?'Salamander Grand':'FluidR3')):free?'Toca tu parte · solo suena el acompañamiento · sin evaluación':'Escucha de referencia · no puntúa');ensureAnim();
  }catch(error){
   if(request!==timbreGuideRequest)return;
   console.warn('Práctica: no se pudo iniciar la reproducción.',error);
@@ -9192,7 +9274,7 @@ async function guide(){
   playerPreparing=guidePreparing=false;
   try{PracticaOutput.livePerformance(a)}catch{}
   try{updateTransport();syncPlayer()}catch{}
-  const message=/audio.*Pulsa Reproducir|MS Basic|recorrido|partitura original|interpretación supera/i.test(error?.message||'')?error.message:'No se pudo iniciar la reproducción. Pulsa Reproducir para reintentar.';status(message);tell(message);
+  const message=/audio.*Pulsa Reproducir|MS Basic|recorrido|partitura original|interpretación supera|acompañamiento audible/i.test(error?.message||'')?error.message:'No se pudo iniciar la reproducción. Pulsa Reproducir para reintentar.';status(message);tell(message);
  }
 }
 function updateBeat(i){
@@ -9830,6 +9912,7 @@ function repeatVoiceAttempt(recital){
  return start({recital,introAccepted:true,voiceRepeat:true});
 }
 async function start(options={}){
+ if(freeBackingActive())return startFlow();
  if(session||introAwaiting||preparingIntroStart)return;
  const recital=options.recital===true;
  if(recital&&segment!=='all'){segment='all';prepNotes()}
@@ -10265,7 +10348,7 @@ function animate(stamp=performance.now()){
    try{if(h.metro)advancePlayerClicks(h,t);advancePlayerAudio(h,t)}catch(error){console.warn('Práctica: se interrumpió la programación del audio.',error);stopGuide(true);status('Audio interrumpido · pulsa Reproducir para continuar.');tell('Se interrumpió el audio. Pulsa Reproducir para continuar.');return;}
    if(audible>h.start+h.end+.06){
      if(flowMode==='player'&&h.loop&&playerLoop.enabled){jumpPlayer(playerLoop.a,true)}
-     else{stopGuide();playerBeat=flowMode==='player'?h.to:0;timeBeat=playerBeat;showTarget();draw();status(flowMode==='player'?'Reproducción terminada':'Guía terminada · pulsa Iniciar para practicar.')}
+     else{stopGuide();playerBeat=flowMode==='player'?h.to:0;timeBeat=playerBeat;showTarget();draw();status(flowMode==='player'?'Reproducción terminada':h.freeBacking?'Acompañamiento terminado · puedes repetirlo.':'Guía terminada · pulsa Iniciar para practicar.')}
    }else paintPlayerProgress(h,stamp);
  }else if(session?.pending&&session.calAt!=null){
    expressionPhase(session,t);
@@ -10948,7 +11031,7 @@ function tuningFor(id=instrumentId){
  return {ref:t?.ref===442?442:440};
 }
 function syncTunerEntry(){
- $('tunerCard').hidden=flowMode==='player'||!windTuner();
+ $('tunerCard').hidden=freeBackingActive()||flowMode==='player'||!windTuner();
  $('tunerOpen').textContent='Afinar · La = '+tuningFor().ref+' Hz';
 }
 function tunerMessage(text){if($('tunerMessage').textContent!==text)$('tunerMessage').textContent=text}
@@ -11034,6 +11117,7 @@ $('tunerDialog').addEventListener('cancel',e=>{e.preventDefault();closeTuner(fal
 qa('[data-tuning]').forEach(b=>b.onclick=()=>{tunerRef=Number(b.dataset.tuning);tunerClear();tunerChoices();if(tunerState==='listening')tunerMessage('Toca una nota larga.')});
 
 function startFlow(options={}){
+ if(freeBackingActive()){if(view!=='staff')setView('staff');setFocus(true);return guide();}
  if(instrumentId==='voice'&&level==='notes'&&flowMode!=='recital'&&view!=='roll')setView('roll');
  if(!currentUser){usersUI?.open();return;}
  if(options?.repeat===true&&instrumentId==='voice'){lastStudyActivity=Date.now();repeatVoiceAttempt(flowMode==='recital');return;}
@@ -11063,6 +11147,7 @@ function useFlowInstrument(id){
  return true;
 }
 function beginFlow(mode){
+ freeBackingPractice=false;
  if(!currentUser){usersUI?.open();return;}
  if(mode==='arcade'){
   // Keep the original Arcade profile/timbre, preferences and competition rules.
@@ -11142,8 +11227,13 @@ function syncFlow(){
  updateSettings();
 }
 function chooseMode(key){
- if(flowMode==='recital')return;
- level=key;updateSettings();if(instrumentId==='piano')showTarget();
+ if(flowMode==='recital'||session||hearing||guidePreparing)return;
+ if(key==='backing'&&!freeBackingAvailable())return;
+ stopGuide();
+ freeBackingPractice=key==='backing';
+ if(freeBackingPractice){level='notes';setView('staff');}
+ else{level=key;setView(view);}
+ updateSettings();if(instrumentId==='piano')showTarget();
 }
 // Older imports discarded MIDI program changes and percussion. If their
 // authorized original source still exists, recover playback metadata without
@@ -11327,7 +11417,7 @@ function validResumeLesson(value,source=null){
  if(!value||typeof value!=='object'||Array.isArray(value))return null;
  const originalMatch=source||pieces.find(a=>a.id===value.pieceId),instrument=namesByInstrument.get(value.inst);
  if(!instrument||!originalMatch||originalMatch.id!==value.pieceId)return null;
- if(value.practiceToC!=null&&(value.practiceToC!==true||!reductionRanges[value.inst]||value.inst==='piano'||!Number.isInteger(value.sourceFifths)||Math.abs(value.sourceFifths)>7))return null;
+ if(value.practiceToC!=null&&(value.practiceToC!==true||!reductionRanges[value.inst]||!Number.isInteger(value.sourceFifths)||Math.abs(value.sourceFifths)>7))return null;
  const matches=practicePiece(originalMatch,value.inst);
  if(!matches||catalogueIssue(matches,value.inst))return null;
  const available=practiceTracks(matches,value.inst);
@@ -11398,6 +11488,7 @@ async function continueResumeLesson(){
 }
 
 function go(next,scroll=true){
+ if(next!=='practice'&&next!=='results')freeBackingPractice=false;
  stopHarmonyPreview();
  if(next!=='home'&&$('pianoSoundWelcome')?.open&&!pianoBankBusy){finishPianoWelcome('msbasic');}
  if(!currentUser&&next!=='home'){usersUI?.open();return;}
@@ -12859,6 +12950,7 @@ $('closeReference').addEventListener('click',()=>{if(referenceUrl)URL.revokeObje
  }
  $('exitFocus').addEventListener('click',async()=>{
   if(session?.resultPending){revealPendingResult();return;}
+  if(freeBackingActive()){stopGuide();setFocus(false);$('setupStart').focus({preventScroll:true});return;}
   if(session||hearing){
    const recital=!!session?.recital;
    const player=flowMode==='player';
@@ -12874,7 +12966,7 @@ $('closeReference').addEventListener('click',()=>{if(referenceUrl)URL.revokeObje
  addEventListener('keydown',e=>{if(e.key==='Escape'&&focus&&!$('pianoRangeDialog').open&&!$('playerOptionsDialog').open&&!$('studioOptionsDialog').open&&!$('sessionConfirm').open&&!$('performancePauseDialog').open&&!e.defaultPrevented)$('exitFocus').click()});
 $('guide').addEventListener('click',guide);$('guideStop').onclick=()=>{stopGuide();status('Guía detenida · pulsa Empezar para practicar.')};
 $('start').addEventListener('click',startFlow);
-$('stop').addEventListener('click',async()=>{if(session?.resultPending){revealPendingResult();return;}if(emptyStopCanCancel(session)){cancelSession('Práctica detenida. No se han registrado notas.');return;}if(session){
+$('stop').addEventListener('click',async()=>{if(freeBackingActive()){stopGuide();status('Acompañamiento detenido · listo para comenzar.');return;}if(session?.resultPending){revealPendingResult();return;}if(emptyStopCanCancel(session)){cancelSession('Práctica detenida. No se han registrado notas.');return;}if(session){
  const discard=session.finishing||session.recital,pendingCapture=session.polyphonic&&!session.actual.length;
  if(!await confirmPerformanceAction(discard?'¿Cancelar la interpretación?':'¿Finalizar la práctica?',discard?'Esta interpretación no se registrará.':pendingCapture?'Se analizará el audio registrado. Si no se detectan notas, no se mostrará un resultado.':'Verás los resultados de la parte que has tocado; no contará como pieza completa.',discard?'Cancelar interpretación':'Finalizar'))return;
  }if(session?.finishing){cancelSession('Análisis cancelado. No se ha guardado la puntuación.');tell('Análisis cancelado. No se ha guardado la puntuación.')}else if(session?.recital){cancelSession('Recital cancelado. No se ha registrado.');tell('Recital cancelado. No se ha registrado.')}else if(typeof finishPausedPerformance!=='function'||!finishPausedPerformance())finish()});
@@ -12968,7 +13060,7 @@ function practiceSignature(p,t){
  return Number.isInteger(fifths)&&Math.abs(fifths)<=7?fifths:null;
 }
 function resetPracticeKey(){
- const t=piece.tracks[part],enabled=flowMode==='lesson'&&instrumentId!=='piano'&&!!reductionRanges[instrumentId]&&!!t?.notes?.length;
+ const t=piece.tracks[part],enabled=flowMode==='lesson'&&!!reductionRanges[instrumentId]&&!!t?.notes?.length;
  $('practiceKey').hidden=!enabled;$('practiceToC').checked=false;
  if(!enabled)return;
  const signature=practiceSignature(piece,t),source=$('sourceKey');
@@ -12984,9 +13076,25 @@ function resetPracticeKey(){
  const label=signature===null?'':window.PracticaScoreFiles?.keyDescription(signature)?.names;
  $('practiceKeyHint').textContent=label?'Armadura original · '+label:signature===null?'Sin armadura indicada. Al transportar podrás elegir la original.':'Se conserva la melodía original.';
 }
+function transposePianoPractice(base,index,fifths,manual=false){
+ const active=base.tracks[index],written=adaptedKey(fifths,active.adaptDelta||0),residue=((-7*written%12)+12)%12;
+ const hands=pianoHands(base,index).filter(Number.isInteger),indices=new Set(hands.length?hands:[index]);
+ const selected=base.tracks.filter((t,i)=>indices.has(i)).flatMap(t=>t.notes||[]);
+ let lo=21-selected.reduce((v,n)=>Math.min(v,n.midi),Infinity),hi=108-selected.reduce((v,n)=>Math.max(v,n.midi),-Infinity);
+ for(const t of base.tracks){if(t.percussion||t.playbackOnly)continue;const tr=sourcePitchTranspose(base,t);for(const n of t.notes||[]){lo=Math.max(lo,-n.midi,-n.midi-tr);hi=Math.min(hi,127-n.midi,127-n.midi-tr);}}
+ const possible=[];for(let shift=residue+12*Math.ceil((lo-residue)/12);shift<=hi;shift+=12)possible.push(shift);
+ const delta=possible.sort((a,b)=>Math.abs(a)-Math.abs(b)||a-b)[0];if(!Number.isInteger(delta))return null;
+ const tracks=base.tracks.map((t,i)=>t.percussion||t.playbackOnly?t:{...t,notes:(t.notes||[]).map(n=>{
+  const sourceKey=manual&&indices.has(i)?written:n.keyFifths??t.fifths??base.fifths??fifths;
+  const midi=n.midi+delta,key=adaptedKey(sourceKey,delta);
+  return {...n,midi,keyFifths:key,writtenLabel:adaptedPitchLabel({...n,keyFifths:sourceKey},midi,delta,key)};
+ })});
+ tracks[index]={...tracks[index],sourceFifths:fifths};
+ return {...base,tracks,practicePianoDelta:delta,...(manual?{practiceManualFifths:written}:{}),fifths:0};
+}
 function applyPracticeKey(){
  const base=practiceOriginal.get(piece)||piece,t=base.tracks[part],on=$('practiceToC').checked;
- if(!t||flowMode!=='lesson'||!reductionRanges[instrumentId]||instrumentId==='piano')return;
+ if(!t||flowMode!=='lesson'||!reductionRanges[instrumentId])return;
  const signature=practiceSignature(base,t),manual=!Number.isInteger(signature);
  $('sourceKeyRow').hidden=!on||!manual;
  const fifths=manual?Number($('sourceKey').value):signature;
@@ -12995,27 +13103,32 @@ function applyPracticeKey(){
  cancelSession();stopGuide();
  piece=base;
  let msg=reductionNotice(base,part);
- if(on){
+ if(on&&instrumentId==='piano'){
+  const shifted=transposePianoPractice(base,part,fifths,manual);
+  if(!shifted){resetPracticeKey();prepNotes();tell('No se puede transportar toda la parte de piano sin salir del teclado.');return;}
+  piece=shifted;practiceOriginal.set(piece,base);PulsoEngrave.registerPracticeBase(piece,base);
+  msg='Do mayor / La menor · Ambas manos y acompañamiento transportados juntos. El original se conserva.';
+ }else if(on){
   const source=manual?t.notes.map(n=>({...n,keyFifths:written})):t.notes;
   const fit=fitInstrumentMelody(source,reductionRanges[instrumentId],0,0,written,true,true);
   if(!fit){resetPracticeKey();prepNotes();tell('No se pudo adaptar esta melodía.');return}
   const variant=base.reduction?.variants?.[part-base.reduction.index];
   const adapted={...t,notes:fit.notes,sourceFifths:fifths,reduction:true,adaptSource:t.adaptSource??(t.reduction?undefined:part),
    transpose:namesByInstrument.get(instrumentId)?.[4]||0,soundInstrument:instrumentId,
-   adaptUniform:!manual&&!fit.folded&&(t.reduction?t.adaptUniform:true),adaptDelta:previous+fit.delta,adaptShift:(t.adaptShift||0)+fit.shift};
+   adaptUniform:!fit.folded&&(t.reduction?t.adaptUniform:true),adaptDelta:previous+fit.delta,adaptShift:(t.adaptShift||0)+fit.shift};
   piece={...base,tracks:base.tracks.slice()};
   piece.tracks[part]=adapted;practiceOriginal.set(piece,base);
   msg='Do mayor / La menor escritos. Se conservan las alteraciones accidentales.'+
    (fit.folded||variant?.folded?' Se han ajustado octavas al registro.':'')+' El original se conserva.';
  }
  $('reductionNotice').textContent=msg;$('reductionNotice').hidden=!msg;
- $('adaptationExport').hidden=!piece.tracks[part].reduction;
+ $('adaptationExport').hidden=!piece.tracks[part].reduction&&!Number.isInteger(piece.practicePianoDelta);
  prepNotes();
 }
 $('practiceToC').onchange=applyPracticeKey;
 $('sourceKey').onchange=applyPracticeKey;
-$('adaptationExport').onclick=async()=>{try{const p=piece,i=part,source=await PulsoEngrave.adaptationSource(p,i);if(source.format!=='musicxml')throw Error('No se pudo preparar la edición en MusicXML');const a=document.createElement('a'),url=URL.createObjectURL(new Blob([source.bytes],{type:'application/vnd.recordare.musicxml+xml'}));a.href=url;a.download=(p.title+' - '+instrumentName()).replace(/[\\/:*?"<>|]/g,'_')+'.musicxml';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}catch(e){tell(e.message||'No se pudo exportar la adaptación')}};
-$('track').addEventListener('change',()=>{const next=Number($('track').value),base=practiceOriginal.get(piece)||piece,v=base.reduction?.variants?.[next-base.reduction.index];if(v?.shift!=null&&v.shift%12!==0&&!window.confirm(reductionNotice(piece,next)+' ¿Usar esta adaptación?')){$('track').value=String(part);return;}cancelSession();stopGuide();piece=base;part=next;segment='all';resetPracticeKey();if(piece.reduction){const msg=reductionNotice(piece,next);$('reductionNotice').textContent=msg;$('reductionNotice').hidden=!msg;$('adaptationExport').hidden=!piece.tracks[part]?.reduction;}prepNotes()});
+$('adaptationExport').onclick=async()=>{try{const p=piece,i=part,source=await PulsoEngrave.adaptationSource(p,i);if(!['musicxml','midi'].includes(source.format))throw Error('No se pudo preparar la edición adaptada');const a=document.createElement('a'),url=URL.createObjectURL(new Blob([source.bytes],{type:source.format==='midi'?'audio/midi':'application/vnd.recordare.musicxml+xml'}));a.href=url;a.download=(p.title+' - '+instrumentName()).replace(/[\\/:*?"<>|]/g,'_')+(source.format==='midi'?'.mid':'.musicxml');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}catch(e){tell(e.message||'No se pudo exportar la adaptación')}};
+$('track').addEventListener('change',()=>{const next=Number($('track').value),base=practiceOriginal.get(piece)||piece,v=base.reduction?.variants?.[next-base.reduction.index];if(v?.shift!=null&&v.shift%12!==0&&!window.confirm(reductionNotice(piece,next)+' ¿Usar esta adaptación?')){$('track').value=String(part);return;}const keepKey=instrumentId==='piano'&&practiceOriginal.has(piece),keyChoice=$('sourceKey').value;cancelSession();stopGuide();piece=base;part=next;segment='all';resetPracticeKey();if(keepKey){$('practiceToC').checked=true;$('sourceKey').value=keyChoice;applyPracticeKey();return;}if(piece.reduction){const msg=reductionNotice(piece,next);$('reductionNotice').textContent=msg;$('reductionNotice').hidden=!msg;$('adaptationExport').hidden=!piece.tracks[part]?.reduction;}prepNotes()});
 $('bpm').addEventListener('input',syncTempo);
 $('bpm').addEventListener('change',()=>{$('bpm').value=currentBpm();syncTempo()});
 $('tempoDown').onclick=()=>{$('bpm').value=adjustBpm(-5);syncTempo()};
@@ -13053,11 +13166,11 @@ for(const [id,history] of rankTabEntries){
 $('engravedRetry').onclick=()=>PulsoEngrave.open(piece,part,true,!!session);
 function setView(next){
  const piano=instrumentId==='piano',vocal=instrumentId==='voice',wind=window.PracticaWindBars?.winds.has(instrumentId)&&['lesson','recital'].includes(flowMode);
- view=wind?window.PracticaWindBars.validView(next):(piano||vocal)&&next==='roll'?'roll':'staff';
+ view=freeBackingActive()?'staff':wind?window.PracticaWindBars.validView(next):(piano||vocal)&&next==='roll'?'roll':'staff';
  const bars=view==='windbars'||view==='windmix',staff=view==='staff'||view==='windmix';
  if(bars){document.body.dataset.windView=view;$('engraved').append($('canvasBox'));}
  else{delete document.body.dataset.windView;if($('canvasBox').parentElement===$('engraved'))$('voiceLyrics').before($('canvasBox'));}
- document.body.dataset.voiceView=vocal&&view==='roll'?'true':'false';$('viewOptions').hidden=!(piano||vocal||wind);
+ document.body.dataset.voiceView=vocal&&view==='roll'?'true':'false';$('viewOptions').hidden=freeBackingActive()||!(piano||vocal||wind);
  const roll=$('viewOptions').querySelector('[data-view="roll"]');roll.textContent=vocal?'Canto':'Barras';roll.hidden=!!wind;
  for(const mode of ['windbars','windmix'])$('viewOptions').querySelector('[data-view="'+mode+'"]').hidden=!wind;
  if(vocal)syncVoiceSettings();syncPianoReading();syncStudioViewLabel();
