@@ -1422,15 +1422,23 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  function checkWidth(){if(!chart)return false;const allowed=syncOrientation(),width=d.clientWidth||innerWidth,style=getComputedStyle($('arcadeGame')),room=width-(parseFloat(style.paddingLeft)||0)-(parseFloat(style.paddingRight)||0)-2,registerOk=inputMode==='pc'?chart.register.whites<=12:inputMode==='midi'||room/chart.register.whites>=(phoneDevice&&chart.register.whites<=12?Math.min(MIN_WHITE,Math.max(23,room/12)):MIN_WHITE),midiOk=inputMode!=='midi'||(!midiDevicesPending&&!!midiDevice.value),ok=registerOk&&midiOk;const warning=$('arcadeWarning');warning.hidden=registerOk;warning.textContent=registerOk?'':inputMode==='pc'?'Esta melodía no cabe en las 12 teclas del ordenador. Elige teclado táctil o MIDI.':'El registro de esta melodía necesita '+chart.register.whites+' teclas blancas. '+(phoneDevice?'Usa una tablet u otra pantalla mayor':'Usa una pantalla mayor')+' para jugar con precisión.';$('arcadeStart').disabled=$('arcadeRetry').disabled=starting||!allowed||!ok;if(mode==='lobby'&&!starting&&allowed&&!ok)$('arcadeLobbyOptions').open=true;return allowed&&ok;}
  function paintKeys(){const held=new Set([...presses.values()].map(x=>x.m)),gold=new Set([...presses.values()].filter(x=>x.gold).map(x=>x.m));for(const [m,k] of renderKeys){k.classList.toggle('is-held',held.has(m));k.classList.toggle('is-gold-held',gold.has(m));}}
  function sizeKeys(){
-  if(!chart)return;
+  if(!chart||!displayRegister||!d.open||rotatedPhone())return;
+  // Use only the dialog viewport (minus safe-area insets), never the
+  // keyboard/canvas width calculated during a previous song or tuning.
+  // The phone's twelve-key geometry and the larger screens' physical
+  // key scale define height, even for narrow or full-range MIDI charts.
+  const style=getComputedStyle($('arcadeGame'));
+  const room=Math.max(1,(d.clientWidth||root.innerWidth)-(parseFloat(style.paddingLeft)||0)-(parseFloat(style.paddingRight)||0));
+  const height=d.clientHeight||root.innerHeight;
   if(tabletDevice||desktopDevice){
-   const room=keyZone.clientWidth||d.clientWidth,width=tabletDevice?Math.min(room,displayRegister.whites*TABLET_WHITE):desktopKeyboardWidth(room,displayRegister.whites),white=width/displayRegister.whites;
+   const width=tabletDevice?Math.min(room,displayRegister.whites*TABLET_WHITE):desktopKeyboardWidth(room,displayRegister.whites),white=width/displayRegister.whites;
+   const referenceWhite=tabletDevice?Math.min(TABLET_WHITE,room/12):desktopKeyboardWidth(room,12)/12;
    keyboard.style.width=width+'px';
-   keyboard.style.setProperty('--arcade-height',Math.max(84,Math.min(white*3.35,d.clientHeight*.26,202))+'px');
+   keyboard.style.setProperty('--arcade-height',Math.max(84,Math.min(referenceWhite*3.35,height*.26,202))+'px');
    decorateKeys(room,width,white);
   }else{
-   const width=keyboard.clientWidth||d.clientWidth,white=width/displayRegister.whites;
-   keyboard.style.setProperty('--arcade-height',Math.max(68,Math.min(white*4.3,d.clientHeight*.31,200))+'px');
+   keyboard.style.removeProperty('width');
+   keyboard.style.setProperty('--arcade-height',Math.max(68,Math.min(room/12*4.3,height*.31,200))+'px');
   }
  }
  const keyByPitch=new Map();
@@ -1495,11 +1503,11 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   $('arcadeTune').hidden=true;keyboard.inert=false;
   if(mode==='tuning')show('lobby');
  }
- function openTuning(request){
+ function openTuning(request,showProgress){
   $('arcadeCount').hidden=true;
   ctx?.clearRect(0,0,canvas.width,canvas.height);
-  $('tuneTitle').textContent='Afinando instrumentos';
-  $('tuneMeter').hidden=false;$('tuneBegin').hidden=true;
+  $('tuneTitle').textContent=showProgress?'Afinando instrumentos':'Preparando partitura…';
+  $('tuneMeter').hidden=!showProgress;$('tuneBegin').hidden=true;
   $('arcadeTune').hidden=false;keyboard.inert=true;show('tuning');buildKeys();
   let last=-1;
   function progress(value){
@@ -1507,9 +1515,12 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
    if(request!==epoch||mode!=='tuning'||!(next>last))return;
    last=next;$('tuneProgress').value=next;$('tunePercent').textContent=next+' %';
   }
-  progress(0);return progress;
+  progress(0);return showProgress?progress:null;
  }
- $('tuneBegin').onclick=()=>{beginPending?.(true);beginPending=null;};
+ $('tuneBegin').onclick=()=>{const resolve=beginPending;if(!resolve)return;beginPending=null;
+  // Resume from this explicit gesture, rather than from a later async task.
+  try{const resume=audio?.state!=='running'?audio?.resume():null;Promise.resolve(resume).then(()=>resolve(true),()=>resolve(false));}catch{resolve(false);}
+ };
  function cleanup(){closeTuning();nativeTransport?.stop();nativeTransport=null;if(audio)cancelPreparation?.(audio);midiInput?.stop();midiInput=null;canvas.parentElement.style.opacity='';chart?.stopHarmonyPreview?.();epoch++;starting=false;const paused=interruption;interruption=null;if($('arcadeInterrupted').open)$('arcadeInterrupted').close();if(paused)paused.suspension?.then(()=>paused.audio.resume()).catch(()=>{});clearActionPrompt();clearInterval(timer);cancelAnimationFrame(frame);fx.reset();$('arcadeCombo').hidden=true;$('arcadeCombo').textContent='';$('arcadeGold').hidden=true;releaseAll();stopSound(nodes.map(n=>n.node));nodes=[];queue=[];linkPlan=[];if(audio)endVolume?.(audio);}
  function stop(){diagEnd(false);cleanup();game=null;result=null;tailDeadline=0;}
  function freezeEnding(){if(result)return;result=game.finish(chart.duration+.22);releaseAll();feedback(chart.duration);}
@@ -1524,18 +1535,19 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   const valid=()=>request===epoch&&d.open&&!document.hidden;
   let prepared;
   try{
-   const progress=chart.nativeMidi?openTuning(request):null;
+   const progress=openTuning(request,!!chart.nativeMidi);
    audio=getAudio();if(!audio)throw Error('Audio no disponible.');
    await audio.resume();if(!valid())return;
    prepared=await prepare(audio,chart,progress,valid);
    if(!valid())return;
    if(chart.nativeFallback)$('arcadeTimbre').textContent='Piano · Acompañamiento compatible (algunos efectos MIDI aproximados)';
-   if(progress){
-    progress(100);
-    $('tuneTitle').textContent='Todo preparado';$('tuneMeter').hidden=true;
-    $('tuneBegin').hidden=false;$('tuneBegin').focus({preventScroll:true});
-    if(!await new Promise(resolve=>{beginPending=resolve;})||!valid())return;
-   }
+   progress?.(100);
+   // All scores require an explicit gesture before their clock starts.
+   $('tuneTitle').textContent='Todo preparado';$('tuneMeter').hidden=true;
+   const confirmed=new Promise(resolve=>{beginPending=resolve;});
+   $('tuneBegin').hidden=false;$('tuneBegin').focus({preventScroll:true});
+   const accepted=await confirmed;if(!valid())return;
+   if(!accepted)throw Error('Activa el sonido y pulsa Jugar de nuevo.');
    if(audio.state!=='running')await audio.resume();
    if(!valid())return;
    if(audio.state!=='running')throw Error('Activa el sonido y pulsa Jugar de nuevo.');
@@ -1548,7 +1560,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
    game=judge(chart);linkPlan=linkedPlaybackPlan(chart,plan);recordAtStart=ranks()[0]?.points??null;updateRecordHud(0);fx.reset();lastDraw=slowUntil=-Infinity;$('arcadeCombo').hidden=true;$('arcadeGold').hidden=true;result=null;lastHit='';queue=chart.nativeMidi?(chart.nativeFallback?plan(chart.backing,chart.clock.secAt,chart.endBeat):[]):expressiveBacking(chart,plan(chart.backing,chart.clock.secAt,chart.endBeat),root.PracticaOutput?.get?.().expressive!==undefined||$('arcadeExpressiveBacking').checked).concat(continuationEvents(chart,plan),plan(chart.autoMelody||[],chart.clock.secAt,chart.endBeat),plan(chart.harmony?.()||[],chart.clock.secAt,chart.endBeat)).sort((a,b)=>a.on-b.on);prepareVolume?.(audio,chart,queue);tailDeadline=arcadeTailEnd(chart.duration,queue,linkPlan);q=ci=0;start=audio.currentTime+.35+chart.lead.duration;if(chart.nativeMidi&&!chart.nativeFallback){nativeTransport=prepared?.start?prepared.start(start):root.PracticaMSBasic.startMidi(audio,arcadeTailMidiEvents(chart.nativeMidi,chart.duration),start,chart.duration+ARCADE_TAIL_SECONDS);if(!nativeTransport)throw Error('No se pudo iniciar el MIDI original.');}clicks=Array.from({length:chart.lead.count},(_,i)=>({at:start-chart.lead.duration+i*chart.lead.unit,strong:i%chart.lead.meterCount===0}));
    // Queue the entire count-in before any layout or canvas work can delay JS.
    for(const c of clicks)rememberNode(sound(c.strong?1:0,c.at,.025,'click',null,null),c.at+.1);ci=clicks.length;
-   starting=false;show('playing');closeTuning();schedule();timer=setInterval(schedule,25);if(!progress)buildKeys();touchLatencies.length=0;diagBegin();loop();try{onPlay?.(catalogPieceId)}catch{};
+   starting=false;show('playing');closeTuning();schedule();timer=setInterval(schedule,25);sizeKeys();touchLatencies.length=0;diagBegin();loop();try{onPlay?.(catalogPieceId)}catch{};
   }catch(e){if(request===epoch){nativeTransport?.stop();nativeTransport=null;if(audio)cancelPreparation?.(audio);midiInput?.stop();midiInput=null;if(mode==='playing'){cleanup();show('lobby');checkWidth();}notify(e?.message||'No se pudo iniciar Arcade.');}}finally{if(request!==epoch||mode!=='playing')prepared?.discard?.();if(request===epoch){closeTuning();starting=false;checkWidth();}}
  }
  // Hit-test every contact independently. A rounded bevel or subpixel

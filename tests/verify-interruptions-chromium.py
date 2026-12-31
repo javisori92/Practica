@@ -74,7 +74,7 @@ window.__visibility=(hidden)=>{Object.defineProperty(document,'hidden',{configur
   if w<h or w>=650 and h>=550:
    pg.locator('#homeArcade').click()
    pg.locator('#pieces [data-piece="qa-pause"],#libraryListRows [data-piece="qa-pause"]').first.click()
-   pg.locator('#arcadeStart').click()
+   pg.locator('#arcadeStart').click();pg.locator('#tuneBegin').click(timeout=45000)
    pg.locator('#arcadeGame').wait_for()
    pg.wait_for_function('__pauseQA().state==="running"')
    pg.evaluate('__visibility(true)')

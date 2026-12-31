@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   pg=b.new_page(viewport={'width':w,'height':h},screen={'width':w,'height':h},has_touch=touch,is_mobile=touch,device_scale_factor=2 if touch else 1,reduced_motion='reduce' if reduced else 'no-preference')
   errors=[];pg.on('pageerror',lambda e:errors.append(str(e)));pg.goto(url)
   pg.evaluate('''()=>{window.qa={records:[],alerts:[],freeze:null,noTrails:false,trails:[]};let context={state:'running',currentTime:0,resume(){return Promise.resolve()},suspend(){return Promise.resolve()}};const prof={id:'qa',name:'QA'};const piece={title:'Synthetic burn QA',bpm:120,meter:[4,4],notation:{measureStarts:[0,4,8,12]}};const notes=[{midi:60,beat:0,duration:4},{midi:64,beat:4,duration:1},{midi:67,beat:8,duration:2}];qa.chart=PracticaArcade.challenge(piece,notes,[],PulsoTimeline.timeline(piece));qa.api=PracticaArcade.mount({profile:prof,profiles:()=>[prof],readRecords:()=>qa.records,writeRecord:r=>qa.records.push(r),getAudio:()=>context,prepare:async()=>{},sound:()=>null,release:()=>{},stopSound:()=>{},plan:()=>[],outputTime:a=>a.currentTime,notify:m=>qa.alerts.push(m),readEffects:()=>true,timbreLabel:'Piano'});qa.api.open(qa.chart)}''')
-  pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for()
+  pg.locator('#arcadeStart').click();pg.locator('#tuneBegin').click(timeout=45000);pg.locator('#arcadeGame').wait_for()
   if reduced:
    assert pg.locator('#arcadeEffects').get_attribute('aria-pressed')=='false'
    assert pg.evaluate('qa.render(.4);qa.trails.length')==0

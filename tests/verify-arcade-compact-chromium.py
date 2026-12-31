@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   else:
    assert '7654' in ranks.inner_text().replace('.','') and '4321' not in ranks.inner_text().replace('.','')
   assert pg.locator('#arcadeStart').is_enabled()
-  pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for();pg.wait_for_function('qa.chart && qa.starts.length>0')
+  pg.locator('#arcadeStart').click();pg.locator('#tuneBegin').click(timeout=45000);pg.locator('#arcadeGame').wait_for();pg.wait_for_function('qa.chart && qa.starts.length>0')
   chart=pg.evaluate('qa.chart')
   assert chart['code']==codes['compact' if is_phone else 'full'],chart
   assert pg.locator('#arcadeKeyboard .white').count()==(12 if is_phone else 15)

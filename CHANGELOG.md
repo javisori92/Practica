@@ -1,3 +1,8 @@
+## 1.1.243
+
+- Arcade: dimensiones del teclado independientes del registro de cada canción y de la fase de carga; altura recalculada antes de jugar.
+- Arcade: todas las canciones requieren pulsar «Empezar» tras la preparación, incluso con audio en caché o sin barra de carga.
+
 ## 1.1.242
 
 - Editor: selector de intervalos con dos ruedas de segunda a décima, cualidades compatibles y modo por semitonos.

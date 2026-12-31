@@ -43,7 +43,7 @@ with sync_playwright() as pw:
   pg.evaluate("""()=>{const out=PracticaOutput;window.qaplans=[];window.PracticaOutput={...out,preparePerformance(c,rows,args){const v=out.preparePerformance(c,rows,args);qaplans.push({plan:v,rows:rows.length,key:args.key});return v;}}}""")
   pg.locator('#homeArcade').click();pg.locator('#pieces [data-piece]').filter(has_text='QA sonido integrado').first.click();pg.wait_for_timeout(500)
   if pg.locator('.ensemble-source-dialog').is_visible():pg.locator('.ensemble-source-dialog select').select_option(index=0);pg.locator('.ensemble-source-dialog').get_by_role('button',name='Usar pista seleccionada').click()
-  pg.locator('#arcadeLobby').wait_for(timeout=8000);pg.locator('#arcadeInput').select_option('touch');pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for(timeout=45000);pg.wait_for_function('qaplans.length>0');pg.wait_for_function('PracticaOutput.meter().peak>0.0001',timeout=20000)
+  pg.locator('#arcadeLobby').wait_for(timeout=8000);pg.locator('#arcadeInput').select_option('touch');pg.locator('#arcadeStart').click();pg.locator('#tuneBegin').click(timeout=45000);pg.locator('#arcadeGame').wait_for(timeout=45000);pg.wait_for_function('qaplans.length>0');pg.wait_for_function('PracticaOutput.meter().peak>0.0001',timeout=20000)
   p=pg.evaluate('qaplans[0]');print('actual Arcade',w,p,flush=True);assert p['rows']>10 and p['plan']['targetLufs']==-16 and p['plan']['factor']>0
   assert not errors,errors
   pg.close()

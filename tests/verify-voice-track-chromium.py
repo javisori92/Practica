@@ -51,7 +51,7 @@ with sync_playwright() as pw:
   assert not c['continuations'],c
   print('direct chart verified',w,h,flush=True)
   if w==390:
-   pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for(timeout=15000)
+   pg.locator('#arcadeStart').click();pg.locator('#tuneBegin').click(timeout=45000);pg.locator('#arcadeGame').wait_for(timeout=15000)
    pg.locator('#arcadeKeyboard button[data-midi="60"]').tap()
    assert pg.evaluate("()=>!(window.__sounds||[]).some(e=>e.kind==='key')"),'unmatched key sounded'
    pg.wait_for_function("()=>{const clicks=window.__sounds.filter(x=>x.kind==='click');const last=Math.max(...clicks.map(x=>x.at));return clicks.length&&window.__arcadeAudio.currentTime>=last+window.__lastChart.lead.unit-.02}",timeout=10000)

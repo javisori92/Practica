@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   pg.goto(url,wait_until='domcontentloaded');pg.locator('input[name=name]').fill('QA Halo');pg.locator('select[name=instrument]').select_option('piano');pg.get_by_role('button',name='Crear usuario').click()
   if pg.locator('#pianoSoundWelcomeKeep').is_visible():pg.locator('#pianoSoundWelcomeKeep').click()
   pg.locator('#homePage [data-page=library]').click();pg.locator('#files').set_input_files(str(f));pg.locator('#scoreMetadataDialog').wait_for();pg.locator('#scoreMetadataSave').click();pg.locator('#sheetViewer').wait_for();pg.locator('#sheetViewer').evaluate('d=>d.close()')
-  pg.locator('#homeBrand').click();pg.locator('#homeArcade').click();pg.locator('#pieces [data-piece]').filter(has_text='QA Halo').click();pg.locator('#arcadeDialog').wait_for();pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for();pg.wait_for_function('qa.notes && qa.notes()?.length>0')
+  pg.locator('#homeBrand').click();pg.locator('#homeArcade').click();pg.locator('#pieces [data-piece]').filter(has_text='QA Halo').click();pg.locator('#arcadeDialog').wait_for();pg.locator('#arcadeStart').click();pg.locator('#tuneBegin').click(timeout=45000);pg.locator('#arcadeGame').wait_for();pg.wait_for_function('qa.notes && qa.notes()?.length>0')
   pg.evaluate('qa.freeze=.25;qa.count=0;qa.render(.25)')
   btn=pg.locator('#arcadeEffects');canvas=pg.locator('#arcadeCanvas')
   if reduced:

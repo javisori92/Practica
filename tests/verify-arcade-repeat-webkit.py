@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
         choose()
         fx=pg.locator('#arcadeEffects')
         if (fx.get_attribute('aria-pressed')=='true')!=intense:fx.click()
-        pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for(timeout=15000)
+        pg.locator('#arcadeStart').click();pg.locator('#tuneBegin').click(timeout=45000);pg.locator('#arcadeGame').wait_for(timeout=15000)
         # Within the count-in, visually inspect a column that contains two
         # adjacent repeated C notes. The black stripe must be between them.
         result=pg.evaluate("""async ()=>{const c=document.querySelector('#arcadeCanvas'),k=document.querySelector('#arcadeKeyboard [data-midi="60"]');const ctx=c.getContext('2d',{willReadFrequently:true});for(let i=0;i<80;i++){await new Promise(r=>setTimeout(r,40));if(!c.height||!k.getBoundingClientRect().width)continue;const cr=c.getBoundingClientRect(),kr=k.getBoundingClientRect(),x=Math.round((kr.x+kr.width/2-cr.x)*c.width/cr.width),col=ctx.getImageData(x,0,1,c.height).data;

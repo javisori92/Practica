@@ -18,7 +18,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   pg.goto(url,wait_until='domcontentloaded');pg.locator('input[name=name]').fill('QA Toque');pg.locator('select[name=instrument]').select_option('piano');pg.get_by_role('button',name='Crear usuario').click()
   if pg.locator('#pianoSoundWelcomeKeep').is_visible():pg.locator('#pianoSoundWelcomeKeep').click()
   pg.locator('#homePage [data-page=library]').click();pg.locator('#files').set_input_files(str(f));pg.locator('#scoreMetadataDialog').wait_for();pg.locator('#scoreMetadataSave').click();pg.locator('#sheetViewer').wait_for();pg.locator('#sheetViewer').evaluate('d=>d.close()')
-  pg.locator('#homeBrand').click();pg.locator('#homeArcade').click();pg.locator('#pieces [data-piece]').filter(has_text='QA Bloqueo táctil').click();pg.locator('#arcadeDialog').wait_for();pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for();pg.wait_for_function('qa()?.notes?.length===4')
+  pg.locator('#homeBrand').click();pg.locator('#homeArcade').click();pg.locator('#pieces [data-piece]').filter(has_text='QA Bloqueo táctil').click();pg.locator('#arcadeDialog').wait_for();pg.locator('#arcadeStart').click();pg.locator('#tuneBegin').click(timeout=45000);pg.locator('#arcadeGame').wait_for();pg.wait_for_function('qa()?.notes?.length===4')
   cdp=pg.context.new_cdp_session(pg)
   def key(m,id):
    r=pg.locator(f'#arcadeKeyboard [data-midi="{m}"]').bounding_box();return {'x':r['x']+r['width']/2,'y':r['y']+r['height']*.85,'id':id,'radiusX':3,'radiusY':3,'force':1}

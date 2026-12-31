@@ -48,7 +48,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
         if w!=1180:fx.click();assert fx.get_attribute('aria-pressed')=='true'
         expected_fx='false' if w==1180 else 'true'
         # no look-ahead illumination and a real hit on a black key
-        pg.evaluate('qaArcade.starts=[]');pg.locator('#arcadeStart').click()
+        pg.evaluate('qaArcade.starts=[]');pg.locator('#arcadeStart').click();pg.locator('#tuneBegin').click(timeout=45000)
         pg.locator('#arcadeGame').wait_for(timeout=15000)
         assert pg.locator('#arcadeRecordLabel').inner_text()=='Récord:' and pg.locator('#arcadeRecordValue').inner_text()=='—'
         hud=pg.locator('#arcadeRecordHud').bounding_box();score=pg.locator('.arcade-score-hud').bounding_box();stage=pg.locator('#arcadeCanvas').bounding_box()
@@ -105,7 +105,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
         pg.locator('#pieces [data-piece]').filter(has_text='QA Arcade melodía').click();assert 'QA local' in pg.locator('#arcadeRanks').inner_text();assert pg.locator('#arcadeEffects').get_attribute('aria-pressed')==expected_fx
         if w==414:
             pg.screenshot(path='/tmp/arcade-lobby-414.png')
-            pg.evaluate('qaArcade.starts=[];qaArcade.presses=[]');pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for();assert pg.locator('#arcadeRecordValue').inner_text()==points.split(' / ')[0];assert pg.locator('#arcadeRecordLabel').inner_text()=='Récord:';pg.screenshot(path='/tmp/arcade-game-414.png')
+            pg.evaluate('qaArcade.starts=[];qaArcade.presses=[]');pg.locator('#arcadeStart').click();pg.locator('#tuneBegin').click(timeout=45000);pg.locator('#arcadeGame').wait_for();assert pg.locator('#arcadeRecordValue').inner_text()==points.split(' / ')[0];assert pg.locator('#arcadeRecordLabel').inner_text()=='Récord:';pg.screenshot(path='/tmp/arcade-game-414.png')
             pg.locator('#arcadeResult').wait_for(timeout=10000)
             assert pg.locator('#arcadeFinalPoints').inner_text()=='0 / 10.000'
             assert pg.locator('#arcadeResultLabel').inner_text()=='¡A seguir practicando!'
@@ -115,7 +115,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
             pg.locator('#arcadeBack').click();pg.locator('#arcadeConfirmApply').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
             pg.locator('#pieces [data-piece]').filter(has_text='QA Arcade melodía').click()
             pg.evaluate('qaArcade.starts=[];qaArcade.presses=[]')
-            pg.locator('#arcadeStart').click()
+            pg.locator('#arcadeStart').click();pg.locator('#tuneBegin').click(timeout=45000)
             pg.locator('#arcadeGame').wait_for()
             pg.wait_for_function("qaArcade.starts.length>0")
             wrong=pg.evaluate("""async ()=>{const anchor=qaArcade.starts[0].at+4/3,wait=t=>new Promise(resolve=>{const poll=()=>{if(PracticaTiming.outputTime(qaArcade.audio,null,performance.now(),performance.timeOrigin)>=t)resolve();else setTimeout(poll,3)};poll()});
@@ -127,7 +127,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
             print('PASS wrong key does not subtract earned points, breaks streak',wrong,flush=True)
             pg.locator('#arcadeExit').click();pg.locator('#arcadeConfirmApply').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
             pg.locator('#pieces [data-piece]').filter(has_text='QA Arcade melodía').click()
-        pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for();assert pg.locator('#arcadeRecordValue').inner_text()==points.split(' / ')[0];pg.locator('#arcadeExit').click();pg.locator('#arcadeConfirmApply').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
+        pg.locator('#arcadeStart').click();pg.locator('#tuneBegin').click(timeout=45000);pg.locator('#arcadeGame').wait_for();assert pg.locator('#arcadeRecordValue').inner_text()==points.split(' / ')[0];pg.locator('#arcadeExit').click();pg.locator('#arcadeConfirmApply').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
         assert not errors,errors
         print('PASS',w,h,'catalog / chord reduction / timing / accompaniment / ranking / abort',flush=True)
         pg.close()
@@ -144,7 +144,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as p:
     pg.evaluate("()=>{window.PracticaAppearance={reduceMotion:()=>false};document.dispatchEvent(new CustomEvent('practicaappearancechange'))}")
     assert fx.is_enabled() and fx.get_attribute('aria-pressed')=='true'
     pg.evaluate("()=>{window.qaTimbres=[];const old=PulsoTimbres.play;PulsoTimbres.play=function(...a){qaTimbres.push({instrument:a[8]||PulsoTimbres.current,kind:a[4]});return old.apply(this,a)}}")
-    pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for(timeout=15000)
+    pg.locator('#arcadeStart').click();pg.locator('#tuneBegin').click(timeout=45000);pg.locator('#arcadeGame').wait_for(timeout=15000)
     assert pg.locator('#arcadeKeyboard .arcade-key').count()>0 and not pg.evaluate('!!window.qaMicRequested')
     key=pg.locator('#arcadeKeyboard .arcade-key.white').first
     rect=key.bounding_box();x=rect['x']+rect['width']/2;y=rect['y']+rect['height']*.85

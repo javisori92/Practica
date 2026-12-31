@@ -2,7 +2,7 @@
 #homePage .ruta-lane .arcade-card{background:linear-gradient(140deg,#e1f3ff,#e2e8ff);border-color:#b3caeb;color:#172641}
 #homePage .ruta-lane .arcade-card small{color:#314e71}
 @media(min-width:640px){#homePage .ruta-lane:has(.arcade-card:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr))}}
-#arcadeDialog{width:min(100%,960px);max-width:100%;height:min(100dvh,900px);max-height:100dvh;margin:auto;padding:0;box-sizing:border-box;border:0;border-radius:20px;overflow:hidden;background:#142237;color:#f8fbff;position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr);touch-action:manipulation}
+#arcadeDialog{width:min(100%,960px);max-width:100%;height:min(100dvh,900px);max-height:100dvh;margin:auto;padding:0;box-sizing:border-box;border:0;border-radius:20px;overflow:hidden;background:#142237;color:#f8fbff;position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);touch-action:manipulation}
 #arcadeDialog:not([open]){display:none}
 #arcadeDialog::backdrop{background:#0b1528b8}
 #arcadeDialog [hidden]{display:none!important}
@@ -28,7 +28,7 @@
 #arcadeDialog .arcade-ranks li strong{margin-left:auto;white-space:nowrap;color:#97e9dc}
 #arcadeDialog .arcade-ranks li span:nth-child(2){min-width:0;overflow-wrap:anywhere}
 #arcadeDialog .arcade-result-actions{display:grid;gap:8px;width:min(100%,330px)}
-#arcadeDialog .arcade-game{min-height:0;display:grid;grid-template-rows:auto 4px minmax(0,1fr) auto;overflow:hidden;background:#101c2c;padding-bottom:max(12px,env(safe-area-inset-bottom));padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);user-select:none;-webkit-user-select:none;touch-action:none}
+#arcadeDialog .arcade-game{min-height:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 4px minmax(0,1fr) auto;overflow:hidden;background:#101c2c;padding-bottom:max(12px,env(safe-area-inset-bottom));padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);user-select:none;-webkit-user-select:none;touch-action:none}
 #arcadeDialog .arcade-hud{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;padding:7px 12px;min-width:0;flex-wrap:wrap;color:#f0f7ff}
 #arcadeDialog .arcade-hud div{display:flex;gap:4px;align-items:baseline;white-space:nowrap}
 #arcadeDialog .arcade-hud small{font-size:.65rem;color:#b4cbe0}
@@ -37,7 +37,7 @@
 #arcadeDialog #arcadeProgress{appearance:none;width:100%;height:4px;border:0;display:block;background:#26384b;color:#62e8b3}
 #arcadeDialog #arcadeProgress::-webkit-progress-bar{background:#26384b}#arcadeDialog #arcadeProgress::-webkit-progress-value{background:#62e8b3}
 #arcadeDialog #arcadeProgress::-moz-progress-bar{background:#62e8b3}
-#arcadeDialog .arcade-stage{min-height:0;position:relative;overflow:hidden}
+#arcadeDialog .arcade-stage{min-height:0;min-width:0;position:relative;overflow:hidden}
 #arcadeDialog #arcadeCanvas{display:block;width:100%;height:100%}
 #arcadeDialog .arcade-count{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-size:clamp(3rem,15vw,6rem);font-weight:900;color:#fff;text-shadow:0 6px 24px #020d20;z-index:2}
 #arcadeDialog #arcadeKeyboard{position:relative;height:var(--arcade-height,110px);border-top:3px solid #b43a47;margin:0;width:100%;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-sizing:border-box}

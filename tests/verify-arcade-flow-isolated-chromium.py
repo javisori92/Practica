@@ -19,13 +19,13 @@ with tempfile.TemporaryDirectory() as tmp:
    assert p.locator('#arcadeLibraryBack').is_visible();p.locator('#arcadeLibraryBack').click();d.wait_for(state='hidden');p.wait_for_function("qa.closes.at(-1)==='catalog'")
    p.evaluate('saveArcadeDebug(true);qa.open()');d.wait_for();assert p.locator('#arcadeDebugOption').is_visible()
    p.locator('#arcadeExit').click();d.wait_for(state='hidden');p.wait_for_function("qa.closes.at(-1)==='home'")
-   p.evaluate('saveArcadeDebug(false);qa.open()');p.locator('#arcadeStart').click();p.locator('#arcadeGame').wait_for();assert p.locator('#arcadeLibraryBack').is_hidden()
+   p.evaluate('saveArcadeDebug(false);qa.open()');p.locator('#arcadeStart').click();p.locator('#tuneBegin').click(timeout=45000);p.locator('#arcadeGame').wait_for();assert p.locator('#arcadeLibraryBack').is_hidden()
    assert p.locator('#arcadeKeyboard .white').count()==(12 if is_phone else 15)
    p.locator('#arcadeExit').click();p.locator('#arcadeConfirm').wait_for();p.locator('#arcadeConfirmCancel').click();p.locator('#arcadeConfirm').wait_for(state='hidden')
    assert p.evaluate('qa.finale().at===2 && qa.finale().end===3')
    p.locator('#arcadeResult').wait_for(timeout=10000);assert p.locator('#arcadeDiagnosticPanel').is_hidden();assert p.locator('#arcadeLibraryBack').is_visible();p.locator('#arcadeBack').click();d.wait_for(state='hidden');p.wait_for_function("qa.closes.at(-1)==='catalog'")
    assert p.evaluate('qa.records.length')==1
-   p.evaluate('qa.open()');p.locator('#arcadeStart').click();p.locator('#arcadeGame').wait_for();p.locator('#arcadeExit').click();p.locator('#arcadeConfirm').wait_for();p.locator('#arcadeConfirmApply').click();d.wait_for(state='hidden');p.wait_for_function("qa.closes.at(-1)==='home'");assert p.evaluate('qa.records.length')==1
+   p.evaluate('qa.open()');p.locator('#arcadeStart').click();p.locator('#tuneBegin').click(timeout=45000);p.locator('#arcadeGame').wait_for();p.locator('#arcadeExit').click();p.locator('#arcadeConfirm').wait_for();p.locator('#arcadeConfirmApply').click();d.wait_for(state='hidden');p.wait_for_function("qa.closes.at(-1)==='home'");assert p.evaluate('qa.records.length')==1
    assert not errors,errors;assert p.evaluate('qa.alerts.length')==0
    print(f'PASS {w}x{h}: auto register, debug opt-in/off, direct back/home, active confirmation, result saved once, finale supported',flush=True);p.close()
   b.close()

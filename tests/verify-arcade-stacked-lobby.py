@@ -18,7 +18,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   pg.evaluate("""()=>{const prof={id:'qa',name:'QA'},profiles=[prof,...Array.from({length:19},(_,i)=>({id:'u'+i,name:'Alumno '+(i+1)}))];window.clockContext={state:'running',currentTime:0,resume(){return Promise.resolve()}};const piece={title:'Prueba de interfaz',bpm:120,meter:[4,4],notation:{measureStarts:[0,4]}};const notes=[{midi:60,beat:0,duration:1},{midi:64,beat:1,duration:1}];const c=PracticaArcade.challenge(piece,notes,[],PulsoTimeline.timeline(piece));const selected=PracticaArcade.deviceChart(c,PracticaArcade.deviceCapacity());const code=selected.code;const records=new Map(profiles.map((p,i)=>[p.id,[{code,points:9000-i*250,best:2,when:i}]]));window.api=PracticaArcade.mount({profile:prof,profiles:()=>profiles,readRecords:id=>records.get(id)||[],writeRecord:r=>records.set(prof.id,[r]),getAudio:()=>clockContext,prepare:async()=>{},sound:()=>null,release:()=>{},stopSound:()=>{},plan:()=>[],outputTime:a=>a.currentTime,notify:()=>{},readEffects:()=>false,timbreLabel:'Piano'});api.open(c)}""")
   for view in ['arcadeLobby','arcadeResult']:
    if view=='arcadeResult':
-    pg.locator('#arcadeStart').click()
+    pg.locator('#arcadeStart').click();pg.locator('#tuneBegin').click(timeout=45000)
     pg.locator('#arcadeGame').wait_for()
     pg.evaluate('clockContext.currentTime=100')
     pg.locator('#arcadeResult').wait_for()

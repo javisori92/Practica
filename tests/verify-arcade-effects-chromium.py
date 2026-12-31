@@ -34,7 +34,7 @@ with sync_playwright() as pw:
   pg.locator('#homePage [data-page="library"]').click();pg.locator('#files').set_input_files(str(path));pg.locator('#scoreMetadataDialog').wait_for(state='visible',timeout=20000);pg.locator('#scoreMetadataSave').click();pg.locator('#sheetViewer').wait_for(state='visible')
   pg.locator('#sheetViewer').evaluate('d=>d.close()');pg.locator('#homeBrand').click();pg.locator('#homeArcade').click();pg.locator('#pieces [data-piece]').filter(has_text='QA Efectos').click()
   assert '40 notas' in pg.locator('#arcadeDetails').inner_text();assert pg.locator('#arcadeEffects').get_attribute('aria-pressed')=='true'
-  pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for(timeout=15000)
+  pg.locator('#arcadeStart').click();pg.locator('#tuneBegin').click(timeout=45000);pg.locator('#arcadeGame').wait_for(timeout=15000)
   # Audit worst-case counts without changing underlying data or waiting for a long chart.
   geometry=pg.evaluate("""()=>{const q=s=>document.querySelector(s),ids=['#arcadePoints','#arcadeStreak','#arcadeRecordValue','#arcadeRecordLabel','#arcadeFeedback'],values=['10.000','60000','10.000','¡Nuevo récord!','60000 aciertos · 60000 fallos · 60000 extras'],old=ids.map(s=>q(s).textContent),box=e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]};const before=box(q('#arcadeCanvas'));ids.forEach((s,i)=>q(s).textContent=values[i]);const after=box(q('#arcadeCanvas')),hud=box(q('.arcade-hud')),feedback=q('#arcadeFeedback'),text=document.createRange();text.selectNodeContents(feedback);const t=text.getBoundingClientRect(),data={before,after,hud,feedback:box(feedback),text:[t.left,t.top,t.right,t.bottom],streak:box(q('.arcade-streak-hud')),score:box(q('.arcade-score-hud')),record:box(q('#arcadeRecordHud')),head:box(q('.arcade-head')),title:box(q('.arcade-heading')),actions:box(q('.arcade-head-actions'))};ids.forEach((s,i)=>q(s).textContent=old[i]);return data;}""")
   x=geometry
@@ -66,7 +66,7 @@ with sync_playwright() as pw:
   assert not errors,errors
   if w==320:
    pg.locator('#arcadeEffects').click();assert pg.locator('#arcadeEffects').get_attribute('aria-pressed')=='false'
-   pg.evaluate('qaFX.drawCalls=0;qaFX.frames=[]');pg.locator('#arcadeRetry').click();pg.locator('#arcadeGame').wait_for();pg.wait_for_timeout(350)
+   pg.evaluate('qaFX.drawCalls=0;qaFX.frames=[]');pg.locator('#arcadeRetry').click();pg.locator('#tuneBegin').click(timeout=45000);pg.locator('#arcadeGame').wait_for();pg.wait_for_timeout(350)
    assert pg.evaluate('qaFX.drawCalls')==0,'FX off must not render sprites'
    pg.locator('#arcadeExit').click();pg.locator('#arcadeConfirmApply').click();pg.locator('#homeBrand').click();pg.locator('#homeArcade').click();pg.locator('#pieces [data-piece]').filter(has_text='QA Efectos').click()
    pg.emulate_media(reduced_motion='reduce')

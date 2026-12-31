@@ -69,7 +69,7 @@ with sync_playwright() as pw:
   assert not pg.evaluate("()=>JSON.parse(localStorage.getItem('pulso.users.v1')).profiles[0].data.prefs.piano.arcadeRecents?.includes('qa-arcade-recents')")
   if w<h or w>=1024:
    pg.locator('#libraryListRows [data-piece="'+chosen+'"]').click();pg.locator('#arcadeDialog').wait_for()
-   pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for(timeout=20000)
+   pg.locator('#arcadeStart').click();pg.locator('#tuneBegin').click(timeout=45000);pg.locator('#arcadeGame').wait_for(timeout=20000)
    pg.locator('#arcadeExit').click();pg.locator('#arcadeConfirmApply').click();pg.locator('#arcadeDialog').wait_for(state='hidden')
    assert pg.locator('#libraryListRows [data-piece]').first.get_attribute('data-piece')==chosen
    assert pg.evaluate("()=>JSON.parse(localStorage.getItem('pulso.users.v1')).profiles[0].data.prefs.piano.arcadeRecents[0]")==chosen

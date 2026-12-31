@@ -18,7 +18,7 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
   """)
   pg.goto(url,wait_until='domcontentloaded');pg.locator('input[name=name]').fill('QA Dos dedos');pg.locator('select[name=instrument]').select_option('piano');pg.get_by_role('button',name='Crear usuario').click()
   if pg.locator('#pianoSoundWelcomeKeep').is_visible():pg.locator('#pianoSoundWelcomeKeep').click()
-  pg.locator('#homePage [data-page=library]').click();pg.locator('#files').set_input_files(str(f));pg.locator('#scoreMetadataDialog').wait_for(timeout=20000);pg.locator('#scoreMetadataSave').click();pg.locator('#sheetViewer').wait_for();pg.locator('#sheetViewer').evaluate('d=>d.close()');pg.locator('#homeBrand').click();pg.locator('#homeArcade').click();pg.locator('#pieces [data-piece]').filter(has_text='QA Dos dedos').click();pg.locator('#arcadeDiagnosticEnabled').check();pg.locator('#arcadeStart').click();pg.locator('#arcadeGame').wait_for();pg.wait_for_function('qa.starts.length>0')
+  pg.locator('#homePage [data-page=library]').click();pg.locator('#files').set_input_files(str(f));pg.locator('#scoreMetadataDialog').wait_for(timeout=20000);pg.locator('#scoreMetadataSave').click();pg.locator('#sheetViewer').wait_for();pg.locator('#sheetViewer').evaluate('d=>d.close()');pg.locator('#homeBrand').click();pg.locator('#homeArcade').click();pg.locator('#pieces [data-piece]').filter(has_text='QA Dos dedos').click();pg.locator('#arcadeDiagnosticEnabled').check();pg.locator('#arcadeStart').click();pg.locator('#tuneBegin').click(timeout=45000);pg.locator('#arcadeGame').wait_for();pg.wait_for_function('qa.starts.length>0')
   for attempt in range(3):
    anchor=pg.evaluate('qa.starts[0]+2')
    assert pg.evaluate("'ontouchstart' in window && navigator.maxTouchPoints>0")
@@ -55,7 +55,7 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
    assert pg.locator('#arcadeDiagnosticExport').is_enabled()==(attempt==2)
    if attempt<2:
     pg.evaluate('qa.starts=[];qa.contacts=[]')
-    pg.locator('#arcadeRetry').click();pg.locator('#arcadeGame').wait_for();pg.wait_for_function('qa.starts.length>0')
+    pg.locator('#arcadeRetry').click();pg.locator('#tuneBegin').click(timeout=45000);pg.locator('#arcadeGame').wait_for();pg.wait_for_function('qa.starts.length>0')
   with pg.expect_download() as dl:
    pg.locator('#arcadeDiagnosticExport').click()
   data=json.loads(Path(dl.value.path()).read_text())
