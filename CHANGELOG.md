@@ -1,3 +1,8 @@
+## 1.1.244
+
+- Arcade: aplica la calibración táctil guardada solamente cuando está activada; conserva el reloj de sonido y los criterios de ataque, duración y racha.
+- Arcade: compensa de forma conservadora retrasos excepcionales de salida de audio cuando se verifican marcas de tiempo fiables. Mantiene el comportamiento habitual y no guarda una marca parcial si se pierde la sincronización.
+
 ## 1.1.243
 
 - Arcade: dimensiones del teclado independientes del registro de cada canción y de la fase de carga; altura recalculada antes de jugar.

@@ -1265,7 +1265,7 @@ function deviceChart(full,capacity=deviceCapacity()){
  if(full.arcadeLockedParc)return capacity===12?compactChart(full,12)||full:full;
  return compactChart(full,capacity)||full;
 }
-function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepareVolume,cancelPreparation,endVolume,sound,release,stopSound,plan,outputTime,notify,onClose,onPlay,readEffects,writeEffects,readDebug,onExport,timbreLabel,canEdit,onEdit,canChangeTrack,onChangeTrack,canEditMidi,onEditMidi,canEditMetadata,onEditMetadata}){
+function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepareVolume,cancelPreparation,endVolume,sound,release,stopSound,plan,outputTime,primeOutputClock,resetOutputClock,outputClockHealthy,notify,onClose,onPlay,readEffects,writeEffects,readDebug,readTouchLatency,onExport,timbreLabel,canEdit,onEdit,canChangeTrack,onChangeTrack,canEditMidi,onEditMidi,canEditMetadata,onEditMetadata}){
  if(!profile)return null;
  const d=document.createElement('dialog');d.id='arcadeDialog';d.setAttribute('aria-labelledby','arcadeTitle');
  d.innerHTML=`<header class="arcade-head"><div class="arcade-heading-group"><button id="arcadeLibraryBack" class="button secondary arcade-action-icon" type="button" aria-label="Volver a partituras" title="Volver a partituras" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button><div class="arcade-heading"><small>TECLADO TÁCTIL · MODO ARCADE</small><h2 id="arcadeTitle"></h2></div></div><div class="arcade-head-actions"><button id="arcadeEffects" class="button secondary arcade-fx-toggle" type="button" aria-pressed="false" aria-label="Efectos intensos" title="Activar o desactivar efectos intensos"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4zM19 3v4m-2-2h4"/></svg><span>FX</span></button><button id="arcadeExit" class="button secondary arcade-action-icon" type="button" aria-label="Salir de Arcade" title="Salir de Arcade"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13 21H5V3h8v4m0 10v4m-3-9h11m-4-4 4 4-4 4"/></svg></button></div></header>
@@ -1291,10 +1291,16 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  $('arcadeExpressiveBacking').onchange=e=>{const output=root.PracticaOutput;if(!output)return;if(!output.commit({...output.get(),expressive:e.target.checked})){e.target.checked=output.get().expressive!==false;notify('No se pudo guardar la interpretación expresiva.')}};
  $('arcadeEffects').onclick=()=>{if(motionReduced())return;const v=!intense;try{writeEffects?.(v)}catch{notify('No se pudo guardar la preferencia visual.')}syncFx(v);};
  document.addEventListener('practicaappearancechange',()=>{if(d.open)refreshFx();});
- const current=e=>pausedAt===null?outputTime(audio,e)-start:pausedAt;
+ const current=e=>pausedAt===null?outputTime(audio,e,chart)-start:pausedAt;
  // Temporary, explicit opt-in diagnostic. Never stores audio, profiles,
  // or other scores; no network, persistence, or changes to judge/ranking.
- let diagnostic=null,attempt=null,diagFrame=null;const touchLatencies=[];
+ let diagnostic=null,attempt=null,diagFrame=null,touchOffsetMs=0,audioInputEnded=false;const touchLatencies=[];
+ // A saved correction is per attempt, not a mutable gameplay setting.
+ function snapshotTouchLatency(){
+  if(inputMode!=='touch')return 0;
+  try{const ms=readTouchLatency?.();return Number.isInteger(ms)?clamp(ms,-250,250):0;}catch{return 0;}
+ }
+ function scoreTime(raw){return touchOffsetMs?raw-touchOffsetMs/1000:raw;}
  const diagNow=()=>root.performance?.now?.()??0;
  const roundMs=x=>Number.isFinite(x)?Math.round(x*1000)/1000:null;
  function diagLog(type,data={}){
@@ -1317,7 +1323,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
     chart:{bpm:chart.bpm,duration:chart.duration,lead:chart.lead,notes:chart.notes.map(n=>({...n})),register:chart.register,input:inputMode,displayRegister,...(chart.variant==='compact'?{variant:'compact',fullCount:chart.fullCount,automaticCount:chart.autoMelody.length,foldedCount:chart.foldedCount}: {})},attempts:[],interrupted:[]};
   if(diagnostic.attempts.length>=3)return;
   const r=keyboard.getBoundingClientRect();
-  attempt={origin:diagNow(),device:{ua:root.navigator?.userAgent,platform:root.navigator?.platform,maxTouchPoints:root.navigator?.maxTouchPoints,nativeTouch,viewport:[root.innerWidth,root.innerHeight],dpr:root.devicePixelRatio,standalone:!!root.navigator?.standalone,keyboard:{x:r.x,y:r.y,width:r.width,height:r.height},effects:intense},events:[],dropped:0};
+  attempt={origin:diagNow(),device:{ua:root.navigator?.userAgent,platform:root.navigator?.platform,maxTouchPoints:root.navigator?.maxTouchPoints,nativeTouch,viewport:[root.innerWidth,root.innerHeight],dpr:root.devicePixelRatio,standalone:!!root.navigator?.standalone,keyboard:{x:r.x,y:r.y,width:r.width,height:r.height},effects:intense,...(touchOffsetMs?{touchOffsetMs}:{})},events:[],dropped:0};
   diagFrame=null;diagLog('start',{clockStart:start,audioTime:audio.currentTime,baseLatency:audio.baseLatency??null,outputLatency:audio.outputLatency??null});
  }
  function diagEnd(completed){
@@ -1495,8 +1501,11 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   while(ci<clicks.length&&clicks[ci].at<look){const c=clicks[ci++];if(c.at>=t-.045)rememberNode(sound(c.strong?1:0,c.at,.025,'click',null,null),c.at+.1)}
   while(q<queue.length&&start+queue[q].on<look){const e=queue[q++],at=start+e.on,end=start+e.end;if(end>t+.005)rememberNode(sound(e.note.midi,Math.max(t,at),Math.max(.01,end-Math.max(t,at)),'guide',null,e.mixEnvelope?{...e,mixOffset:Math.max(0,t-at)}:e),end)}
  }
- function releaseContactSound(id,p){release(heldId(id));if(p?.ornamentNodes?.length){stopSound(p.ornamentNodes);p.ornamentNodes=[];}if(p?.linkedNodes?.length&&p.linkedMatch?.status!=='good'){stopSound(pendingLinkedNodes(p.linkedNodes,audio?.currentTime??Infinity));p.linkedNodes=[];}}
+ function releaseContactSound(id,p){if(p?.soundReleased)return;release(heldId(id));if(p?.ornamentNodes?.length){stopSound(p.ornamentNodes);p.ornamentNodes=[];}if(p?.linkedNodes?.length&&p.linkedMatch?.status!=='good'){stopSound(pendingLinkedNodes(p.linkedNodes,audio?.currentTime??Infinity));p.linkedNodes=[];}}
  function releaseAll(){for(const [id,p] of presses)releaseContactSound(id,p);presses.clear();paintKeys()}
+ // Keep the original raw audio cutoff while a positive offset still
+ // allows timestamped contacts to finish their existing judge window.
+ function endLiveAudio(){if(audioInputEnded)return;audioInputEnded=true;for(const [id,p] of presses){releaseContactSound(id,p);p.soundReleased=true;}}
  let beginPending=null;
  function closeTuning(){
   beginPending?.(false);beginPending=null;
@@ -1521,14 +1530,15 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   // Resume from this explicit gesture, rather than from a later async task.
   try{const resume=audio?.state!=='running'?audio?.resume():null;Promise.resolve(resume).then(()=>resolve(true),()=>resolve(false));}catch{resolve(false);}
  };
- function cleanup(){closeTuning();nativeTransport?.stop();nativeTransport=null;if(audio)cancelPreparation?.(audio);midiInput?.stop();midiInput=null;canvas.parentElement.style.opacity='';chart?.stopHarmonyPreview?.();epoch++;starting=false;const paused=interruption;interruption=null;if($('arcadeInterrupted').open)$('arcadeInterrupted').close();if(paused)paused.suspension?.then(()=>paused.audio.resume()).catch(()=>{});clearActionPrompt();clearInterval(timer);cancelAnimationFrame(frame);fx.reset();$('arcadeCombo').hidden=true;$('arcadeCombo').textContent='';$('arcadeGold').hidden=true;releaseAll();stopSound(nodes.map(n=>n.node));nodes=[];queue=[];linkPlan=[];if(audio)endVolume?.(audio);}
+ function cleanup(){resetOutputClock?.();closeTuning();nativeTransport?.stop();nativeTransport=null;if(audio)cancelPreparation?.(audio);midiInput?.stop();midiInput=null;canvas.parentElement.style.opacity='';chart?.stopHarmonyPreview?.();epoch++;starting=false;const paused=interruption;interruption=null;if($('arcadeInterrupted').open)$('arcadeInterrupted').close();if(paused)paused.suspension?.then(()=>paused.audio.resume()).catch(()=>{});clearActionPrompt();clearInterval(timer);cancelAnimationFrame(frame);fx.reset();$('arcadeCombo').hidden=true;$('arcadeCombo').textContent='';$('arcadeGold').hidden=true;releaseAll();stopSound(nodes.map(n=>n.node));nodes=[];queue=[];linkPlan=[];if(audio)endVolume?.(audio);}
+ function guardClock(){if(outputClockHealthy?.()===false){stop();show('lobby');checkWidth();notify('No se pudo conservar la sincronización de audio. No se guarda una marca parcial.');return false;}return true;}
  function stop(){diagEnd(false);cleanup();game=null;result=null;tailDeadline=0;}
  function freezeEnding(){if(result)return;result=game.finish(chart.duration+.22);releaseAll();feedback(chart.duration);}
  function finish(){if(mode!=='playing')return;freezeEnding();diagEnd(true);cleanup();let saved=false;
   try{const old=readRecords(profile.id).find(x=>x.code===chart.code&&recordInput(x)===inputMode);if(!old||result.points>old.points||result.points===old.points&&result.best>old.best){writeRecord({code:chart.code,input:inputMode,...(chart.compactCapacity>12?{whiteCapacity:chart.compactCapacity}:{}),title:chart.title.slice(0,140),points:result.points,best:result.best,when:Date.now()});saved=true}}catch{notify('No se pudo guardar la marca en este dispositivo.');}
   show('result');diagStatus();const rating=performanceRating(result.points);$('arcadeResultHero').dataset.rating=rating.tone;$('arcadeResultPiece').textContent=chart.title+(chart.variant==='compact'?' · Compacto':'');$('arcadeResultLabel').textContent=rating.label;$('arcadeRecordBadge').hidden=!saved;$('arcadeResultMessage').textContent=rating.message;$('arcadeFinalPoints').textContent=fmt(result.points)+' / 10.000';$('arcadeFinalMeter').value=result.points;$('arcadeResultDetails').open=false;$('arcadeResult').scrollTop=0;$('arcadeSummary').textContent=result.correct+' / '+result.count+' notas correctas · '+result.missed+' fallos · '+result.extra+' pulsaciones extra · Racha '+result.best;$('arcadePointsBreakdown').textContent='Precisión: '+fmt(result.precisionPoints)+' / 8.500 (ataques '+fmt(result.attackPoints)+' · duración '+fmt(result.durationPoints)+') · Racha: '+fmt(result.streakPoints)+' / 1.500'+(result.extraPoints?' · Extra: −'+fmt(result.extraPoints):'')+(result.goldCount?' · Dorados sin fallos: '+result.goldPerfect+'/'+result.goldCount:'')+(result.recoveredNotes?' · Recuperación de duración: '+result.recoveredNotes+(result.recoveredNotes===1?' nota, ':' notas, ')+fmt(result.recoveredDurationPoints)+' pts (incluidos en duración)':'');$('arcadeShareStatus').textContent='';$('arcadeShareStatus').hidden=true;printRanks('arcadeResultRanks');$('arcadeResultLabel').focus({preventScroll:true});
  }
- function loop(){if(mode!=='playing'||pausedAt!==null)return;if(rotatedPhone()){interruptRotation();return}const t=current();for(const [id,p] of presses){if(!p.transferred&&Number.isFinite(p.handoffAt)&&t>=p.handoffAt){p.transferred=true;release(heldId(id));}}if(attempt){const now=diagNow();if(diagFrame!==null&&now-diagFrame>75)diagLog('frameGap',{gapMs:roundMs(now-diagFrame)});diagFrame=now;}if(!result){if(t>=chart.duration+.30)freezeEnding();else game.tick(t);}const metrics=game.metrics();draw(t,metrics);feedback(t,metrics);const countdown=$('arcadeCount'),hide=t>=0,label=t<-chart.lead.duration?'Preparados':t<0?String(Math.min(chart.lead.count,Math.max(1,Math.ceil(-t/chart.lead.unit-1e-7)))):'';if(countdown.hidden!==hide)countdown.hidden=hide;if(countdown.textContent!==label)countdown.textContent=label;
+ function loop(){if(mode!=='playing'||pausedAt!==null)return;if(rotatedPhone()){interruptRotation();return}const t=current();if(!guardClock())return;for(const [id,p] of presses){if(!p.soundReleased&&!p.transferred&&Number.isFinite(p.handoffAt)&&t>=p.handoffAt){p.transferred=true;release(heldId(id));}}if(attempt){const now=diagNow();if(diagFrame!==null&&now-diagFrame>75)diagLog('frameGap',{gapMs:roundMs(now-diagFrame)});diagFrame=now;}if(!result){const judged=scoreTime(t),ending=t>=chart.duration+.30;if(ending&&judged>=chart.duration+.30)freezeEnding();else{game.tick(judged);if(ending)endLiveAudio();}}const metrics=game.metrics();draw(t,metrics);feedback(t,metrics);const countdown=$('arcadeCount'),hide=t>=0,label=t<-chart.lead.duration?'Preparados':t<0?String(Math.min(chart.lead.count,Math.max(1,Math.ceil(-t/chart.lead.unit-1e-7)))):'';if(countdown.hidden!==hide)countdown.hidden=hide;if(countdown.textContent!==label)countdown.textContent=label;
   if(t>=tailDeadline){finish();return}frame=requestAnimationFrame(loop);
  }
  async function startGame(){chart?.stopHarmonyPreview?.();if(promptState||starting||mode!=='lobby'&&mode!=='result')return;refreshDeviceChart();if(!checkWidth()){if(!rotatedPhone())show('lobby');return}const request=++epoch;starting=true;$('arcadeStart').disabled=$('arcadeRetry').disabled=true;
@@ -1551,13 +1561,14 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
    if(audio.state!=='running')await audio.resume();
    if(!valid())return;
    if(audio.state!=='running')throw Error('Activa el sonido y pulsa Jugar de nuevo.');
+   resetOutputClock?.();await primeOutputClock?.(audio,chart);if(!valid())return;
    if(!checkWidth()){if(rotatedPhone())interruptRotation();return}
    if(inputMode==='midi'){
     const midiClock=t=>{const at=current()+(Number.isFinite(t)?t-audio.currentTime:0);return {at,rawAt:at,stamp:null};};
     const session=root.PianoMIDI.createInput({audioContext:audio,deviceId:midiDevice.value,onNoteOn:(m,t,id)=>down(id,m,null,null,midiClock(t)),onNoteOff:(m,t,id)=>up(id,null,midiClock(t)),onDisconnect:()=>{if(midiInput!==session)return;stop();show('lobby');notify('El teclado MIDI se ha desconectado. No se guarda una partida incompleta.');loadMidiDevices();}});
     midiInput=session;await session.start();if(request!==epoch||!d.open||document.hidden){session.stop();return;}
    }
-   game=judge(chart);linkPlan=linkedPlaybackPlan(chart,plan);recordAtStart=ranks()[0]?.points??null;updateRecordHud(0);fx.reset();lastDraw=slowUntil=-Infinity;$('arcadeCombo').hidden=true;$('arcadeGold').hidden=true;result=null;lastHit='';queue=chart.nativeMidi?(chart.nativeFallback?plan(chart.backing,chart.clock.secAt,chart.endBeat):[]):expressiveBacking(chart,plan(chart.backing,chart.clock.secAt,chart.endBeat),root.PracticaOutput?.get?.().expressive!==undefined||$('arcadeExpressiveBacking').checked).concat(continuationEvents(chart,plan),plan(chart.autoMelody||[],chart.clock.secAt,chart.endBeat),plan(chart.harmony?.()||[],chart.clock.secAt,chart.endBeat)).sort((a,b)=>a.on-b.on);prepareVolume?.(audio,chart,queue);tailDeadline=arcadeTailEnd(chart.duration,queue,linkPlan);q=ci=0;start=audio.currentTime+.35+chart.lead.duration;if(chart.nativeMidi&&!chart.nativeFallback){nativeTransport=prepared?.start?prepared.start(start):root.PracticaMSBasic.startMidi(audio,arcadeTailMidiEvents(chart.nativeMidi,chart.duration),start,chart.duration+ARCADE_TAIL_SECONDS);if(!nativeTransport)throw Error('No se pudo iniciar el MIDI original.');}clicks=Array.from({length:chart.lead.count},(_,i)=>({at:start-chart.lead.duration+i*chart.lead.unit,strong:i%chart.lead.meterCount===0}));
+   touchOffsetMs=snapshotTouchLatency();audioInputEnded=false;game=judge(chart);linkPlan=linkedPlaybackPlan(chart,plan);recordAtStart=ranks()[0]?.points??null;updateRecordHud(0);fx.reset();lastDraw=slowUntil=-Infinity;$('arcadeCombo').hidden=true;$('arcadeGold').hidden=true;result=null;lastHit='';queue=chart.nativeMidi?(chart.nativeFallback?plan(chart.backing,chart.clock.secAt,chart.endBeat):[]):expressiveBacking(chart,plan(chart.backing,chart.clock.secAt,chart.endBeat),root.PracticaOutput?.get?.().expressive!==undefined||$('arcadeExpressiveBacking').checked).concat(continuationEvents(chart,plan),plan(chart.autoMelody||[],chart.clock.secAt,chart.endBeat),plan(chart.harmony?.()||[],chart.clock.secAt,chart.endBeat)).sort((a,b)=>a.on-b.on);prepareVolume?.(audio,chart,queue);tailDeadline=arcadeTailEnd(chart.duration,queue,linkPlan);q=ci=0;start=audio.currentTime+.35+chart.lead.duration;if(chart.nativeMidi&&!chart.nativeFallback){nativeTransport=prepared?.start?prepared.start(start):root.PracticaMSBasic.startMidi(audio,arcadeTailMidiEvents(chart.nativeMidi,chart.duration),start,chart.duration+ARCADE_TAIL_SECONDS);if(!nativeTransport)throw Error('No se pudo iniciar el MIDI original.');}clicks=Array.from({length:chart.lead.count},(_,i)=>({at:start-chart.lead.duration+i*chart.lead.unit,strong:i%chart.lead.meterCount===0}));
    // Queue the entire count-in before any layout or canvas work can delay JS.
    for(const c of clicks)rememberNode(sound(c.strong?1:0,c.at,.025,'click',null,null),c.at+.1);ci=clicks.length;
    starting=false;show('playing');closeTuning();schedule();timer=setInterval(schedule,25);sizeKeys();touchLatencies.length=0;diagBegin();loop();try{onPlay?.(catalogPieceId)}catch{};
@@ -1575,27 +1586,30 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  }
  function contactTime(e,id){
   const rawAt=current(e),receipt=current(),native=nativeTouch&&e?.type?.startsWith('touch'),stamp=e?.timeStamp;
-  const at=native?repairTouchAttack(rawAt,receipt,stamp,[...presses.entries()].filter(([k])=>k.startsWith('t')&&k!==id).flatMap(([,p])=>[p.startStamp,p.lastStamp]),touchLatencies):rawAt;
-  if(native&&at===rawAt&&receipt-rawAt>=0&&receipt-rawAt<=.06){touchLatencies.push(receipt-rawAt);if(touchLatencies.length>32)touchLatencies.shift();}
-  return {at,rawAt,stamp};
+  const eventAt=native?repairTouchAttack(rawAt,receipt,stamp,[...presses.entries()].filter(([k])=>k.startsWith('t')&&k!==id).flatMap(([,p])=>[p.startStamp,p.lastStamp]),touchLatencies):rawAt;
+  if(native&&eventAt===rawAt&&receipt-rawAt>=0&&receipt-rawAt<=.06){touchLatencies.push(receipt-rawAt);if(touchLatencies.length>32)touchLatencies.shift();}
+  // Positive calibration means the device registered the touch late.
+  // Correct only the judge's timestamps, after native repair and sampling.
+  const at=scoreTime(eventAt);
+  return {at,eventAt,rawAt,stamp};
  }
  function down(id,m,e,point=e,timing=null,startStamp=null){if(mode!=='playing'||pausedAt!==null||result||presses.has(id)){diagLog('downIgnored',{id,m,mode,paused:pausedAt!==null,duplicate:presses.has(id)});return;}if(rotatedPhone()){interruptRotation();return}
- const {at,rawAt,stamp}=timing||contactTime(e,id);
- presses.set(id,{m,x:point?.clientX,y:point?.clientY,startStamp:startStamp??stamp,lastStamp:stamp});const matched=game.on(m,at,id);diagLog('down',{id,m,eventAt:roundMs(at),eventTimestamp:roundMs(stamp),rawEventAt:roundMs(rawAt),timingRepaired:at!==rawAt,active:[...presses.keys()],matched:matched?.i??null,recovered:!!matched?.recovered,quality:matched?.quality??null});presses.get(id).gold=!!matched?.gold&&!matched.recovered;presses.get(id).handoffAt=matched?.handoffAt;
- if(matched?.linkedSources){
-  const contact=presses.get(id),atNow=Math.max(at,current());contact.linkedMatch=matched;contact.linkedNodes=[];
+ const {at,rawAt,stamp,eventAt=at}=timing||contactTime(e,id);if(!guardClock())return;
+ presses.set(id,{m,x:point?.clientX,y:point?.clientY,startStamp:startStamp??stamp,lastStamp:stamp,...(audioInputEnded?{soundReleased:true}:{})});const matched=game.on(m,at,id);diagLog('down',{id,m,eventAt:roundMs(at),eventTimestamp:roundMs(stamp),rawEventAt:roundMs(rawAt),timingRepaired:eventAt!==rawAt,...(touchOffsetMs?{repairedEventAt:roundMs(eventAt),touchOffsetMs}:{}),active:[...presses.keys()],matched:matched?.i??null,recovered:!!matched?.recovered,quality:matched?.quality??null});presses.get(id).gold=!!matched?.gold&&!matched.recovered;presses.get(id).handoffAt=matched?.handoffAt;
+ if(!audioInputEnded){if(matched?.linkedSources){
+  const contact=presses.get(id),atNow=Math.max(eventAt,current());contact.linkedMatch=matched;contact.linkedNodes=[];
   for(const event of linkedEvents(chart,matched,plan,atNow,linkPlan)){const t=audio.currentTime+Math.max(0,event.on-atNow),d=event.end-event.on,node=sound(event.note.midi,t,d,'key',null,event,chart);if(node){const row={node,at:t,until:t+d,linked:true};contact.linkedNodes.push(row);nodes.push(row);}}
   // Only successful attacks activate the source. Before the minimum hold
   // is achieved, a release cancels pending attacks, not sounding releases.
  }else if(matched?.ornament){
-  const contact=presses.get(id),atNow=Math.max(at,current());contact.ornamentNodes=[];
+  const contact=presses.get(id),atNow=Math.max(eventAt,current());contact.ornamentNodes=[];
   for(const event of ornamentEvents(chart,matched,plan,atNow)){
    const t=audio.currentTime+Math.max(0,event.on-atNow),d=event.end-event.on;
    const node=sound(event.note.midi,t,d,'key',null,event,chart);if(node)contact.ornamentNodes.push(node);
   }
   diagLog('ornamentStart',{id,index:matched.i,scheduled:contact.ornamentNodes.length});
- }else if(matched||!chart.principalOnlySound)sound(soundingPitch(matched,m),audio.currentTime,.25,'key',heldId(id),chart.nativeMidi&&matched?{note:chart.sourceTargets[matched.i]}:null,chart);if(intense){const k=displayRegister.keys.find(k=>k.m===m);if(k)fx.attack(laneGeometry().fraction(k.c),!!matched&&!matched.recovered,!!matched?.gold&&!matched.recovered)}paintKeys();feedback(current());}
- function up(id,e,timing=null){if(!presses.has(id)){diagLog('upIgnored',{id,eventAt:roundMs(current(e))});return;}const p=presses.get(id),{at,rawAt,stamp}=timing||contactTime(e,id),m=p.m;game?.off(id,at);diagLog('up',{id,m,eventAt:roundMs(at),eventTimestamp:roundMs(stamp),rawEventAt:roundMs(rawAt),timingRepaired:at!==rawAt,active:[...presses.keys()]});releaseContactSound(id,p);presses.delete(id);paintKeys();if(mode==='playing'&&pausedAt===null)feedback(current());}
+ }else if(matched||!chart.principalOnlySound)sound(soundingPitch(matched,m),audio.currentTime,.25,'key',heldId(id),chart.nativeMidi&&matched?{note:chart.sourceTargets[matched.i]}:null,chart);}if(intense){const k=displayRegister.keys.find(k=>k.m===m);if(k)fx.attack(laneGeometry().fraction(k.c),!!matched&&!matched.recovered,!!matched?.gold&&!matched.recovered)}paintKeys();feedback(current());}
+ function up(id,e,timing=null){if(!presses.has(id)){diagLog('upIgnored',{id,eventAt:roundMs(current(e))});return;}const p=presses.get(id),{at,rawAt,stamp,eventAt=at}=timing||contactTime(e,id),m=p.m;if(!guardClock())return;game?.off(id,at);diagLog('up',{id,m,eventAt:roundMs(at),eventTimestamp:roundMs(stamp),rawEventAt:roundMs(rawAt),timingRepaired:eventAt!==rawAt,...(touchOffsetMs?{repairedEventAt:roundMs(eventAt),touchOffsetMs}:{}),active:[...presses.keys()]});releaseContactSound(id,p);presses.delete(id);paintKeys();if(mode==='playing'&&pausedAt===null)feedback(current());}
  // The Touch Events path is authoritative on actual touch devices. Safari
  // can retarget captured PointerEvents and cancel secondary pointer streams
  // around native gestures. Each changed touch has a stable, independent ID;
@@ -1662,7 +1676,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   // Freeze the audible clock and all game loops while the dialog is open.
   // Hide the chart with an opaque backdrop; cancellation neither fast-
   // forwards the music nor inserts artificial attacks or a partial record.
-  if(wasPlaying){const t=current();diagLog('confirmation',{action});game.tick(t);feedback(t);pausedAt=t;clearInterval(timer);cancelAnimationFrame(frame);if(chart.notes.some(n=>n.linkedSources)){for(const id of [...presses.keys()])up(id);stopSound(pendingLinkedNodes(nodes.filter(n=>n.linked),audio.currentTime));}}
+  if(wasPlaying){const t=current();if(!guardClock())return;diagLog('confirmation',{action});game.tick(scoreTime(t));feedback(t);pausedAt=t;clearInterval(timer);cancelAnimationFrame(frame);if(chart.notes.some(n=>n.linkedSources)){for(const id of [...presses.keys()])up(id);stopSound(pendingLinkedNodes(nodes.filter(n=>n.linked),audio.currentTime));}}
   else if(starting){epoch++;starting=false;checkWidth();}
   const state={action,opener,wasPlaying,context,epoch};promptState=state;
   $('arcadeConfirmTitle').textContent=action==='restart'?'¿Reiniciar partida?':'¿Salir de Arcade?';
@@ -1674,7 +1688,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
  function cancelAction(){
   const state=promptState;if(!state)return;promptState=null;$('arcadeConfirm').close();
   if(!state.wasPlaying||state.fromInterruption){state.opener?.focus({preventScroll:true});return;}
-  const resume=()=>{if(state.epoch!==epoch||mode!=='playing'||!d.open)return;pausedAt=null;lastDraw=-Infinity;state.opener?.focus({preventScroll:true});schedule();timer=setInterval(schedule,25);loop();};
+  const resume=async()=>{if(state.epoch!==epoch||mode!=='playing'||!d.open)return;if(await primeOutputClock?.(audio,chart,true)===false){failed();return;}if(state.epoch!==epoch||mode!=='playing'||!d.open)return;pausedAt=null;lastDraw=-Infinity;state.opener?.focus({preventScroll:true});schedule();timer=setInterval(schedule,25);loop();};
   const failed=()=>{if(state.epoch===epoch&&d.open){stop();show('lobby');checkWidth();notify('No se pudo reanudar el audio. No se guarda una marca parcial.');}};
   try{Promise.resolve(state.context.resume()).then(resume,failed)}catch{failed()}
  }
@@ -1708,7 +1722,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
   if(!d.open||mode!=='playing'||interruption)return;
   // A confirmation already owns the suspended clock. Reuse its paused point
   // and do not resume automatically when the app returns.
-  const at=pausedAt??current(),context=audio,state={epoch,audio:context,at:context.currentTime,failed:false};
+  const at=pausedAt??current();if(!guardClock())return;const context=audio,state={epoch,audio:context,at:context.currentTime,failed:false};
   diagLog('interruption',{reason:document.hidden?'hidden':'pagehide'});interruption=state;pausedAt=at;clearInterval(timer);cancelAnimationFrame(frame);
   for(const id of [...presses.keys()])up(id);stopSound(pendingLinkedNodes(nodes.filter(n=>n.linked),context.currentTime));feedback(at);
   if(promptState){
@@ -1725,6 +1739,7 @@ function mount({profile,profiles,readRecords,writeRecord,getAudio,prepare,prepar
    await state.audio.resume();if(state!==interruption||state.epoch!==epoch)return;
    if(document.hidden||rotatedPhone()){state.resuming=false;state.suspension=Promise.resolve(state.audio.suspend());return;}
    if(state.audio.state!=='running')throw Error('Audio no disponible');
+   if(await primeOutputClock?.(audio,chart,true)===false)throw Error('Reloj interrumpido');if(state!==interruption||state.epoch!==epoch)return;
    interruption=null;pausedAt=null;$('arcadeInterrupted').close();lastDraw=-Infinity;schedule();timer=setInterval(schedule,25);loop();
   }catch{if(state===interruption){state.failed=true;state.resuming=false;showInterrupted();}}
  };
