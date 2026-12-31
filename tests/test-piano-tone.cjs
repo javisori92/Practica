@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict'),engine=require('../dist/piano-accompaniment.js');
+const clock={secAt:b=>b*.5},settings={pedalMode:'written'};
+globalThis.PracticaOutput={get:()=>settings};
+const event=(m,d)=>({note:{midi:m,beat:0,duration:1,playback:{measuredVelocity:true,velocity:85,pedalDepth:d,sustainUntil:3}},on:0,keyEnd:.5,end:1.5,release:.045,gain:.81});
+const run=rows=>engine.harmonicPlan(rows,{clock,endBeat:4}).events;
+const raw=[event(42,72),event(54,116),event(66,72)],copy=structuredClone(raw),out=run(raw);
+assert.deepEqual(raw,copy);
+assert.ok(out[1].pianoTone.decay>out[0].pianoTone.decay);
+assert.ok(out[0].pianoTone.release>out[2].pianoTone.release);
+assert.equal(out.filter(e=>e.pianoTone.ring).length,2);
+assert.deepEqual(out.map(({pianoTone,...rest})=>rest),raw);
+settings.pedalMode='off';assert.deepEqual(run(raw),raw);
+settings.pedalMode='automatic';settings.resonanceAmount=0;assert.deepEqual(run(raw),raw);

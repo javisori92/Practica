@@ -1,3 +1,7 @@
+## 1.1.232
+
+- Resonancia selectiva del piano, decaimiento según el registro y la posición del CC64, liberación progresiva y control de acumulación de graves en el pedal automático.
+
 ## 1.1.231
 
 - Bucles calibrados para 302 muestras de viento, cuerda y órgano. Menos eventos de volumen en el motor completo y espacio reservado a las notas.

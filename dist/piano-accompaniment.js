@@ -446,7 +446,45 @@
    }
   }return out;
  }
- function harmonicPlan(events,{clock,endBeat,coverageEndBeat=endBeat,sourceNotes=events.map(e=>e.note),coverageOverride=null,offset=0,pedals=[],explicitPedal=false,bass,allowSingleVoice=true,backing=false,enabled=true,shapeDynamics=true,writtenHarmony=null,autoPedal=true}={}){
+ // The damper plan owns timing. Tone shaping only annotates playback
+ // envelopes, never the source notes, their attacks, or the end of a pedal.
+ function harmonicPlan(events,options={}){
+  const done=damperPlan(events,options),prefs=globalThis.PracticaOutput?.get?.()||{};
+  if(options.autoPedal===false||!policy(options.enabled).expressive||prefs.expressionProfile==='faithful')return done;
+  const amount=prefs.resonanceAmount??1;
+  if(!amount||!done.events.length)return done;
+  const held=new Float64Array(128),rows=done.events.slice().sort((a,b)=>a.on-b.on||a.note.midi-b.note.midi);
+  let filters=0,at=-1,lastBass=-1,pressure=0;
+  for(const e of rows){
+   const n=e.note,m=n.midi;
+   if(e.on!==at){at=e.on;filters=0;}
+   // Recorded timing stays dry unless a continuous damper was captured.
+   const value=prefs.pedalMode==='off'?0:n.playback?.pedalDepth;
+   if(measured(n)&&!value||pedalDetached(n)||!Number.isFinite(e.keyEnd))continue;
+   const sustained=e.end>e.keyEnd+.001,auto=sustained&&!hasPedal(n);
+   const depth=value?value/127:sustained?1:0;
+   const register=Math.max(0,Math.min(1,(80-m)/48));
+   const partner=held[m-12]>at||held[m+12]>at||held[m-7]>at||held[m+7]>at;
+   held[m]=Math.max(held[m],e.end);
+   if(m<51&&auto){
+    pressure=lastBass<0?0:pressure*Math.exp(-(at-lastBass)/.65)+1;
+    lastBass=at;
+   }
+   if(!depth&&!partner)continue;
+   const damp=auto&&m<51?Math.min(.52,pressure*.12):0;
+   const tail=Math.max(0,e.end-e.keyEnd);
+   // Limit sympathetic filtering to two notes per attack, sharing the
+   // original sample, voice gain, pan and stop time.
+   const ring=filters<2&&e.end-at>.14&&m<93?
+    Math.min(1.6,amount*(depth*.62+(partner?.38:0))*(1-damp)):0;
+   if(ring>0)filters++;
+   e.pianoTone={ring,depth,keyTime:e.keyEnd-at,
+    decay:Math.exp(-tail*(.055+(1-register)*.14+2.4*(1-depth)+damp*1.6)),
+    release:.026+register*.033+depth*.049};
+  }
+  return done;
+ }
+ function damperPlan(events,{clock,endBeat,coverageEndBeat=endBeat,sourceNotes=events.map(e=>e.note),coverageOverride=null,offset=0,pedals=[],explicitPedal=false,bass,allowSingleVoice=true,backing=false,enabled=true,shapeDynamics=true,writtenHarmony=null,autoPedal=true}={}){
   const settings=policy(enabled);
   if(!enabled)return {events,spans:[]};
   const recorded=events.some(e=>measured(e.note)),authored=events.some(e=>authoredExpression(e.note));
@@ -747,7 +785,7 @@
     return;
    }
    const done=!ensemble&&enhance?enhance({clock,endBeat,explicitPedal},plan(inputs,b=>clock.secAt(b),endBeat,offset),enabled):interpret(inputs,{clock,endBeat,offset,plan,enabled,phrasing,harmonyNotes:events,leadNotes:mappedLead,groupOf:()=>({...local,piano:autoPedal,coverageEndBeat:coverageEndBeat??endBeat,writtenHarmony:autoPedal&&!ensemble?writtenHarmony:null,backing:!ensemble,shapeDynamics:true})}).events;
-   for(const e of done){const n=originals.get(e.note);if(!n)continue;mapped.set(n,{...n,duration:Math.max(.001,clock.beatAt(e.end)-n.beat),expression:{gain:e.gain,endGain:e.endGain,sampleVelocity:Number.isFinite(e.note.playback?.velocity)||Number.isFinite(n.velocity)?Math.max(1,Math.min(127,(e.note.playback?.velocity??n.velocity)*(e.velocityScale??1))):undefined,velocityScale:e.velocityScale,release:e.release,legatoIn:e.legatoIn,legatoOut:e.legatoOut,autoLegato:e.autoLegato,quickDecay:e.quickDecay}});}
+   for(const e of done){const n=originals.get(e.note);if(!n)continue;mapped.set(n,{...n,duration:Math.max(.001,clock.beatAt(e.end)-n.beat),expression:{gain:e.gain,endGain:e.endGain,sampleVelocity:Number.isFinite(e.note.playback?.velocity)||Number.isFinite(n.velocity)?Math.max(1,Math.min(127,(e.note.playback?.velocity??n.velocity)*(e.velocityScale??1))):undefined,velocityScale:e.velocityScale,release:e.release,legatoIn:e.legatoIn,legatoOut:e.legatoOut,autoLegato:e.autoLegato,quickDecay:e.quickDecay,...(e.pianoTone?{pianoTone:e.pianoTone}:{})}});}
   }
   apply(piano,{coverageOverride,pedals,explicitPedal});
   // Do not mix unrelated piano parts into a single inferred harmony.
