@@ -16,8 +16,11 @@
   const clefs=Array.isArray(requested)&&requested.length?[...new Set(requested.filter(c=>c==='treble'||c==='bass'))]:[m<60?'bass':'treble'];
   return clefs.map(clef=>{
    let written=m,shift=0;
-   if(clef==='treble'){while(written>84){written-=12;shift++}while(written<55){written+=12;shift--}}
-   else {while(written<36){written+=12;shift--}while(written>72){written-=12;shift++}}
+   // A written clef deliberately crossing middle C must show the real
+   // ledger lines: folding it changes a beginner's reading reference.
+   // The ordinary extreme register retains its compact octave marks.
+   if(clef==='treble'){while(written>84){written-=12;shift++}}
+   else {while(written<36){written+=12;shift--}}
    const position=diatonic(written)-diatonic(clef==='treble'?64:43);
    const ledger=[];
    if(position<0)for(let p=-2;p>=position;p-=2)ledger.push(p);
@@ -42,13 +45,23 @@
   // the same baseline even when notes or octave marks extend the bounds.
   const pitches=Array.isArray(midis)&&midis.length?midis:hasMiddleC?[60]:[21,108,76,43];
   const entries=pitches.map(m=>describe(m,clefsFor?.(m))).filter(a=>a.length);
-  const extents=entries.flat().map(bounds);
-  const min=Math.min(-.23,...extents.map(b=>b.min)),max=Math.max(4.23,...extents.map(b=>b.max));
-  const frame={min,max,height:max-min},rows=Math.max(1,...entries.map(a=>a.length));
-  const r=frame.height/WIDTH*rows;
-  const staffWidth=Math.min(82,width-8,(freeHeight-nameSize-10)/Math.max(r,1));
+  const wholeFrame=entries=>{
+   const extents=entries.map(bounds),min=Math.min(-.23,...extents.map(b=>b.min)),max=Math.max(4.23,...extents.map(b=>b.max));
+   return {min,max,height:max-min};
+  };
+  const ds=entries.flat(),frame=wholeFrame(ds),rows=Math.max(1,...entries.map(a=>a.length));
+  // Shared per-clef row geometry avoids repeating unused ledger height on
+  // both rows during a simultaneous hand crossing. Each clef aligns with
+  // every instance of that same clef, and all solfège names share a row.
+  if(rows>1)frame.rows=['treble','bass'].map(clef=>({...wholeFrame(ds.filter(d=>d.clef===clef)),clef}));
+  const r=(frame.rows?frame.rows.reduce((sum,row)=>sum+row.height,0):frame.height)/WIDTH;
+  const staffWidth=Math.min(82,width-8,(freeHeight-nameSize-10-(hasMiddleC?centerLabelHeight(width):0))/Math.max(r,1));
   return {fits:Math.min(screenWidth,screenHeight)>=550&&width>=44&&staffWidth>=MIN_WIDTH,staffWidth,nameSize,frame,staffHeight:r*staffWidth};
  }
+ // Reserve the same row for every key, not only C4, so their staves and
+ // optional solfège names remain horizontally aligned.
+ const centerLabelSize=width=>Math.max(4,Math.min(8,Number(width)*.28||4));
+ const centerLabelHeight=width=>centerLabelSize(width)+1;
  function fits(...args){return layout(...args).fits}
  function staff(d,frame){
   const g=native?.[d.clef];if(!g)return '';
@@ -56,9 +69,17 @@
   const lines=Array.from({length:5},(_,i)=>'<path d="M0 '+i+'H'+BASE_STAFF_WIDTH+'"/>').join('');
   const ledger=d.ledger.map(p=>'<path d="M'+(g.noteX-g.ledgerBefore)+' '+y(p)+'H'+(g.noteX+g.ledgerAfter)+'"/>').join('');
   const mark=d.octave?'<text class="native-octave-mark" x="'+(g.noteX+.7459)+'" y="'+b.baseline+'" text-anchor="middle" font-family="Arial,sans-serif" font-size="'+b.font+'" font-weight="700" fill="currentColor">'+d.octave+'</text>':'';
-  return '<svg class="key-mini-staff native-key-staff" viewBox="-.125 '+viewport.min+' '+WIDTH+' '+viewport.height+'" width="'+WIDTH+'" height="'+viewport.height+'" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g class="native-staff-lines" fill="none" stroke="currentColor" stroke-width="'+g.staffStroke+'">'+lines+'</g><g class="native-ledger-lines" fill="none" stroke="currentColor" stroke-width="'+g.ledgerStroke+'">'+ledger+'</g><path class="native-key-clef" fill="currentColor" transform="translate('+g.clefX+' '+g.clefY+') scale('+g.clefScale+')" d="'+g.clefPath+'"/><path class="native-key-note" fill="currentColor" transform="translate('+g.noteX+' '+at+') scale('+g.noteScale+')" d="'+g.notePath+'"/>'+mark+'</svg>';
+  return '<svg class="key-mini-staff native-key-staff" data-clef="'+d.clef+'" viewBox="-.125 '+viewport.min+' '+WIDTH+' '+viewport.height+'" width="'+WIDTH+'" height="'+viewport.height+'" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g class="native-staff-lines" fill="none" stroke="currentColor" stroke-width="'+g.staffStroke+'">'+lines+'</g><g class="native-ledger-lines" fill="none" stroke="currentColor" stroke-width="'+g.ledgerStroke+'">'+ledger+'</g><path class="native-key-clef" fill="currentColor" transform="translate('+g.clefX+' '+g.clefY+') scale('+g.clefScale+')" d="'+g.clefPath+'"/><path class="native-key-note" fill="currentColor" transform="translate('+g.noteX+' '+at+') scale('+g.noteScale+')" d="'+g.notePath+'"/>'+mark+'</svg>';
  }
- function markup(m,clefs,frame){return describe(m,clefs).map(d=>staff(d,frame)).join('')}
+ function markup(m,clefs,frame){
+  const ds=describe(m,clefs);
+  if(!ds.length)return '';
+  if(frame?.rows)return frame.rows.map(row=>{
+   const d=ds.find(x=>x.clef===row.clef);
+   return d?staff(d,row):'<svg class="key-mini-staff native-key-staff-spacer" width="'+WIDTH+'" height="'+row.height+'" viewBox="0 0 '+WIDTH+' '+row.height+'" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"></svg>';
+  }).join('');
+  return ds.map(d=>staff(d,frame)).join('');
+ }
  // The printed clef is determined by the actual written staff, not by MIDI
  // pitch. Extract a timeline before practice, including changes within bars.
  function readClefTimeline(doc,measureStarts){
@@ -97,41 +118,55 @@
   let lo=0,hi=a.length;while(lo<hi){const mid=(lo+hi)>>1;if(a[mid].beat<=beat+1e-5)lo=mid+1;else hi=mid;}
   return a[lo-1]?.clef||null;
  }
- function choices(state,m){return state?.overrides?.[m]|| (state?.uniform?[state.uniform]:state?.boundary!=null?[m<=state.boundary?'bass':'treble']:undefined)}
- // Default split: middle C belongs to treble, even if the melody starts
- // much higher. If the written treble descends below C, extend treble
- // down to its lowest note. Keep the written clef for exceptional
- // pitches, without changing the split for the unused neighbouring keys.
+ // One contiguous bass region and one contiguous treble region. In a
+ // genuinely simultaneous crossing they can overlap; when a note is no
+ // longer shared, return to a single clef instead of alternating isolated
+ // white keys. Every written onset remains readable in its authored clef.
+ function choices(state,m){
+  if(!state)return undefined;
+  if(state.overlap&&m>=state.overlap[0]&&m<=state.overlap[1])return ['treble','bass'];
+  return [m<=state.boundary?'bass':'treble'];
+ }
  function plan(records,{single=false}={}){
   const ordered=records.filter(n=>Number.isFinite(n.beat)&&Number.isInteger(n.midi)&&['treble','bass'].includes(n.clef)).sort((a,b)=>a.beat-b.beat||a.midi-b.midi);
   if(!ordered.length)return [];
-  const boundary=ordered.reduce((b,n)=>n.clef==='treble'?Math.min(b,n.midi-1):b,59);
-  const base=m=>m<=boundary?'bass':'treble',byPitch=new Map(),groups=[];
+  let trebleLow=60,bassHigh=59;
+  const groups=[];
   for(const n of ordered){
-   let p=byPitch.get(n.midi);if(!p)byPitch.set(n.midi,p=new Set());p.add(n.clef);
-   let g=groups.at(-1);if(!g||Math.abs(n.beat-g.beat)>1e-5){g={beat:n.beat,by:new Map()};groups.push(g)}
-   if(!g.by.has(n.midi))g.by.set(n.midi,new Set());g.by.get(n.midi).add(n.clef);
+   if(n.clef==='treble')trebleLow=Math.min(trebleLow,n.midi);
+   else bassHigh=Math.max(bassHigh,n.midi);
+   let g=groups.at(-1);if(!g||Math.abs(n.beat-g.beat)>1e-5){g={beat:n.beat,minTreble:Infinity,maxBass:-Infinity};groups.push(g)}
+   if(n.clef==='treble')g.minTreble=Math.min(g.minTreble,n.midi);else g.maxBass=Math.max(g.maxBass,n.midi);
   }
-  const fixed={},variable=new Set();
-  for(const [m,clefs] of byPitch){
-   if(clefs.size>1)variable.add(m);
-   else if(!clefs.has(base(m)))fixed[m]=[...clefs];
-  }
-  let state={beat:0,boundary,overrides:fixed},out=[state];
+  // Respect globally known single-sided crossings even when their first
+  // attack occurs later. If both extend across C, prefer the clef required
+  // by the first crossing and maintain it until written evidence conflicts.
+  const firstCross=ordered.find(n=>n.clef==='treble'?n.midi<60:n.midi>=60);
+  const preferred=trebleLow<60&&(bassHigh<60||firstCross?.clef==='treble')?trebleLow-1:bassHigh;
+  let state={beat:0,boundary:preferred,overlap:null},out=[state];
   for(const g of groups){
-   const overrides={...state.overrides};
-   for(const [m,clefs] of g.by){
-    if(!variable.has(m))continue;
-    if(clefs.size===1&&clefs.has(base(m)))delete overrides[m];
-    else overrides[m]=['treble','bass'].filter(c=>clefs.has(c));
+   let boundary=state.boundary,overlap=null;
+   if(g.minTreble<=g.maxBass){
+    // Both clefs are necessary simultaneously. Use two complete ranges
+    // only over the actual conflicting interval, not disconnected glyphs.
+    boundary=g.minTreble-1;overlap=[g.minTreble,g.maxBass];
+   }else{
+    const lower=g.maxBass,upper=g.minTreble-1;
+    if(state.overlap){
+     // Once the simultaneous ambiguity ends, favor the newly active stave.
+     boundary=Number.isFinite(g.minTreble)&&!Number.isFinite(g.maxBass)?Math.min(preferred,upper):Number.isFinite(g.maxBass)&&!Number.isFinite(g.minTreble)?Math.max(preferred,lower):preferred;
+    }
+    if(boundary<lower)boundary=Math.max(bassHigh,lower);
+    if(boundary>upper)boundary=Math.min(trebleLow-1,upper);
+    boundary=Math.max(lower,Math.min(upper,boundary));
    }
-   if(JSON.stringify(overrides)!==JSON.stringify(state.overrides)){
-    state={beat:g.beat,boundary,overrides};if(g.beat===0)out[0]=state;else out.push(state);
+   if(boundary!==state.boundary||String(overlap)!==String(state.overlap)){
+    state={beat:g.beat,boundary,overlap};if(g.beat===0)out[0]=state;else out.push(state);
    }
   }
   return out;
  }
  function contextAt(segments,beat){let lo=0,hi=segments.length;while(lo<hi){const mid=(lo+hi)>>1;if(segments[mid].beat<=beat+1e-5)lo=mid+1;else hi=mid}return segments[lo-1]||null;}
 
- return {describe,fits,layout,markup,bounds,readClefTimeline,clefAt,plan,choices,contextAt};
+ return {describe,fits,layout,markup,bounds,centerLabelSize,centerLabelHeight,readClefTimeline,clefAt,plan,choices,contextAt};
 });

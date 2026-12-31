@@ -96,7 +96,7 @@
   for(let i=0;i<edges.length-1;i++){const a=edges[i],b=edges[i+1];while(k<merged.length&&merged[k][1]<=a+EPS)k++;if(k<merged.length&&merged[k][0]<b-EPS&&merged[k][1]>a+EPS)blocked.push([a,b]);}
   const total=Math.max(1,edges.length-1),fraction=blocked.length/total;
   const unknown=explicitPedal&&!sorted.length&&!merged.length;
-  return {fraction,covered:blocked.length,total,blocked,blockedAll:unknown||fraction>=.60-EPS};
+  return {fraction,covered:blocked.length,total,blocked,blockedAll:unknown};
  }
  function subtractSpans(spans,blocked,clock){
   const ordered=blocked.filter(([a,b])=>b>a+EPS).slice().sort((a,b)=>a[0]-b[0]),merged=[];
@@ -533,7 +533,7 @@
   const coverage=coverageOverride||pedalCoverage(sourceNotes,{clock,endBeat:writtenHarmony?Math.min(writtenHarmony.end-offset,Math.max(endBeat,coverageEndBeat)):coverageEndBeat,offset,pedals,explicitPedal});if(coverage.blockedAll)return {events:out,spans:[],coverage};
   const bassTest=n=>typeof bass==='function'?bass(n):leftHand(n),hasBass=out.some(e=>bassTest(e.note));
   const articulation=out.filter(e=>(e.note.expr?.staccato||e.note.expr?.staccatissimo)&&(!hasBass||bassTest(e.note))).map(e=>[e.note.beat,e.note.beat+e.note.duration]);
-  const spans=subtractSpans(writtenPedalSegments(writtenHarmony,clock,endBeat,offset,out)??harmonicSegments(out,{clock,endBeat,bass,allowSingleVoice}),[...coverage.blocked,...articulation],clock);
+  const spans=subtractSpans(writtenPedalSegments(writtenHarmony,clock,endBeat,offset,out)??harmonicSegments(out,{clock,endBeat,bass,allowSingleVoice}),[...coverage.blocked,...articulation,...(writtenHarmony?.suppressed||[]).map(([a,b])=>[a-offset,b-offset])],clock);
   if(!spans.length)return {events:out,spans,coverage};
   const order=out.slice().sort((a,b)=>a.on-b.on||a.note.midi-b.note.midi),nextSame=new Map(),nextByEvent=new Map();
   for(let i=order.length-1;i>=0;i--){const e=order[i];nextByEvent.set(e,nextSame.get(e.note.midi)??Infinity);nextSame.set(e.note.midi,e.on);}
@@ -864,7 +864,7 @@
     for(let i=0;i<realized.length;i++){const e=realized[i],n=rows[i];if(e===base[i])continue;mapped.set(n,{...n,expression:{gain:e.gain,endGain:null,sampleVelocity:Math.max(1,Math.min(127,(n.velocity??n.playback.velocity)*(e.velocityScale??1))),velocityScale:e.velocityScale,release:.045,legatoIn:false,legatoOut:false}});}
     return;
    }
-   const done=!ensemble&&enhance?enhance({clock,endBeat,explicitPedal},plan(inputs,b=>clock.secAt(b),endBeat,offset),enabled):interpret(inputs,{clock,endBeat,offset,plan,enabled,phrasing,harmonyNotes:events,leadNotes:mappedLead,groupOf:()=>({...local,piano:autoPedal,coverageEndBeat:coverageEndBeat??endBeat,writtenHarmony:autoPedal&&!ensemble?writtenHarmony:null,backing:!ensemble,shapeDynamics:true})}).events;
+   const done=!ensemble&&enhance?enhance({clock,endBeat,explicitPedal},plan(inputs,b=>clock.secAt(b),endBeat,offset),enabled):interpret(inputs,{clock,endBeat,offset,plan,enabled,phrasing,harmonyNotes:events,leadNotes:mappedLead,groupOf:()=>({...local,piano:autoPedal,coverageEndBeat:coverageEndBeat??endBeat,writtenHarmony:autoPedal?(ensemble?local.writtenHarmony:writtenHarmony):null,backing:!ensemble,shapeDynamics:true})}).events;
    for(const e of done){const n=originals.get(e.note);if(!n)continue;mapped.set(n,{...n,duration:Math.max(.001,clock.beatAt(e.end)-n.beat),expression:{gain:e.gain,endGain:e.endGain,sampleVelocity:Number.isFinite(e.note.playback?.velocity)||Number.isFinite(n.velocity)?Math.max(1,Math.min(127,(e.note.playback?.velocity??n.velocity)*(e.velocityScale??1))):undefined,velocityScale:e.velocityScale,release:e.release,legatoIn:e.legatoIn,legatoOut:e.legatoOut,autoLegato:e.autoLegato,quickDecay:e.quickDecay,...(e.damperBridge?{damperBridge:e.damperBridge}:{}),...(e.pianoTone?{pianoTone:e.pianoTone}:!autoPedal?{scoredTone:e.note.expr||{}}:{})}});}
   }
   apply(piano,{coverageOverride,pedals,explicitPedal});

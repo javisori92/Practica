@@ -728,3 +728,8 @@ html[data-appearance=dark] .pse-dialog{--ref-middle-c-row:#51462f;--ref-middle-c
 #scoreFilesFormation .score-formation-row select{min-width:0;flex:1}
 #scoreFilesFormation .score-formation-row:only-child .score-sort{display:none}
 #scoreFilesFormation .score-formation-row:first-child .score-sort:nth-last-child(2),#scoreFilesFormation .score-formation-row:last-child .score-sort:last-child{opacity:.35}
+
+.pse-piano-dialog .pse-pedal-auto .pse-pedal-bar{fill:#269986;fill-opacity:.24;stroke:#269986;stroke-dasharray:4 2;stroke-width:1.2;cursor:pointer}
+.pse-piano-dialog .pse-pedal-auto.pse-pedal-selected .pse-pedal-bar{fill-opacity:.48;stroke-width:2}
+.pse-piano-dialog .pse-pedal-off .pse-pedal-bar{fill:none;stroke:#8796a2;stroke-dasharray:2 4;stroke-width:1;cursor:pointer}
+.pse-piano-dialog .pse-pedal-off.pse-pedal-selected .pse-pedal-bar{stroke:#d69b33;stroke-width:2}

@@ -162,7 +162,7 @@
  function applePicker(n){return /iPad|iPhone|iPod/i.test(n?.userAgent||'')||(/Mac/i.test(n?.platform||n?.userAgent||'')&&n?.maxTouchPoints>1);}
  async function saveAs(xml,{title='Partitura',win=root}={}){
   if(typeof xml!=='string'||!xml.trim())throw Error('No hay una partitura para guardar.');
-  const name=stem(title)+'.musicxml',data=new Blob([xml],{type:MIME});
+  const name=stem(title)+'.musicxml',data=new Blob([root.PracticaWrittenHarmony?.stripAutoPedal(xml)||xml],{type:MIME});
   if(typeof win.showSaveFilePicker==='function'&&(!win.top||win.top===win)){
    let handle;
    try{handle=await win.showSaveFilePicker({suggestedName:name,types:[{description:'Partitura MusicXML',accept:{[MIME]:['.musicxml']}}]});}

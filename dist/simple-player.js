@@ -83,7 +83,7 @@ let writes=Promise.resolve();
 async function audioKey(api,song,model){
  try{
   if(!globalThis.caches||!globalThis.crypto?.subtle||!model.analysisKey)return;
-  const bytes=new TextEncoder().encode(JSON.stringify(['sound-235',api.user,song,model,window.PracticaOutput.get()]));
+  const bytes=new TextEncoder().encode(JSON.stringify(['sound-239-auto-pedal-1',api.user,song,model,window.PracticaOutput.get()]));
   const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
   return new URL('audio-cache/'+Array.from(hash,x=>x.toString(16).padStart(2,'0')).join(''),document.baseURI).href;
  }catch{} // Private browsing or a non-serializable source: render normally.
@@ -168,12 +168,12 @@ async function render(model,valid,budget){
  for(const [i,t] of rows.entries())for(const n of t.notes){
   const key=E.noteTimbre(n,t),group=(t.xmlPart?'part:'+t.xmlPart:t.midiTrack!=null?'midi:'+t.midiTrack+':'+t.midiChannel:'track:'+(t.trackId||i))+':'+key;
   if(!t.percussion&&n.playback?.songGain!==0)instruments.add(key);
-  let meta=groups.get(group);if(!meta){meta={id:group,piano:window.PracticaAccompaniment.pianoTimbre(key)&&!t.percussion,percussion:!!t.percussion,pedals:[],pedalKeys:new Set(),tracks:new Set(),explicitPedal:false};groups.set(group,meta);}
+  let meta=groups.get(group);if(!meta){meta={id:group,xmlPart:t.xmlPart,piano:window.PracticaAccompaniment.pianoTimbre(key)&&!t.percussion,percussion:!!t.percussion,pedals:[],pedalKeys:new Set(),tracks:new Set(),explicitPedal:false};groups.set(group,meta);}
   if(!meta.tracks.has(t)){meta.tracks.add(t);for(const d of t.playbackPedals||[]){const k=d.beat+'|'+d.value;if(!meta.pedalKeys.has(k)){meta.pedalKeys.add(k);meta.pedals.push(d);}}}
   meta.explicitPedal||=!!meta.pedals.length||Number.isFinite(n.playback?.sustainUntil);
   notes.push({...n,midi:n.midi+(t.transpose||0),expressionGroup:group,timbre:key,percussion:!!t.percussion,sourceName:t.name});
  }
- const pianos=[...groups.values()].filter(g=>g.piano);if(pianos.length===1)pianos[0].writtenHarmony=model.writtenHarmony||null;
+ const pianos=[...groups.values()].filter(g=>g.piano);for(const g of pianos)g.writtenHarmony=model.writtenHarmonies?.[g.xmlPart]||(pianos.length===1?model.writtenHarmony:null)||null;
  const expressive=window.PracticaOutput.get().expressive,engine=window.PracticaAccompaniment;
  const analysis=expressive?window.PracticaMelody?.analyze(notes,{clock,endBeat:end}):null,lead=analysis?.melody??[];
  const phr=lead.length?engine.phraseAnalysis(notes,clock,end,{leadNotes:lead,harmonyNotes:notes}):null;
@@ -553,6 +553,37 @@ function open(api){
  // A single native media resource can cross song boundaries even while the
  // browser freezes the page. Only join PCM with identical sample formats.
  let batch=[],part=0,revision=0,ready=null;
+ // Native media can remain logically playing with a stalled timeline after
+ // iOS suspends the page. Detect only in the foreground: the background
+ // mode intentionally allows the browser to freeze JS while music continues.
+ let mediaClock=null,mediaNeedsReload=false,playAttempt=0,mediaTimer=0;
+ function mediaStalled(){
+  if(!dialog.open||document.hidden||loading||!url||audio.paused||audio.ended||audio.seeking){mediaClock=null;return false;}
+  const stamp=performance.now(),at=audio.currentTime;
+  if(!mediaClock||Math.abs(at-mediaClock.at)>=.02){mediaClock={at,stamp};return false;}
+  return stamp-mediaClock.stamp>=2200;
+ }
+ function recoverableMediaFailure(message){
+  playAttempt++;mediaNeedsReload=true;mediaClock=null;
+  try{audio.pause()}catch{}
+  session(false);sync();status.textContent=message;
+ }
+ function watchMediaClock(){
+  if(mediaStalled())recoverableMediaFailure('Audio interrumpido · pulsa ▶ para continuar.');
+ }
+ function reloadMediaAtPosition(){
+  const at=Math.max(0,Number(audio.currentTime)||0);
+  audio.pause();audio.src=url;audio.load();
+  // HTMLMediaElement stores currentTime as the default start position while
+  // metadata is loading. Keep the queue offset, including joined songs.
+  try{audio.currentTime=at}catch{const token=version;audio.addEventListener('loadedmetadata',()=>{if(version===token)try{audio.currentTime=at}catch{}},{once:true});}
+  mediaClock=null;mediaNeedsReload=false;
+ }
+ async function boundedMediaPlay(){
+  let timer;
+  try{return await Promise.race([Promise.resolve(audio.play()).then(()=>true),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),2200)})]);}
+  finally{clearTimeout(timer);}
+ }
  const localTime=()=>Math.max(0,audio.currentTime-(batch[part]?.start||0));
  function seekLocal(t){
   const piece=batch[part];if(piece)audio.currentTime=piece.start+clamp(t,0,piece.duration);
@@ -637,7 +668,7 @@ function open(api){
   function statusProgress(n){if(loading&&current===p)status.textContent='Preparando escucha continua · '+n+' canciones…'}
  }
  function install(data){
-  const old=url;batch=data.rows;part=0;url=URL.createObjectURL(data.blob);audio.src=url;
+  const old=url;playAttempt++;mediaClock=null;mediaNeedsReload=false;batch=data.rows;part=0;url=URL.createObjectURL(data.blob);audio.src=url;
   if(old)URL.revokeObjectURL(old);
  }
  function preload(){
@@ -657,11 +688,19 @@ function open(api){
  async function resume(){
   if(loading)return;
   if(!url)return start(current);
+  if(mediaNeedsReload)reloadMediaAtPosition();
   if(audio.ended)seekLocal(0);
-  const token=version;
-  try{session(true);await audio.play()}catch(e){if(version===token&&e.name!=='AbortError'){session(false);sync();status.textContent='Audio preparado. Pulsa ▶ para empezar.'}}
+  const token=version,attempt=++playAttempt;
+  const valid=()=>dialog.open&&version===token&&playAttempt===attempt;
+  try{
+   session(true); // play() executes during the trusted tap, including reloads
+   const activated=await boundedMediaPlay();
+   if(!valid())return;
+   if(!activated){if(!document.hidden||audio.paused)recoverableMediaFailure('Audio interrumpido · pulsa ▶ para continuar.');}
+   else if(!document.hidden){mediaClock={at:audio.currentTime,stamp:performance.now()};watchMediaClock();}
+  }catch(e){if(valid()&&e.name!=='AbortError'){session(false);sync();status.textContent='Audio preparado. Pulsa ▶ para empezar.'}}
  }
- function toggle(){if(!loading){if(audio.paused)resume();else audio.pause()}}
+ function toggle(){if(!loading){if(audio.paused||mediaNeedsReload)resume();else if(mediaStalled()){mediaNeedsReload=true;resume()}else{playAttempt++;audio.pause()}}}
  function step(delta){
   if(!queue.length)return;
   if(batch[part+delta]&&queue[index+delta]===batch[part+delta].song){
@@ -672,7 +711,7 @@ function open(api){
  }
  function previous(){if(localTime()>3)seekLocal(0);else step(-1)}
  function clearAudio(){
-  batch=[];part=0;audio.pause();audio.removeAttribute('src');audio.load();
+  playAttempt++;mediaClock=null;mediaNeedsReload=false;batch=[];part=0;audio.pause();audio.removeAttribute('src');audio.load();
   if(url)URL.revokeObjectURL(url);url='';
  }
  async function start(p){
@@ -693,16 +732,17 @@ function open(api){
   }catch(e){if(valid()){loading=false;sync();status.textContent=e.message||'No se pudo preparar la canción.'}}
  }
  audio.ontimeupdate=audio.ondurationchange=audio.onseeked=position;
- audio.onplaying=()=>{if(!dialog.open)return;status.textContent=window.PracticaOutput?.get?.().volume===0?'El volumen de Práctica está a cero.':'';metadata();sync();preload()};
- audio.onpause=()=>{if(dialog.open&&audio.paused&&!audio.ended){session(false);sync()}};
+ audio.onplaying=()=>{if(!dialog.open||audio.paused)return;mediaClock=null;mediaNeedsReload=false;status.textContent=window.PracticaOutput?.get?.().volume===0?'El volumen de Práctica está a cero.':'';metadata();sync();preload()};
+ audio.onpause=()=>{mediaClock=null;if(dialog.open&&audio.paused&&!audio.ended){session(false);sync()}};
  audio.onerror=()=>{if(dialog.open&&url){status.textContent='No se pudo leer el audio.';sync()}};
  audio.onended=()=>{if(!audio.ended||loading)return;position();if(index+1<queue.length||repeat===1)step(1);else{session(false);status.textContent='Fin de la cola';sync()}};
  seek.oninput=()=>{if(!seek.disabled)seekLocal(batch[part].duration*seek.value/1000)};
  if(media){
-  Object.assign(handlers,{play:resume,pause:()=>audio.pause(),previoustrack:previous,nexttrack:()=>step(1),seekto:e=>{if(Number.isFinite(audio.duration))seekLocal(e.seekTime)}});
+  Object.assign(handlers,{play:resume,pause:()=>{playAttempt++;audio.pause()},previoustrack:previous,nexttrack:()=>step(1),seekto:e=>{if(Number.isFinite(audio.duration))seekLocal(e.seekTime)}});
   for(const [name,fn] of Object.entries(handlers))try{media.setActionHandler(name,fn)}catch{}
  }
- const reconcile=()=>{if(dialog.open&&!document.hidden&&url&&!loading){position();sync();preload();if(audio.ended&&(index+1<queue.length||repeat===1))step(1)}};
+ const reconcile=()=>{mediaClock=null;if(dialog.open&&!document.hidden&&url&&!loading){position();sync();watchMediaClock();preload();if(audio.ended&&(index+1<queue.length||repeat===1))step(1)}};
+ mediaTimer=setInterval(watchMediaClock,250);
  window.addEventListener('pageshow',reconcile);
  document.addEventListener('visibilitychange',reconcile);
  dialog.onclose=()=>{
@@ -710,7 +750,7 @@ function open(api){
   portrait.removeEventListener('change',adaptCover);
   sizeObserver?.disconnect();window.removeEventListener('resize',resizeList);if(frame)cancelAnimationFrame(frame);
   document.removeEventListener('visibilitychange',reconcile);
-  version++;stopLyricFrame();karaoke?.destroy();observer?.disconnect();invalidateNext();active=false;clearAudio();session(false);
+  version++;clearInterval(mediaTimer);stopLyricFrame();karaoke?.destroy();observer?.disconnect();invalidateNext();active=false;clearAudio();session(false);
   if(media){for(const name of Object.keys(handlers))try{media.setActionHandler(name,null)}catch{}
    media.metadata=null;media.playbackState='none';try{media.setPositionState()}catch{}}
   dialog.remove();api.close();

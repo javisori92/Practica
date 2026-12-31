@@ -479,7 +479,13 @@ body.focus-mode[data-ios-touch-device="true"][data-instrument="piano"][data-inpu
  position:static;inset:auto;flex:none;width:100%;height:auto;max-height:none;overflow:hidden;white-space:nowrap;
  font-size:var(--key-finger-label,var(--key-name-size,11px));line-height:1;text-align:center;justify-content:center;align-items:center
 }
-#keyboard.show-key-staff .pkey.middle-c::before{display:none}
+/* The central C marker is independent of the reading toggles. Reserve a
+   footer uniformly so the neighboring note names / staves don't move. */
+#keyboard.has-middle-c .pkey.middle-c::before{display:none}
+#keyboard .pkey.white .key-center-label{position:absolute;inset:auto 0 1px;text-align:center;pointer-events:none;color:#243347;font-size:var(--key-center-size,9px);font-weight:750;line-height:1;white-space:nowrap;overflow:hidden}
+#keyboard.has-middle-c .pkey.white .key-name{bottom:var(--key-center-space,11px)}
+#keyboard.has-middle-c.show-key-staff .pkey.white .key-study,#keyboard.has-middle-c .pkey.white.has-key-finger .key-study{bottom:calc(4px + var(--key-center-space,11px))}
+#keyboard.has-middle-c.show-key-staff.show-key-names .pkey.white .key-name,#keyboard.has-middle-c.show-key-names .pkey.white.has-key-finger .key-name{bottom:auto}
 
 .written-harmony-controls{display:grid;gap:.55rem;min-width:0;margin-block:.6rem;padding:.75rem;border-radius:12px;border:1px solid var(--border,rgba(100,116,139,.28));}
 .written-harmony-controls[hidden]{display:none!important}.written-harmony-controls>p{margin:0}.written-harmony-controls .setting-row{display:flex;flex-wrap:wrap;gap:.75rem}.written-harmony-controls .setting-row label{flex:1 1 130px;min-width:0;display:grid;gap:.3rem}.written-harmony-controls select,.written-harmony-controls input[type=range]{width:100%;min-width:0}.written-harmony-controls button{min-height:44px;justify-self:start}.written-harmony-controls output{font-variant-numeric:tabular-nums}

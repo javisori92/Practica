@@ -24,7 +24,7 @@ let partial=E.harmonicPlan(original,{clock,endBeat:40,pedals:controls(2),explici
 assert.equal(partial.coverage.covered,2);assert.equal(partial.coverage.total,10);assert.ok(partial.spans.length&&partial.spans.every(s=>s.startBeat>=8));
 for(const [i,e] of partial.events.entries())if(e.note.beat<8)assert.equal(e.end,legato[i].end);
 let mostly=E.harmonicPlan(original,{clock,endBeat:40,pedals:controls(6),explicitPedal:true});
-assert.equal(mostly.coverage.covered,6);assert(mostly.coverage.blockedAll);assert.equal(mostly.spans.length,0);assert.equal(JSON.stringify(mostly.events),JSON.stringify(legato));
+assert.equal(mostly.coverage.covered,6);assert(!mostly.coverage.blockedAll);assert(mostly.spans.length&&mostly.spans.every(s=>s.startBeat>=24));for(const [i,e] of mostly.events.entries())if(e.note.beat<24)assert.equal(e.end,legato[i].end);
 const tail=n(48,0,1,'left',{staccato:true},{sustainUntil:2.5}),withPedal=[tail,n(52,0,1),n(55,0,1),...long.filter(n=>n.beat>=4)];
 const explicit=plan(withPedal,40),out=E.harmonicPlan(explicit,{clock,endBeat:40,pedals:[{beat:0,value:127},{beat:2.5,value:0}],explicitPedal:true});
 assert.equal(out.events[0].keyEnd,explicit[0].keyEnd);assert.equal(out.events[0].end,explicit[0].end);assert(out.events[0].end>out.events[0].keyEnd);

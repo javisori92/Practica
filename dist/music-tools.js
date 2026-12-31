@@ -14,28 +14,55 @@ function paintTempo(el){
  const text=el.textContent,alt=document.createElement('span');alt.className='tempo-note-alt';alt.textContent=mark[0];
  el.replaceChildren(text.slice(0,mark.index),icon,alt,text.slice(mark.index+mark[0].length));
 }
-// Cubic Hermite with monotone slopes. Anchor positions remain exact, including
-// the bass entrance after a rest. Cache distinct sets of written columns.
-const paths=new WeakMap();
+// Build one monotone Hermite path over the entire native system, not
+// one curve per measure. A shared tangent at each musical column prevents
+// speed jumps at barlines; the coordinates of the actual attacks are exact.
+// A different reading voice gets its own path and each system is independent.
+const paths=new WeakMap(),systemPaths=new WeakMap();
+function makePath(columns){
+ const line=[];
+ for(const a of columns){
+  if(!a||!Number.isFinite(a.x+a.beat))continue;
+  const previous=line.at(-1);
+  if(previous&&a.beat<=previous.beat){if(a.beat===previous.beat&&previous.edge&&!a.edge)line[line.length-1]={beat:a.beat,x:a.x};continue;}
+  line.push({beat:a.beat,x:a.x,edge:!!a.edge});
+ }
+ for(let i=1;i<line.length;i++)line[i].slope=(line[i].x-line[i-1].x)/(line[i].beat-line[i-1].beat);
+ for(let i=0;i<line.length;i++){
+  const a=line[i],before=a.slope,after=line[i+1]?.slope;
+  if(before==null||after==null){a.tangent=before??after??0;continue;}
+  if(before*after<=0){a.tangent=0;continue;}
+  const h0=a.beat-line[i-1].beat,h1=line[i+1].beat-a.beat,w0=2*h1+h0,w1=h1+2*h0;
+  a.tangent=(w0+w1)/(w0/before+w1/after);
+ }
+ return line;
+}
+function systemPath(measures,player){
+ let cache=systemPaths.get(measures);if(!cache){cache=new Map();systemPaths.set(measures,cache);}
+ if(cache.has(player))return cache.get(player);
+ const first=measures[0],last=measures.at(-1),cols=measures.flatMap(m=>player?m.playerCursor?.anchors||m.xAnchors||[]:m.xAnchors||[]);
+ // The first/last empty beats still travel along the written staff. Never
+ // interpolate to a different system or invent a notehead during silence.
+ if(first&&cols[0]?.beat!==first.beat)cols.unshift({beat:first.beat,x:first.x+2,edge:true});
+ if(last&&cols.at(-1)?.beat!==last.end)cols.push({beat:last.end,x:last.x+last.sx-2,edge:true});
+ const line=makePath(cols);cache.set(player,line);return line;
+}
 function smoothX(m,beat,neighbors,fallback){
  const cols=neighbors?.anchors||m.xAnchors;
  if(!cols)return fallback;
- let line=paths.get(cols);
- if(!line){
-  line=[];
-  for(const a of [neighbors?.before,...cols,neighbors?.after]){
-   if(!a||!Number.isFinite(a.x+a.beat)||line.length&&a.beat<=line.at(-1).beat)continue;
-   line.push({beat:a.beat,x:a.x});
-  }
-  for(let i=1;i<line.length;i++)line[i].slope=(line[i].x-line[i-1].x)/(line[i].beat-line[i-1].beat);
-  paths.set(cols,line);
- }
+ const wholeSystem=!!neighbors?.systemMeasures?.length;
+ let line=wholeSystem?systemPath(neighbors.systemMeasures,!!neighbors.player):paths.get(cols);
+ if(!line){line=makePath([neighbors?.before,...cols,neighbors?.after]);paths.set(cols,line);}
  if(line.length<2||beat<line[0].beat||beat>line.at(-1).beat)return fallback;
  let l=0,r=line.length-1;
  while(l+1<r){const i=(l+r)>>1;if(line[i].beat<=beat)l=i;else r=i;}
- const a=line[l],b=line[r],w=b.beat-a.beat,t=(beat-a.beat)/w,s=b.slope;
- const blend=q=>q==null?s:s*q<=0?0:2*s*q/(s+q);
- return a.x+(b.x-a.x)*t*t*(3-2*t)+w*t*(1-t)*((1-t)*blend(a.slope)-t*blend(line[r+1]?.slope));
+ const a=line[l],b=line[r],w=b.beat-a.beat,t=(beat-a.beat)/w;
+ // Preserve the established local interpolation outside continuous playback
+ // (editor and paginated score views do not acquire a different motion law).
+ const blend=q=>q==null?b.slope:b.slope*q<=0?0:2*b.slope*q/(b.slope+q);
+ const m0=wholeSystem?a.tangent:blend(a.slope),m1=wholeSystem?b.tangent:blend(line[r+1]?.slope);
+ const x=a.x+(b.x-a.x)*t*t*(3-2*t)+w*t*(1-t)*((1-t)*m0-t*m1);
+ return wholeSystem?Math.max(Math.min(a.x,b.x),Math.min(Math.max(a.x,b.x),x)):x;
 }
 const pitches='CDEFGAB',steps=[0,2,4,5,7,9,11],mod=(v,n)=>((v%n)+n)%n;
 function project(bytes,{toC=false,hideLyrics=false}={}){

@@ -379,6 +379,23 @@ async function open(options,V){
  function history(from,to){if(restoreLostSelection(from===redo))return;selectionLoss=null;if(!from.length)return;pause();to.push(snapshot());const v=from.pop();notes=v.notes;independent=v.independent;legacy=v.legacy;modified=v.modified;lastInsertedUid=v.lastInsertedUid||null;savedLayouts={...v.savedLayouts};savedLayout=savedLayouts[capacity]||null;touchedCapacities=new Set(v.touchedCapacities);compactTouched=!!v.compactTouched;draftLayout=null;compactView='original';cachedNotes=null;dirty=true;chosen.clear();refresh();status(from===undo?'Cambio deshecho.':'Cambio rehecho.');}
  let nativeRowsCache=null,nativeRowsNotes=null;
  function trackRows(){if(nativeEdit){if(nativeRowsNotes===notes&&nativeRowsCache)return nativeRowsCache;const grouped=new Map();for(const n of notes){const a=grouped.get(n.row)||[];a.push(n);grouped.set(n.row,a);}nativeRowsNotes=notes;return nativeRowsCache=originalRows.map(r=>r.t.percussion||r.t.playbackOnly?r:{...r,notes:grouped.get(r.id)||[]});}if(sourceOnly)return originalRows;return [{id:ARC,name:'Melodía Arcade',notes},...originalRows];}
+ // The MusicXML importer encounters voices in their written event order,
+ // which can begin on the lower staff. Order only visual lanes of each
+ // known piano part: upper staff before lower. Leave other rows, source
+ // IDs, voices, playback order, raw MIDI and Arcade reservations untouched.
+ function displayTrackRows(){
+  const rows=trackRows(),ordered=rows.slice(),pianoParts=new Map();
+  for(const [i,row] of rows.entries()){
+   const t=row.t,part=t?.xmlPart,staff=String(t?.xmlStaff||'');if(!part||!['1','2'].includes(staff))continue;
+   const info=piece.layoutInfo?.find(p=>p.xmlPart===part);
+   if(!(info?info.piano===true||info.instrumentTag==='piano':t.soundInstrument==='piano'))continue;
+   const pair=pianoParts.get(part)||[];pair.push({i,staff});pianoParts.set(part,pair);
+  }
+  for(const pair of pianoParts.values())if(pair.length===2&&pair[0].staff==='2'&&pair[1].staff==='1'){
+   ordered[pair[0].i]=rows[pair[1].i];ordered[pair[1].i]=rows[pair[0].i];
+  }
+  return ordered;
+ }
  function visibleNotes(){return trackRows().filter(r=>visible.has(r.id)).flatMap(r=>r.notes);}
  function suggested(){if(cachedNotes!==notes){cachedNotes=notes;try{cachedLayout=suggestLayout(notes,piece,baseClock,engine,capacity);}catch{cachedLayout=null;}}return cachedLayout;}
  function displayedLayout(){if(sourceOnly||nativeEdit)return null;return draftLayout||savedLayout||suggested();}
@@ -615,7 +632,7 @@ async function open(options,V){
   }),button(visible.has(r.id)?'Ocultar en el editor':'Mostrar en el editor',()=>{panel.close();selectTrack(r.id,true);}),button('Cerrar',()=>panel.close()));
   dlg.append(panel);panel.onclose=()=>panel.remove();panel.showModal();
  }
- function buildTimeline(){const before=timeline.scrollLeft/Math.max(.01,overviewPx),top=timeline.scrollTop;board.replaceChildren();overviewPx=overviewScale();overviewWidth=end*overviewPx;timeline.dataset.zoom=String(overviewPx);board.style.width=(overviewWidth+trackGutter())+'px';board.append(makeRuler(true));for(const r of trackRows()){const row=el('div','as-track-row'),label=el('div','as-side as-track-label'),t=mixOf(r.id),on=canHear(r.id);
+ function buildTimeline(){const before=timeline.scrollLeft/Math.max(.01,overviewPx),top=timeline.scrollTop;board.replaceChildren();overviewPx=overviewScale();overviewWidth=end*overviewPx;timeline.dataset.zoom=String(overviewPx);board.style.width=(overviewWidth+trackGutter())+'px';board.append(makeRuler(true));for(const r of displayTrackRows()){const row=el('div','as-track-row'),label=el('div','as-side as-track-label'),t=mixOf(r.id),on=canHear(r.id);
  const vis=button('',()=>adjustMix(()=>{
   if(on){t.mute=true;t.solo=false;}else{t.mute=false;if(!canHear(r.id))for(const other of audition.values())other.solo=false;}
  }),'as-audible',(on?'Silenciar ':'Activar ')+r.name);

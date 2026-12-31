@@ -10,9 +10,17 @@ const kids=(n,k)=>[...(n?.children||[])].filter(x=>x.localName===k),child=(n,k)=
 function blankPlaceholder(el){const k=child(el,'kind'),r=child(child(el,'root'),'root-step');return text(el,'kind')==='none'&&k?.getAttribute?.('text')===''&&r?.getAttribute?.('text')==='';}
 function flattenNative(doc){
  let count=0;for(const info of Array.from(doc?.querySelectorAll?.('Harmony > harmonyInfo')||[])){
-  const parent=info.parentElement,fields=Array.from(info.children||[]);
-  if(!fields.length||fields.some(n=>kids(parent,n.localName).length))continue;
-  for(const field of fields)parent.insertBefore(field.cloneNode(true),info);
+  const parent=info.parentElement,fields=Array.from(info.children||[]),legacyName=n=>n.localName==='bass'?'base':n.localName;
+  // 4.7 calls the slash-chord bass <bass>; the embedded older MuseScore
+  // reader expects <base>. Merely unwrapping harmonyInfo loses inversions.
+  // Only rewrite this disposable projection, and reject conflicting fields.
+  const bassFields=fields.filter(n=>legacyName(n)==='base');
+  if(!fields.length||bassFields.length>1||fields.some(n=>kids(parent,n.localName).length||kids(parent,legacyName(n)).length)||bassFields.length&&kids(parent,'bass').length)continue;
+  for(const field of fields){
+   let copy=field.cloneNode(true);
+   if(field.localName==='bass'){copy=doc.createElementNS(field.namespaceURI,'base');for(const a of Array.from(field.attributes))copy.setAttributeNS(a.namespaceURI,a.name,a.value);for(const n of Array.from(field.childNodes))copy.append(n.cloneNode(true));}
+   parent.insertBefore(copy,info);
+  }
   info.remove();count++;
  }
  return count;
@@ -140,10 +148,16 @@ function chord(el,transpose=0){
  }
  return {root:mod(steps[step]+alter+transpose),pcs:[...new Set(intervals.map(mod))].sort((a,b)=>a-b),kind:k};
 }
-function read(doc,starts,end){
+const PEDAL_OFF="data-practica-auto-pedal-off";
+function suppressedRanges(doc,starts,end,partId=null){
+ const result=[];for(const part of kids(doc?.documentElement,"part")){if(partId!==null&&part.getAttribute("id")!==partId)continue;for(const [i,m] of kids(part,"measure").entries()){if(m.getAttribute(PEDAL_OFF)!=="1")continue;const a=starts[i],b=starts[i+1]??end;if(Number.isFinite(a)&&Number.isFinite(b)&&b>a+EPS)result.push([a,b]);}}return result;
+}
+function expandRanges(ranges,route){if(!route?.visits?.length)return ranges;const out=[];for(const v of route.visits)for(const [a,b] of ranges||[]){const lo=Math.max(a,v.from),hi=Math.min(b,v.to);if(hi>lo+EPS)out.push([v.at+lo-v.from,v.at+hi-v.from]);}return out;}
+function stripAutoPedal(xml){return typeof xml==="string"?xml.replace(/\sdata-practica-auto-pedal-off=(?:"[^"]*"|'[^']*')/g,""):xml;}
+function read(doc,starts,end,partId=null){
  if(doc?.documentElement?.localName!=='score-partwise'||!Array.isArray(starts)||!starts.length||!Number.isFinite(end))return [];
  const byTime=new Map();let total=0;
- for(const part of kids(doc.documentElement,'part')){let div=1,transpose=0;const measures=kids(part,'measure');if(measures.length!==starts.length)continue;
+ for(const part of kids(doc.documentElement,'part')){if(partId!==null&&part.getAttribute("id")!==partId)continue;let div=1,transpose=0;const measures=kids(part,'measure');if(measures.length!==starts.length)continue;
   for(const [i,m] of measures.entries()){let at=0;
    for(const node of m.children){if(node.localName==='attributes'){const d=num(node,'divisions',div);if(d>0)div=d;const t=child(node,'transpose');if(t)transpose=num(t,'chromatic')+12*num(t,'octave-change');}
     else if(node.localName==='note'&&!child(node,'chord')&&!child(node,'grace'))at+=num(node,'duration')/div;
@@ -198,5 +212,5 @@ function generate({chords,starts,end,sounding,melody,meters=[],meter=[4,4],style
  }
  return out.sort((a,b)=>a.beat-b.beat||a.midi-b.midi);
 }
-return Object.freeze({mods,labels,chord,blankPlaceholder,flattenNative,flattenNativeKeys,mergeNativeKeys,mergeNative,replaceNativeZip,read,expand,voicing,generate,prefs,setting});
+return Object.freeze({PEDAL_OFF,suppressedRanges,expandRanges,stripAutoPedal,mods,labels,chord,blankPlaceholder,flattenNative,flattenNativeKeys,mergeNativeKeys,mergeNative,replaceNativeZip,read,expand,voicing,generate,prefs,setting});
 });

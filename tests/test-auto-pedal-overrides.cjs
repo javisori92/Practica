@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('node:assert/strict'),E=require('../dist/piano-accompaniment.js'),A=require('../dist/piano-arcade.js'),H=require('../dist/written-harmony.js');
+const clock={secAt:b=>b*.5,beatAt:s=>s*2,pulseAt:b=>({index:Math.floor(b)%4,count:4,next:Math.floor(b)+1,unit:1})},endBeat=16;
+const notes=Array.from({length:4},(_,i)=>[0,.5,1,1.5,2,2.5].map((x,j)=>({beat:i*4+x,duration:.5,midi:[48,52,55][j%3],hand:'left',voiceKey:'P1:2:5'}))).flat();
+const plan=(rows,sec,to)=>rows.map(n=>({note:n,on:sec(n.beat),keyEnd:sec(n.beat+n.duration)-.025,end:Math.min(sec(to),sec(n.beat+n.duration)-.025),gain:1}));
+const spec={chords:[{beat:0,root:0,pcs:[0,4,7]}],starts:[0,4,8,12],end:endBeat,sounding:notes,suppressed:[[0,4]]};
+const baseline=plan(notes,clock.secAt,endBeat),opts={clock,endBeat,writtenHarmony:spec,sourceNotes:notes,pedals:[{beat:12,value:127},{beat:16,value:0}],explicitPedal:true},result=E.harmonicPlan(baseline,opts);
+assert(result.spans.length);assert(result.spans.every(s=>s.startBeat>=4&&s.endBeat<=12));assert(result.events.every((e,i)=>e.on===baseline[i].on&&e.note===baseline[i].note));
+const notesInOff=result.events.filter(e=>e.note.beat<4);assert(notesInOff.every(e=>e.end<=e.keyEnd+1e-6));
+const chart={clock,endBeat,backing:notes.slice(1),notes:[{linkedSources:[notes[0]]}],writtenHarmony:spec,playbackPedals:opts.pedals,explicitPedal:true};
+const backing=A.expressiveBacking(chart,plan(chart.backing,clock.secAt,endBeat));assert(backing.some(e=>e.note.beat>=4&&e.note.beat<8&&e.end>e.keyEnd+.01));assert(backing.filter(e=>e.note.beat<4).every(e=>e.end<=e.keyEnd+1e-6));
+const dry=A.linkedPlaybackPlan(chart,plan);assert.equal(dry[0].end,dry[0].keyEnd);const wet=A.linkedPlaybackPlan({...chart,writtenHarmony:{...spec,suppressed:[]}},plan);assert(wet[0].end>wet[0].keyEnd+.01);assert.equal(wet[0].on,dry[0].on);assert.equal(wet[0].keyEnd,dry[0].keyEnd);assert.equal(A.linkedEvents(chart,{linkedSources:[notes[0]],recovered:true},plan,0,wet).length,0);assert.equal(A.linkedPlaybackPlan({...chart,nativeMidi:true,writtenHarmony:{...spec,suppressed:[]}},plan)[0].end,dry[0].end);
+const route={visits:[{from:0,to:4,at:0},{from:4,to:8,at:4},{from:0,to:4,at:8}]};assert.deepEqual(H.expandRanges(spec.suppressed,route),[[0,4],[8,12]]);
+assert.equal(H.stripAutoPedal('<measure number="1" data-practica-auto-pedal-off="1"><note/></measure>'),'<measure number="1"><note/></measure>');
+console.log('PASS suppress automatic per bar / retain authored pedal / score time unchanged / Arcade backing and actual hit-linked source tail / missed note silent / raw MIDI bypass / repeat mapping / external markup stripping');

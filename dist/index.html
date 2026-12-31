@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#172641"><meta name="apple-mobile-web-app-title" content="Práctica"><meta name="application-version" content="1.1.239"><script src="audio-output.js?v=1.1.235"></script><script src="msbasic-engine.js?v=1.1.231"></script><script src="piano-key-native-glyphs.js?v=1.1.57"></script><script src="piano-key-staff.js?v=1.1.139"></script><link rel="icon" href="practica.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><title>Práctica · Estudio musical</title><style>:root{color-scheme:light;--bg:#f6f5fb;--paper:#fff;--ink:#221b35;--muted:#665e79;--soft:#ece8f3;--accent:#6745cf;--accent-dark:#5134aa;--tint:#eee8ff;--stage:#1b1430;--stage-grid:#352b4c;--green:#107e65;--shadow:0 12px 35px #35245c0a;--radius:21px;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,input,select{font:inherit}button{cursor:pointer}button:disabled,select:disabled,input:disabled{opacity:.55;cursor:not-allowed}[hidden]{display:none!important}a{color:var(--accent-dark)}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #9a7eff;outline-offset:3px}input,select{color:var(--ink);border:1px solid #ded7ea;border-radius:10px;background:#fff;padding:7px;min-width:0}select{max-width:100%}.top{background:#ffffffed;border-bottom:1px solid var(--soft);position:relative;z-index:1}.top-inner{max-width:1180px;margin:auto;height:70px;padding:0 24px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}.brand{display:flex;justify-self:start;align-items:center;gap:12px;color:var(--ink);font-weight:770;font-size:23px;background:none;border:0;padding:0;letter-spacing:-.7px}.brand small{font-size:10px;font-weight:650;letter-spacing:.13em;color:var(--muted);margin-left:7px}.mark{display:grid;place-items:center;height:39px;width:39px;background:#231633;color:#cbbaff;border-radius:14px;box-shadow:0 4px 10px #2c194134}.tabs{display:flex;gap:5px;background:#f3f0f9;padding:4px;border-radius:13px}.tabs button,.segments button{border:0;background:none;color:var(--muted);border-radius:9px;padding:9px 13px;font-size:13px;font-weight:660;white-space:nowrap}.tabs .active{background:#fff;color:var(--accent-dark);box-shadow:0 1px 5px #37256315}.icon{width:37px;height:37px;border:1px solid var(--soft);border-radius:12px;background:#fff;color:var(--muted);font-weight:740;font-size:17px;display:inline-grid;place-items:center}.top .icon{justify-self:end}.shell{max-width:1180px;margin:auto;padding:28px 24px 12px}.app-grid{display:grid;grid-template-columns:257px minmax(0,1fr);gap:22px;align-items:start}.card{border:1px solid #eae5f1;border-radius:var(--radius);background:var(--paper);box-shadow:var(--shadow)}.library{padding:21px 17px}.overline{font-size:10px;font-weight:790;letter-spacing:.14em;color:#735ba2;line-height:1.55}.minidot{display:inline-block;width:7px;height:7px;margin:0 4px 1px 0;border-radius:99px;background:#9372ed}.library-title{display:flex;align-items:center;justify-content:space-between;margin:9px 0 13px}.library-title h2,h2{font-size:23px;margin:0;letter-spacing:-.65px}.tiny-number{background:var(--tint);border-radius:9px;padding:4px 8px;color:var(--accent-dark);font-size:12px;font-weight:740}.segments{display:inline-flex;gap:3px;padding:3px;background:#f3f0f8;border-radius:12px;max-width:100%;flex-wrap:wrap}.segments button{font-size:12px;padding:7px 9px}.segments button.selected{background:#fff;color:var(--accent-dark);box-shadow:0 1px 5px #37256315}.pieces{list-style:none;padding:0;margin:13px 0;display:grid;gap:5px;max-height:430px;overflow:auto}.piece{width:100%;display:flex;align-items:center;text-align:left;gap:9px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--ink);padding:8px}.piece.selected{border-color:#e4d7ff;background:#f4eeff}.piece:hover{background:#f5f2fa}.piece-mark{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;color:#6042ae;background:#ede6f8;font-size:15px}.piece-data{min-width:0}.piece-data strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}.piece-data small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.button{border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:730;text-decoration:none;padding:10px 14px;min-height:42px;border-radius:12px;white-space:nowrap}.button.primary{color:white;background:var(--accent);box-shadow:0 4px 10px #6745cf32}.button.primary:hover{background:var(--accent-dark)}.button.secondary{color:var(--accent-dark);background:#f3efff;border-color:#e8dfff}.button.plain{background:transparent;color:var(--accent-dark);border-color:#eae5f1}.wide{width:100%}.text-button{border:0;background:none;color:var(--accent-dark);font-size:12px;font-weight:680;padding:4px 2px;text-align:left}.small{font-size:12px;line-height:1.5}.library-note{margin:8px 0;color:var(--muted)}.work{min-width:0;display:grid;gap:12px}.work-head{position:relative;padding:2px 0 1px}.work-head .guide{position:absolute;right:0;top:3px}.work-head h1{font-size:clamp(28px,4vw,47px);letter-spacing:-.055em;font-weight:785;margin:5px 135px 5px 0;line-height:1.03;overflow-wrap:anywhere}.muted{color:var(--muted)}#pieceMeta{margin:5px 0 0;font-size:13px}.track-row{margin-top:9px;display:flex;gap:8px;align-items:center;font-size:12px;font-weight:680}.warning{color:#8e4a12;margin:7px 0 0}.stage{overflow:hidden;background:var(--stage);color:#ede8fb;border-color:#302740}.stage-top{padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:4px;border-bottom:1px solid var(--stage-grid)}.stage .segments{background:#2c2240}.stage .segments button{color:#d6cbe9}.stage .segments button.selected{background:#4b3969;color:#fff}.stage-details{display:flex;align-items:center;gap:6px;font-size:11px;color:#d9cdef;white-space:nowrap}.dark-icon{width:30px;height:30px;background:#2c2240;border-color:#4b3966;color:#eee4ff}.canvas-wrap{height:clamp(195px,31vh,340px);position:relative;overflow:hidden;isolation:isolate}canvas{width:100%;height:100%;display:block}.overlay{position:absolute;inset:0;display:grid;place-content:center;background:#1a102a9c;pointer-events:none}.overlay strong{font-size:58px;color:#fff;text-shadow:0 2px 18px #3a1967}.next-pill{position:absolute;left:8px;top:8px;font-size:11px;border-radius:11px;padding:5px 8px;background:#2b2043d9;color:#e9d9ff;pointer-events:none;max-width:calc(100% - 16px);text-overflow:ellipsis;overflow:hidden;white-space:nowrap}.next-pill:empty{display:none}.keyboard{height:92px;position:relative;isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none;background:#d3c8e9;display:flex}.pkey{position:absolute;top:0;padding:0;touch-action:none;border-radius:0 0 6px 6px;appearance:none;font-size:11px;font-weight:740;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px}.pkey.white{height:100%;border:1px solid #b9aecb;background:linear-gradient(180deg,#f5f0ff,#fff 66%);color:#675483;z-index:1}.pkey.black{height:62%;background:linear-gradient(180deg,#352946,#21172e);color:#e1d3f0;border:1px solid #160d20;z-index:2;box-shadow:0 3px 4px #1c102548;font-size:9px}.pkey.target.white{background:#dbccff;color:#412682}.pkey.target.black{background:#7150ba}.pkey.down{background:#9e7aff!important;color:#221636!important}.stage-foot{min-height:33px;padding:7px 10px;display:flex;align-items:center;gap:8px;font-size:11px;color:#cfc1e4}.stage-foot #status{flex:1}.stage-foot #liveMic{color:#84e4c4}.transport{padding:9px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.tempo{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;margin-left:auto;color:var(--muted)}.tempo input{width:56px;padding:6px 4px;text-align:center}.beat-lights{margin-left:6px;display:flex;gap:4px;max-width:105px;overflow:hidden}.beat-lights i{width:7px;height:7px;border-radius:50%;background:#dfd7ec;flex:none}.beat-lights i.on{background:#7c56e7;box-shadow:0 0 0 2px #e4d7ff}.settings,.reference{padding:14px}.setting-row,.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.setting-row .segments{margin-top:5px}.setting-row #micConfig{font-size:11px;display:grid;gap:5px}.mode-label{margin:12px 0 5px}.level-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.level{display:grid;gap:4px;text-align:left;padding:9px;border:1px solid var(--soft);background:white;color:var(--ink);border-radius:12px}.level.selected{background:#f4eeff;border-color:#cbb6ff}.level span{font-size:10px;color:var(--accent-dark);font-weight:740}.level strong{font-size:12px}.level small{color:var(--muted);font-size:11px;line-height:1.3}.settings #settingsHint{margin:8px 0 0}.result,.ranking{padding:20px}.ranking h1,.result h2{margin:4px 0;font-size:34px;letter-spacing:-.045em}.rank-filters{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.rank-filters label{display:grid;gap:4px;font-size:12px;font-weight:700}.rank-filters select{max-width:250px}.rank-row{display:grid;grid-template-columns:25px minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--soft);padding:11px 0}.rank-row strong,.rank-row small{overflow-wrap:anywhere}.rank-row small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.rank-row .value{color:var(--accent-dark);font-weight:790}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.metric{background:#f6f2fd;padding:9px;border-radius:12px;min-width:0}.metric strong,.metric small{display:block}.metric strong{font-size:23px;color:var(--accent-dark)}.metric small{font-size:11px;color:var(--muted)}.save-row{display:flex;gap:5px;flex-wrap:wrap}.save-row input{min-height:40px}.detail-list{max-height:220px;overflow:auto;margin:8px 0}.detail-list li{font-size:12px;margin:4px 0}.reference img{max-width:100%;max-height:65vh;display:block;margin:auto;border-radius:10px}.reference .row div:first-child{flex:1;min-width:0}.reference h2{overflow-wrap:anywhere}.toast{position:fixed;z-index:7;bottom:max(15px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#2c2140;color:#fff;padding:12px 15px;border-radius:13px;box-shadow:0 7px 20px #0004;max-width:calc(100vw - 20px);width:max-content;font-size:13px;line-height:1.5}dialog{border:1px solid var(--soft);border-radius:20px;padding:19px;color:var(--ink);width:min(500px,calc(100vw - 28px))}dialog::backdrop{background:#21153277}dialog .close{float:right}dialog li,dialog p{font-size:14px;line-height:1.55;margin-bottom:8px}footer{display:flex;justify-content:space-between;gap:7px;font-size:11px;color:var(--muted);padding:17px 0}.error{color:#a12739}
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#172641"><meta name="apple-mobile-web-app-title" content="Práctica"><meta name="application-version" content="1.1.240"><script src="audio-output.js?v=1.1.235"></script><script src="msbasic-engine.js?v=1.1.231"></script><script src="piano-key-native-glyphs.js?v=1.1.57"></script><script src="piano-key-staff.js?v=1.1.240"></script><link rel="icon" href="practica.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><title>Práctica · Estudio musical</title><style>:root{color-scheme:light;--bg:#f6f5fb;--paper:#fff;--ink:#221b35;--muted:#665e79;--soft:#ece8f3;--accent:#6745cf;--accent-dark:#5134aa;--tint:#eee8ff;--stage:#1b1430;--stage-grid:#352b4c;--green:#107e65;--shadow:0 12px 35px #35245c0a;--radius:21px;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}button,input,select{font:inherit}button{cursor:pointer}button:disabled,select:disabled,input:disabled{opacity:.55;cursor:not-allowed}[hidden]{display:none!important}a{color:var(--accent-dark)}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #9a7eff;outline-offset:3px}input,select{color:var(--ink);border:1px solid #ded7ea;border-radius:10px;background:#fff;padding:7px;min-width:0}select{max-width:100%}.top{background:#ffffffed;border-bottom:1px solid var(--soft);position:relative;z-index:1}.top-inner{max-width:1180px;margin:auto;height:70px;padding:0 24px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}.brand{display:flex;justify-self:start;align-items:center;gap:12px;color:var(--ink);font-weight:770;font-size:23px;background:none;border:0;padding:0;letter-spacing:-.7px}.brand small{font-size:10px;font-weight:650;letter-spacing:.13em;color:var(--muted);margin-left:7px}.mark{display:grid;place-items:center;height:39px;width:39px;background:#231633;color:#cbbaff;border-radius:14px;box-shadow:0 4px 10px #2c194134}.tabs{display:flex;gap:5px;background:#f3f0f9;padding:4px;border-radius:13px}.tabs button,.segments button{border:0;background:none;color:var(--muted);border-radius:9px;padding:9px 13px;font-size:13px;font-weight:660;white-space:nowrap}.tabs .active{background:#fff;color:var(--accent-dark);box-shadow:0 1px 5px #37256315}.icon{width:37px;height:37px;border:1px solid var(--soft);border-radius:12px;background:#fff;color:var(--muted);font-weight:740;font-size:17px;display:inline-grid;place-items:center}.top .icon{justify-self:end}.shell{max-width:1180px;margin:auto;padding:28px 24px 12px}.app-grid{display:grid;grid-template-columns:257px minmax(0,1fr);gap:22px;align-items:start}.card{border:1px solid #eae5f1;border-radius:var(--radius);background:var(--paper);box-shadow:var(--shadow)}.library{padding:21px 17px}.overline{font-size:10px;font-weight:790;letter-spacing:.14em;color:#735ba2;line-height:1.55}.minidot{display:inline-block;width:7px;height:7px;margin:0 4px 1px 0;border-radius:99px;background:#9372ed}.library-title{display:flex;align-items:center;justify-content:space-between;margin:9px 0 13px}.library-title h2,h2{font-size:23px;margin:0;letter-spacing:-.65px}.tiny-number{background:var(--tint);border-radius:9px;padding:4px 8px;color:var(--accent-dark);font-size:12px;font-weight:740}.segments{display:inline-flex;gap:3px;padding:3px;background:#f3f0f8;border-radius:12px;max-width:100%;flex-wrap:wrap}.segments button{font-size:12px;padding:7px 9px}.segments button.selected{background:#fff;color:var(--accent-dark);box-shadow:0 1px 5px #37256315}.pieces{list-style:none;padding:0;margin:13px 0;display:grid;gap:5px;max-height:430px;overflow:auto}.piece{width:100%;display:flex;align-items:center;text-align:left;gap:9px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--ink);padding:8px}.piece.selected{border-color:#e4d7ff;background:#f4eeff}.piece:hover{background:#f5f2fa}.piece-mark{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;color:#6042ae;background:#ede6f8;font-size:15px}.piece-data{min-width:0}.piece-data strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}.piece-data small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.button{border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:730;text-decoration:none;padding:10px 14px;min-height:42px;border-radius:12px;white-space:nowrap}.button.primary{color:white;background:var(--accent);box-shadow:0 4px 10px #6745cf32}.button.primary:hover{background:var(--accent-dark)}.button.secondary{color:var(--accent-dark);background:#f3efff;border-color:#e8dfff}.button.plain{background:transparent;color:var(--accent-dark);border-color:#eae5f1}.wide{width:100%}.text-button{border:0;background:none;color:var(--accent-dark);font-size:12px;font-weight:680;padding:4px 2px;text-align:left}.small{font-size:12px;line-height:1.5}.library-note{margin:8px 0;color:var(--muted)}.work{min-width:0;display:grid;gap:12px}.work-head{position:relative;padding:2px 0 1px}.work-head .guide{position:absolute;right:0;top:3px}.work-head h1{font-size:clamp(28px,4vw,47px);letter-spacing:-.055em;font-weight:785;margin:5px 135px 5px 0;line-height:1.03;overflow-wrap:anywhere}.muted{color:var(--muted)}#pieceMeta{margin:5px 0 0;font-size:13px}.track-row{margin-top:9px;display:flex;gap:8px;align-items:center;font-size:12px;font-weight:680}.warning{color:#8e4a12;margin:7px 0 0}.stage{overflow:hidden;background:var(--stage);color:#ede8fb;border-color:#302740}.stage-top{padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:4px;border-bottom:1px solid var(--stage-grid)}.stage .segments{background:#2c2240}.stage .segments button{color:#d6cbe9}.stage .segments button.selected{background:#4b3969;color:#fff}.stage-details{display:flex;align-items:center;gap:6px;font-size:11px;color:#d9cdef;white-space:nowrap}.dark-icon{width:30px;height:30px;background:#2c2240;border-color:#4b3966;color:#eee4ff}.canvas-wrap{height:clamp(195px,31vh,340px);position:relative;overflow:hidden;isolation:isolate}canvas{width:100%;height:100%;display:block}.overlay{position:absolute;inset:0;display:grid;place-content:center;background:#1a102a9c;pointer-events:none}.overlay strong{font-size:58px;color:#fff;text-shadow:0 2px 18px #3a1967}.next-pill{position:absolute;left:8px;top:8px;font-size:11px;border-radius:11px;padding:5px 8px;background:#2b2043d9;color:#e9d9ff;pointer-events:none;max-width:calc(100% - 16px);text-overflow:ellipsis;overflow:hidden;white-space:nowrap}.next-pill:empty{display:none}.keyboard{height:92px;position:relative;isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none;background:#d3c8e9;display:flex}.pkey{position:absolute;top:0;padding:0;touch-action:none;border-radius:0 0 6px 6px;appearance:none;font-size:11px;font-weight:740;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px}.pkey.white{height:100%;border:1px solid #b9aecb;background:linear-gradient(180deg,#f5f0ff,#fff 66%);color:#675483;z-index:1}.pkey.black{height:62%;background:linear-gradient(180deg,#352946,#21172e);color:#e1d3f0;border:1px solid #160d20;z-index:2;box-shadow:0 3px 4px #1c102548;font-size:9px}.pkey.target.white{background:#dbccff;color:#412682}.pkey.target.black{background:#7150ba}.pkey.down{background:#9e7aff!important;color:#221636!important}.stage-foot{min-height:33px;padding:7px 10px;display:flex;align-items:center;gap:8px;font-size:11px;color:#cfc1e4}.stage-foot #status{flex:1}.stage-foot #liveMic{color:#84e4c4}.transport{padding:9px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.tempo{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;margin-left:auto;color:var(--muted)}.tempo input{width:56px;padding:6px 4px;text-align:center}.beat-lights{margin-left:6px;display:flex;gap:4px;max-width:105px;overflow:hidden}.beat-lights i{width:7px;height:7px;border-radius:50%;background:#dfd7ec;flex:none}.beat-lights i.on{background:#7c56e7;box-shadow:0 0 0 2px #e4d7ff}.settings,.reference{padding:14px}.setting-row,.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.setting-row .segments{margin-top:5px}.setting-row #micConfig{font-size:11px;display:grid;gap:5px}.mode-label{margin:12px 0 5px}.level-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.level{display:grid;gap:4px;text-align:left;padding:9px;border:1px solid var(--soft);background:white;color:var(--ink);border-radius:12px}.level.selected{background:#f4eeff;border-color:#cbb6ff}.level span{font-size:10px;color:var(--accent-dark);font-weight:740}.level strong{font-size:12px}.level small{color:var(--muted);font-size:11px;line-height:1.3}.settings #settingsHint{margin:8px 0 0}.result,.ranking{padding:20px}.ranking h1,.result h2{margin:4px 0;font-size:34px;letter-spacing:-.045em}.rank-filters{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.rank-filters label{display:grid;gap:4px;font-size:12px;font-weight:700}.rank-filters select{max-width:250px}.rank-row{display:grid;grid-template-columns:25px minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--soft);padding:11px 0}.rank-row strong,.rank-row small{overflow-wrap:anywhere}.rank-row small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.rank-row .value{color:var(--accent-dark);font-weight:790}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.metric{background:#f6f2fd;padding:9px;border-radius:12px;min-width:0}.metric strong,.metric small{display:block}.metric strong{font-size:23px;color:var(--accent-dark)}.metric small{font-size:11px;color:var(--muted)}.save-row{display:flex;gap:5px;flex-wrap:wrap}.save-row input{min-height:40px}.detail-list{max-height:220px;overflow:auto;margin:8px 0}.detail-list li{font-size:12px;margin:4px 0}.reference img{max-width:100%;max-height:65vh;display:block;margin:auto;border-radius:10px}.reference .row div:first-child{flex:1;min-width:0}.reference h2{overflow-wrap:anywhere}.toast{position:fixed;z-index:7;bottom:max(15px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#2c2140;color:#fff;padding:12px 15px;border-radius:13px;box-shadow:0 7px 20px #0004;max-width:calc(100vw - 20px);width:max-content;font-size:13px;line-height:1.5}dialog{border:1px solid var(--soft);border-radius:20px;padding:19px;color:var(--ink);width:min(500px,calc(100vw - 28px))}dialog::backdrop{background:#21153277}dialog .close{float:right}dialog li,dialog p{font-size:14px;line-height:1.55;margin-bottom:8px}footer{display:flex;justify-content:space-between;gap:7px;font-size:11px;color:var(--muted);padding:17px 0}.error{color:#a12739}
 @media(max-width:800px){.brand small{display:none}.shell{padding:17px 12px 6px}.top-inner{height:61px;padding:0 12px}.app-grid{grid-template-columns:minmax(0,1fr);gap:11px}.work{grid-row:1;gap:8px}.library{padding:13px}.pieces{grid-template-columns:repeat(2,minmax(0,1fr))}.work-head h1{font-size:32px}.canvas-wrap{height:clamp(150px,27vh,270px)}.keyboard{height:90px}#keyHelp{display:none}}
 @media(max-width:370px){.work-head h1{font-size:28px;margin-right:101px}.guide{padding:6px;font-size:11px}.top-inner{padding:0 7px}.shell{padding-left:6px;padding-right:6px}.stage-details{gap:4px}.tempo{margin-left:0}.setting-row{align-items:flex-start;flex-wrap:wrap}.canvas-wrap{height:155px}.pkey{font-size:9px}.level{padding:6px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
@@ -570,7 +570,7 @@ body[data-page="practice"] .work, #flowHeading,#trackRow,#trackRow>*{min-width:0
 #toneDetails .tone-adjust{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px;margin:9px 0;font-size:.94rem}
 .tone-adjust output{font-variant-numeric:tabular-nums;font-weight:600}
 #toneDetails input{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:#6547c5;padding:0}
-</style><link rel="stylesheet" href="wind-bars.css?v=1.1.80"><link rel="stylesheet" href="library-folders.css?v=1.1.106"><link rel="stylesheet" href="fingering-guide/guide.css?v=1.1.71"><link rel="stylesheet" data-editor-href="score-editor.css?v=1.1.150"><link rel="stylesheet" data-editor-href="editor-workspace.css?v=1.1.239"><link rel="stylesheet" data-editor-href="editor-tracks.css?v=1.1.129"><link rel="stylesheet" href="ruta-theme.css?v=1.1.0"><link rel="stylesheet" href="result-summary.css?v=1.1.85"><link rel="stylesheet" href="users-ui.css?v=1.1.106"><link rel="stylesheet" href="piano-landscape.css?v=1.1.0"><link rel="stylesheet" href="staff-landscape.css?v=1.1.0"><link rel="stylesheet" href="piano-focus.css?v=1.1.185"><link rel="stylesheet" href="score-intro.css?v=1.1.52"><style>#playerBar[hidden]{display:none!important}.stage-top .view[hidden],.stage-top [data-view][hidden]{display:none!important}.app-version{font-variant-numeric:tabular-nums}</style><script src="adaptive-mic.js?v=1.1.6"></script><link rel="stylesheet" href="navigation-ux.css?v=1.1.165"><link rel="stylesheet" href="library-ux.css?v=1.1.185"><link rel="stylesheet" href="studio-ux.css?v=1.1.81"><link rel="stylesheet" href="wind-free.css?v=1.1.58"><link rel="stylesheet" href="vocal-mode.css?v=1.1.49"><link rel="stylesheet" href="vocal-review.css?v=1.1.32"><link rel="stylesheet" href="library-list.css?v=1.1.185"><script src="wind-bars.js?v=1.1.80"></script><script src="vocal-mode.js?v=1.1.88"></script><script src="vocal-review.js?v=1.1.80"></script><style>
+</style><link rel="stylesheet" href="wind-bars.css?v=1.1.80"><link rel="stylesheet" href="library-folders.css?v=1.1.106"><link rel="stylesheet" href="fingering-guide/guide.css?v=1.1.71"><link rel="stylesheet" data-editor-href="score-editor.css?v=1.1.150"><link rel="stylesheet" data-editor-href="editor-workspace.css?v=1.1.240"><link rel="stylesheet" data-editor-href="editor-tracks.css?v=1.1.129"><link rel="stylesheet" href="ruta-theme.css?v=1.1.0"><link rel="stylesheet" href="result-summary.css?v=1.1.85"><link rel="stylesheet" href="users-ui.css?v=1.1.106"><link rel="stylesheet" href="piano-landscape.css?v=1.1.0"><link rel="stylesheet" href="staff-landscape.css?v=1.1.0"><link rel="stylesheet" href="piano-focus.css?v=1.1.240"><link rel="stylesheet" href="score-intro.css?v=1.1.52"><style>#playerBar[hidden]{display:none!important}.stage-top .view[hidden],.stage-top [data-view][hidden]{display:none!important}.app-version{font-variant-numeric:tabular-nums}</style><script src="adaptive-mic.js?v=1.1.6"></script><link rel="stylesheet" href="navigation-ux.css?v=1.1.165"><link rel="stylesheet" href="library-ux.css?v=1.1.185"><link rel="stylesheet" href="studio-ux.css?v=1.1.81"><link rel="stylesheet" href="wind-free.css?v=1.1.58"><link rel="stylesheet" href="vocal-mode.css?v=1.1.49"><link rel="stylesheet" href="vocal-review.css?v=1.1.32"><link rel="stylesheet" href="library-list.css?v=1.1.185"><script src="wind-bars.js?v=1.1.80"></script><script src="vocal-mode.js?v=1.1.88"></script><script src="vocal-review.js?v=1.1.80"></script><style>
 #rankingPage,#rankMarksPanel,#rankSummaryPanel,#rankSummary,#rankList,#rankTopList{min-width:0;max-width:100%}#rankSummary{margin:14px 0 18px}#rankSummary h3{margin:0 0 4px;font-size:1.04rem}#rankSummary p{margin:0 0 10px}.rank-table-scroll{width:100%;max-width:100%;overflow-x:auto;border:1px solid var(--soft);border-radius:12px;overscroll-behavior-inline:contain;touch-action:pan-x pan-y}.rank-table{width:100%;min-width:570px;border-collapse:collapse;font-size:.81rem;text-align:left;background:var(--paper)}.rank-table th{background:var(--tint);font-size:.72rem;color:var(--muted);white-space:nowrap;letter-spacing:.015em}.rank-table th,.rank-table td{padding:10px 12px;border-bottom:1px solid var(--soft);vertical-align:middle}.rank-table tbody tr:last-child td{border-bottom:0}.rank-table td time{white-space:nowrap;font-variant-numeric:tabular-nums}.rank-table td small{display:block;color:var(--muted);font-size:.72rem;line-height:1.4;margin-top:3px}.rank-table td strong{font-weight:650}.rank-table td.rank-user,.rank-table td.rank-title{max-width:190px;overflow-wrap:anywhere;min-width:90px}.rank-table td.rank-points,.rank-table td.rank-position{font-variant-numeric:tabular-nums;font-weight:730;white-space:nowrap;text-align:right}.rank-table th:last-child,.rank-table td:last-child{text-align:right}.rank-mastered{color:#a16613;margin-left:4px;font-size:1.05em}.rank-table-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:3px}#rankSummary .rank-table{min-width:440px}#rankSummary td:nth-child(2),#rankSummary td:nth-child(3){white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
 #rankModalities{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;background:var(--soft);border-radius:14px;margin:12px 0}
 #rankModalities button{min-height:48px;border:0;border-radius:10px;background:transparent;color:var(--ink);font-weight:650;font-size:.86rem;padding:6px 4px;overflow-wrap:anywhere}
@@ -619,7 +619,7 @@ body[data-flow=player] #playerOptionsDialog{max-height:88vh;max-height:88dvh;ove
 #listenList{max-height:28dvh;overflow:auto}
 #listenList label{border-left:4px solid;padding-left:8px;margin-block:4px;overflow-wrap:anywhere}
 #syncDelay{width:100%}
-</style><link rel="stylesheet" href="simple-player.css?v=1.1.228"><link rel="stylesheet" href="karaoke.css?v=1.1.216"><script src="karaoke.js?v=1.1.213"></script><script src="simple-player.js?v=1.1.235"></script><link rel="stylesheet" href="song-mix.css?v=1.1.213"><script src="song-mix.js?v=1.1.213"></script><link rel="stylesheet" href="quality.css?v=1.1.227"><script src="engraving-tools.js?v=1.1.239"></script><script src="music-tools.js?v=1.1.237"></script><style>
+</style><link rel="stylesheet" href="simple-player.css?v=1.1.228"><link rel="stylesheet" href="karaoke.css?v=1.1.216"><script src="karaoke.js?v=1.1.213"></script><script src="simple-player.js?v=1.1.240"></script><link rel="stylesheet" href="song-mix.css?v=1.1.213"><script src="song-mix.js?v=1.1.213"></script><link rel="stylesheet" href="quality.css?v=1.1.227"><script src="engraving-tools.js?v=1.1.239"></script><script src="music-tools.js?v=1.1.240"></script><style>
 svg.tempo-note{display:inline-block!important;width:.92em!important;height:1.32em!important;vertical-align:-.22em;flex:none;overflow:visible}
 .tempo-note-alt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #sheetViewer .sheet-choices .print-choice{display:inline-flex;align-items:center;gap:6px;min-height:40px;font-size:.92rem;font-weight:600}
@@ -768,7 +768,7 @@ svg.tempo-note{display:inline-block!important;width:.92em!important;height:1.32e
 </div>
 <section id="rankingPage" hidden class="card ranking"><button class="text-button flow-back" data-back="home" type="button">Menú principal</button><div class="overline"><span class="minidot"></span> MARCAS DE ESTE DISPOSITIVO</div><h1>Récords</h1><p class="muted" id="rankIntro">Tu actividad y mejores marcas en este dispositivo.</p><div id="rankModalities" role="group" aria-label="Modalidad de récords"><button type="button" data-rank-flow="lesson" aria-pressed="true">Práctica</button><button type="button" data-rank-flow="recital" aria-pressed="false">Recital</button><button type="button" data-rank-flow="arcade" aria-pressed="false">Arcade</button><button type="button" data-rank-flow="expression" aria-pressed="false">Expresión</button></div><div class="rank-level-select"><label for="rankLevel">Nivel de la partitura</label><select id="rankLevel"><option value="all">Todos los niveles</option></select></div><div class="rank-tabs" role="tablist" aria-label="Tipo de consulta"><button id="rankTabSummary" role="tab" aria-selected="false" aria-controls="rankSummaryPanel" tabindex="-1" type="button">Resumen</button><button id="rankTabMarks" role="tab" aria-selected="true" aria-controls="rankMarksPanel" type="button">Mejores marcas</button><button id="rankTabHistory" role="tab" aria-selected="false" aria-controls="rankHistoryPanel" tabindex="-1" type="button">Historial y evolución</button></div><details id="rankFilterPanel" class="rank-filter-panel"><summary><span class="rank-filter-name"><strong>Filtros</strong><span id="rankActiveFilters" class="small muted"></span></span><span class="rank-filter-chevron" aria-hidden="true">⌄</span></summary><div class="rank-filter-body"><div class="rank-filters"><label id="rankScopeWrap">Registros <select id="rankScope"><option value="user">Mi usuario</option><option value="all">Todos los usuarios</option><option value="legacy">Marcas anteriores</option></select></label><label>Instrumento <select id="rankInstrument"></select></label><label>Pieza <select id="rankPiece"></select></label><label hidden>Modalidad <select id="rankFlow"><option value="all">Todas</option><option value="lesson">Práctica</option><option value="recital">Recital</option><option value="expression">Reto de expresión</option><option value="arcade">Arcade</option></select></label><label>Modo <select id="rankMode"><option value="all">Todos</option><option value="notes">Solo notas</option><option value="rhythm">Ritmo</option><option value="pulse">Práctica completa</option></select></label></div><details class="rank-advanced"><summary>Filtros avanzados</summary><div class="rank-filters rank-filters-advanced"><label id="rankHandsWrap" hidden>Manos <select id="rankHands"><option value="all">Todas</option><option>Mano derecha</option><option>Mano izquierda</option><option>Ambas manos</option></select></label><label>Entrada <select id="rankInput"><option value="all">Todas</option><option value="touch">Piano táctil</option><option value="mic">Micrófono</option><option value="midi">Teclado USB · MIDI</option></select></label><label id="rankCriterionWrap">Evaluación <select id="rankCriterion"><option value="all">Todos los criterios</option><option value="current">Precisión actual</option><option value="previous">Criterios anteriores</option></select></label><label id="rankDifficultyWrap">Exigencia <select id="rankDifficulty"><option value="all">Todas</option><option value="flexible">Flexible</option><option value="balanced">Equilibrada</option><option value="expert">Experta</option></select></label><label id="rankTempoWrap">Tempo <select id="rankTempo"><option value="all">Todos</option></select></label></div></details><button id="rankFilterDone" type="button" class="button secondary">Listo</button></div></details><section id="rankMarksPanel" role="tabpanel" aria-labelledby="rankTabMarks"><h2 class="rank-section-heading">Mejores marcas</h2><p id="rankFairness" class="small muted">Compara únicamente piezas, modos, entradas, tempos y criterios iguales.</p><div id="rankList"></div></section><section id="rankSummaryPanel" role="tabpanel" aria-labelledby="rankTabSummary" hidden><h2 class="rank-section-heading" id="rankActivityTitle">Actividad de hoy</h2><p id="rankSummaryFairness" class="small muted"></p><div id="rankTopList"></div><div id="rankSummary" hidden></div></section>
 <section id="rankHistoryPanel" class="rank-trend" role="tabpanel" aria-labelledby="rankTabHistory" hidden><h2 id="rankTrendTitle">Evolución</h2><p class="muted small">Compara hasta 50 intentos del mismo alumno con la misma pieza, instrumento y configuración.</p><label for="rankSeries">Alumno y serie</label><select id="rankSeries"></select><div id="rankGraph"></div></section></section>
-<footer>© Práctica · Estudio musical <small class="app-version">v1.1.239</small> <span>El micrófono solo se activa al probarlo, afinar o tocar. · <a href="./sounds/ATTRIBUTION.txt" target="_blank" rel="noopener">Créditos de los sonidos</a></span></footer>
+<footer>© Práctica · Estudio musical <small class="app-version">v1.1.240</small> <span>El micrófono solo se activa al probarlo, afinar o tocar. · <a href="./sounds/ATTRIBUTION.txt" target="_blank" rel="noopener">Créditos de los sonidos</a></span></footer>
 </main>
 <div id="scoreIntro" hidden role="dialog" aria-modal="true" aria-labelledby="scoreIntroTitle" aria-describedby="scoreIntroSubtitle scoreIntroAuthor">
  <section class="score-intro-card" aria-labelledby="scoreIntroTitle">
@@ -2424,7 +2424,7 @@ function timeline(piece){
 root.PulsoTimeline=Object.freeze({timeline});
 })(typeof window==='object'?window:globalThis);
 </script><script>window.PulsoBank = {"songs":[{"id":"demo","title":"Primeros pasos","author":"Ejercicio original · MIDI de prueba","diff":"Fácil","bpm":84,"meter":[4,4],"tracks":[{"name":"Melodía","notes":[{"midi":60,"beat":0,"duration":1},{"midi":62,"beat":1,"duration":1},{"midi":64,"beat":2,"duration":1},{"midi":65,"beat":3,"duration":1},{"midi":67,"beat":4,"duration":1},{"midi":65,"beat":5,"duration":1},{"midi":64,"beat":6,"duration":1},{"midi":62,"beat":7,"duration":1},{"midi":60,"beat":8,"duration":2}]}]},{"id":"twinkle","title":"Estrellita","author":"Melodía tradicional · fragmento","diff":"Fácil","bpm":88,"meter":[4,4],"tracks":[{"name":"Melodía","notes":[{"midi":60,"beat":0,"duration":1},{"midi":60,"beat":1,"duration":1},{"midi":67,"beat":2,"duration":1},{"midi":67,"beat":3,"duration":1},{"midi":69,"beat":4,"duration":1},{"midi":69,"beat":5,"duration":1},{"midi":67,"beat":6,"duration":2},{"midi":65,"beat":8,"duration":1},{"midi":65,"beat":9,"duration":1},{"midi":64,"beat":10,"duration":1},{"midi":64,"beat":11,"duration":1},{"midi":62,"beat":12,"duration":1},{"midi":62,"beat":13,"duration":1},{"midi":60,"beat":14,"duration":2}]}]},{"id":"ode","title":"Himno a la alegría","author":"L. van Beethoven · fragmento","diff":"Fácil","bpm":90,"meter":[4,4],"tracks":[{"name":"Melodía","notes":[{"midi":64,"beat":0,"duration":1},{"midi":64,"beat":1,"duration":1},{"midi":65,"beat":2,"duration":1},{"midi":67,"beat":3,"duration":1},{"midi":67,"beat":4,"duration":1},{"midi":65,"beat":5,"duration":1},{"midi":64,"beat":6,"duration":1},{"midi":62,"beat":7,"duration":1},{"midi":60,"beat":8,"duration":1},{"midi":60,"beat":9,"duration":1},{"midi":62,"beat":10,"duration":1},{"midi":64,"beat":11,"duration":1},{"midi":64,"beat":12,"duration":1.5},{"midi":62,"beat":13.5,"duration":0.5},{"midi":62,"beat":14.0,"duration":2}]}]},{"id":"frere","title":"Frère Jacques","author":"Melodía tradicional · fragmento","diff":"Fácil","bpm":90,"meter":[4,4],"tracks":[{"name":"Melodía","notes":[{"midi":60,"beat":0,"duration":1},{"midi":62,"beat":1,"duration":1},{"midi":64,"beat":2,"duration":1},{"midi":60,"beat":3,"duration":1},{"midi":60,"beat":4,"duration":1},{"midi":62,"beat":5,"duration":1},{"midi":64,"beat":6,"duration":1},{"midi":60,"beat":7,"duration":1},{"midi":64,"beat":8,"duration":1},{"midi":65,"beat":9,"duration":1},{"midi":67,"beat":10,"duration":2},{"midi":64,"beat":12,"duration":1},{"midi":65,"beat":13,"duration":1},{"midi":67,"beat":14,"duration":2}]}]},{"id":"waltz","title":"Vals en tres","author":"Ejercicio original · acentos","diff":"Intermedio","bpm":86,"meter":[3,4],"tracks":[{"name":"Melodía","notes":[{"midi":60,"beat":0,"duration":1},{"midi":64,"beat":1,"duration":1},{"midi":67,"beat":2,"duration":1},{"midi":72,"beat":3,"duration":1.5},{"midi":71,"beat":4.5,"duration":0.5},{"midi":69,"beat":5.0,"duration":1},{"midi":67,"beat":6.0,"duration":2},{"midi":64,"beat":9.0,"duration":1},{"midi":65,"beat":10.0,"duration":0.5},{"midi":62,"beat":10.5,"duration":0.5},{"midi":60,"beat":11.0,"duration":1}]}]},{"id":"eighths","title":"Corcheas al paso","author":"Ejercicio original · subdivisión","diff":"Intermedio","bpm":84,"meter":[4,4],"tracks":[{"name":"Melodía","notes":[{"midi":60,"beat":0,"duration":0.5},{"midi":62,"beat":0.5,"duration":0.5},{"midi":64,"beat":1.0,"duration":0.5},{"midi":65,"beat":1.5,"duration":0.5},{"midi":67,"beat":2.0,"duration":1},{"midi":67,"beat":3.5,"duration":0.5},{"midi":65,"beat":4.0,"duration":0.5},{"midi":64,"beat":4.5,"duration":0.5},{"midi":62,"beat":5.0,"duration":1},{"midi":64,"beat":6.0,"duration":0.5},{"midi":65,"beat":6.5,"duration":0.5},{"midi":64,"beat":7.0,"duration":0.5},{"midi":62,"beat":7.5,"duration":0.5},{"midi":60,"beat":8.0,"duration":2}]}]},{"id":"minuet","title":"Minueto en sol","author":"C. Petzold · fragmento adaptado","diff":"Intermedio","bpm":96,"meter":[3,4],"tracks":[{"name":"Melodía","notes":[{"midi":74,"beat":0,"duration":1},{"midi":67,"beat":1,"duration":0.5},{"midi":69,"beat":1.5,"duration":0.5},{"midi":71,"beat":2.0,"duration":0.5},{"midi":72,"beat":2.5,"duration":0.5},{"midi":74,"beat":3.0,"duration":1},{"midi":67,"beat":4.0,"duration":1},{"midi":67,"beat":5.0,"duration":1},{"midi":76,"beat":6.0,"duration":1},{"midi":72,"beat":7.0,"duration":0.5},{"midi":74,"beat":7.5,"duration":0.5},{"midi":76,"beat":8.0,"duration":0.5},{"midi":78,"beat":8.5,"duration":0.5},{"midi":79,"beat":9.0,"duration":1},{"midi":67,"beat":10.0,"duration":1},{"midi":67,"beat":11.0,"duration":1}]}]},{"id":"chords","title":"Dos manos","author":"Ejercicio original · acordes","diff":"Intermedio","bpm":75,"meter":[4,4],"tracks":[{"name":"Ambas manos","notes":[{"midi":48,"beat":0,"duration":2},{"midi":60,"beat":0,"duration":1},{"midi":64,"beat":1,"duration":1},{"midi":50,"beat":2,"duration":2},{"midi":67,"beat":2,"duration":1},{"midi":62,"beat":3,"duration":1},{"midi":53,"beat":4,"duration":2},{"midi":65,"beat":4,"duration":1},{"midi":69,"beat":5,"duration":1},{"midi":55,"beat":6,"duration":2},{"midi":60,"beat":6,"duration":1},{"midi":64,"beat":7,"duration":1},{"midi":48,"beat":8,"duration":2},{"midi":67,"beat":8,"duration":2}]},{"name":"Mano derecha","notes":[{"midi":60,"beat":0,"duration":1},{"midi":64,"beat":1,"duration":1},{"midi":67,"beat":2,"duration":1},{"midi":62,"beat":3,"duration":1},{"midi":65,"beat":4,"duration":1},{"midi":69,"beat":5,"duration":1},{"midi":60,"beat":6,"duration":1},{"midi":64,"beat":7,"duration":1},{"midi":67,"beat":8,"duration":2}]},{"name":"Mano izquierda","notes":[{"midi":48,"beat":0,"duration":2},{"midi":50,"beat":2,"duration":2},{"midi":53,"beat":4,"duration":2},{"midi":55,"beat":6,"duration":2},{"midi":48,"beat":8,"duration":2}]}]},{"id":"jingle-bells","title":"Jingle Bells","author":"James Lord Pierpont · arreglo a una voz","diff":"Fácil","bpm":76,"meter":[4,4],"fifths":0,"tracks":[{"name":"Melodía","notes":[{"midi":67,"beat":0,"duration":0.5},{"midi":76,"beat":0.5,"duration":0.5},{"midi":74,"beat":1.0,"duration":0.5},{"midi":72,"beat":1.5,"duration":0.5},{"midi":67,"beat":2.0,"duration":1},{"midi":67,"beat":3.5,"duration":0.25},{"midi":67,"beat":3.75,"duration":0.25},{"midi":67,"beat":4.0,"duration":0.5},{"midi":76,"beat":4.5,"duration":0.5},{"midi":74,"beat":5.0,"duration":0.5},{"midi":72,"beat":5.5,"duration":0.5},{"midi":69,"beat":6.0,"duration":1},{"midi":69,"beat":7.5,"duration":0.5},{"midi":69,"beat":8.0,"duration":0.5},{"midi":77,"beat":8.5,"duration":0.5},{"midi":76,"beat":9.0,"duration":0.5},{"midi":74,"beat":9.5,"duration":0.5},{"midi":71,"beat":10.0,"duration":1},{"midi":71,"beat":11.5,"duration":0.5},{"midi":79,"beat":12.0,"duration":0.5},{"midi":79,"beat":12.5,"duration":0.5},{"midi":77,"beat":13.0,"duration":0.5},{"midi":74,"beat":13.5,"duration":0.5},{"midi":76,"beat":14.0,"duration":1.5},{"midi":67,"beat":15.5,"duration":0.5},{"midi":67,"beat":16.0,"duration":0.5},{"midi":76,"beat":16.5,"duration":0.5},{"midi":74,"beat":17.0,"duration":0.5},{"midi":72,"beat":17.5,"duration":0.5},{"midi":67,"beat":18.0,"duration":1},{"midi":67,"beat":19.5,"duration":0.5},{"midi":67,"beat":20.0,"duration":0.5},{"midi":76,"beat":20.5,"duration":0.5},{"midi":74,"beat":21.0,"duration":0.5},{"midi":72,"beat":21.5,"duration":0.5},{"midi":69,"beat":22.0,"duration":1},{"midi":69,"beat":23.5,"duration":0.5},{"midi":69,"beat":24.0,"duration":0.5},{"midi":77,"beat":24.5,"duration":0.5},{"midi":76,"beat":25.0,"duration":0.5},{"midi":74,"beat":25.5,"duration":0.5},{"midi":79,"beat":26.0,"duration":0.5},{"midi":79,"beat":26.5,"duration":0.5},{"midi":79,"beat":27.0,"duration":0.5},{"midi":79,"beat":27.5,"duration":0.5},{"midi":81,"beat":28.0,"duration":0.5},{"midi":79,"beat":28.5,"duration":0.5},{"midi":77,"beat":29.0,"duration":0.5},{"midi":74,"beat":29.5,"duration":0.5},{"midi":72,"beat":30.0,"duration":1.5},{"midi":76,"beat":32.0,"duration":0.5},{"midi":76,"beat":32.5,"duration":0.5},{"midi":76,"beat":33.0,"duration":1},{"midi":76,"beat":34.0,"duration":0.5},{"midi":76,"beat":34.5,"duration":0.5},{"midi":76,"beat":35.0,"duration":1},{"midi":76,"beat":36.0,"duration":0.5},{"midi":79,"beat":36.5,"duration":0.5},{"midi":72,"beat":37.0,"duration":0.75},{"midi":74,"beat":37.75,"duration":0.25},{"midi":76,"beat":38.0,"duration":1},{"midi":77,"beat":40.0,"duration":0.5},{"midi":77,"beat":40.5,"duration":0.5},{"midi":77,"beat":41.0,"duration":0.75},{"midi":77,"beat":41.75,"duration":0.25},{"midi":77,"beat":42.0,"duration":0.5},{"midi":76,"beat":42.5,"duration":0.5},{"midi":76,"beat":43.0,"duration":0.5},{"midi":76,"beat":43.5,"duration":0.25},{"midi":76,"beat":43.75,"duration":0.25},{"midi":76,"beat":44.0,"duration":0.5},{"midi":74,"beat":44.5,"duration":0.5},{"midi":74,"beat":45.0,"duration":0.5},{"midi":76,"beat":45.5,"duration":0.5},{"midi":74,"beat":46.0,"duration":1},{"midi":79,"beat":47.0,"duration":1},{"midi":76,"beat":48.0,"duration":0.5},{"midi":76,"beat":48.5,"duration":0.5},{"midi":76,"beat":49.0,"duration":1},{"midi":76,"beat":50.0,"duration":0.5},{"midi":76,"beat":50.5,"duration":0.5},{"midi":76,"beat":51.0,"duration":1},{"midi":76,"beat":52.0,"duration":0.5},{"midi":79,"beat":52.5,"duration":0.5},{"midi":72,"beat":53.0,"duration":0.75},{"midi":74,"beat":53.75,"duration":0.25},{"midi":76,"beat":54.0,"duration":1},{"midi":77,"beat":56.0,"duration":0.5},{"midi":77,"beat":56.5,"duration":0.5},{"midi":77,"beat":57.0,"duration":0.75},{"midi":77,"beat":57.75,"duration":0.25},{"midi":77,"beat":58.0,"duration":0.5},{"midi":76,"beat":58.5,"duration":0.5},{"midi":76,"beat":59.0,"duration":0.5},{"midi":76,"beat":59.5,"duration":0.25},{"midi":76,"beat":59.75,"duration":0.25},{"midi":79,"beat":60.0,"duration":0.5},{"midi":79,"beat":60.5,"duration":0.5},{"midi":77,"beat":61.0,"duration":0.5},{"midi":74,"beat":61.5,"duration":0.5},{"midi":72,"beat":62.0,"duration":2}]}]},{"id":"carol-of-the-bells","title":"Carol of the Bells (Shchedryk)","author":"Mykola Leontovych · arreglo a una voz","diff":"Intermedio","bpm":108,"meter":[3,4],"fifths":-2,"tracks":[{"name":"Melodía","notes":[{"midi":70,"beat":0,"duration":1},{"midi":69,"beat":1,"duration":0.5},{"midi":70,"beat":1.5,"duration":0.5},{"midi":67,"beat":2.0,"duration":1},{"midi":70,"beat":3.0,"duration":1},{"midi":69,"beat":4.0,"duration":0.5},{"midi":70,"beat":4.5,"duration":0.5},{"midi":67,"beat":5.0,"duration":1},{"midi":70,"beat":6.0,"duration":1},{"midi":69,"beat":7.0,"duration":0.5},{"midi":70,"beat":7.5,"duration":0.5},{"midi":67,"beat":8.0,"duration":1},{"midi":70,"beat":9.0,"duration":1},{"midi":69,"beat":10.0,"duration":0.5},{"midi":70,"beat":10.5,"duration":0.5},{"midi":67,"beat":11.0,"duration":1},{"midi":70,"beat":12.0,"duration":1},{"midi":69,"beat":13.0,"duration":0.5},{"midi":70,"beat":13.5,"duration":0.5},{"midi":67,"beat":14.0,"duration":1},{"midi":70,"beat":15.0,"duration":1},{"midi":69,"beat":16.0,"duration":0.5},{"midi":70,"beat":16.5,"duration":0.5},{"midi":67,"beat":17.0,"duration":1},{"midi":70,"beat":18.0,"duration":1},{"midi":69,"beat":19.0,"duration":0.5},{"midi":70,"beat":19.5,"duration":0.5},{"midi":67,"beat":20.0,"duration":1},{"midi":70,"beat":21.0,"duration":1},{"midi":69,"beat":22.0,"duration":0.5},{"midi":70,"beat":22.5,"duration":0.5},{"midi":67,"beat":23.0,"duration":1},{"midi":70,"beat":24.0,"duration":1},{"midi":69,"beat":25.0,"duration":0.5},{"midi":70,"beat":25.5,"duration":0.5},{"midi":67,"beat":26.0,"duration":1},{"midi":70,"beat":27.0,"duration":1},{"midi":69,"beat":28.0,"duration":0.5},{"midi":70,"beat":28.5,"duration":0.5},{"midi":67,"beat":29.0,"duration":1},{"midi":70,"beat":30.0,"duration":1},{"midi":69,"beat":31.0,"duration":0.5},{"midi":70,"beat":31.5,"duration":0.5},{"midi":67,"beat":32.0,"duration":1},{"midi":70,"beat":33.0,"duration":1},{"midi":69,"beat":34.0,"duration":0.5},{"midi":70,"beat":34.5,"duration":0.5},{"midi":67,"beat":35.0,"duration":1},{"midi":70,"beat":36.0,"duration":1},{"midi":69,"beat":37.0,"duration":0.5},{"midi":70,"beat":37.5,"duration":0.5},{"midi":67,"beat":38.0,"duration":1},{"midi":70,"beat":39.0,"duration":1},{"midi":69,"beat":40.0,"duration":0.5},{"midi":70,"beat":40.5,"duration":0.5},{"midi":67,"beat":41.0,"duration":1},{"midi":70,"beat":42.0,"duration":1},{"midi":69,"beat":43.0,"duration":0.5},{"midi":70,"beat":43.5,"duration":0.5},{"midi":67,"beat":44.0,"duration":1},{"midi":70,"beat":45.0,"duration":1},{"midi":69,"beat":46.0,"duration":0.5},{"midi":70,"beat":46.5,"duration":0.5},{"midi":67,"beat":47.0,"duration":1},{"midi":74,"beat":48.0,"duration":1},{"midi":72,"beat":49.0,"duration":0.5},{"midi":74,"beat":49.5,"duration":0.5},{"midi":70,"beat":50.0,"duration":1},{"midi":74,"beat":51.0,"duration":1},{"midi":72,"beat":52.0,"duration":0.5},{"midi":74,"beat":52.5,"duration":0.5},{"midi":70,"beat":53.0,"duration":1},{"midi":74,"beat":54.0,"duration":1},{"midi":72,"beat":55.0,"duration":0.5},{"midi":74,"beat":55.5,"duration":0.5},{"midi":70,"beat":56.0,"duration":1},{"midi":74,"beat":57.0,"duration":1},{"midi":72,"beat":58.0,"duration":0.5},{"midi":74,"beat":58.5,"duration":0.5},{"midi":70,"beat":59.0,"duration":1},{"midi":79,"beat":60.0,"duration":1},{"midi":79,"beat":61.0,"duration":0.5},{"midi":79,"beat":61.5,"duration":0.5},{"midi":77,"beat":62.0,"duration":0.5},{"midi":75,"beat":62.5,"duration":0.5},{"midi":74,"beat":63.0,"duration":1},{"midi":74,"beat":64.0,"duration":0.5},{"midi":74,"beat":64.5,"duration":0.5},{"midi":72,"beat":65.0,"duration":0.5},{"midi":70,"beat":65.5,"duration":0.5},{"midi":72,"beat":66.0,"duration":1},{"midi":72,"beat":67.0,"duration":0.5},{"midi":72,"beat":67.5,"duration":0.5},{"midi":74,"beat":68.0,"duration":0.5},{"midi":72,"beat":68.5,"duration":0.5},{"midi":67,"beat":69.0,"duration":1},{"midi":67,"beat":70.0,"duration":0.5},{"midi":67,"beat":70.5,"duration":0.5},{"midi":67,"beat":71.0,"duration":1},{"midi":62,"beat":72.0,"duration":0.5},{"midi":64,"beat":72.5,"duration":0.5},{"midi":66,"beat":73.0,"duration":0.5},{"midi":67,"beat":73.5,"duration":0.5},{"midi":69,"beat":74.0,"duration":0.5},{"midi":70,"beat":74.5,"duration":0.5},{"midi":72,"beat":75.0,"duration":0.5},{"midi":74,"beat":75.5,"duration":0.5},{"midi":72,"beat":76.0,"duration":1},{"midi":70,"beat":77.0,"duration":1},{"midi":62,"beat":78.0,"duration":0.5},{"midi":64,"beat":78.5,"duration":0.5},{"midi":66,"beat":79.0,"duration":0.5},{"midi":67,"beat":79.5,"duration":0.5},{"midi":69,"beat":80.0,"duration":0.5},{"midi":70,"beat":80.5,"duration":0.5},{"midi":72,"beat":81.0,"duration":0.5},{"midi":74,"beat":81.5,"duration":0.5},{"midi":72,"beat":82.0,"duration":1},{"midi":70,"beat":83.0,"duration":1},{"midi":70,"beat":84.0,"duration":1},{"midi":69,"beat":85.0,"duration":0.5},{"midi":70,"beat":85.5,"duration":0.5},{"midi":67,"beat":86.0,"duration":1},{"midi":70,"beat":87.0,"duration":1},{"midi":69,"beat":88.0,"duration":0.5},{"midi":70,"beat":88.5,"duration":0.5},{"midi":67,"beat":89.0,"duration":1},{"midi":70,"beat":90.0,"duration":1},{"midi":69,"beat":91.0,"duration":0.5},{"midi":70,"beat":91.5,"duration":0.5},{"midi":67,"beat":92.0,"duration":1},{"midi":70,"beat":93.0,"duration":1},{"midi":69,"beat":94.0,"duration":0.5},{"midi":70,"beat":94.5,"duration":0.5},{"midi":67,"beat":95.0,"duration":1},{"midi":70,"beat":96.0,"duration":1},{"midi":69,"beat":97.0,"duration":0.5},{"midi":70,"beat":97.5,"duration":0.5},{"midi":67,"beat":98.0,"duration":1},{"midi":70,"beat":99.0,"duration":1},{"midi":69,"beat":100.0,"duration":0.5},{"midi":70,"beat":100.5,"duration":0.5},{"midi":67,"beat":101.0,"duration":1},{"midi":70,"beat":102.0,"duration":1},{"midi":69,"beat":103.0,"duration":0.5},{"midi":70,"beat":103.5,"duration":0.5},{"midi":67,"beat":104.0,"duration":1},{"midi":70,"beat":105.0,"duration":1},{"midi":69,"beat":106.0,"duration":0.5},{"midi":70,"beat":106.5,"duration":0.5},{"midi":67,"beat":107.0,"duration":0.5}]}]}],"demoMidi":"TVRoZAAAAAYAAAABAeBNVHJrAAAAdgD/Aw5QcmltZXJvcyBwYXNvcwD/UQMK5i4A/1gEBAIYCACQPEyDYIA8AACQPkyDYIA+AACQQEyDYIBAAACQQUyDYIBBAACQQ0yDYIBDAACQQUyDYIBBAACQQEyDYIBAAACQPkyDYIA+AACQPEyHQIA8AAD/LwA="};
-</script><script src="library-folders.js?v=1.1.228"></script><script src="piano-polyphonic.js?v=1.1.185"></script><script src="piano-accompaniment.js?v=1.1.237"></script><script src="expressive-melody.js?v=1.1.213"></script><script src="expressive-rubato.js?v=1.1.233"></script><script src="written-harmony.js?v=1.1.239"></script><script src="principal-score.js?v=1.1.229"></script><script src="tie-engraving.js?v=1.1.185"></script><link rel="stylesheet" href="arcade-sequencer.css?v=1.1.185"><script src="arcade-sequencer.js?v=1.1.216"></script><script src="voice-track.js?v=1.1.185"></script><script src="piano-timing.js?v=1.0.12"></script><script src="piano-midi.js?v=1.1.55"></script><script src="midi-output.js?v=1.1.76"></script><script src="score-nav.js?v=1.1.185" defer></script><script src="omr-review.js?v=1.1.17" defer></script><script src="editor-recovery.js?v=1.1.158" defer></script><script>
+</script><script src="library-folders.js?v=1.1.228"></script><script src="piano-polyphonic.js?v=1.1.185"></script><script src="piano-accompaniment.js?v=1.1.240"></script><script src="expressive-melody.js?v=1.1.213"></script><script src="expressive-rubato.js?v=1.1.233"></script><script src="written-harmony.js?v=1.1.240"></script><script src="principal-score.js?v=1.1.229"></script><script src="tie-engraving.js?v=1.1.185"></script><link rel="stylesheet" href="arcade-sequencer.css?v=1.1.185"><script src="arcade-sequencer.js?v=1.1.240"></script><script src="voice-track.js?v=1.1.185"></script><script src="piano-timing.js?v=1.0.12"></script><script src="piano-midi.js?v=1.1.55"></script><script src="midi-output.js?v=1.1.76"></script><script src="score-nav.js?v=1.1.185" defer></script><script src="omr-review.js?v=1.1.17" defer></script><script src="editor-recovery.js?v=1.1.158" defer></script><script>
 (()=>{
  const assets=new Map();
  function load(url,style){
@@ -2441,7 +2441,7 @@ root.PulsoTimeline=Object.freeze({timeline});
  }
  window.PracticaEditorReady=()=>Promise.all([
   ...Array.from(document.querySelectorAll('link[data-editor-href]'),el=>load(el.dataset.editorHref,el)),
-  load('piano-score-editor.js?v=1.1.239')
+  load('piano-score-editor.js?v=1.1.240')
  ]);
  // Keep the first paint independent of the editor. On constrained connections
  // only an explicit request for the editor starts the load.
@@ -2453,7 +2453,7 @@ root.PulsoTimeline=Object.freeze({timeline});
   },4000);
  },{once:true});
 })();
-</script><script src="score-editor.js?v=1.1.223" defer></script><script src="editor-workspace.js?v=1.1.239" defer></script><script src="photo-omr.js" defer></script><script src="score-files.js?v=1.1.239" defer></script><script src="scan-flow.js?v=1.1.185" defer></script><script src="audiveris-scan.js?v=1.1.223" defer></script><script src="users-store.js?v=1.1.228"></script><script src="import-revisions.js"></script><script src="portable-books.js?v=1.1.213"></script><script src="arcade-link.js?v=1.1.127"></script><script src="arcade-parc.js?v=1.1.165"></script><script src="score-metadata.js?v=1.1.239"></script><script src="score-difficulty.js?v=1.1.92"></script><script src="score-cache.js?v=1.1.224"></script><script src="practica-backup.js?v=1.1.229" defer></script><script src="users-ui.js?v=1.1.237" defer></script><script>(() => {
+</script><script src="score-editor.js?v=1.1.223" defer></script><script src="editor-workspace.js?v=1.1.240" defer></script><script src="photo-omr.js" defer></script><script src="score-files.js?v=1.1.240" defer></script><script src="scan-flow.js?v=1.1.185" defer></script><script src="audiveris-scan.js?v=1.1.223" defer></script><script src="users-store.js?v=1.1.228"></script><script src="import-revisions.js"></script><script src="portable-books.js?v=1.1.213"></script><script src="arcade-link.js?v=1.1.127"></script><script src="arcade-parc.js?v=1.1.165"></script><script src="score-metadata.js?v=1.1.239"></script><script src="score-difficulty.js?v=1.1.92"></script><script src="score-cache.js?v=1.1.224"></script><script src="practica-backup.js?v=1.1.229" defer></script><script src="users-ui.js?v=1.1.237" defer></script><script>(() => {
 'use strict';
 const tag='1.2.1', cdn='https://cdn.jsdelivr.net/npm/webmscore@'+tag+'/webmscore.js';
 const $=id=>document.getElementById(id);
@@ -3918,7 +3918,7 @@ async function render(src,piece,wantHorizontal=false,responsiveWidth=0,wideNames
  if(fallbackSpacing)return render(src,piece,wantHorizontal,responsiveWidth,wideNames,hideLyrics,wideSafety,videoOptions,systemCount,systemWidthFactor,false,adaptiveBreaks);
 }
 function clear(preserveFeedback=false){
- epoch++;key='';lastAnchor='';selectedSystem=-1;verticalSystem=-1;$('engravedVertical').hidden=true;$('engravedVertical').replaceChildren();
+ trackedPaperScroll=null;epoch++;key='';lastAnchor='';selectedSystem=-1;verticalSystem=-1;$('engravedVertical').hidden=true;$('engravedVertical').replaceChildren();
  restoreEngravedColors();
  clearFixedStaffJoin();state=null;syncSystemCount();syncFingeringControls();syncLyricsControl();$('engravedScore').classList.remove('portrait-flow','reading-aids-overflow');document.body.classList.remove('has-portrait-flow');clearTarget();lastPortraitTarget=null;$('engravedFixed').hidden=true;$('engravedFixed').removeAttribute('data-stamp');if(!preserveFeedback)clearFeedback();$('engravedSystem').textContent='Partitura';$('engravedPrev').disabled=true;$('engravedNext').disabled=true;$('engravedImage').replaceChildren();$('engravedScore').hidden=true;$('engravedCursor').hidden=true;
 }
@@ -4002,12 +4002,13 @@ function buildPianoCursorTimeline(systems,written){
  }
 }
 function readingCursorNeighbors(m,clock){
- const fallback={before:m.before,after:m.after};
+ const systemMeasures=clock&&typeof state!=='undefined'&&isFlow()?state?.systems?.[m.system]?.measures:null;
+ const fallback={before:m.before,after:m.after,systemMeasures};
  if(!clock||!m.playerCursor||document.body.dataset.instrument!=='piano')return fallback;
  const tr=lastOpen?.[0]?.tracks?.[lastOpen[1]];
  // A player explicitly restricted to the left hand follows that hand as before.
  if(tr&&(tr.pianoRole==='left'||String(tr.xmlStaff)==='2'||/mano izquierda/i.test(tr.name||'')))return fallback;
- return m.playerCursor;
+ return systemMeasures?{...m.playerCursor,systemMeasures,player:true}:m.playerCursor;
 }
 function nativeX(m,beat,clock,neighbors=null){
  const anchors=clock&&neighbors?.anchors?neighbors.anchors:m.xAnchors;
@@ -4352,7 +4353,7 @@ function continuousReferenceLayout(block,i,outer){
 }
 function display(i){
  if(!state||i===selectedSystem||!state.blocks?.[i])return;
- selectedSystem=i;lastAnchor='';lastPortraitTarget=null;state.blocks[i].fixedFrame=null;
+ selectedSystem=i;lastAnchor='';lastPortraitTarget=null;trackedPaperScroll=null;state.blocks[i].fixedFrame=null;
  const block=state.blocks[i],{x,y,w,h}=block.crop;
  restoreEngravedColors();
  const node=state.pages[block.page].cloneNode(true);
@@ -4418,7 +4419,7 @@ function display(i){
  $('engravedRail').style.width=Math.max(state.width,paperWidth+reserve+(compactPiano?24:0)+viewport.tail)+'px';
  paper.style.transform='';
  paper.style.marginInline=reserve?reserve+'px 0':compactPiano||flow?baseMargin+'px 0':'auto';
- outer.scrollLeft=0;outer.scrollTop=compactStaff&&!compactMono?Math.max(0,(h*factor-outer.clientHeight)/2):0;navMeasure=block.first;
+ outer.scrollLeft=0;block.displayScale=paper.getBoundingClientRect().width/w;block.scrollMax=Math.max(0,outer.scrollWidth-outer.clientWidth);outer.scrollTop=compactStaff&&!compactMono?Math.max(0,(h*factor-outer.clientHeight)/2):0;navMeasure=block.first;
  positionLabel(state.measures[block.first]);
  drawFixed(block.first,block.crop,paperWidth/w);
  paintMarks();
@@ -4860,8 +4861,9 @@ function drawFixed(index,crop,scale){
  const monoFirst=compactMonophonicScore()&&firstBlock;
  // The actual MuseScore grand staff already contains the original brace,
  // clefs, key and meter at its beginning. Do not duplicate its ribbon.
- const nativeFirst=firstBlock&&outer.scrollLeft<.1;
- if(!header||nativeFirst||(fits&&outer.scrollLeft<.1&&((compactPianoScore()||compactMonophonicScore())&&isFlow()||monoFirst))){
+ const logicalScroll=isFlow()?(trackedPaperScroll??outer.scrollLeft):outer.scrollLeft;
+ const nativeFirst=firstBlock&&logicalScroll<.1;
+ if(!header||nativeFirst||(fits&&logicalScroll<.1&&((compactPianoScore()||compactMonophonicScore())&&isFlow()||monoFirst))){
   host.hidden=true;clearFixedStaffJoin();return;
  }
  const list=header.options;
@@ -4878,7 +4880,7 @@ function drawFixed(index,crop,scale){
  const initial=first&&Number.isFinite(first.beat)&&latest.beat<=first.beat+.025;
  const left=Math.max(0,parseFloat(getComputedStyle(paper).marginLeft)||0);
  const firstNoteLeft=initial?(Number.isFinite(first.left)?first.left:first.x-22)-crop.x:Infinity;
- const visibleLeft=Number.isFinite(firstNoteLeft)?firstNoteLeft*scale+left-outer.scrollLeft:Infinity;
+ const visibleLeft=Number.isFinite(firstNoteLeft)?firstNoteLeft*scale+left-logicalScroll:Infinity;
  // No guard/fade over a visible first attack, including a chord's leftmost
  // head or the accidental ahead of it. Manual scrolling past it may fade normally.
  const protection=initial&&visibleLeft>margin+6?visibleLeft-(first.notes?.some(n=>/[♭♯]/.test(n.name))?8:0):Infinity;
@@ -5555,23 +5557,32 @@ function continuousScrollTarget(x,markerX,maximum=Infinity){
 }
 // Native scrollLeft is rounded to device pixels on some browsers. Move
 // the whole paper (including cursor and overlays) by the remaining fraction.
-function scrollPaper(outer,paper,desired){
- if(Math.abs(desired-outer.scrollLeft)>.25)outer.scrollLeft=desired;
- const actual=outer.scrollLeft,dpr=globalThis.devicePixelRatio||1;
- const remainder=dpr>1?Math.round((actual-desired)*dpr)/dpr:actual-desired;
+function scrollPaper(outer,paper,desired,step=0){
+ // Keep the large engraved SVG on the compositor between native scroll
+ // updates. Rebase the scrollbar periodically (and immediately on seek).
+ // The transform compensates the exact change to avoid a visible jump.
+ const before=outer.scrollLeft;
+ if(Math.abs(desired-before)>Math.max(.25,step)||desired<before-.25||before<.1&&desired>=1)outer.scrollLeft=desired;
+ const actual=outer.scrollLeft,remainder=actual-desired;
  paper.style.transform='translate3d('+remainder+'px,0,0)';
  return actual;
 }
+let trackedPaperScroll=null;
+function commitTrackedPaperScroll(){
+ if(trackedPaperScroll===null)return;
+ const outer=$('engravedScore'),paper=$('engravedPaper'),desired=trackedPaperScroll;
+ trackedPaperScroll=null;outer.scrollLeft=desired;paper.style.transform='';
+}
 function followContinuous(crop,scale,x,outer,clock=false){
  const block=state.blocks[selectedSystem];
- const paperLeft=Math.max(0,parseFloat(getComputedStyle($('engravedPaper')).marginLeft)||0);
- const desired=continuousScrollTarget((x-crop.x)*scale+paperLeft,block.readingMarker,outer.scrollWidth-outer.clientWidth);
+ const paperLeft=block.baseMargin??Math.max(0,parseFloat(getComputedStyle($('engravedPaper')).marginLeft)||0);
+ const desired=continuousScrollTarget((x-crop.x)*scale+paperLeft,block.readingMarker,block.scrollMax??(outer.scrollWidth-outer.clientWidth));
  if(clock){
   // The exact same reading line and native coordinate are used by both
   // stopped and running transports; do not restart an easing each frame.
   lastPortraitTarget=desired;return desired;
  }
- $('engravedPaper').style.transform='';
+ commitTrackedPaperScroll();$('engravedPaper').style.transform='';
  if(lastPortraitTarget===desired&&Math.abs(desired-outer.scrollLeft)<.5)return;
  if(lastPortraitTarget===desired)return; // Let a pending smooth scroll finish.
  const previous=lastPortraitTarget;lastPortraitTarget=desired;
@@ -5639,7 +5650,7 @@ function show(beat,follow,clock=false,target=null,centerNotes=false){
  // manually navigable without applying the centred performance window.
  if(review){
   $('engravedPaper').style.transform='';
-  $('engravedCursor').hidden=true;clearTarget();
+  $('engravedCursor').hidden=true;clearTarget();commitTrackedPaperScroll();
   if(follow&&isFlow()){
    const outer=$('engravedScore'),block=state.blocks[selectedSystem],paper=$('engravedPaper');
    const scale=paper.getBoundingClientRect().width/block.crop.w;
@@ -5662,7 +5673,7 @@ function show(beat,follow,clock=false,target=null,centerNotes=false){
  const targetMeasure=target&&Number.isFinite(target.beat)?state.measures[indexAt(target.beat)]:null;
  const targetAnchor=targetMeasure&&targetMeasure.block===selectedSystem?targetMeasure.xAnchors.find(a=>close(a.beat,target.beat)):target?.beat===undefined?near:null;
  paintTarget(targetAnchor,target);
- const cursorScale=$('engravedPaper').getBoundingClientRect().width/crop.w;
+ const cursorScale=flow&&block.displayScale>0?block.displayScale:$('engravedPaper').getBoundingClientRect().width/crop.w;
  const baseTop=cursorScale*(m.y-crop.y-11),cursorAid=cursorAnnotationGeometry(block.lanes,cursorScale*(x-crop.x),baseTop,cursorTravelCeiling(m,beat,x,crop,cursorScale,baseTop,clock,state.systems[m.system]?.measures,readingCursorNeighbors(m,clock)));
  if(follow){
   const outer=$('engravedScore'),scale=cursorScale,p=scale*(x-crop.x);
@@ -5678,7 +5689,10 @@ function show(beat,follow,clock=false,target=null,centerNotes=false){
     if(outer.scrollWidth>outer.clientWidth+1)outer.scrollLeft=Math.max(0,v-Math.max(offset+12,outer.clientWidth*.5));
   }
   const fixedStaffScroll=desired;
-  if(Number.isFinite(desired))desired=scrollPaper(outer,$('engravedPaper'),desired);
+  if(Number.isFinite(desired)){
+   trackedPaperScroll=desired;
+   scrollPaper(outer,$('engravedPaper'),desired,clock&&flow&&!requestedJump&&!resized?48:0);
+  }
   const fixed=block.fixedFrame;
   // A fixed signature changes on measure/geometry changes and when the
   // leading note leaves its protected margin, not on every cursor pixel.
@@ -5689,7 +5703,7 @@ function show(beat,follow,clock=false,target=null,centerNotes=false){
   }
   if(Number.isFinite(fixedStaffScroll))updateFixedStaffJoin(fixedStaffScroll);
  }
- c.style.left='0px';c.style.translate=cursorScale*(x-crop.x)+'px 0';
+ c.style.left='0px';c.style.transform='translate3d('+(cursorScale*(x-crop.x))+'px,0,0)';
  c.style.top=cursorAid.lineTop+'px';c.style.width=(near||flow||clock)?'1px':100*(m.sx-4)/crop.w+'%';
  c.style.height=Math.max(1,cursorScale*(m.sy+21)+baseTop-cursorAid.lineTop)+'px';
  c.style.setProperty('--cursor-triangle-top',cursorAid.triangleTop+'px');
@@ -5988,7 +6002,7 @@ function navigateScore(delta){
   const crop=state.blocks[0].crop,outer=$('engravedScore'),scale=$('engravedPaper').clientWidth/crop.w;
   navMeasure=m.index;positionLabel(m);
   const target=Math.max((state.signature?.width||0)*scale+10,outer.clientWidth*.18);
-  manualScoreBrowse=false;lastPortraitTarget=null;outer.scrollLeft=Math.max(0,(m.x-crop.x)*scale-target);
+  manualScoreBrowse=false;lastPortraitTarget=null;commitTrackedPaperScroll();outer.scrollLeft=Math.max(0,(m.x-crop.x)*scale-target);
   drawFixed(m.index,crop,scale);
   $('engravedCursor').hidden=true;clearTarget();lastAnchor='';
   return;
@@ -6012,7 +6026,7 @@ function reviewMeasureAtX(measures,first,last,nativeLeft){
 }
 $('engravedScore').addEventListener('scroll',()=>{
  if(!state?.signature||selectedSystem<0)return;
- if(latest.clock&&latest.follow&&!manualScoreBrowse&&document.body.classList.contains('listening'))return;
+ if(latest.clock&&latest.follow&&!manualScoreBrowse&&(trackedPaperScroll!==null||document.body.classList.contains('listening')||document.body.classList.contains('live-session')))return;
  const block=state.blocks[selectedSystem];if(!block)return;
  const outer=$('engravedScore'),paper=$('engravedPaper'),scale=paper.getBoundingClientRect().width/block.crop.w;
  if((document.body.dataset.page==='results'||manualScoreBrowse&&document.body.dataset.flow==='player'&&!document.body.classList.contains('listening'))&&isFlow()&&scale>0){
@@ -6026,7 +6040,7 @@ $('engravedScore').addEventListener('scroll',()=>{
  }
  drawFixed(navMeasure,block.crop,scale);
 },{passive:true});
-for(const event of ['pointerdown','wheel','touchstart'])$('engravedScore').addEventListener(event,()=>{manualScoreBrowse=true;},{passive:true});
+for(const event of ['pointerdown','wheel','touchstart'])$('engravedScore').addEventListener(event,()=>{manualScoreBrowse=true;commitTrackedPaperScroll();},{passive:true});
 if(typeof ResizeObserver==='function')new ResizeObserver(()=>requestAnimationFrame(()=>{if(state)show(latest.beat,latest.follow,latest.clock,latest.target,latest.centerNotes)})).observe($('engravedScore'));
 let verticalResizeTimer=0,verticalWidth=0,verticalResizeFrame=0;
 function refreshVerticalViewport(){
@@ -6147,7 +6161,7 @@ $('scoreZoomReset').onclick=()=>{if(scoreZoomFrame){cancelAnimationFrame(scoreZo
 $('engravedPrev').onclick=()=>navigateScore(-1);
 $('engravedNext').onclick=()=>navigateScore(1);
 async function exportDraft(xmlText,format){
- const E=await getEngine();
+ xmlText=window.PracticaWrittenHarmony?.stripAutoPedal(xmlText)||xmlText;const E=await getEngine();
  const bytes=enc.encode(xmlText);let score=await timeout(E.load('musicxml',bytes.slice()),35000);
  try{
   score=await balanceWrittenPages(E,score,bytes);
@@ -7076,7 +7090,7 @@ window.PulsoEngrave={registerPracticeBase:(variant,base)=>practiceEditionBases.s
  }
  window.PulsoTimbres={select,choose:select,get current(){return selected},get pianoBank(){return pianoBank},get pianoFallback(){return pianoFallback},get engineMode(){return engineMode},appleTouch,applePhone,engineFor,describe,setEngineMode,fallbackContext,compatibleKey,setPianoBank,setContextPianoBank,downloadPianoBank,prepare,prepareScore,prepareRender,presetFor,wait,activeBank,play,estimateTone,analysisReady,preload,qualityStats,preflight};
 })();
-</script><link rel="stylesheet" href="ensemble-mix.css?v=1.1.136"><script src="ensemble-mix.js?v=1.1.159"></script><script src="pianist-role.js?v=1.1.81"></script><script src="wind-free.js?v=1.1.213"></script><link rel="stylesheet" href="piano-free.css?v=1.1.152"><script src="piano-free.js?v=1.1.223"></script><link rel="stylesheet" href="piano-arcade.css?v=1.1.216"><script src="piano-arcade.js?v=1.1.237"></script><link rel="stylesheet" href="arcade-compact-editor.css?v=1.1.129"><script src="arcade-compact-editor.js?v=1.1.137"></script><link rel="stylesheet" href="recital-recordings.css?v=1.1.79"><script src="recital-recordings.js?v=1.1.79"></script><link rel="stylesheet" href="device-backup.css?v=1.1.74"><script src="catalog-store.js?v=1.1.117"></script><script src="device-backup.js?v=1.1.185"></script><script>window.PracticaAppReady=(async () => {
+</script><link rel="stylesheet" href="ensemble-mix.css?v=1.1.136"><script src="ensemble-mix.js?v=1.1.159"></script><script src="pianist-role.js?v=1.1.81"></script><script src="wind-free.js?v=1.1.213"></script><link rel="stylesheet" href="piano-free.css?v=1.1.152"><script src="piano-free.js?v=1.1.223"></script><link rel="stylesheet" href="piano-arcade.css?v=1.1.216"><script src="piano-arcade.js?v=1.1.240"></script><link rel="stylesheet" href="arcade-compact-editor.css?v=1.1.129"><script src="arcade-compact-editor.js?v=1.1.137"></script><link rel="stylesheet" href="recital-recordings.css?v=1.1.79"><script src="recital-recordings.js?v=1.1.79"></script><link rel="stylesheet" href="device-backup.css?v=1.1.74"><script src="catalog-store.js?v=1.1.117"></script><script src="device-backup.js?v=1.1.185"></script><script>window.PracticaAppReady=(async () => {
 'use strict';
 const $=id=>document.getElementById(id);
 const qa=(q,root=document)=>[...root.querySelectorAll(q)];
@@ -7901,14 +7915,15 @@ const writtenHarmonyCache=new Map();let harmonyPreviewNodes=[],harmonyPreviewEpo
 async function loadWrittenHarmony(p){
  if(!p?.notation||!window.PracticaWrittenHarmony)return;
  const old=writtenHarmonyCache.get(p.id);if(old?.piece===p)return;
- let chords=[];try{const o=await originalForScore(p),bytes=o?.bytes,notation=p.navigation?.writtenNotation||p.notation;if(bytes&&o?.format==='musicxml'){chords=PracticaWrittenHarmony.read(new DOMParser().parseFromString(new TextDecoder().decode(bytes),'application/xml'),notation.measureStarts,notation.end);if(p.navigation)chords=PracticaWrittenHarmony.expand(chords,p.navigation.route);}}catch{}
- writtenHarmonyCache.set(p.id,{piece:p,chords});while(writtenHarmonyCache.size>30)writtenHarmonyCache.delete(writtenHarmonyCache.keys().next().value);
+ let chords=[],byPart=new Map();try{const o=await originalForScore(p),bytes=o?.bytes,notation=p.navigation?.writtenNotation||p.notation,H=PracticaWrittenHarmony;if(bytes&&o?.format==='musicxml'){const doc=new DOMParser().parseFromString(new TextDecoder().decode(bytes),'application/xml');chords=H.read(doc,notation.measureStarts,notation.end);for(const q of doc.querySelectorAll('score-partwise > part')){const id=q.getAttribute('id'),local=H.read(doc,notation.measureStarts,notation.end,id),off=H.suppressedRanges(doc,notation.measureStarts,notation.end,id);byPart.set(id,{chords:p.navigation?H.expand(local,p.navigation.route):local,suppressed:p.navigation?H.expandRanges(off,p.navigation.route):off});}if(p.navigation)chords=H.expand(chords,p.navigation.route);}}catch{}
+ writtenHarmonyCache.set(p.id,{piece:p,chords,byPart});while(writtenHarmonyCache.size>30)writtenHarmonyCache.delete(writtenHarmonyCache.keys().next().value);
 }
 function harmonyPrefs(p){return PracticaWrittenHarmony.setting(instrumentPrefs(preferenceInstrument).writtenHarmony?.[p.id]);}
 function saveHarmonyPrefs(p,value){const prefs=instrumentPrefs(preferenceInstrument),all={...(prefs.writtenHarmony||{}),[p.id]:value};prefs.writtenHarmony=PracticaWrittenHarmony.prefs(all);userStore.setPrefs(currentUser.id,preferenceInstrument,prefs);}
 function harmonyAvailable(p){return !!writtenHarmonyCache.get(p?.id)?.chords?.some(c=>Number.isInteger(c.root));}
 function practiceHarmonyChords(p,chords){return Number.isInteger(p?.practicePianoDelta)?chords?.map(c=>Number.isInteger(c.root)?{...c,root:((c.root+p.practicePianoDelta)%12+12)%12}:c):chords;}
-function writtenPedalSpec(p,limit=Infinity){const chords=practiceHarmonyChords(p,writtenHarmonyCache.get(p?.id)?.chords);if(!chords?.some(c=>Number.isInteger(c.root))||!p.notation)return null;const original=p.tracks.filter(t=>!t.pianoHand&&!t.compositeTrack&&!t.reduction&&!t.percussion),piano=original.filter(t=>t.soundInstrument==='piano');return {chords,starts:p.notation.measureStarts,end:p.notation.end,limit,sounding:(piano.length?piano:original).flatMap(t=>t.notes||[])};}
+function writtenPedalSpec(p,limit=Infinity,partId=null){const cache=writtenHarmonyCache.get(p?.id);if(!cache||!p.notation)return null;const original=p.tracks.filter(t=>!t.pianoHand&&!t.compositeTrack&&!t.reduction&&!t.percussion),piano=original.filter(t=>t.soundInstrument==='piano'),ids=[...new Set(piano.map(t=>t.xmlPart).filter(Boolean))];if(!partId&&ids.length===1)partId=ids[0];if(!partId&&ids.length>1)return null;const local=partId&&cache.byPart?.get(partId),chords=practiceHarmonyChords(p,(ids.length>1?local?.chords:local?.chords?.length?local.chords:cache.chords)||[]),suppressed=local?.suppressed||[];if(!chords.some(c=>Number.isInteger(c.root))&&!suppressed.length)return null;return {chords,suppressed,starts:p.notation.measureStarts,end:p.notation.end,limit,sounding:(piano.length?piano.filter(t=>!partId||t.xmlPart===partId):original).flatMap(t=>t.notes||[])};}
+function writtenPedalSpecs(p,limit=Infinity){return Object.fromEntries([...new Set(p?.tracks?.filter(t=>t.soundInstrument==='piano'&&t.xmlPart).map(t=>t.xmlPart)||[])].map(id=>[id,writtenPedalSpec(p,limit,id)]).filter(([,v])=>v));}
 function harmonyPlan(p,index,selected,options,{offset=0,limit=Infinity,ceilingTranspose=0}={}){
  const raw=writtenHarmonyCache.get(p.id), H=window.PracticaWrittenHarmony;if(!raw||!H||!options.enabled)return [];
  const sounding=p.tracks.filter(t=>!t.pianoHand&&!t.compositeTrack&&!t.reduction).flatMap(t=>t.notes||[]);
@@ -7955,7 +7970,8 @@ function syncHarmonyControls(){
  harmonyControl={host,piece,flow:flowMode};buildHarmonyControls(host,piece,{liveToggle:player,busy:()=>!!session||!!hearing||!!preparingIntroStart||guidePreparing||playerPreparing,preview:(options,b)=>{const [offset,limit]=segment==='all'?[0,Infinity]:writtenBounds(Number(segment));previewHarmony(piece,harmonyPlan(piece,part,piece.tracks[part].notes,options,{offset,limit,ceilingTranspose:Number($('transpose').value)||0}),flowMode==='player'?playerClock():flowMode==='recital'?originalClock():lessonClock(currentBpm(),false),b);},change:toggleChanged=>{if(player){if(toggleChanged&&(hearing||playerPreparing))jumpPlayer(playerCurrent(),true);else syncPlayer();}else{syncAccompaniment();syncTempo();}}});
 }
 function arcadeHarmony(p,chart,index){
- if(p.arcadeMidiNative||!harmonyAvailable(p))return chart;
+ if(p.arcadeMidiNative)return chart;
+ chart={...chart,writtenHarmony:writtenPedalSpec(p),writtenHarmonies:writtenPedalSpecs(p)};if(!harmonyAvailable(p))return chart;
  const selected=chart.notes.map(n=>({midi:n.midi,beat:chart.clock.beatAt(n.at),duration:chart.clock.beatAt(n.end)-chart.clock.beatAt(n.at)}));
  const make=options=>harmonyPlan(p,index,selected,options,{limit:chart.endBeat});
  return {...chart,writtenHarmony:writtenPedalSpec(p),harmonyId:p.id,harmony:()=>make(harmonyPrefs(p)),harmonyControls:host=>buildHarmonyControls(host,p,{preview:(opts,b)=>previewHarmony(p,make(opts),chart.clock,b)}),stopHarmonyPreview};
@@ -7994,7 +8010,7 @@ function accompanimentEvents(options={}){
   let trackCoverage=null;
   if(piano&&trackExplicit&&segment!=='all'){const whole=E.prepare(tracks,0,Infinity).map(n=>({...n,duration:n.writtenDuration})),wholeEnd=piece.tracks[part].notes.reduce((m,n)=>Math.max(m,n.beat+n.duration),whole.reduce((m,n)=>Math.max(m,n.beat+n.duration),0));
    const c=E.pedalCoverage(whole,{clock:originalClock(),endBeat:wholeEnd,pedals:trackPedals,explicitPedal:trackExplicit});trackCoverage={...c,blocked:c.blocked.map(([a,b])=>[a-offset,b-offset])};}
-  ensembleOptions.set(id,{trackIds,piano,pedals:trackPedals,explicitPedal:trackExplicit,coverageOverride:trackCoverage});
+  ensembleOptions.set(id,{trackIds,piano,pedals:trackPedals,explicitPedal:trackExplicit,coverageOverride:trackCoverage,writtenHarmony:piano?writtenPedalSpec(piece,end-offset,tracks[0].xmlPart||null):null});
  }
  const metricClock=flowMode==='player'||flowMode==='recital'||freeBackingActive()?expressionClock(clock,offset):clock;
  const voiced=E.express(events,{clock:metricClock,offset,explicitPedal,pedals,coverageOverride,coverageEndBeat:events.reduce((m,n)=>Math.max(m,n.beat+n.duration),coverageEndBeat),plan:PulsoPlayback.plan,ensembleOptions,phrasing:flowMode==='player'||freeBackingActive(),melodyAnalysis:flowMode==='player'?analysis:null,writtenHarmony:writtenPedalSpec(piece,end-offset),enabled:window.PracticaOutput?.get?.().expressive!==undefined||safeGet(flowMode==='player'?'playerExpressive':'expressiveAccompaniment',true)!==false});
@@ -8810,7 +8826,7 @@ function midiError(e){return e?.name==='NotAllowedError'||e?.name==='SecurityErr
 function getAudio(make=true){
  if(make)globalThis.PracticaOutput?.applySession();
  if(audio?.state==='closed'&&make)audio=null;
- if(!audio&&make){const C=window.AudioContext||window.webkitAudioContext;if(C){try{audio=new C();const ctx=audio;ctx.addEventListener?.('statechange',()=>{if(audio!==ctx||!hearing||ctx.state==='running')return;stopGuide(true);status('Audio interrumpido · pulsa Reproducir para continuar.');tell('Se ha interrumpido el audio. Pulsa Reproducir para continuar.');});}catch{}}}
+ if(!audio&&make){const C=window.AudioContext||window.webkitAudioContext;if(C){try{audio=new C();const ctx=audio;ctx.addEventListener?.('statechange',()=>{if(audio!==ctx||!hearing||ctx.state==='running')return;interruptGuideClock(ctx,false);});}catch{}}}
  return audio
 }
 function now(){return audio?.currentTime??performance.now()/1000}
@@ -8865,7 +8881,7 @@ function songAnalysisKey(p){
  // Saved edits keep the repertoire id; include the actual event, tempo,
  // instrument and mix content so edited/imported songs cannot reuse stale gain.
  const tracks=[...(p?.tracks||[]),...(p?.playbackOnlyTracks||[])];
- return [p?.id,p?.playbackRevision,p?.notationStorageId,PracticaOutput.fingerprint([p?.bpm,p?.tempi,p?.meters,p?.songMix,tracks.map(t=>[t.id,t.xmlPart,t.xmlStaff,t.soundInstrument,t.timbre,t.transpose,t.channelLevel,t.playbackPedals,t.tempi,t.notes?.map(n=>[n.beat,n.duration,n.midi,n.voice,n.staff,n.expr,n.playback])])])].join('|');
+ return [p?.id,p?.playbackRevision,p?.notationStorageId,PracticaOutput.fingerprint([p?.bpm,p?.tempi,p?.meters,p?.songMix,[...(writtenHarmonyCache.get(p?.id)?.byPart||new Map())].map(([id,v])=>[id,v.suppressed]),tracks.map(t=>[t.id,t.xmlPart,t.xmlStaff,t.soundInstrument,t.timbre,t.transpose,t.channelLevel,t.playbackPedals,t.tempi,t.notes?.map(n=>[n.beat,n.duration,n.midi,n.voice,n.staff,n.expr,n.playback])])])].join('|');
 }
 function normalizationKey(prefix,extra=''){
  const sound=PracticaOutput.get();
@@ -9224,6 +9240,7 @@ async function syncScreen(){
 }
 function listenTick(){
  const h=hearing;if(!h||flowMode!=='player'&&!h.freeBacking)return;
+ if(!watchGuideClock(h))return;
  const hidden=!h.freeBacking&&document.hidden&&$('listenBackground').checked;
  h.lookAhead=hidden?5:h.normalAhead;
  try{
@@ -9406,20 +9423,100 @@ if(typeof window==='object')window.PracticaVideoBridge=Object.freeze({selection:
 function boundedGuideStartup(promise,ms,fallback){
  let timer;return Promise.race([Promise.resolve(promise).catch(()=>fallback),new Promise(resolve=>{timer=setTimeout(()=>resolve(fallback),ms)})]).finally(()=>clearTimeout(timer));
 }
-async function resumeGuideAudio(a){
- if(a.state==='running')return true;
- try{return await boundedGuideStartup(Promise.resolve(a.resume()).then(()=>a.state==='running'),2000,false)}catch{return false}
+// WebKit may report a running AudioContext while its rendering clock is frozen
+// after an interruption. Only a listening transport owns this recovery path;
+// never replace a context used by a scored practice/recording/Arcade take.
+const staleGuideContexts=new WeakSet();let guideInterruption=null;
+function rememberGuideInterruption(){
+ if(!audio||!hearing&&!guidePreparing&&!playerPreparing)return;
+ if(guideInterruption?.context===audio)return;
+ guideInterruption={context:audio,at:audio.currentTime,stamp:performance.now()};
 }
-async function guide(){
+function guideClockSuspect(a){
+ const marker=guideInterruption;
+ return !!(a&&marker?.context===a&&a.state==='running'&&Number.isFinite(marker.at)&&
+  a.currentTime<marker.at+.008&&performance.now()-marker.stamp>=160);
+}
+function guideAudioForGesture(){
+ const a=audio;
+ if(a&&!session&&!hearing&&!guidePreparing&&!playerPreparing&&(staleGuideContexts.has(a)||guideClockSuspect(a))){
+  stopHarmonyPreview();clearKeys();audio=null;guideInterruption=null;
+  try{globalThis.PracticaMSBasic?.cancel?.(a)}catch{}
+  try{Promise.resolve(a.close()).catch(()=>{})}catch{}
+ }
+ return getAudio();
+}
+function interruptGuideClock(a,stalled=true){
+ if(!a||audio!==a||!hearing)return;
+ if(stalled)staleGuideContexts.add(a);else rememberGuideInterruption();
+ if(flowMode==='player')jumpPlayer(transportBeatNow(),false);else pauseGuide();
+ status('Audio interrumpido · pulsa Reproducir para continuar.');tell('Se ha interrumpido el audio. Pulsa Reproducir para continuar.');
+}
+function watchGuideClock(h){
+ const a=audio;if(!a||h!==hearing)return false;
+ const stamp=performance.now(),at=a.currentTime;
+ if(document.hidden){h.clockWatch=null;return true;}
+ const last=h.clockWatch;
+ if(!last||at>=last.at+.008){
+  h.clockWatch={at,stamp};
+  if(guideInterruption?.context===a&&at>=guideInterruption.at+.008)guideInterruption=null;
+  return true;
+ }
+ if(stamp-last.stamp>=1600){interruptGuideClock(a);return false;}
+ return true;
+}
+function reconcileGuideClock(){
+ if(document.hidden)return;
+ const marker=guideInterruption;
+ // The context can render a few final frames after visibilitychange. Use
+ // its latest foreground sample as well as the pre-lock sample.
+ if(marker?.context===audio&&audio?.state==='running'&&audio.currentTime>=marker.at+.008)
+  guideInterruption={context:audio,at:audio.currentTime,stamp:performance.now()};
+ if(!hearing)return;
+ // A cancelled or throttled animation callback must not leave the score
+ // behind a surviving audio clock after returning to the foreground.
+ if(raf)cancelAnimationFrame(raf);raf=0;ensureAnim();
+ if(audio?.state!=='running'){interruptGuideClock(audio,false);return;}
+ hearing.clockWatch={at:audio.currentTime,stamp:performance.now()};
+}
+async function resumeGuideAudio(a){
+ if(!a||a.state==='closed')return false;
+ const initial=Number(a.currentTime);
+ let activated=a.state==='running';
+ try{if(!activated)activated=await boundedGuideStartup(Promise.resolve(a.resume()).then(()=>a.state==='running'),2000,false);}catch{}
+ if(activated&&Number.isFinite(initial)){
+  const deadline=performance.now()+800;
+  do{
+   if(a.state==='running'&&a.currentTime>=initial+.008){
+    if(guideInterruption?.context===a)guideInterruption=null;
+    return true;
+   }
+   if(a.state==='closed'||document.hidden)break;
+   await new Promise(resolve=>setTimeout(resolve,35));
+  }while(performance.now()<deadline);
+ }
+ if(!document.hidden&&audio===a)staleGuideContexts.add(a);
+ return false;
+}
+async function guide(recovery=false){
  if(hearing||guidePreparing||playerPreparing){if(flowMode==='player')stopGuide();else pauseGuide();return} if(session||!notes.length)return;
- const a=getAudio();if(!a){tell('Este navegador no puede reproducir la guía.');return}
+ const a=guideAudioForGesture();if(!a){tell('Este navegador no puede reproducir la guía.');return}
  const activation=resumeGuideAudio(a); // invoke resume inside the Play gesture, before rendering or storage waits
  const request=++timbreGuideRequest, wanted=PulsoTimbres.current;
  const isPlayer=flowMode==='player',free=freeBackingActive();
  if(isPlayer){playerPreparing=true;syncPlayer();showTarget()}else{guidePreparing=true;updateTransport()}
  let startingMidiOut=null,startingNodes=[];
  try{
- if(!await activation)throw Error('No se pudo reactivar el audio. Pulsa Reproducir de nuevo.');
+ if(!await activation){
+  if(request!==timbreGuideRequest)return;
+  // A very fast tap after unlocking may precede the foreground watchdog.
+  // If the click still owns transient activation, retry the proven-dead
+  // context once now; on older Safari an explicit second tap is safer.
+  if(recovery!==true&&staleGuideContexts.has(a)&&navigator.userActivation?.isActive===true&&!document.hidden){
+   playerPreparing=guidePreparing=false;return guide(true);
+  }
+  throw Error('No se pudo reactivar el audio. Pulsa Reproducir de nuevo.');
+ }
  if(request!==timbreGuideRequest)return;
  if(free){
   const until=performance.now()+20000;let readiness=PulsoEngrave.readiness(piece,part);
@@ -9427,7 +9524,7 @@ async function guide(){
   while(readiness==='pending'&&performance.now()<until){await new Promise(r=>setTimeout(r,90));if(request!==timbreGuideRequest)return;readiness=PulsoEngrave.readiness(piece,part);}
   if(readiness!=='ready')throw Error('No se pudo preparar la partitura. Reintenta antes de tocar con acompañamiento.');
  }
- if(isPlayer&&nativeMSBasicWanted()){try{await startNativeMSBasic(a,request);return;}catch(error){if(request!==timbreGuideRequest)return;console.warn('Práctica: escucha nativa no disponible; se utiliza MS Basic compatible.',error);nativeAudioFailedPiece=piece;PulsoTimbres.fallbackContext(a);nativeAudioPending=null;nativeAudioResolved=null;status('Preparando MS Basic compatible…');tell('Se usará MS Basic compatible: no se pudo preparar la interpretación original.');}}
+ if(isPlayer&&nativeMSBasicWanted()){try{await startNativeMSBasic(a,request);return;}catch(error){if(request!==timbreGuideRequest)return;if(staleGuideContexts.has(a))throw error;console.warn('Práctica: escucha nativa no disponible; se utiliza MS Basic compatible.',error);nativeAudioFailedPiece=piece;PulsoTimbres.fallbackContext(a);nativeAudioPending=null;nativeAudioResolved=null;status('Preparando MS Basic compatible…');tell('Se usará MS Basic compatible: no se pudo preparar la interpretación original.');}}
 
  const offset=segment==='all'?0:writtenBounds(Number(segment))[0];
  const ensemblePlayer=isPlayer&&window.PracticaEnsemble?.isEnsemble(piece);
@@ -9451,7 +9548,7 @@ async function guide(){
  if(request!==timbreGuideRequest)return;
  if(session||hearing||wanted!==PulsoTimbres.current){playerPreparing=guidePreparing=false;updateTransport();syncPlayer();return;}
  playerPausedBrowse=false;
- let from=isPlayer?playerBeat:guidePausedBeat??0;guidePausedBeat=null;timeBeat=from;
+ let from=isPlayer?playerBeat:guidePausedBeat??0;timeBeat=from;
  const loop=isPlayer&&playerLoop.enabled;
  if(loop&&(from<playerLoop.a||from>=playerLoop.b))from=playerLoop.a;
  else if(from>=fullEnd-.001)from=0;
@@ -9467,11 +9564,11 @@ async function guide(){
   }
   if(expressive?.eligible&&!playbackNotes.some(n=>n.playback?.measuredVelocity)&&(window.PracticaOutput?.get?.().expressive!==undefined||safeGet('playerExpressive',expressive.defaultEnabled)!==false)){
    const E=window.PracticaAccompaniment,metricClock=expressionClock({...tempoMap,secAt,beatAt},offset);
-   if(expressive.piano){const planned=E.harmonicPlan(events,{clock:metricClock,endBeat:limit,coverageEndBeat:expressive.endBeat,sourceNotes:playbackNotes,coverageOverride:expressive.coverage,offset,pedals:expressive.pedals,explicitPedal:expressive.explicitPedal,bass:playerBassPredicate(offset),allowSingleVoice:false,writtenHarmony:writtenPedalSpec(piece),shapeDynamics:true});
+   if(expressive.piano){const planned=E.harmonicPlan(events,{clock:metricClock,endBeat:limit,coverageEndBeat:expressive.endBeat,sourceNotes:playbackNotes,coverageOverride:expressive.coverage,offset,pedals:expressive.pedals,explicitPedal:expressive.explicitPedal,bass:playerBassPredicate(offset),allowSingleVoice:false,writtenHarmony:writtenPedalSpec(piece,limit,piece.tracks[part]?.xmlPart||null),shapeDynamics:true});
     events=planned.events;virtualSpans=planned.spans;
    }else if(!expressive.ensemble){events=E.expressivePass(events,{clock:metricClock,bass:()=>false,shapeDynamics:true});}
   }
-  if(!isPlayer&&!free){const metricClock=lessonClock(currentBpm(),false),pedals=instrumentId==='piano'?(selectedPlayerPedals(piece,part)||[]):[];events=PracticaAccompaniment.interpret(notes,{clock:{...metricClock,secAt,beatAt},endBeat:limit,offset,plan:PulsoPlayback.plan,groupOf:()=>({piano:instrumentId==='piano',pedals,explicitPedal:!!pedals.length,bass:playerBassPredicate(offset),allowSingleVoice:false})}).events;}
+  if(!isPlayer&&!free){const metricClock=lessonClock(currentBpm(),false),pedals=instrumentId==='piano'?(selectedPlayerPedals(piece,part)||[]):[];events=PracticaAccompaniment.interpret(notes,{clock:{...metricClock,secAt,beatAt},endBeat:limit,offset,plan:PulsoPlayback.plan,groupOf:()=>({piano:instrumentId==='piano',pedals,explicitPedal:!!pedals.length,bass:playerBassPredicate(offset),allowSingleVoice:false,writtenHarmony:writtenPedalSpec(piece,limit,piece.tracks[part]?.xmlPart||null)})}).events;}
   if(isPlayer&&playbackNotes.length)events=PracticaAccompaniment.phrasePass(events,{clock:expressionClock({...tempoMap,secAt,beatAt},offset),endBeat:fullEnd,sourceNotes:playbackNotes,bass:playerBassPredicate(offset),leadNotes:analysis?.melody});
   if(analysis?.gainFor)events=events.map(e=>{const g=analysis.gainFor(e.note);return g===1?e:{...e,songGain:(e.note.playback?.songGain??1)*g};});
   if(melodyRole)events=PracticaAccompaniment.mixPlayback(events,melodyRole.melody,secAt,e=>melodyRole.isBacking(e.note));
@@ -9533,7 +9630,7 @@ async function guide(){
  };
  const active=events.filter(e=>e.on<fromSec-1e-6&&e.end>fromSec);
  const nodes=startingNodes;for(const e of active)nodes.push(schedule(e,fromSec));
- playerPreparing=guidePreparing=false;
+ playerPreparing=guidePreparing=false;guidePausedBeat=null;
  const first=events.findIndex(e=>e.on>=fromSec-1e-6);
  hearing={freeBacking:free,start,outputStart:start+fromSec,audibleStarted:false,beatSec,secAt,beatAt,end,to,loop,nodes,events,schedule,midiOut,metro:!!(isPlayer&&playerMetroEnabled),tempoMap,nextClick:tempoMap?(from<1e-7?tempoMap.firstPulse:tempoMap.pulseAt(from-1e-6).next):null,idx:first<0?events.length:first,from,lookAhead:isPlayer||free?.85:.15,warm:rows=>PulsoTimbres.preload(a,warmEvents(rows)),warmAt:0};
  // Fill the Web Audio queue before rendering a large native score. A frame
@@ -9705,6 +9802,8 @@ function syncKeyStaffVisibility(geometry=null){
  const depth=parseFloat(getComputedStyle(k).getPropertyValue('--black-key-depth'))||62;
  const height=geometry?.height??key?.getBoundingClientRect().height??0;
  const freeHeight=height*(1-depth/100),middle=visibleKeys.has(60);
+ k.style.setProperty('--key-center-size',window.PracticaKeyStaff.centerLabelSize(whiteWidth)+'px');
+ k.style.setProperty('--key-center-space',window.PracticaKeyStaff.centerLabelHeight(whiteWidth)+'px');
  const clefsFor=m=>window.PracticaKeyStaff.choices(keyStaffContext,m);
  const sizing=window.PracticaKeyStaff.layout(whiteWidth,freeHeight,middle,names,innerWidth,innerHeight,[...visibleKeys.keys()],clefsFor);
  const available=instrumentId==='piano'&&!keyStaffPending&&document.body.dataset.pianoKeyboard==='true'&&!!key&&sizing.fits;
@@ -9716,7 +9815,7 @@ function syncKeyStaffVisibility(geometry=null){
  k.classList.toggle('show-key-staff',available&&wanted);
  if(available&&wanted)for(const [m,el] of visibleKeys){
   if(black(m))continue;
-  const clefs=clefsFor(m),signature=(clefs||[]).join(',')+'|'+sizing.frame.min+'|'+sizing.frame.height;let box=el.querySelector('.key-study-staff');
+  const clefs=clefsFor(m),signature=(clefs||[]).join(',')+'|'+JSON.stringify(sizing.frame);let box=el.querySelector('.key-study-staff');
   if(box?.dataset.clefs===signature)continue;
   if(!box){box=item('span','','key-study-staff');box.setAttribute('aria-hidden','true');el.querySelector('.key-study').prepend(box)}
   box.dataset.clefs=signature;box.innerHTML=window.PracticaKeyStaff.markup(m,clefs,sizing.frame);
@@ -9762,8 +9861,9 @@ function fitKeyboardLabels(){
  }else deck?.style.removeProperty('--piano-preview-natural-keys');
  const depth=parseFloat(getComputedStyle(k).getPropertyValue('--black-key-depth'))||62;
  const freeHeight=Math.max(0,(g.height-border)*(1-depth/100)-2);
- const fingerSize=Math.max(5,Math.min(22,g.whiteWidth*.82,freeHeight*.85)),withNameSize=Math.max(5,Math.min(fingerSize,freeHeight*.55));
- const fingerLabelSize=Math.max(3,Math.min(labelSize,freeHeight-withNameSize-2));
+ const studyHeight=Math.max(0,freeHeight-(visibleKeys.has(60)?window.PracticaKeyStaff?.centerLabelHeight(g.whiteWidth)||0:0));
+ const fingerSize=Math.max(5,Math.min(22,g.whiteWidth*.82,studyHeight*.85)),withNameSize=Math.max(5,Math.min(fingerSize,studyHeight*.55));
+ const fingerLabelSize=Math.max(3,Math.min(labelSize,studyHeight-withNameSize-2));
  for(const [key,value] of [['--key-finger-size',fingerSize],['--key-finger-with-name',withNameSize],['--key-finger-label',fingerLabelSize]])k.style.setProperty(key,value.toFixed(2)+'px');
  syncKeyStaffVisibility(g);
  // Recheck the rendered geometry after the layout has settled (rotation, viewport resize).
@@ -9783,7 +9883,7 @@ if(typeof ResizeObserver==='function')new ResizeObserver(()=>requestAnimationFra
 function renderKeyboard(){
  const k=$('keyboard');visibleKeys.clear();layout=[];const usedPitches=new Set(notes.map(n=>n.midi));
  const midis=Array.from({length:Math.min(keySpan()+1,128-base)},(_,i)=>base+i);
- const wc=midis.filter(m=>!black(m)).length;k.style.setProperty('--white-count',String(wc));
+ const wc=midis.filter(m=>!black(m)).length;k.style.setProperty('--white-count',String(wc));k.classList.toggle('has-middle-c',midis.includes(60));
  let wi=0;
  for(const m of midis){
   const dark=black(m), w=dark?.62/wc:1/wc, x=dark?wi/wc-w/2:wi/wc;
@@ -9791,8 +9891,8 @@ function renderKeyboard(){
  }
  k.replaceChildren(...layout.map(({m,x,w,dark})=>{
   const b=item('button','','pkey '+(dark?'black':'white'));b.type='button';b.dataset.midi=String(m);
-  if(!dark){const label=item('span',N[m%12],'key-name');label.setAttribute('aria-hidden','true');const study=item('span','','key-study');study.append(label);b.append(study)}
-  b.title=name(m);b.setAttribute('aria-label',name(m));b.classList.toggle('unused-register',!usedPitches.has(m));b.classList.toggle('middle-c',m===60);b.style.left=(x*100)+'%';b.style.width=(w*100)+'%';
+  if(!dark){const label=item('span',N[m%12],'key-name');label.setAttribute('aria-hidden','true');const study=item('span','','key-study');study.append(label);b.append(study);if(m===60){const center=item('span','Centro','key-center-label');center.setAttribute('aria-hidden','true');b.append(center)}}
+  const keyTitle=name(m)+(m===60?' · Do central':'');b.title=keyTitle;b.setAttribute('aria-label',keyTitle);b.classList.toggle('unused-register',!usedPitches.has(m));b.classList.toggle('middle-c',m===60);b.style.left=(x*100)+'%';b.style.width=(w*100)+'%';
   if(pressedKeyHands.has(m)){b.dataset.pressedHand=pressedKeyHands.get(m);b.classList.add('down')}visibleKeys.set(m,b);return b
  }));
  $('octText').textContent=name(base);
@@ -10617,7 +10717,7 @@ function animate(stamp=performance.now()){
  }
  const t=now();
  if(hearing){
-   const h=hearing,audible=audibleNow();
+   const h=hearing;if(!watchGuideClock(h))return;const audible=audibleNow();
    h.audibleStarted=audible>=h.outputStart;
    timeBeat=playbackPosition(h,audible);
    try{if(h.metro)advancePlayerClicks(h,t);advancePlayerAudio(h,t)}catch(error){console.warn('Práctica: se interrumpió la programación del audio.',error);stopGuide(true);status('Audio interrumpido · pulsa Reproducir para continuar.');tell('Se interrumpió el audio. Pulsa Reproducir para continuar.');return;}
@@ -13408,7 +13508,7 @@ function applyPracticeKey(){
 }
 $('practiceToC').onchange=applyPracticeKey;
 $('sourceKey').onchange=applyPracticeKey;
-$('adaptationExport').onclick=async()=>{try{const p=piece,i=part,source=await PulsoEngrave.adaptationSource(p,i);if(!['musicxml','midi'].includes(source.format))throw Error('No se pudo preparar la edición adaptada');const a=document.createElement('a'),url=URL.createObjectURL(new Blob([source.bytes],{type:source.format==='midi'?'audio/midi':'application/vnd.recordare.musicxml+xml'}));a.href=url;a.download=(p.title+' - '+instrumentName()).replace(/[\\/:*?"<>|]/g,'_')+(source.format==='midi'?'.mid':'.musicxml');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}catch(e){tell(e.message||'No se pudo exportar la adaptación')}};
+$('adaptationExport').onclick=async()=>{try{const p=piece,i=part,source=await PulsoEngrave.adaptationSource(p,i);if(!['musicxml','midi'].includes(source.format))throw Error('No se pudo preparar la edición adaptada');const bytes=source.format==='musicxml'?new TextEncoder().encode(PracticaWrittenHarmony.stripAutoPedal(new TextDecoder().decode(source.bytes))):source.bytes,a=document.createElement('a'),url=URL.createObjectURL(new Blob([bytes],{type:source.format==='midi'?'audio/midi':'application/vnd.recordare.musicxml+xml'}));a.href=url;a.download=(p.title+' - '+instrumentName()).replace(/[\\/:*?"<>|]/g,'_')+(source.format==='midi'?'.mid':'.musicxml');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}catch(e){tell(e.message||'No se pudo exportar la adaptación')}};
 $('track').addEventListener('change',()=>{const next=Number($('track').value),base=practiceOriginal.get(piece)||piece,v=base.reduction?.variants?.[next-base.reduction.index];if(v?.shift!=null&&v.shift%12!==0&&!window.confirm(reductionNotice(piece,next)+' ¿Usar esta adaptación?')){$('track').value=String(part);return;}const keepKey=instrumentId==='piano'&&practiceOriginal.has(piece),keyChoice=$('sourceKey').value;cancelSession();stopGuide();piece=base;part=next;segment='all';resetPracticeKey();if(keepKey){$('practiceToC').checked=true;$('sourceKey').value=keyChoice;applyPracticeKey();return;}if(piece.reduction){const msg=reductionNotice(piece,next);$('reductionNotice').textContent=msg;$('reductionNotice').hidden=!msg;$('adaptationExport').hidden=!piece.tracks[part]?.reduction;}prepNotes()});
 $('bpm').addEventListener('input',syncTempo);
 $('bpm').addEventListener('change',()=>{$('bpm').value=currentBpm();syncTempo()});
@@ -13491,9 +13591,9 @@ function interruptPerformance(){
  if(flowMode==='player'&&(hearing||playerPreparing))jumpPlayer(transportBeatNow(),false);
  else if(hearing||guidePreparing)pauseGuide();
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMicTest();hiddenSince=Date.now();if($('tunerDialog').open&&tunerMic)pauseTuner();if(flowMode==='player'&&$('listenBackground').checked)listenTick();else interruptPerformance()}else{syncScreen();if(hearing&&flowMode==='player')listenTick();if(hiddenSince&&Date.now()-hiddenSince>=tuningIdleMs)seenWind.clear();showPerformancePause();}});
-addEventListener('pageshow',e=>{if(e.persisted){seenWind.clear();showPerformancePause();}});
-addEventListener('pagehide',()=>{stopMicTest();stopTuner();interruptPerformance();midiOutputUI?.router.stop()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){rememberGuideInterruption();stopMicTest();hiddenSince=Date.now();if($('tunerDialog').open&&tunerMic)pauseTuner();if(flowMode==='player'&&$('listenBackground').checked)listenTick();else interruptPerformance()}else{syncScreen();reconcileGuideClock();if(hearing&&flowMode==='player')listenTick();if(hiddenSince&&Date.now()-hiddenSince>=tuningIdleMs)seenWind.clear();showPerformancePause();}});
+addEventListener('pageshow',e=>{reconcileGuideClock();if(e.persisted){seenWind.clear();showPerformancePause();}});
+addEventListener('pagehide',()=>{rememberGuideInterruption();stopMicTest();stopTuner();interruptPerformance();midiOutputUI?.router.stop()});
 if(typeof ResizeObserver==='function')new ResizeObserver(()=>requestAnimationFrame(rescale)).observe($('canvasBox'));else addEventListener('resize',rescale);
 // Profile-specific mic sensitivity. The test only reads the local level and
 // cannot create a score. A pending permission request is cancelled on close.
@@ -13884,9 +13984,10 @@ function setupPortableBooks(){
   if(busy)return;busy=true;
   try{const p=pieces.find(x=>x.id===id);if(!p)throw Error('No se encuentra la partitura.');
    const source=await storedSource(p);if(source.format==='internal')throw Error('Esta partitura tiene formato interno. Usa Exportar lección.');
-   if(source.format==='musicxml'&&new TextDecoder().decode(source.bytes).includes('practica-created-score-v1')){download(scoreMetadata.projectBytes(source.bytes,p),safeFile(p.title)+'.musicxml','application/vnd.recordare.musicxml+xml');tell('Partitura creada exportada con sus datos actualizados.');}
-   else if(source.originalFile?.bytes?.length){download(source.originalFile.bytes,source.originalFile.name,'application/octet-stream');tell('Archivo original exportado sin cambios.');}
-   else{const ext=source.format==='midi'?'.mid':'.musicxml';download(source.bytes,safeFile(p.title)+ext,'application/octet-stream');tell('Se ha exportado la fuente guardada. El archivo bruto de esta importación anterior no se conservó.');}
+   const cleanAutoPedal=bytes=>{const x=new TextDecoder().decode(bytes);return x.includes('data-practica-auto-pedal-off')?new TextEncoder().encode(PracticaWrittenHarmony.stripAutoPedal(x)):bytes};
+   if(source.format==='musicxml'&&new TextDecoder().decode(source.bytes).includes('practica-created-score-v1')){download(cleanAutoPedal(scoreMetadata.projectBytes(source.bytes,p)),safeFile(p.title)+'.musicxml','application/vnd.recordare.musicxml+xml');tell('Partitura creada exportada con sus datos actualizados.');}
+   else if(source.originalFile?.bytes?.length){download(/\.(musicxml|xml)$/i.test(source.originalFile.name)?cleanAutoPedal(source.originalFile.bytes):source.originalFile.bytes,source.originalFile.name,'application/octet-stream');tell('Archivo original exportado sin cambios.');}
+   else{const ext=source.format==='midi'?'.mid':'.musicxml';download(source.format==='musicxml'?cleanAutoPedal(source.bytes):source.bytes,safeFile(p.title)+ext,'application/octet-stream');tell('Se ha exportado la fuente guardada. El archivo bruto de esta importación anterior no se conservó.');}
   }catch(e){tell(e.message||'No se pudo exportar el original.')}finally{busy=false}
  }
  function uniqueBookName(state,wanted){const names=new Set(state.folders.filter(f=>!f.parent).map(f=>org.norm(f.name)));if(!names.has(org.norm(wanted)))return wanted;for(let i=2;i<1000;i++){const suffix=' ('+i+')',candidate=wanted.slice(0,80-suffix.length)+suffix;if(!names.has(org.norm(candidate)))return candidate}throw Error('No se pudo asignar un nombre independiente al libro.');}
@@ -14123,7 +14224,7 @@ await PulsoTimbres.prepareScore(a,[...keys],{ensemble:true,onProgress:f=>report(
 ensureCurrent();report(90);if(!await PracticaMSBasic.prepareMidi(a))throw Error('MIDI no disponible.');return;}catch(e){ensureCurrent();return offline(Math.min(90,completed));}}const keys=new Set(['piano',...[...(c?.backing||[]),...(c?.continuations||[]).map(t=>t.source),...(c?.autoMelody||[])] .filter(n=>!n.mixMuted&&(n.timbre||n.percussion)).map(n=>n.timbre||'drums')]);await PulsoTimbres.prepareScore(a,[...keys],{ensemble:!!c?.ensemble});await PulsoTimbres.analysisReady(a,[...keys]);},prepareVolume:(a,c,queue)=>{
  if(c.nativeMidi){PracticaOutput.livePerformance(a);return;}
  const mixed=PracticaArcade.mixArcadeBacking(queue,c.notes);for(let i=0;i<queue.length;i++)queue[i]=mixed[i];
- const key=['arcade-mix-v2',c.code,profileInstrument,PulsoTimbres.pianoBank,PulsoTimbres.engineMode,c.ensemble?'ensemble':'piano',$('arcadeExpressiveBacking').checked?'expressive':'written',queue.filter(e=>e.note.harmonized).length?JSON.stringify(harmonyPrefs({id:c.harmonyId})):null,PracticaOutput.fingerprint([queue.map(e=>[e.on,e.end,e.note.midi,e.note.mixVolume,e.note.mixMuted,e.note.playback,e.gain]),c.notes.map(n=>[n.beat,n.duration,n.midi,n.playback,n.mixMuted,n.mixVolume])]),PracticaOutput.get().expressive,PracticaOutput.get().pedalMode].join('|');
+ const key=['arcade-mix-v3-pedal',c.code,profileInstrument,PulsoTimbres.pianoBank,PulsoTimbres.engineMode,c.ensemble?'ensemble':'piano',$('arcadeExpressiveBacking').checked?'expressive':'written',queue.filter(e=>e.note.harmonized).length?JSON.stringify(harmonyPrefs({id:c.harmonyId})):null,PracticaOutput.fingerprint([c.writtenHarmony?.suppressed,Object.entries(c.writtenHarmonies||{}).map(([k,v])=>[k,v.suppressed]),queue.map(e=>[e.on,e.end,e.note.midi,e.note.mixVolume,e.note.mixMuted,e.note.playback,e.gain]),c.notes.map(n=>[n.beat,n.duration,n.midi,n.playback,n.mixMuted,n.mixVolume])]),PracticaOutput.get().expressive,PracticaOutput.get().pedalMode].join('|');
  // Actual expressive envelope/mix, plus fixed headroom for live piano
  // keys and countdown. No score/judgement or Arcade timing changes.
  const estimate=(e,k)=>{const n=e.note,role=PracticaArcade.audioRole(k,n),expr=n.mixVolume!=null?{...e,gain:Math.max(.0001,e.gain*n.mixVolume/100)}:e;return PulsoTimbres.estimateTone(a,{midi:n.midi,on:e.on,end:e.end,kind:role.kind,timbre:role.timbre,expression:expr,percussion:role.percussion,velocity:n.playback?.velocity??79,volume:n.mixVolume??100});};
@@ -14211,7 +14312,7 @@ function openSimplePlayer(start){
    }
    await loadWrittenHarmony(score);
    const first=rows[0],timing=rows.length===1&&first?.tempi?{...score,tempi:first.tempi,bpm:first.bpm||score.bpm}:score;
-   return {rows,clock:PulsoTimeline.timeline(timing),end:score.notation?.end||0,authoredTempo:PracticaOutput.get().expressive?await playerAuthoredTempo(score):false,writtenHarmony:writtenPedalSpec(score),mixed:!!score.songMix||rows.some(t=>t.channelLevel!=null),analysisKey:'simple|'+PracticaAccompaniment.PHRASE_VERSION+'|'+songAnalysisKey(score)+'|'+PracticaOutput.get().expressive+'|'+PracticaOutput.get().pedalMode};
+   return {rows,clock:PulsoTimeline.timeline(timing),end:score.notation?.end||0,authoredTempo:PracticaOutput.get().expressive?await playerAuthoredTempo(score):false,writtenHarmony:writtenPedalSpec(score),writtenHarmonies:writtenPedalSpecs(score),mixed:!!score.songMix||rows.some(t=>t.channelLevel!=null),analysisKey:'simple|'+PracticaAccompaniment.PHRASE_VERSION+'|'+songAnalysisKey(score)+'|'+PracticaOutput.get().expressive+'|'+PracticaOutput.get().pedalMode};
   }
  });
 }

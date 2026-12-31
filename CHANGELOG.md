@@ -1,3 +1,10 @@
+## 1.1.240
+
+- Pedal interpretativo compartido en editor, práctica, reproductores y Arcade; visualización diferenciada y exclusiones por compás conservando la notación y las indicaciones escritas.
+- Recuperación del reloj de audio tras bloquear o reactivar la pantalla, conservando el punto de escucha.
+- Vista previa MuseScore compatible con cifrados de inversión; desplazamiento continuo de cursor y pentagrama con interpolación musical.
+- Guías del teclado con referencia al do central y rangos de claves continuos; orden derecha–izquierda de las pistas de piano.
+
 ## 1.1.239
 
 - Páginas y sistemas editables con zoom, orden instrumental, texto de tempo, calderones, cifrados y formato de impresión de piano.

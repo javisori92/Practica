@@ -134,7 +134,12 @@ function ornamentEvents(chart,n,plan,at){
 // but the player always hears a piano, including linked and compact notes.
 function linkedPlaybackPlan(chart,plan){
  const sources=(chart.notes||[]).flatMap(n=>n.linkedSources||[]);
- return sources.length?plan(sources.slice().sort((a,b)=>a.beat-b.beat||a.midi-b.midi),chart.clock.secAt,chart.endBeat):[];
+ if(!sources.length)return [];
+ const base=plan(sources.slice().sort((a,b)=>a.beat-b.beat||a.midi-b.midi),chart.clock.secAt,chart.endBeat);if(chart.nativeMidi)return base;
+ // Analyze the actual original piano voices together, but retain only the
+ // envelopes for the linked attacks. The judge still owns whether they sound.
+ const unique=[...new Set([...(chart.backing||[]),...sources])],combined=plan(unique.sort((a,b)=>a.beat-b.beat||a.midi-b.midi),chart.clock.secAt,chart.endBeat),realized=expressiveBacking(chart,combined),byNote=new Map(realized.map(e=>[e.note,e]));
+ return base.map(e=>{const x=byNote.get(e.note);return x?{...e,end:x.end>x.keyEnd+.001?Math.max(e.end,x.end):e.end,...(x.damperBridge?{damperBridge:x.damperBridge}:{}),...(x.pianoTone?{pianoTone:x.pianoTone}:{})}:e;});
 }
 const linkedPlanCache=new WeakMap();
 const ARCADE_MIX=Object.freeze({duck:.90,gap:1});
@@ -548,7 +553,7 @@ function expressiveBacking(chart,events,enabled=true){
  for(const e of events){const n=e.note;if(n.percussion){out.push(e);continue;}const id=(n.expressionGroup||n.voiceKey?.split(':')[0]||n.timbre||'piano')+':'+(n.timbre||'piano');let g=groups.get(id);if(!g){g=[];groups.set(id,g);}g.push(e);}
  for(const group of groups.values()){
   const n=group[0].note,piano=engine.pianoTimbre(n.timbre||'piano'),pedals=n.expressionPedals||[];
-  out.push(...engine.harmonicPlan(group,{clock:chart.clock,endBeat:chart.endBeat,autoPedal:piano,explicitPedal:pedals.length>0||group.some(e=>Number.isFinite(e.note.playback?.sustainUntil)),pedals,backing:false}).events);
+  out.push(...engine.harmonicPlan(group,{clock:chart.clock,endBeat:chart.endBeat,autoPedal:piano,explicitPedal:pedals.length>0||group.some(e=>Number.isFinite(e.note.playback?.sustainUntil)),pedals,writtenHarmony:piano?chart.writtenHarmonies?.[n.expressionGroup||n.voiceKey?.split(':')[0]]||chart.writtenHarmony:null,backing:false}).events);
  }
  return out.sort((a,b)=>a.on-b.on||a.note.midi-b.note.midi);
 }

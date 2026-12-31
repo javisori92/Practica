@@ -24,15 +24,16 @@ with sync_playwright() as pw:
   if fault in ('pending-resume','rejected-resume'):
    pg.evaluate("async f=>{await qa.contexts[0].suspend();qa.prototype.resume=function(){return f==='pending-resume'?new Promise(()=>{}):Promise.reject(Error('synthetic denied'))}}",fault)
   if fault=='suspended-mid-load':
-   pg.evaluate("()=>{const wait=PulsoTimbres.wait;PulsoTimbres.wait=async(...a)=>{const r=await wait(...a);await qa.contexts[0].suspend();qa.prototype.resume=()=>new Promise(()=>{});return r;}}")
+   pg.evaluate("()=>{qa.prepare=PulsoTimbres.prepareScore;PulsoTimbres.prepareScore=async(...a)=>{const r=await qa.prepare(...a);await a[0].suspend();qa.prototype.resume=()=>new Promise(()=>{});return r;}}")
   if fault=='normalization':pg.evaluate("window.PracticaOutput={...PracticaOutput,preparePerformance(){throw Error('synthetic estimator failure')}}")
   pg.locator('#playerPlay').click()
   if fault in ('pending-resume','rejected-resume','suspended-mid-load'):
-   pg.wait_for_function("document.querySelector('#playerPlay').dataset.playing==='false' && document.querySelector('#status').textContent.includes('Pulsa Reproducir')",timeout=9000)
-   assert pg.evaluate('qa.starts')==0
+   pg.wait_for_function("qa.starts>0 || (document.querySelector('#playerPlay').dataset.playing==='false' && document.querySelector('#status').textContent.includes('Pulsa Reproducir'))",timeout=12000)
+   recovered=pg.evaluate('qa.starts>0')
+   if recovered:assert pg.evaluate('qa.contexts.length')>=2,fault
    pg.evaluate("()=>{qa.prototype.resume=qa.resume}")
-   if fault=='suspended-mid-load':pg.evaluate("()=>{PulsoTimbres.wait=()=>Promise.resolve(true)}")
-   pg.locator('#playerPlay').click()
+   if fault=='suspended-mid-load':pg.evaluate("()=>{PulsoTimbres.prepareScore=qa.prepare}")
+   if not recovered:pg.locator('#playerPlay').click()
   pg.wait_for_function('qa.starts>0',timeout=12000);pg.wait_for_function("document.querySelector('#playerPlay').dataset.playing==='false'",timeout=12000)
   result=pg.evaluate("()=>({starts:qa.starts,errors:qa.errors,bank:PulsoTimbres.pianoBank,fallback:PulsoTimbres.pianoFallback,status:document.querySelector('#status').textContent,position:document.querySelector('#playerPosition').textContent})");print(fault,result,errs,flush=True)
   assert not errs and not result['errors'] and result['starts']>=4 and 'terminada' in result['status'].lower(),result
