@@ -4,17 +4,33 @@ assert.deepEqual(api.describe(60,['treble','bass']).map(d=>[d.clef,d.position,d.
 assert.equal(api.describe(64)[0].position,0); // E4: treble bottom line
 assert.equal(api.describe(43)[0].position,0); // G2: bass bottom line
 assert.equal(api.describe(65)[0].position,1);
-assert.equal(api.describe(21)[0].shift,-2);
-assert.equal(api.describe(108)[0].shift,2);
+assert.equal(api.describe(21)[0].shift,-2); // unused guide key
+assert.equal(api.describe(108)[0].shift,2); // unused guide key
+assert.equal(api.describe(21,undefined,true)[0].shift,0);
+assert.equal(api.describe(108,undefined,true)[0].shift,0);
+assert.deepEqual(api.describe(21,undefined,true)[0].ledger,[-2,-4,-6,-8,-10,-12]);
+assert.deepEqual(api.describe(108,undefined,true)[0].ledger,[10,12,14,16,18,20,22,24,26]);
 assert.equal(api.describe(61).length,0);
-for(let m=21;m<=108;m++)for(const d of api.describe(m)){
- assert.equal(d.written+d.shift*12,m);
- assert.ok(d.ledger.length<=2);
- const svg=api.markup(m);assert.ok(svg.includes(glyphs[d.clef].clefPath));assert.ok(svg.includes(glyphs[d.clef].notePath));assert.match(svg,/native-key-note/);assert.doesNotMatch(svg,/<ellipse|BarLine|TimeSig|KeySig/);const ledgerCounts=[...svg.matchAll(/<g class="native-ledger-lines"[^>]*>(.*?)<\/g>/g)].map(g=>(g[1].match(/<path /g)||[]).length);assert.deepEqual(ledgerCounts,api.describe(m).map(x=>x.ledger.length));const b=api.bounds(d);assert.ok(b.min<=4-d.position*.5-.544&&b.max>=4-d.position*.5+.537);
+const white=[0,2,4,5,7,9,11],pitch=m=>7*Math.floor(m/12)+white.indexOf(m%12);
+// Check all 88 physical pitches. Black keys still use their original
+// unlabelled treatment; the 52 labelled white pitches are exact in both clefs.
+let whiteCount=0;
+for(let m=21;m<=108;m++){
+ if(!white.includes(m%12)){assert.deepEqual(api.describe(m),[]);continue;}
+ whiteCount++;
+ for(const c of ['treble','bass']){
+ const d=api.describe(m,[c],true)[0],pos=pitch(m)-pitch(c==='treble'?64:43);
+ assert.equal(d.position,pos);assert.equal(d.written,m);assert.equal(d.shift,0);assert.equal(d.octave,'');
+ const ledger=[];for(let p=-2;p>=pos;p-=2)ledger.push(p);for(let p=10;p<=pos;p+=2)ledger.push(p);
+ assert.deepEqual(d.ledger,ledger);
+ const svg=api.markup(m,[c],null,true);assert.doesNotMatch(svg,/native-octave-mark|8va|8vb|15ma|15mb/);assert.ok(svg.includes(glyphs[d.clef].clefPath));assert.ok(svg.includes(glyphs[d.clef].notePath));assert.match(svg,/native-key-note/);assert.doesNotMatch(svg,/<ellipse|BarLine|TimeSig|KeySig/);const ledgerCounts=[...svg.matchAll(/<g class="native-ledger-lines"[^>]*>(.*?)<\/g>/g)].map(g=>(g[1].match(/<path /g)||[]).length);assert.deepEqual(ledgerCounts,[ledger.length]);const b=api.bounds(d);assert.ok(b.min<=4-d.position*.5-.544&&b.max>=4-d.position*.5+.537);
+ }
 }
+assert.equal(whiteCount,52);
 assert.equal(api.fits(60,110,true,true,768,1024,[60],()=>['treble','bass']),true);
 assert.equal(api.fits(60,90,true,true,768,1024,[60],()=>['treble','bass']),false,'do not compress two native glyph systems below readable size');
 assert.equal(api.describe(21)[0].octave,'15mb');assert.equal(api.describe(108)[0].octave,'15ma');
+assert.equal(api.describe(21,undefined,true)[0].octave,'');assert.equal(api.describe(108,undefined,true)[0].octave,'');
 assert.equal(api.fits(35,90,false,false,768,1024),false);
 assert.equal(api.fits(60,70,true,true,768,1024,[60],()=>['treble','bass']),false);
 assert.equal(api.fits(60,100,true,true,896,414),false);
@@ -23,7 +39,7 @@ const copy=backup.make(profile,data,['piano','violin']);
 assert.equal(copy.data.prefs.piano.showKeyStaff,true);
 assert.deepEqual(backup.parse(JSON.stringify(copy),['piano','violin']),copy);
 assert.throws(()=>backup.make(profile,{...data,prefs:{violin:{showKeyStaff:true}}},['piano','violin']));
-console.log('Mini staff: native MuseScore SVG glyphs, actual diatonic positions, ledger lines, octave indications, readable adaptive space and backup.');
+console.log('Mini staff: native MuseScore SVG glyphs, actual diatonic positions, exact ledger lines for score pitches, compact marks only for unused extreme guides, readable adaptive space and backup.');
 // Contextual clefs: a low right-hand G remains written in treble; a higher
 // left-hand B moves the boundary only when required. Repeated notes do not flicker.
 const rows=[{beat:0,midi:55,clef:'treble'},{beat:1,midi:57,clef:'treble'},{beat:2,midi:59,clef:'bass'},{beat:3,midi:57,clef:'bass'},{beat:4,midi:55,clef:'treble'},{beat:5,midi:60,clef:'treble'}];
@@ -71,3 +87,30 @@ for(let r=0;r<1000;r++){
  for(const state of states)for(const clef of ['treble','bass']){let seen=false,gap=false;for(let m=0;m<128;m++){const ok=api.choices(state,m).includes(clef);if(ok){assert(!gap);seen=true;}else if(seen)gap=true;}}
 }
 console.log('1,000 randomized scores: every written onset uses its exact clef; each clef occupies a contiguous range in every context.');
+
+// Wide but vertically limited keyboards preserve all ledger lines at a
+// proportional, common scale, rather than folding extreme pitches or clipping.
+for(const ps of [[21,23,24,26,28,29,31], [88,89,91,93,95,96,98,100,101,103,105,107,108], [21,36,48,60,72,84,108]]){
+ const geometry=api.layout(60,145,ps.includes(60),true,1280,1024,ps,undefined,()=>true);
+ assert(geometry.fits,geometry);
+ assert(geometry.staffHeight+geometry.nameSize+(ps.includes(60)?api.centerLabelHeight(60):0)<=145);
+ for(const m of ps){const d=api.describe(m,undefined,true)[0],b=api.bounds(d);assert(geometry.frame.min<=b.min&&geometry.frame.max>=b.max);}
+}
+assert(!api.fits(24,70,true,true,390,844,[21,60,108]));
+console.log('All 88 piano pitches checked: 52 natural notes with exact ledger count in both clefs; common frame contains extreme notes without octave substitution.');
+
+// Used A0 and C8 show their original pitches while an otherwise unused
+// adjacent key may show a compact octave mark without changing the guide row.
+const extremes=[21,23,24,60,101,103,105,107,108],used=new Set([21,60,108]);
+const mixed=api.layout(60,145,true,true,1536,1200,extremes,undefined,m=>used.has(m));assert(mixed.fits);
+for(const m of extremes){const svg=api.markup(m,undefined,mixed.frame,used.has(m));
+ if(used.has(m))assert.doesNotMatch(svg,/native-octave-mark/);else if(m<36||m>84)assert.match(svg,/native-octave-mark/);
+ const b=api.bounds(api.describe(m,undefined,used.has(m))[0]);assert(mixed.frame.min<=b.min&&mixed.frame.max>=b.max);
+}
+console.log('Mixed register: used extreme pitches exact, unused extreme guide keys may compact, shared frame uncut.');
+const changes=api.plan([{beat:0,midi:55,clef:'treble'},{beat:1,midi:57,clef:'bass'},{beat:2,midi:55,clef:'treble'},{beat:3,midi:57,clef:'bass'}]);
+for(const beat of [0,2])for(const m of [55,57,59,60])assert.deepEqual(api.choices(api.contextAt(changes,beat),m),['treble']);
+for(const beat of [1,3])for(const m of [55,57,59])assert.deepEqual(api.choices(api.contextAt(changes,beat),m),['bass']);
+assert.equal(api.describe(55,['bass'],true)[0].position,7);assert.equal(api.describe(57,['bass'],true)[0].position,8);
+assert.equal(api.describe(55,['treble'],true)[0].position,-5);
+console.log('Passage G3 treble -> A3 bass -> G3 treble: contiguous guide changes in both directions.');

@@ -134,7 +134,7 @@ async function prepareOfflineMidi(context,plan,duration,key,output,tail=.30,endi
 // The simple player needs a single PCM asset for uninterrupted native-media
 // playback. Use the same original MIDI renderer, but do not touch the live
 // AudioContext or its cancellation state. The caller owns the playback token.
-async function renderMidiPCM(plan,duration,valid=()=>true){
+async function renderMidiPCM(plan,duration,valid=()=>true,onProgress){
  if(!valid())return;
  if(typeof root.Worker!=='function'||!Array.isArray(plan?.events)||plan.events.length>300000||
     !(duration>0)||duration>600)throw Error('Este MIDI original es demasiado extenso o el navegador no puede prepararlo.');
@@ -142,9 +142,10 @@ async function renderMidiPCM(plan,duration,valid=()=>true){
  // another mode's download or holding the serial renderer after closing.
  let bytes=await new Promise((resolve,reject)=>{
   const wait=setInterval(()=>{if(!valid()){clearInterval(wait);resolve(null);}},100);
-  bank().then(value=>{clearInterval(wait);resolve(value);},error=>{clearInterval(wait);reject(error);});
+  bank(f=>{if(valid())onProgress?.('bank',f)}).then(value=>{clearInterval(wait);resolve(value);},error=>{clearInterval(wait);reject(error);});
  });
  if(!bytes||!valid())return;
+ onProgress?.('bank',1);onProgress?.('render',null);
  const copy=bytes.slice(0);bytes=null;
  return new Promise((resolve,reject)=>{
   const worker=new Worker(new URL('midi-offline-worker.js?v=1.1.213',document.baseURI));
@@ -167,7 +168,7 @@ async function renderMidiPCM(plan,duration,valid=()=>true){
         m.left.length!==m.right.length||!m.left.length||m.offset+m.left.length>frames)
        throw Error('Fragmento de audio incompleto.');
      if(!left){left=new Float32Array(frames);right=new Float32Array(frames);}
-     left.set(m.left,received);right.set(m.right,received);received+=m.left.length;return;
+     left.set(m.left,received);right.set(m.right,received);received+=m.left.length;onProgress?.('render',received/frames);return;
     }
     if(m.type!=='done')return;
     if(received!==frames||m.total!==frames||!Number.isFinite(m.peak))throw Error('Audio original incompleto.');

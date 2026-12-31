@@ -236,17 +236,18 @@ function transposePitchBatch(score,events,delta){
  return affected;
 }
 // Named intervals retain both their diatonic size and chromatic distance.
-// A diminished second (same sounding pitch) is not an additive chord tone.
-const ADD_INTERVALS=Object.freeze([
- ['1A','Primera aumentada',1,1],
- ['2m','Segunda menor',2,1],['2M','Segunda mayor',2,2],['2A','Segunda aumentada',2,3],
- ['3d','Tercera disminuida',3,2],['3m','Tercera menor',3,3],['3M','Tercera mayor',3,4],['3A','Tercera aumentada',3,5],
- ['4d','Cuarta disminuida',4,4],['4P','Cuarta justa',4,5],['4A','Cuarta aumentada',4,6],
- ['5d','Quinta disminuida',5,6],['5P','Quinta justa',5,7],['5A','Quinta aumentada',5,8],
- ['6d','Sexta disminuida',6,7],['6m','Sexta menor',6,8],['6M','Sexta mayor',6,9],['6A','Sexta aumentada',6,10],
- ['7d','Séptima disminuida',7,9],['7m','Séptima menor',7,10],['7M','Séptima mayor',7,11],['7A','Séptima aumentada',7,12],
- ['8d','Octava disminuida',8,11],['8P','Octava justa',8,12],['8A','Octava aumentada',8,13]
-].map(Object.freeze));
+// Zero-distance diminished seconds are theoretical intervals, not new tones.
+const INTERVAL_DEGREES=['Primera','Segunda','Tercera','Cuarta','Quinta','Sexta','Séptima','Octava','Novena','Décima'];
+const INTERVAL_QUALITIES={d:'disminuida',m:'menor',M:'mayor',P:'justa',A:'aumentada'};
+const INTERVAL_BASE=[0,2,4,5,7,9,11,12,14,16];
+const ADD_INTERVALS=Object.freeze(Array.from({length:9},(_,i)=>i+2).flatMap(degree=>{
+ const perfect=[4,5,8].includes(degree),qualities=perfect?['d','P','A']:['d','m','M','A'];
+ return qualities.map(q=>Object.freeze([degree+q,INTERVAL_DEGREES[degree-1]+' '+INTERVAL_QUALITIES[q],degree,INTERVAL_BASE[degree-1]+({d:perfect?-1:-2,m:-1,M:0,P:0,A:1}[q])]));
+}));
+function resolveAddInterval(id){
+ if(Number.isInteger(id)&&id>=1&&id<=87)return ['semitone',id+' '+(id===1?'semitono':'semitonos'),null,id];
+ return ADD_INTERVALS.find(x=>x[0]===id);
+}
 function intervalPitch(p,direction,interval){
  const size=interval[2],distance=interval[3],index=p.octave*7+STEPS.indexOf(p.step)+direction*(size-1),octave=Math.floor(index/7),stepIndex=((index%7)+7)%7;
  const midi=midiOf(p)+direction*distance,alter=midi-(octave+1)*12-PCS[stepIndex];
@@ -257,10 +258,11 @@ function intervalPitch(p,direction,interval){
 // Add simultaneous chord members without moving or extending original notes.
 // Complete, unambiguous ties are copied as one sustained interval.
 function addIntervalBatch(score,events,direction,intervalId,marker='data-practica-interval-copy'){
- const interval=ADD_INTERVALS.find(x=>x[0]===intervalId);
+ const interval=resolveAddInterval(intervalId);
  if(![-1,1].includes(direction)||!interval)throw Error('Elige la dirección y el intervalo.');
+ if(!interval[3])throw Error('La segunda disminuida equivale a cero semitonos. No se puede añadir una nota al unísono con la original.');
  if(score.kind==='mono-roll'&&!score.polyStaff)throw Error('Esta pista es monofónica; no admite notas simultáneas.');
- const chosen=new Set(events.filter(({e})=>!e.rest).map(({e})=>e)),starts=new Map(),ends=new Map(),rows=new Map();
+ const chosen=new Set(events.filter(({e})=>!e.rest).map(({e})=>e)),starts=new Map(),ends=new Map(),rows=new Map(),previous=new Map();
  if(!chosen.size)return new Set();
  const tieKey=(e,beat)=>e.staff+':'+e.voice+':'+e.midi+':'+Math.round(beat*1e7),addAt=(map,key,row)=>{const a=map.get(key)||[];a.push(row);map.set(key,a);};
  for(const {m,start} of makeTimeline(score).measures)for(const e of m.notes){if(e.rest)continue;const a=start+e.at/m.div,z=a+e.duration/m.div,row={m,e,a,z};rows.set(e,row);if(e.ties.includes('stop'))addAt(starts,tieKey(e,a),row);if(e.ties.includes('start'))addAt(ends,tieKey(e,z),row);}
@@ -269,18 +271,25 @@ function addIntervalBatch(score,events,direction,intervalId,marker='data-practic
  for(const e of chosen){
   const row=rows.get(e);if(!row)throw Error('La selección no pertenece a esta pista.');
   if(e.graceNodes.length||one(e.node,'time-modification')||all(e.node,'notations').some(n=>kids(n).some(z=>['slur','tuplet','glissando','slide','ornaments','technical'].includes(z.localName))))throw Error('Esta selección contiene adornos, grupos irregulares o vínculos que no se duplican automáticamente.');
-  intervalPitch(e.pitch,direction,interval);
+  if(interval[2])intervalPitch(e.pitch,direction,interval);else if(!int(e.midi+direction*interval[3],21,108))throw Error('Alguna nota quedaría fuera de las 88 teclas.');
   for(const [kind,map,at] of [['start',starts,row.z],['stop',ends,row.a]])if(e.ties.includes(kind)){
    const adjacent=map.get(tieKey(e,at))||[];
    if(adjacent.length!==1)throw Error('La ligadura original es incompleta o ambigua.');
-   const a=intervalPitch(e.pitch,direction,interval),b=intervalPitch(adjacent[0].e.pitch,direction,interval);
-   if(a.step!==b.step||a.octave!==b.octave||a.alter!==b.alter)throw Error('La ligadura original cambia de grafía. Revisa sus notas antes de añadir el intervalo.');
+   if(interval[2]){
+    const a=intervalPitch(e.pitch,direction,interval),b=intervalPitch(adjacent[0].e.pitch,direction,interval);
+    if(a.step!==b.step||a.octave!==b.octave||a.alter!==b.alter)throw Error('La ligadura original cambia de grafía. Revisa sus notas antes de añadir el intervalo.');
+   }else if(kind==='stop')previous.set(e,adjacent[0].e);
    chosen.add(adjacent[0].e);
   }
  }
  const affected=new Set(),planned=new Set(),pitches=new Map();
+ function spellingFor(e){
+  if(interval[2])return intervalPitch(e.pitch,direction,interval);
+  let first=e;const seen=new Set();while(previous.has(first)){if(seen.has(first))throw Error('Ligadura no válida.');seen.add(first);first=previous.get(first);}
+  return spellMidi(first.midi+direction*interval[3],rows.get(first).m.fifths);
+ }
  for(const e of chosen){
-  const {m}=rows.get(e),spelling=intervalPitch(e.pitch,direction,interval),pitch=midiOf(spelling),key=m.index+':'+e.staff+':'+e.voice+':'+e.at+':'+pitch;
+  const {m}=rows.get(e),spelling=spellingFor(e),pitch=midiOf(spelling),key=m.index+':'+e.staff+':'+e.voice+':'+e.at+':'+pitch;
   pitches.set(e,spelling);
   if(planned.has(key)||m.notes.some(n=>!n.rest&&n.staff===e.staff&&n.voice===e.voice&&n.midi===pitch&&n.at<e.at+e.duration&&n.at+n.duration>e.at))throw Error('Ya existe una nota en ese intervalo y voz. No se ha modificado la partitura.');
   planned.add(key);affected.add(m.index);
@@ -2572,7 +2581,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
   grid.focus({preventScroll:true});
  }
  function addSelectionInterval(direction,id){
-  const interval=ADD_INTERVALS.find(x=>x[0]===id);if(!interval||![-1,1].includes(direction))return;const delta=interval[3]*direction;
+  const interval=resolveAddInterval(id);if(!interval||![-1,1].includes(direction))return;const delta=interval[3]*direction;
   const events=selectedEvents().filter(({e})=>!e.rest);if(!events.length)return;
   const before=serialize(score),marker='data-practica-interval-copy';let created=null,last=null;
   mutate(()=>{const affected=addIntervalBatch(score,events,direction,id,marker);const next=reparse(serialize(score));for(const i of affected)fixAccidentals(next,i);created=new Set();for(const m of next.measures)for(const e of m.notes)if(e.node.hasAttribute(marker)){e.node.removeAttribute(marker);created.add(m.index+':'+e.index);last={measure:m.index,index:e.index};}score=next;return last;},{});
@@ -4148,12 +4157,46 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
  }
  function intervalPanel(){
   if(mono&&!polyStaff||!selectedEvents().some(x=>!x.e.rest))return;
-  const p=editorPanel('Añadir intervalo'),dir=n('div','','pse-interval-direction',{'role':'group','aria-label':'Dirección del intervalo'}),caption=n('p','Elige la dirección para añadir notas sin cambiar las originales.','pse-copy'),choices=n('div','','pse-interval-list');
-  let direction=0;choices.hidden=true;choices.setAttribute('role','group');choices.setAttribute('aria-label','Intervalos musicales');
-  const select=value=>{direction=value;up.setAttribute('aria-pressed',String(value===1));down.setAttribute('aria-pressed',String(value===-1));choices.hidden=false;caption.textContent=value>0?'Añadir por encima de las notas seleccionadas.':'Añadir por debajo de las notas seleccionadas.';};
-  const up=button('↑ Ascendente',()=>select(1)),down=button('↓ Descendente',()=>select(-1));up.setAttribute('aria-pressed','false');down.setAttribute('aria-pressed','false');dir.append(up,down);p.body.append(caption,dir);
-  for(const [id,name] of ADD_INTERVALS){p.action(name,()=>addSelectionInterval(direction,id));choices.append(p.body.lastElementChild);}
-  p.body.append(choices);p.show();
+  const p=editorPanel('Añadir intervalo'),dir=n('div','','pse-interval-direction',{'role':'group','aria-label':'Dirección del intervalo'}),caption=n('p','Añadir notas simultáneas sin cambiar las originales.','pse-copy'),mode=n('div','','pse-interval-direction',{'role':'group','aria-label':'Tipo de intervalo'}),wheels=n('div','','pse-interval-wheels'),semi=n('label','Número de semitonos','pse-interval-semitones'),amount=n('input','','',{type:'number',inputmode:'numeric',min:1,max:87,step:1,value:1,'aria-label':'Número de semitonos'}),preview=n('output','','pse-interval-preview',{'aria-live':'polite'}),warning=n('p','','pse-interval-warning',{'role':'status'});
+  let direction=1,degree=2,quality='M',bySemitones=false;
+  semi.append(amount);semi.hidden=true;
+  const refresh=()=>{
+   up.setAttribute('aria-pressed',String(direction===1));down.setAttribute('aria-pressed',String(direction===-1));
+   named.setAttribute('aria-pressed',String(!bySemitones));chromatic.setAttribute('aria-pressed',String(bySemitones));
+   wheels.hidden=bySemitones;semi.hidden=!bySemitones;
+   const interval=resolveAddInterval(bySemitones?Number(amount.value):degree+quality);
+   preview.textContent=interval?interval[1]+(bySemitones?'':' · '+interval[3]+' '+(interval[3]===1?'semitono':'semitonos')):'Indica entre 1 y 87 semitonos.';
+   warning.textContent=interval&&!interval[3]?'La segunda disminuida equivale a un unísono; no añade otra nota.':'';
+   apply.disabled=!interval||!interval[3];
+  };
+  const up=button('↑ Ascendente',()=>{direction=1;refresh();}),down=button('↓ Descendente',()=>{direction=-1;refresh();});dir.append(up,down);
+  const named=button('Por intervalo',()=>{bySemitones=false;refresh();sizeWheel.align();qualityWheel.align();}),chromatic=button('Por semitonos',()=>{bySemitones=true;refresh();});mode.append(named,chromatic);
+  // Same centered row geometry and scroll snapping as the meter wheels, with
+  // mouse/touch scrolling and keyboard navigation. Each option can be clicked.
+  function wheel(label,onChange){
+   const col=n('div','','pse-interval-wheel-column'),heading=n('span',label),list=n('div','','pse-interval-wheel',{role:'listbox','aria-label':label,tabindex:'0'});col.append(heading,list);
+   let entries=[],current=0,frame=0,programmatic=false;
+   function mark(index,notify=true){
+    if(index<0||index>=entries.length)return;const changed=index!==current;current=index;
+    [...list.children].forEach((row,i)=>row.setAttribute('aria-selected',String(i===current)));
+    list.setAttribute('aria-activedescendant',list.children[current].id);if(changed&&notify)onChange(entries[current][0]);
+   }
+   function align(){if(!list.clientHeight)return;programmatic=true;list.scrollTop=current*36;requestAnimationFrame(()=>{programmatic=false;});}
+   function select(index){mark(Math.max(0,Math.min(entries.length-1,index)));align();}
+   list.addEventListener('scroll',()=>{if(programmatic||!list.clientHeight)return;cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>mark(Math.round(list.scrollTop/36)));},{passive:true});
+   list.addEventListener('keydown',e=>{const target={ArrowUp:current-1,ArrowDown:current+1,PageUp:current-3,PageDown:current+3,Home:0,End:entries.length-1}[e.key];if(target===undefined)return;e.preventDefault();e.stopPropagation();select(target);});
+   function set(values,value){
+    entries=values;current=Math.max(0,entries.findIndex(x=>x[0]===value));list.replaceChildren(...entries.map(([key,text],i)=>{const row=n('div',text,'pse-interval-wheel-row',{role:'option',id:'pse-interval-'+label.toLowerCase()+'-'+i});row.addEventListener('click',()=>select(i));return row;}));
+    mark(current,false);align();
+   }
+   return {col,set,align};
+  }
+  function qualities(){const values=ADD_INTERVALS.filter(x=>x[2]===degree).map(x=>[x[0].slice(-1),INTERVAL_QUALITIES[x[0].slice(-1)]]);if(!values.some(v=>v[0]===quality))quality=values.some(v=>v[0]==='P')?'P':'M';qualityWheel.set(values,quality);}
+  const sizeWheel=wheel('Intervalo',v=>{degree=v;qualities();refresh();}),qualityWheel=wheel('Calidad',v=>{quality=v;refresh();});
+  wheels.append(sizeWheel.col,qualityWheel.col);sizeWheel.set(Array.from({length:9},(_,i)=>[i+2,INTERVAL_DEGREES[i+1]]),degree);qualities();
+  amount.addEventListener('input',refresh);
+  p.body.append(caption,dir,mode,wheels,semi,preview,warning);
+  p.action('Añadir',()=>addSelectionInterval(direction,bySemitones?Number(amount.value):degree+quality));const apply=p.body.lastElementChild;refresh();p.show();sizeWheel.align();qualityWheel.align();
  }
  const transposeBtn=tool('transpose192','Transportar',transposePanel,'Transportar','pse-transpose'),intervalBtn=tool('interval192','Añadir intervalo',intervalPanel,'Añadir intervalo','pse-add-interval');
  const hearBtn=tool('audition192','Escuchar selección',()=>auditionSelection(),'Escuchar','pse-audition');

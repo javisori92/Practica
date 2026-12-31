@@ -1,3 +1,10 @@
+## 1.1.242
+
+- Editor: selector de intervalos con dos ruedas de segunda a décima, cualidades compatibles y modo por semitonos.
+- Reproductor simple: barra de carga de audio basada en el trabajo completado; las fases sin medición disponible se muestran como indeterminadas.
+- Guías de piano: representar la altura escrita de las notas utilizadas en ambas claves, con líneas adicionales sin cambios ficticios de octava.
+- Reproductor continuo: conservar los cifrados de inversión escritos en todas las vistas y mejorar la separación de sistemas.
+
 ## 1.1.241
 
 - Editor: «Transportar» desplaza la selección existente. «Añadir intervalo» crea notas simultáneas arriba o abajo con nombres y escritura diatónica correctos; la octava pasa al nuevo menú y se conservan las notas y manos originales.

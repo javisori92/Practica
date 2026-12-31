@@ -738,7 +738,22 @@ html[data-appearance=dark] .pse-dialog{--ref-middle-c-row:#51462f;--ref-middle-c
 .pse-local-panel .pse-interval-direction{display:flex;gap:8px}
 .pse-local-panel .pse-interval-direction .pse-button{flex:1 1 0;min-width:0;text-align:center;padding:8px 4px}
 .pse-local-panel .pse-interval-direction .pse-button[aria-pressed=true]{background:var(--ref-selected,#dcecff);color:var(--ref-ink,#192945);box-shadow:inset 0 0 0 1px var(--ref-accent,#3478ed)}
-.pse-local-panel .pse-interval-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-.pse-local-panel .pse-interval-list[hidden]{display:none!important}
-.pse-local-panel .pse-interval-list .pse-button{height:auto;min-height:44px;white-space:normal;line-height:1.2;margin:0;text-align:left}
+/* Centered scroll wheels match the meter picker geometry. */
+.pse-local-panel .pse-interval-wheels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:5px;border:1px solid var(--ref-line,#dfe7df);border-radius:12px;background:var(--card,var(--paper,#fff))}
+.pse-local-panel :is(.pse-interval-wheels,.pse-interval-semitones)[hidden]{display:none!important}
+.pse-local-panel .pse-interval-wheel-column{min-width:0;text-align:center;font-size:.81rem;font-weight:650}
+.pse-local-panel .pse-interval-wheel{height:108px;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y;padding-block:36px;border-radius:8px;position:relative;background:linear-gradient(to bottom,transparent 33.333%,var(--ref-selected,#dcecff) 33.333%,var(--ref-selected,#dcecff) 66.667%,transparent 66.667%)}
+.pse-local-panel .pse-interval-wheel::-webkit-scrollbar{display:none}
+.pse-local-panel .pse-interval-wheel-row{height:36px;min-height:36px;display:grid;place-items:center;scroll-snap-align:center;font-size:15px;color:var(--ref-muted,#55657d);cursor:pointer;user-select:none;-webkit-user-select:none}
+.pse-local-panel .pse-interval-wheel-row[aria-selected=true]{font-size:16px;font-weight:780;color:var(--ref-ink,#192945)}
+.pse-local-panel .pse-interval-wheel:focus-visible{outline:2px solid var(--ref-accent,#3478ed);outline-offset:-2px}
+.pse-local-panel .pse-interval-semitones input{margin-top:5px;font-size:16px;text-align:center}
+.pse-local-panel .pse-interval-preview{font-weight:650;text-align:center;font-size:.88rem}
+.pse-local-panel .pse-interval-warning{font-size:.8rem;margin:0;color:var(--ref-muted,#55657d)}
+.pse-local-panel .pse-interval-warning:empty{display:none}
+html[data-appearance=dark] .pse-local-panel .pse-interval-wheels{background:#19263c;border-color:#34465f}
+html[data-appearance=dark] .pse-local-panel .pse-interval-wheel{background:linear-gradient(to bottom,transparent 33.333%,#263957 33.333%,#263957 66.667%,transparent 66.667%)}
+html[data-appearance=dark] .pse-local-panel .pse-interval-wheel-row{color:#a6b5cd}
+html[data-appearance=dark] .pse-local-panel .pse-interval-wheel-row[aria-selected=true]{color:#eef3ff}
+html[data-appearance=dark] .pse-local-panel .pse-interval-warning{color:#a6b5cd}
 html[data-appearance=dark] .pse-local-panel .pse-interval-direction .pse-button[aria-pressed=true]{background:#263957;color:#eef3ff;box-shadow:inset 0 0 0 1px #77a6f1}

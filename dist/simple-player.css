@@ -103,3 +103,12 @@ body:has(#simplePlayer[open]){overflow:hidden}
  #simplePlayer nav button{font-size:13px;padding-inline:7px}
  #simplePlayer .sp-counter{font-size:11px}
 }
+/* Loading reflects actual preparation; an indeterminate browser stage does
+   not invent a growing percentage. It shares the compact transport width. */
+.sp-loading{width:100%;max-width:400px;display:grid;gap:4px;grid-column:1/-1;justify-self:center;flex:none;color:var(--ink);font-size:13px}
+.sp-loading[hidden],.sp-status[hidden],.sp-time[hidden]{display:none!important}
+.sp-loading-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:650}
+.sp-loading-heading strong{font-variant-numeric:tabular-nums;color:var(--accent);white-space:nowrap}
+.sp-loading progress{display:block;width:100%;height:8px;accent-color:var(--accent);border:0}
+.sp-loading-phase{color:var(--muted);font-size:12px;line-height:1.3}
+@media(max-height:540px) and (orientation:landscape){.sp-loading{gap:2px}.sp-loading progress{height:6px}.sp-loading-phase{font-size:11px}}

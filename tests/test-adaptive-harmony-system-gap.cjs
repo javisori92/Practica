@@ -1,0 +1,12 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const h=fs.readFileSync('dist/index.html','utf8');const ctx=vm.createContext({box:(x,y,w,h)=>({x,y,w,h})});vm.runInContext(h.slice(h.indexOf('function adaptiveVerticalCrop('),h.indexOf('function buildVertical(')),ctx);
+const m={index:0},sy={crop:{x:0,y:100,w:400,h:300},lines:[{y:140},{y:150},{y:160},{y:170},{y:180}],measures:[m],ownedChordInk:[{chordMeasure:0,y0:80,y1:130}],verticalTextInk:[{chordMeasure:0,y0:80,y1:130},{kind:'Lyrics',y0:290,y1:325}]};
+const next={crop:{x:0,y:480,w:400,h:250},ownedChordInk:[{chordMeasure:1,y0:440,y1:465}]};
+assert.equal(ctx.adaptiveVerticalCrop(sy,false,next),sy.crop,'respect original layout');
+const crop=ctx.adaptiveVerticalCrop(sy,true,next);assert.equal(crop.y,68);assert.equal(crop.y+crop.h,348,'reclaim only empty lower margin; leave lyrics untouched');assert.equal(crop.w,400);
+const noLabels={labels:[],fingers:[],height:0};const extent=ctx.verticalTextClearance(sy,crop,noLabels,1,true);assert(extent.timeText);assert.equal(extent.leading,12);assert.equal(extent.trailing,23);
+assert.equal(ctx.adaptiveVerticalGap({timeText:false,leading:0,trailing:0,staffSpace:8},{timeText:false,leading:0,trailing:0,staffSpace:8}),0);
+assert.equal(ctx.adaptiveVerticalGap({timeText:true,leading:0,trailing:2,staffSpace:8},{timeText:false,leading:3,trailing:0,staffSpace:8}),7);
+assert.equal(ctx.adaptiveVerticalGap(extent,extent),0);
+assert(h.includes("'systems-adaptive-layout-v2-chord-gap'"));console.log('PASS adaptive system gaps preserve source geometry, full chord ink, lyrics and original-layout choice');

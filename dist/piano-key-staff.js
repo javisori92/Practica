@@ -11,16 +11,18 @@
  // Bounds measured from the exact native paths, in units of staff spaces.
  // The treble clef extends outside the five lines, unlike the bass clef.
  const clefBounds={treble:[-1.449,5.665],bass:[-.004,3.469]};
- function describe(m,requested){
+ function describe(m,requested,exact=false){
   if(!Number.isInteger(m)||m<0||m>127||steps[m%12]<0)return [];
   const clefs=Array.isArray(requested)&&requested.length?[...new Set(requested.filter(c=>c==='treble'||c==='bass'))]:[m<60?'bass':'treble'];
   return clefs.map(clef=>{
+   // Written pitches must match their score. Only unused extreme keys
+   // in the ordinary register may retain the optional compact octave
+   // indication; crossings of middle C always keep true ledger lines.
    let written=m,shift=0;
-   // A written clef deliberately crossing middle C must show the real
-   // ledger lines: folding it changes a beginner's reading reference.
-   // The ordinary extreme register retains its compact octave marks.
-   if(clef==='treble'){while(written>84){written-=12;shift++}}
-   else {while(written<36){written+=12;shift--}}
+   if(!exact){
+    if(clef==='treble'){while(written>84){written-=12;shift++}}
+    else {while(written<36){written+=12;shift--}}
+   }
    const position=diatonic(written)-diatonic(clef==='treble'?64:43);
    const ledger=[];
    if(position<0)for(let p=-2;p>=position;p-=2)ledger.push(p);
@@ -32,19 +34,20 @@
  const y=p=>4-p*.5;
  function bounds(d){
   const at=y(d.position),cb=clefBounds[d.clef],font=1.04;
-  // Do not clip the native treble descender, extreme ledger lines or marks.
+  // Include the complete native clef, notehead and all ledger lines, plus
+  // the optional compact mark of an unused extreme guide.
   const baseline=d.shift>0?at-.83:at+1.6;
   const min=Math.min(-.06,cb[0],at-.544,d.octave&&d.shift>0?baseline-font:Infinity)-.17;
   const max=Math.max(4.06,cb[1],at+.537,d.octave&&d.shift<0?baseline+.22:0)+.17;
   return {min,max,height:max-min,baseline,font};
  }
  const ratio=(m,clefs)=>describe(m,clefs).reduce((sum,d)=>sum+bounds(d).height/WIDTH,0);
- function layout(width,freeHeight,hasMiddleC,names,screenWidth,screenHeight,midis,clefsFor){
-  const nameSize=names?Math.min(20,Math.max(14,width*.23)):0;
+ function layout(width,freeHeight,hasMiddleC,names,screenWidth,screenHeight,midis,clefsFor,exactFor){
+  let nameSize=names?Math.min(20,Math.max(14,width*.23)):0;
   // Use one viewBox for every visible key, so all five staff lines share
-  // the same baseline even when notes or octave marks extend the bounds.
+  // the same baseline even when real ledger lines extend the bounds.
   const pitches=Array.isArray(midis)&&midis.length?midis:hasMiddleC?[60]:[21,108,76,43];
-  const entries=pitches.map(m=>describe(m,clefsFor?.(m))).filter(a=>a.length);
+  const entries=pitches.map(m=>describe(m,clefsFor?.(m),exactFor?.(m)===true)).filter(a=>a.length);
   const wholeFrame=entries=>{
    const extents=entries.map(bounds),min=Math.min(-.23,...extents.map(b=>b.min)),max=Math.max(4.23,...extents.map(b=>b.max));
    return {min,max,height:max-min};
@@ -55,8 +58,17 @@
   // every instance of that same clef, and all solfège names share a row.
   if(rows>1)frame.rows=['treble','bass'].map(clef=>({...wholeFrame(ds.filter(d=>d.clef===clef)),clef}));
   const r=(frame.rows?frame.rows.reduce((sum,row)=>sum+row.height,0):frame.height)/WIDTH;
-  const staffWidth=Math.min(82,width-8,(freeHeight-nameSize-10-(hasMiddleC?centerLabelHeight(width):0))/Math.max(r,1));
-  return {fits:Math.min(screenWidth,screenHeight)>=550&&width>=44&&staffWidth>=MIN_WIDTH,staffWidth,nameSize,frame,staffHeight:r*staffWidth};
+  // Real octave extremes can need more vertical staff spaces. Scale the
+  // entire common frame proportionally; never crop or transpose just one
+  // key. A 28px miniature still gives more than 4px per staff space, but
+  // keep the normal readability threshold and the small-phone policy.
+  const deep=(frame.rows?Math.max(...frame.rows.map(row=>row.height)):frame.height)>10;
+  const minWidth=deep?28:MIN_WIDTH,minKeyWidth=deep?36:44;
+  const footer=hasMiddleC?centerLabelHeight(width):0,padding=deep?8:10;
+  const available=()=>Math.min(82,width-8,Math.max(0,freeHeight-nameSize-padding-footer)/Math.max(r,1));
+  if(deep&&names&&available()<minWidth){nameSize=Math.max(11,nameSize-Math.min(3,Math.max(0,minWidth*Math.max(r,1)-(freeHeight-nameSize-padding-footer))));}
+  const staffWidth=available();
+  return {fits:Math.min(screenWidth,screenHeight)>=550&&width>=minKeyWidth&&staffWidth>=minWidth,staffWidth,nameSize,frame,staffHeight:r*staffWidth};
  }
  // Reserve the same row for every key, not only C4, so their staves and
  // optional solfège names remain horizontally aligned.
@@ -71,8 +83,8 @@
   const mark=d.octave?'<text class="native-octave-mark" x="'+(g.noteX+.7459)+'" y="'+b.baseline+'" text-anchor="middle" font-family="Arial,sans-serif" font-size="'+b.font+'" font-weight="700" fill="currentColor">'+d.octave+'</text>':'';
   return '<svg class="key-mini-staff native-key-staff" data-clef="'+d.clef+'" viewBox="-.125 '+viewport.min+' '+WIDTH+' '+viewport.height+'" width="'+WIDTH+'" height="'+viewport.height+'" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g class="native-staff-lines" fill="none" stroke="currentColor" stroke-width="'+g.staffStroke+'">'+lines+'</g><g class="native-ledger-lines" fill="none" stroke="currentColor" stroke-width="'+g.ledgerStroke+'">'+ledger+'</g><path class="native-key-clef" fill="currentColor" transform="translate('+g.clefX+' '+g.clefY+') scale('+g.clefScale+')" d="'+g.clefPath+'"/><path class="native-key-note" fill="currentColor" transform="translate('+g.noteX+' '+at+') scale('+g.noteScale+')" d="'+g.notePath+'"/>'+mark+'</svg>';
  }
- function markup(m,clefs,frame){
-  const ds=describe(m,clefs);
+ function markup(m,clefs,frame,exact=false){
+  const ds=describe(m,clefs,exact);
   if(!ds.length)return '';
   if(frame?.rows)return frame.rows.map(row=>{
    const d=ds.find(x=>x.clef===row.clef);

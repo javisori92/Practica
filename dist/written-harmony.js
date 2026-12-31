@@ -89,23 +89,51 @@ function mergeNativeKeys(oldDoc,freshDoc){
 // the supplied native score. Never guess a chord in an empty measure.
 function mergeNative(oldDoc,freshDoc){
  const a=kids(oldDoc?.documentElement,'part'),b=kids(freshDoc?.documentElement,'part');if(!a.length||a.length!==b.length)return 0;
- const replacements=[];for(let i=0;i<a.length;i++){
+ const replacements=[],basses=[];
+ // Prior compatible conversions decoded the root but dropped a nested
+ // <bass>. Repair that only if the corresponding written chord's root,
+ // quality, degrees, staff and exact attack agree with the original.
+ const rootKey=h=>{const r=child(h,'root'),step=text(r,'root-step'),alter=num(r,'root-alter');return Object.hasOwn(steps,step)&&Number.isInteger(alter)?[step,alter]:null;};
+ const kindKey=h=>[text(h,'kind'),kids(h,'degree').map(d=>[text(d,'degree-value'),num(d,'degree-alter'),text(d,'degree-type')])];
+ const context=(h)=>JSON.stringify([rootKey(h),kindKey(h)]);
+ const actual=(m,division)=>{
+  let at=0;const rows=new Map();
+  for(const n of m.children){
+   if(n.localName==='attributes'){const d=num(n,'divisions',division);if(d>0)division=d;}
+   else if(n.localName==='harmony')rows.set(n,[at+num(n,'offset')/division,num(n,'staff',1)]);
+   else if(n.localName==='note'&&!child(n,'grace')&&!child(n,'chord')||n.localName==='forward'||n.localName==='backup')at+=(n.localName==='backup'?-1:1)*num(n,'duration')/division;
+  }
+  return {rows,division};
+ };
+ const sameAt=(x,y)=>x&&y&&Number.isFinite(x[0])&&Number.isFinite(y[0])&&Math.abs(x[0]-y[0])<EPS&&x[1]===y[1];
+ for(let i=0;i<a.length;i++){
   if(a[i].getAttribute('id')!==b[i].getAttribute('id'))return 0;
   const am=kids(a[i],'measure'),bm=kids(b[i],'measure');if(am.length!==bm.length)return 0;
+  let ad=1,bd=1;
   for(let j=0;j<am.length;j++){
    if(am[j].getAttribute('number')!==bm[j].getAttribute('number'))return 0;
    const ah=kids(am[j],'harmony'),bh=kids(bm[j],'harmony');
-   if(ah.length!==bh.length)return 0;
+   const ax=actual(am[j],ad),bx=actual(bm[j],bd);ad=ax.division;bd=bx.division;if(ah.length!==bh.length)continue;
    const slot=(m,h)=>Array.from(m.children).indexOf(h);
    for(let k=0;k<ah.length;k++){
-    if(!blankPlaceholder(ah[k]))continue;
-    const fresh=bh[k];if(slot(am[j],ah[k])!==slot(bm[j],fresh)||text(ah[k],'offset')!==text(fresh,'offset')||text(ah[k],'staff')!==text(fresh,'staff'))continue;
-    if(blankPlaceholder(fresh))continue;const c=chord(fresh);if(c.unsupported)continue;
-    replacements.push([ah[k],fresh]);
+    const old=ah[k],fresh=bh[k];
+    if(blankPlaceholder(old)){
+     if(slot(am[j],old)!==slot(bm[j],fresh)||text(old,'offset')!==text(fresh,'offset')||text(old,'staff')!==text(fresh,'staff'))continue;
+     if(blankPlaceholder(fresh)||chord(fresh).unsupported)continue;
+     replacements.push([old,fresh]);continue;
+    }
+    if(child(old,'bass')||!rootKey(old)||child(old,'function')||child(old,'numeral'))continue;
+    const matches=bh.filter(h=>sameAt(ax.rows.get(old),bx.rows.get(h))&&context(old)===context(h));
+    if(matches.length!==1||ah.filter(h=>sameAt(ax.rows.get(old),ax.rows.get(h))&&context(old)===context(h)).length!==1)continue;
+    const matching=matches[0],bass=child(matching,'bass'),step=text(bass,'bass-step'),alter=num(bass,'bass-alter');
+    if(!bass||kids(matching,'bass').length!==1||!Object.hasOwn(steps,step)||!Number.isInteger(alter)||Math.abs(alter)>2||chord(matching).unsupported)continue;
+    basses.push([old,bass]);
    }
   }
  }
- for(const [old,fresh] of replacements)old.replaceWith(oldDoc.importNode(fresh,true));return replacements.length;
+ for(const [old,fresh] of replacements)old.replaceWith(oldDoc.importNode(fresh,true));
+ for(const [old,bass] of basses){const before=Array.from(old.children).find(e=>['degree','offset','footnote','level','staff'].includes(e.localName))||null;old.insertBefore(oldDoc.importNode(bass,true),before);}
+ return replacements.length+basses.length;
 }
 // Compatibility copy of a native MSCZ. Preserve every other compressed
 // entry verbatim, including score_style.mss, manifest, and embedded assets.

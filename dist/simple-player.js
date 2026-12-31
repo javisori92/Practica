@@ -6,22 +6,26 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
 const time=s=>Number.isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'–:––';
 const artist=p=>p.composer||p.author||p.subtitle||'Práctica';
 const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-function wav(buffer,rate,analysisKey,prefs=globalThis.PracticaOutput.get()){
+function wav(buffer,rate,analysisKey,prefs=globalThis.PracticaOutput.get(),progress){
  const count=buffer.numberOfChannels,channels=Array.from({length:count},(_,ch)=>buffer.getChannelData(ch));
  const header=new DataView(new ArrayBuffer(44)),n=buffer.length*count*2;
  for(const [index,str] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']])
   for(let i=0;i<str.length;i++)header.setUint8(index+i,str.charCodeAt(i));
  for(const [i,v] of [[4,36+n],[16,16],[24,rate],[28,rate*count*2],[40,n]])header.setUint32(i,v,true);
  for(const [i,v] of [[20,1],[22,count],[32,count*2],[34,16]])header.setUint16(i,v,true);
+ progress?.('analysis',null);
  const output=globalThis.PracticaOutput,analysis=output.cachePCM(buffer,rate,analysisKey);
  if(!(analysis.peak>0))throw Error('La partitura no produjo sonido.');
  // The media element plays this fixed-gain PCM unchanged. Its relative
  // song mix is already present; the device gain is applied exactly once.
  const scale=output.pcmScale(analysis,prefs)*32767,parts=[header];
+ let lastPercent=-1;progress?.('encode',0);
  for(let i=0;i<buffer.length;i+=65536){
   const frames=Math.min(65536,buffer.length-i),block=new DataView(new ArrayBuffer(frames*count*2));
   for(let j=0;j<frames;j++)for(let ch=0;ch<count;ch++)block.setInt16((j*count+ch)*2,Math.round(channels[ch][i+j]*scale),true);
   parts.push(block);
+  const fraction=(i+frames)/buffer.length,percent=Math.floor(fraction*100);
+  if(percent!==lastPercent){lastPercent=percent;progress?.('encode',fraction);}
  }
  return new Blob(parts,{type:'audio/wav'});
 }
@@ -32,15 +36,16 @@ if(typeof document==='undefined'&&typeof importScripts==='function'){
  self.onmessage=({data:{channels,rate,prefs}})=>{
   try{
    const pcm={numberOfChannels:channels.length,length:channels[0].length,getChannelData:i=>channels[i]};
-   self.postMessage({blob:wav(pcm,rate,null,prefs)});
+   self.postMessage({blob:wav(pcm,rate,null,prefs,(phase,fraction)=>self.postMessage({progress:{phase,fraction}}))});
   }catch(error){self.postMessage({error:error.message});}
  };
  self.postMessage({ready:true});
  return;
 }
 const encoderURL=document.currentScript?.src;
-function encodeAudio(buffer,rate,key,valid){
- const fallback=()=>valid()?wav(buffer,rate,key):undefined;
+function encodeAudio(buffer,rate,key,valid,progress){
+ const report=(phase,fraction)=>{if(valid())progress?.(phase,fraction)};
+ const fallback=()=>valid()?wav(buffer,rate,key,undefined,report):undefined;
  if(!encoderURL||!window.Worker)return fallback();
  let worker;
  try{worker=new Worker(encoderURL);}catch{return fallback();}
@@ -69,6 +74,7 @@ function encodeAudio(buffer,rate,key,valid){
      sent=true;
     }catch{failed();}
    }else if(data.error)finish(null,Error(data.error));
+   else if(data.progress)report(data.progress.phase,data.progress.fraction);
    else finish(data.blob);
   };
  });
@@ -127,23 +133,37 @@ function keepAudio(key,blob){
   await cache.put(key,new Response(blob,{headers:{'X-Wav-Bytes':String(blob.size)}}));
  }).catch(()=>{}); // Storage pressure must never interrupt playback.
 }
-async function prepareOne(api,song,valid,budget){
+// Progress expresses completed weighted work stages, not elapsed-time guesses.
+ // When the browser does not expose a fraction, keep the last confirmed value
+ // and mark that stage indeterminate; never add a timer-based percentage.
+async function prepareOne(api,song,valid,budget,progress){
+ const report=(fraction,phase,known=true)=>{if(valid())progress?.(fraction,phase,known)};
  if(!valid())return;
+ report(0,'Leyendo partitura',false);
  const model=await api.prepare(song);
  if(!valid())return;
+ report(.06,'Buscando audio guardado',false);
  const key=await audioKey(api,song,model),hit=await fromDisk(key,budget);
  if(!valid())return;
- if(hit)return hit;
+ if(hit){report(1,'Audio guardado');return hit}
+ report(.10,'Esperando el motor de audio',false);
  const next=renderer.then(async()=>{
   if(!valid())return;
-  const blob=await render(model,valid,budget);
-  if(valid())keepAudio(key,blob);
+  const blob=await render(model,valid,budget,report);
+  if(valid()&&blob){report(1,'Audio preparado');keepAudio(key,blob);}
   return blob;
  });
  renderer=next.then(()=>{},()=>{});
  return next;
 }
-async function render(model,valid,budget){
+async function render(model,valid,budget,report){
+ const encode=(buffer,rate)=>{
+  report(.80,'Analizando volumen',false);
+  return encodeAudio(buffer,rate,model.analysisKey,valid,(phase,fraction)=>{
+   if(phase==='analysis')report(.80,'Analizando volumen',false);
+   else if(phase==='encode')report(.88+.12*clamp(Number(fraction)||0,0,1),'Creando archivo de audio');
+  });
+ };
  // Native MIDI is not a score reconstruction: preserve the entire channel
  // stream, timing and controls in FluidSynth. It intentionally bypasses the
  // score-expression and per-note sampler, then uses the standard fixed-gain WAV.
@@ -152,10 +172,15 @@ async function render(model,valid,budget){
   if(!(duration>0)||duration>600)throw Error('El MIDI original supera los diez minutos que se pueden preparar en memoria.');
   if(budget&&(frames/rate>budget.seconds||frames*channels*2+44>budget.bytes||
      budget.rate&&budget.rate!==rate||budget.channels&&budget.channels!==channels))return;
-  const buffer=await window.PracticaMSBasic.renderMidiPCM(model.nativeMidi,duration,valid);
-  if(buffer&&valid())return encodeAudio(buffer,rate,model.analysisKey,valid);
+  report(.10,'Cargando MS Basic',false);
+  const buffer=await window.PracticaMSBasic.renderMidiPCM(model.nativeMidi,duration,valid,(stage,fraction)=>{
+   if(stage==='bank')report(.10+.28*(fraction??0),'Cargando MS Basic',fraction!=null);
+   else if(stage==='render')report(.38+.42*(fraction??0),'Generando audio MIDI',fraction!=null);
+  });
+  if(buffer&&valid())return encode(buffer,rate);
   return;
  }
+ report(.10,'Analizando interpretación',false);
  const {rows}=model;let clock=model.clock;
  const end=rows.reduce((b,t)=>t.notes.reduce((m,n)=>Math.max(m,n.beat+n.duration),Math.max(b,t.endBeat||0)),model.end);
  const E=window.PracticaEnsemble,bank=window.PulsoTimbres,instruments=new Set();
@@ -186,23 +211,39 @@ async function render(model,valid,budget){
     budget.rate&&budget.rate!==rate||budget.channels&&budget.channels!==channels))return;
  const a=new Context(channels,frames,rate);bank.fallbackContext(a);
  const events=engine.interpret(notes,{clock,endBeat:end,plan:PulsoPlayback.plan,phrasing:true,leadNotes:lead,groupOf:n=>groups.get(n.expressionGroup)}).events;
- const prepared=await bank.prepareRender?.(a,events,valid);
+ report(.20,'Cargando instrumentos',false);
+ const prepared=await bank.prepareRender?.(a,events,valid,(fraction,phase)=>report(.20+.20*fraction,phase||'Cargando instrumentos'));
  if(!valid())return;
- if(!prepared)await bank.prepareScore(a,[...instruments],{ensemble:true});
+ if(!prepared){
+  report(.20,'Cargando instrumentos compatibles',false);
+  await bank.prepareScore(a,[...instruments],{ensemble:true,onProgress:f=>report(.20+.20*f,'Cargando instrumentos compatibles')});
+ }
  if(!valid())return;
+ report(.40,'Programando notas');
+ let visited=0;
  for(const event of events){
+   visited++;
    const n=event.note,m=n.midi;
    if(m<0||m>127||n.playback?.songGain===0)continue;
    const key=n.timbre;
    const node=n.percussion?E.drum(a,m,event.on,PulsoPlayback.velocity(n),85*(n.playback?.songGain??1),a.destination,key):
     bank.play(a,m,event.on,event.end-event.on,'accomp:'+key,false,{...event,songGain:(n.playback?.songGain??1)*(analysis?.gainFor?.(n)??1)},a.destination,key);
    if(!node)throw Error('No se pudo preparar '+(n.sourceName||key)+'.');
-   if(++count%600===0){await new Promise(r=>setTimeout(r,0));if(!valid())return}
+   if(++count%600===0){report(.40+.12*visited/events.length,'Programando notas');await new Promise(r=>setTimeout(r,0));if(!valid())return}
  }
  if(!count)throw Error('No hay notas para reproducir.');
  if(!valid())return;
- const buffer=await a.startRendering();
- if(valid())return encodeAudio(buffer,rate,model.analysisKey,valid);
+ report(.52,'Generando señal de audio',false);
+ // OfflineAudioContext.currentTime reflects frames actually rendered by the
+ // browser. Some engines expose no intermediate clock; remain indeterminate
+ // until the real startRendering promise settles in that case.
+ const timer=setInterval(()=>{
+  if(!valid()||!(a.currentTime>0))return;
+  report(.52+.28*clamp(a.currentTime*rate/frames,0,1),'Generando señal de audio');
+ },80);
+ let buffer;
+ try{buffer=await a.startRendering()}finally{clearInterval(timer)}
+ if(valid())return encode(buffer,rate);
 }
 function defaultArt(){
  const c=document.createElement('canvas');c.width=c.height=512;
@@ -317,6 +358,7 @@ function open(api){
  <label class="sp-karaoke-toggle" hidden><input type="checkbox" checked>Mostrar letra</label>
  <div class="pr-karaoke" aria-label="Letra sincronizada" hidden></div>
  <div class="sp-time"><input type="range" min="0" max="1000" value="0" aria-label="Posición"><div><span>0:00</span><span></span></div></div>
+ <div class="sp-loading" hidden><div class="sp-loading-heading"><span role="status">Cargando audio…</span><strong aria-hidden="true">0 %</strong></div><progress max="100" value="0" aria-label="Carga de audio"></progress><small class="sp-loading-phase"></small></div>
  <div class="sp-controls"></div><small class="sp-status" role="status"></small></section></div>`;
  document.body.append(dialog);
  const $=s=>dialog.querySelector(s),list=$('.sp-list'),search=$('[type=search]'),status=$('.sp-status'),cover=$('.sp-art img'),seek=$('.sp-time input');
@@ -353,6 +395,44 @@ function open(api){
  }
  let current=api.current||songs[0],queue=songs.slice(),index=queue.indexOf(current),tab=0,shuffle=false,repeat=0;
  let pendingNext,version=0,url='',loading=false,prepared=null,preparedFor=null,preparedPrefs=null,active=false;
+ let loadJob=null,preparedProgress=null;
+ const loadPanel=$('.sp-loading'),loadBar=loadPanel.querySelector('progress'),loadNumber=loadPanel.querySelector('strong'),loadPhase=$('.sp-loading-phase');
+ function updateLoad(token,fraction,phase,known=true){
+  if(!dialog.open||!loadJob||loadJob.token!==token||loadJob.finished)return;
+  // Monotonic confirmed work, even if a failed optimized bank falls back
+  // to a slower route or a cached resource needs to be downloaded again.
+  const value=Math.max(loadJob.value,Math.min(99,Math.floor(clamp(Number(fraction)||0,0,1)*100)));
+  known=known&&Math.floor(fraction*100)>=loadJob.value;
+  // Byte-stream callbacks may arrive hundreds of times per second. Paint
+  // only a new percentage, phase or determinate state.
+  if(loadJob.value===value&&loadJob.phase===phase&&loadJob.known===known)return;
+  loadJob.value=value;loadJob.phase=phase;loadJob.known=known;
+  loadNumber.textContent=value+' %';loadPhase.textContent=phase||'Cargando audio';
+  if(known)loadBar.value=value;else loadBar.removeAttribute('value');
+  loadBar.setAttribute('aria-valuetext',known?value+' % · '+loadPhase.textContent:value+' % completado · '+loadPhase.textContent+' en curso');
+ }
+ function beginLoad(token){
+  loadJob={token,value:0,finished:false};loadPanel.hidden=false;$('.sp-time').hidden=true;status.hidden=true;
+  updateLoad(token,0,'Leyendo partitura',false);
+ }
+ function hideLoad(token=version){
+  if(loadJob?.token!==token)return;
+  loadJob=null;loadPanel.hidden=true;$('.sp-time').hidden=false;status.hidden=false;
+ }
+ function readyLoad(){
+  const job=loadJob;
+  if(!job||job.finished||loading||!url||audio.currentSrc!==url||audio.readyState<2)return;
+  job.finished=true;job.value=100;loadBar.value=100;loadNumber.textContent='100 %';loadPhase.textContent='Audio listo';loadBar.setAttribute('aria-valuetext','100 % · Audio listo');
+  // Never hold playback for a progress animation. Give the completion a
+  // paint if visible, then return to the existing transport/status layout.
+  if(document.hidden)hideLoad(job.token);
+  else requestAnimationFrame(()=>requestAnimationFrame(()=>hideLoad(job.token)));
+ }
+ function cancelLoad(){
+  if(!loading){hideLoad();return;}
+  hideLoad();version++;invalidateNext();clearAudio();loading=false;session(false);sync();
+  status.textContent='Carga cancelada. Pulsa ▶ para empezar.';
+ }
  const back=action('back','Volver',()=>dialog.close());
  $('header').prepend(back);
  const play=action('play','Reproducir',toggle);
@@ -564,7 +644,7 @@ function open(api){
   return stamp-mediaClock.stamp>=2200;
  }
  function recoverableMediaFailure(message){
-  playAttempt++;mediaNeedsReload=true;mediaClock=null;
+  hideLoad();playAttempt++;mediaNeedsReload=true;mediaClock=null;
   try{audio.pause()}catch{}
   session(false);sync();status.textContent=message;
  }
@@ -610,14 +690,14 @@ function open(api){
   $('.sp-info strong').textContent=current.title;$('.sp-info span').textContent=artist(current);
   favorite.setAttribute('aria-pressed',String(api.favorites().includes(current.id)));
   play.innerHTML=icon(audio.paused?'play':'pause');play.disabled=loading;
-  play.title=loading?'Preparando…':audio.paused?'Reproducir':'Pausa';play.setAttribute('aria-label',play.title);
+  play.title=loading?'Cargando audio…':audio.paused?'Reproducir':'Pausa';play.setAttribute('aria-label',play.title);
   prev.disabled=next.disabled=queue.length<2;
   if(media&&active)media.playbackState=audio.paused?'paused':'playing';
   position();runLyrics();
  }
  function prefsKey(){const x=window.PracticaOutput.get();return JSON.stringify(x);}
  function invalidateNext(){
-  revision++;prepared=null;preparedFor=null;preparedPrefs=null;pendingNext=null;ready=null;
+  revision++;if(preparedProgress)preparedProgress.notify=null;preparedProgress=null;prepared=null;preparedFor=null;preparedPrefs=null;pendingNext=null;ready=null;
   if(!loading&&url&&batch.length>1&&(repeat===2||batch.slice(part).some((r,i)=>queue[index+i]!==r.song))){
    // Queue edits must take effect even if the old ending is already buffered.
    const t=localTime(),playing=!audio.paused,item=batch[part];
@@ -628,12 +708,15 @@ function open(api){
  const MiB=1024*1024;
  const queueBudget=(navigator.deviceMemory||4)<=4?80*MiB:112*MiB;
  const reserved=()=>batch.reduce((total,row)=>total+row.blob.size,0);
- async function buildBatch(p,at,valid,rev,background=false,onFirst){
+ async function buildBatch(p,at,valid,rev,background=false,onFirst,onProgress){
   const rows=[];let seconds=0,header,bps,bytes=0;
   // Bundle short exercises for frozen-page transitions. For full songs
   // start with the requested WAV and build the queue after "playing".
   const short=s=>s&&!s.arcadeMidiNative&&api.duration(s)>0&&api.duration(s)<=25;
   const limit=background?4:short(p)&&short(queue[at+1])?2:1;
+  // The requested song remains the main load. For short gapless batches,
+  // reserve the last portion for the already-existing optional next song.
+  const split=!background&&limit===2 ? .82 : .97;
   const available=Math.min(72*MiB,queueBudget-reserved());
   for(let i=0;i<limit;i++){
    const song=i?queue[at+i]:p;
@@ -642,8 +725,11 @@ function open(api){
     const budget=i||background?{bytes:available-bytes,seconds:720-seconds,
      rate:header?.getUint32(24,true),channels:header?.getUint16(22,true)}:null;
     if(budget&&((api.duration(song)||0)*32000>budget.bytes||budget.bytes<=44))break;
-    if(i)statusProgress(i+1);
-    const blob=await prepareOne(api,song,()=>valid()&&(!i||rev===revision),budget);
+    const report=(!background||i===0)&&onProgress?(fraction,phase,known)=>{
+     const offset=i?split:0,span=i ? .97-split : split;
+     onProgress(offset+span*fraction,i?'Escucha continua · '+phase:phase,known);
+    }:undefined;
+    const blob=await prepareOne(api,song,()=>valid()&&(!i||rev===revision),budget,report);
     if(!valid())return;
     if(!blob)break;
     const h=new DataView(await blob.slice(0,44).arrayBuffer()),rate=h.getUint32(28,true);
@@ -665,7 +751,6 @@ function open(api){
   if(rows.length===1||revision!==rev||repeat===2)return {rows:rows.slice(0,1),blob:rows[0].blob};
   header.setUint32(4,36+bytes,true);header.setUint32(40,bytes,true);
   return {rows,blob:new Blob([header,...rows.map(r=>r.blob.slice(44))],{type:'audio/wav'})};
-  function statusProgress(n){if(loading&&current===p)status.textContent='Preparando escucha continua · '+n+' canciones…'}
  }
  function install(data){
   const old=url;playAttempt++;mediaClock=null;mediaNeedsReload=false;batch=data.rows;part=0;url=URL.createObjectURL(data.blob);audio.src=url;
@@ -677,9 +762,13 @@ function open(api){
   if(!p||p===preparedFor||audio.paused||repeat===2||api.duration(p)>900)return;
   preparedFor=p;preparedPrefs=prefsKey();const token={};pendingNext=token;
   const valid=()=>dialog.open&&token===pendingNext&&preparedPrefs===prefsKey();
+  const state=preparedProgress={latest:[0,'Esperando el motor de audio',false],notify:null};
+  // A foreground request may adopt this ongoing work. It receives real
+  // progress from the first song without exposing speculative queue updates.
+  const progress=(...data)=>{if(valid()){state.latest=data;state.notify?.(...data)}};
   // A tap on Next should not wait for all four prefetched songs.
   prepared=new Promise(resolve=>{
-   buildBatch(p,at,valid,revision,true,resolve).then(data=>{
+   buildBatch(p,at,valid,revision,true,resolve,progress).then(data=>{
     if(valid()&&data)ready=data;
     resolve(null);
    },()=>resolve(null));
@@ -697,10 +786,10 @@ function open(api){
    const activated=await boundedMediaPlay();
    if(!valid())return;
    if(!activated){if(!document.hidden||audio.paused)recoverableMediaFailure('Audio interrumpido · pulsa ▶ para continuar.');}
-   else if(!document.hidden){mediaClock={at:audio.currentTime,stamp:performance.now()};watchMediaClock();}
-  }catch(e){if(valid()&&e.name!=='AbortError'){session(false);sync();status.textContent='Audio preparado. Pulsa ▶ para empezar.'}}
+   else {readyLoad();if(!document.hidden){mediaClock={at:audio.currentTime,stamp:performance.now()};watchMediaClock();}}
+  }catch(e){if(valid()&&e.name!=='AbortError'){readyLoad();if(loadJob&&!loadJob.finished)hideLoad();session(false);sync();status.textContent='Audio preparado. Pulsa ▶ para empezar.'}}
  }
- function toggle(){if(!loading){if(audio.paused||mediaNeedsReload)resume();else if(mediaStalled()){mediaNeedsReload=true;resume()}else{playAttempt++;audio.pause()}}}
+ function toggle(){if(!loading){if(audio.paused||mediaNeedsReload)resume();else if(mediaStalled()){mediaNeedsReload=true;resume()}else{hideLoad();playAttempt++;audio.pause()}}}
  function step(delta){
   if(!queue.length)return;
   if(batch[part+delta]&&queue[index+delta]===batch[part+delta].song){
@@ -715,10 +804,12 @@ function open(api){
   if(url)URL.revokeObjectURL(url);url='';
  }
  async function start(p){
-  const cached=p===preparedFor&&preparedPrefs===prefsKey()?prepared:null,token=++version,valid=()=>dialog.open&&version===token;
+  const cached=p===preparedFor&&preparedPrefs===prefsKey()?prepared:null,cachedProgress=cached?preparedProgress:null,token=++version,valid=()=>dialog.open&&version===token;
   current=p;loading=true;active=true;
   if(!cached){invalidateNext();clearAudio()}else if(!ready)clearAudio();
-  status.textContent='Preparando audio…';
+  status.textContent='';beginLoad(token);
+  const progress=(...data)=>{if(valid())updateLoad(token,...data)};
+  if(cachedProgress){cachedProgress.notify=progress;progress(...cachedProgress.latest)}
   paint(p);read(p);metadata();highlightCurrent();revealCurrent();sync();
   try{
    let data=cached?(ready||await cached):null;
@@ -726,22 +817,26 @@ function open(api){
    invalidateNext();
    // The next title alone cannot identify a batch after filtering or reordering.
    if(data&&data.rows.some((r,i)=>queue[index+i]!==r.song))data=null;
-   if(!data){if(url)clearAudio();data=await buildBatch(p,index,valid,revision)}
+   if(!data){if(url)clearAudio();data=await buildBatch(p,index,valid,revision,false,null,progress)}
    if(!valid())return;
-   install(data);loading=false;sync();api.remember(p.id);await resume();
-  }catch(e){if(valid()){loading=false;sync();status.textContent=e.message||'No se pudo preparar la canción.'}}
+   if(!data?.blob)throw Error('No se pudo preparar la canción.');
+   progress(.98,'Abriendo audio',false);
+   install(data);loading=false;sync();api.remember(p.id);readyLoad();await resume();
+  }catch(e){if(valid()){hideLoad(token);loading=false;sync();status.textContent=e.message||'No se pudo preparar la canción.'}}
+  finally{if(cachedProgress&&cachedProgress.notify===progress)cachedProgress.notify=null}
  }
  audio.ontimeupdate=audio.ondurationchange=audio.onseeked=position;
- audio.onplaying=()=>{if(!dialog.open||audio.paused)return;mediaClock=null;mediaNeedsReload=false;status.textContent=window.PracticaOutput?.get?.().volume===0?'El volumen de Práctica está a cero.':'';metadata();sync();preload()};
+ audio.onloadeddata=audio.oncanplay=readyLoad;
+ audio.onplaying=()=>{if(!dialog.open||audio.paused||loading)return;readyLoad();mediaClock=null;mediaNeedsReload=false;status.textContent=window.PracticaOutput?.get?.().volume===0?'El volumen de Práctica está a cero.':'';metadata();sync();preload()};
  audio.onpause=()=>{mediaClock=null;if(dialog.open&&audio.paused&&!audio.ended){session(false);sync()}};
- audio.onerror=()=>{if(dialog.open&&url){status.textContent='No se pudo leer el audio.';sync()}};
+ audio.onerror=()=>{if(dialog.open&&url){hideLoad();status.textContent='No se pudo leer el audio.';sync()}};
  audio.onended=()=>{if(!audio.ended||loading)return;position();if(index+1<queue.length||repeat===1)step(1);else{session(false);status.textContent='Fin de la cola';sync()}};
  seek.oninput=()=>{if(!seek.disabled)seekLocal(batch[part].duration*seek.value/1000)};
  if(media){
-  Object.assign(handlers,{play:resume,pause:()=>{playAttempt++;audio.pause()},previoustrack:previous,nexttrack:()=>step(1),seekto:e=>{if(Number.isFinite(audio.duration))seekLocal(e.seekTime)}});
+  Object.assign(handlers,{play:resume,pause:()=>{if(loading)cancelLoad();else{hideLoad();playAttempt++;audio.pause()}},previoustrack:previous,nexttrack:()=>step(1),seekto:e=>{if(Number.isFinite(audio.duration))seekLocal(e.seekTime)}});
   for(const [name,fn] of Object.entries(handlers))try{media.setActionHandler(name,fn)}catch{}
  }
- const reconcile=()=>{mediaClock=null;if(dialog.open&&!document.hidden&&url&&!loading){position();sync();watchMediaClock();preload();if(audio.ended&&(index+1<queue.length||repeat===1))step(1)}};
+ const reconcile=()=>{mediaClock=null;if(dialog.open&&!document.hidden&&url&&!loading){readyLoad();position();sync();watchMediaClock();preload();if(audio.ended&&(index+1<queue.length||repeat===1))step(1)}};
  mediaTimer=setInterval(watchMediaClock,250);
  window.addEventListener('pageshow',reconcile);
  document.addEventListener('visibilitychange',reconcile);
@@ -750,7 +845,7 @@ function open(api){
   portrait.removeEventListener('change',adaptCover);
   sizeObserver?.disconnect();window.removeEventListener('resize',resizeList);if(frame)cancelAnimationFrame(frame);
   document.removeEventListener('visibilitychange',reconcile);
-  version++;clearInterval(mediaTimer);stopLyricFrame();karaoke?.destroy();observer?.disconnect();invalidateNext();active=false;clearAudio();session(false);
+  hideLoad();version++;clearInterval(mediaTimer);stopLyricFrame();karaoke?.destroy();observer?.disconnect();invalidateNext();active=false;clearAudio();session(false);
   if(media){for(const name of Object.keys(handlers))try{media.setActionHandler(name,null)}catch{}
    media.metadata=null;media.playbackState='none';try{media.setPositionState()}catch{}}
   dialog.remove();api.close();
