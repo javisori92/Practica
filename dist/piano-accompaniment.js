@@ -475,6 +475,14 @@
  function harmonicPlan(events,options={}){
   const done=damperPlan(events,options),prefs=globalThis.PracticaOutput?.get?.()||{};
   if(options.autoPedal===false||!policy(options.enabled).expressive||prefs.expressionProfile==='faithful')return done;
+  // A written change may be two consecutive CC64 marks at the same
+  // beat. Keep recorded attacks, key-offs and the stored marks intact.
+  if(options.pedals?.length&&options.clock?.secAt&&prefs.pedalMode!=='off'){
+   const changes=new Set(),downs=new Set();
+   for(const c of options.pedals)if(c.value>=64)downs.add(c.beat);
+   for(const c of options.pedals)if(c.value<64&&downs.has(c.beat))changes.add(Math.round(options.clock.secAt(c.beat-(options.offset||0))*1e5));
+   for(const e of done.events)if(!measured(e.note)&&!pedalDetached(e.note)&&changes.has(Math.round(e.end*1e5))&&e.end+.046<options.clock.secAt(options.endBeat))e.damperBridge=.045;
+  }
   const amount=prefs.resonanceAmount??1;
   if(!amount||!done.events.length)return done;
   const held=new Float64Array(128);
@@ -535,10 +543,12 @@
    if(!span||e.on<span.start-EPS||!span.joint&&!((span.resonanceMask??span.mask)&pc(n.midi))||pedalDetached(n)||hasPedal(n))continue;
    // Do not lift the entire damper on repeated pitches. Crossfade this
    // individual sample into its exact re-attack, keeping the other tones.
-   // At a harmony boundary the outgoing sound fades to silence just at
-   // the incoming attack; a few milliseconds prevent incompatible overlap.
+   // Where the pedal renews, let the old harmony ring through the
+   // attack. Apply the release on the audio envelope only.
    const clear=span.end-.004,tail=Math.min(clear,e.on+8,nextByEvent.get(e)-.025);
    if((!hasBass||span.joint||bassTest(n)||n.duration>=1-EPS)&&tail>e.end+.012){e.end=tail;e.release=Math.max(e.release??.045,.055);}
+   const next=spans[i+1];
+   if(next&&Math.abs(next.start-span.end)<EPS&&e.end>=span.end-.026&&e.end<=span.end+EPS&&next.end-next.start>.05)e.damperBridge=span.end-e.end+.045;
 
   }
   return {events:out,spans,coverage};
@@ -801,10 +811,13 @@
   });
  }
 
- function pedalControllers(spans,from,to){
+ function pedalControllers(spans,from,to,repedal=false){
   const out=[];for(const span of spans||[]){if(!span.midiSafe||span.end<=from+EPS||span.start>=to-EPS)continue;
-   // Same timestamp, ordered off then on at a change: the piano's key
-   // attacks are preserved, and no arbitrary silent gap is inserted.
+   const last=out.at(-1);
+   if(repedal&&last?.value===0&&Math.abs(last.at-span.start)<EPS&&Math.min(to,span.end)-last.at>.025){
+    last.at+=.012;
+    out.push({at:last.at+.006,value:127},{at:Math.min(to,span.end),value:0});continue;
+   }
    out.push({at:Math.max(from,span.start),value:127},{at:Math.min(to,span.end),value:0});
   }return out;
  }
@@ -852,7 +865,7 @@
     return;
    }
    const done=!ensemble&&enhance?enhance({clock,endBeat,explicitPedal},plan(inputs,b=>clock.secAt(b),endBeat,offset),enabled):interpret(inputs,{clock,endBeat,offset,plan,enabled,phrasing,harmonyNotes:events,leadNotes:mappedLead,groupOf:()=>({...local,piano:autoPedal,coverageEndBeat:coverageEndBeat??endBeat,writtenHarmony:autoPedal&&!ensemble?writtenHarmony:null,backing:!ensemble,shapeDynamics:true})}).events;
-   for(const e of done){const n=originals.get(e.note);if(!n)continue;mapped.set(n,{...n,duration:Math.max(.001,clock.beatAt(e.end)-n.beat),expression:{gain:e.gain,endGain:e.endGain,sampleVelocity:Number.isFinite(e.note.playback?.velocity)||Number.isFinite(n.velocity)?Math.max(1,Math.min(127,(e.note.playback?.velocity??n.velocity)*(e.velocityScale??1))):undefined,velocityScale:e.velocityScale,release:e.release,legatoIn:e.legatoIn,legatoOut:e.legatoOut,autoLegato:e.autoLegato,quickDecay:e.quickDecay,...(e.pianoTone?{pianoTone:e.pianoTone}:!autoPedal?{scoredTone:e.note.expr||{}}:{})}});}
+   for(const e of done){const n=originals.get(e.note);if(!n)continue;mapped.set(n,{...n,duration:Math.max(.001,clock.beatAt(e.end)-n.beat),expression:{gain:e.gain,endGain:e.endGain,sampleVelocity:Number.isFinite(e.note.playback?.velocity)||Number.isFinite(n.velocity)?Math.max(1,Math.min(127,(e.note.playback?.velocity??n.velocity)*(e.velocityScale??1))):undefined,velocityScale:e.velocityScale,release:e.release,legatoIn:e.legatoIn,legatoOut:e.legatoOut,autoLegato:e.autoLegato,quickDecay:e.quickDecay,...(e.damperBridge?{damperBridge:e.damperBridge}:{}),...(e.pianoTone?{pianoTone:e.pianoTone}:!autoPedal?{scoredTone:e.note.expr||{}}:{})}});}
   }
   apply(piano,{coverageOverride,pedals,explicitPedal});
   // Do not mix unrelated piano parts into a single inferred harmony.

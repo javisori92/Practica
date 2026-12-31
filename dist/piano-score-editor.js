@@ -1929,7 +1929,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
   if(measureSelect&&measureSelect.value!==String(position))measureSelect.value=String(position);
   const previous=navigation.querySelector('[aria-label="Compás anterior"]'),next=navigation.querySelector('[aria-label="Compás siguiente"]');
   if(previous)previous.disabled=position===0;
-  if(next)next.disabled=position>=score.measures.length-1;const spans=editorTimeline().measures,span=spans[position],b=transportBeat??(span.start+(editAnchor?.measure===position?editAnchor.tick/span.m.div:0));quickLabel.textContent=String(span.m.number).padStart(2,'0')+'.'+Math.max(1,Math.floor((b-span.start)*span.m.denom/4)+1);const mark=tempoAtBeat(b),caption=Number(mark.bpm.toFixed(2))+' ♩';if(tempoQuick.textContent!==caption){tempoQuick.textContent=caption;tempoQuick.title='Ajustar tempo · '+caption;tempoQuick.setAttribute('aria-label',tempoQuick.title);}
+  if(next)next.disabled=position>=score.measures.length-1;const spans=editorTimeline().measures,span=spans[position],b=transportBeat??(span.start+(editAnchor?.measure===position?editAnchor.tick/span.m.div:0));quickLabel.textContent=String(span.m.number).padStart(2,'0')+'.'+Math.max(1,Math.floor((b-span.start)*span.m.denom/4)+1);const mark=tempoAtBeat(b),caption=tempoMarkLabel(mark);if(tempoQuick.textContent!==caption){tempoQuick.textContent=caption;root.PracticaMusic?.paintTempo(tempoQuick);tempoQuick.title='Ajustar tempo · '+caption;tempoQuick.setAttribute('aria-label',tempoQuick.title);}
  }
  // One written beat drives the preview, roll, transport and track ruler.
  function editorCursorBeat(t=editorTimeline()){

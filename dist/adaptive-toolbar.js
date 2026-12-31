@@ -45,6 +45,7 @@
   strip.append(el);map.set(c.id,el);return el;
  }
  for(const c of controls)create(c);
+ strip.addEventListener('focusout',queue);
  function sync(c){
   const src=byId(c.id),el=map.get(c.id);
   if(!src||!c.show()){el.hidden=true;return false;}
@@ -57,7 +58,7 @@
   }else{
    const checked=src.type==='checkbox'?String(src.checked):src.getAttribute('aria-pressed');
    if(checked===null)el.removeAttribute('aria-pressed');else el.setAttribute('aria-pressed',checked);
-   if(c.id==='playerTempoReset')el.textContent=byId('playerTempo')?.textContent||'Original';
+   if(c.id==='playerTempoReset'){el.textContent=byId('playerTempo')?.textContent||'Original';globalThis.PracticaMusic?.paintTempo(el);}
    const title=src.getAttribute('aria-label')||src.title||c.label;
    el.setAttribute('aria-label',title);el.title=title;
   }
@@ -78,12 +79,13 @@
   // The narrow portrait player has a purpose-built second row; avoid
   // introducing any third row or displacing its seek/transport buttons.
   const compactPlayer=isPlayer()&&matchMedia('(max-width:600px) and (orientation:portrait)').matches;
-  strip.hidden=true;
-  if(compactPlayer||!host.clientWidth)return;
+  // Never unmount or hide a focused native select while the OS menu is open.
+  if(compactPlayer||!host.clientWidth){strip.hidden=true;return;}
+  if(document.activeElement?.tagName==='SELECT'&&strip.contains(document.activeElement))return;
   const style=getComputedStyle(host),gap=num(style.columnGap)||4;
   const siblings=[...host.children].filter(e=>e!==strip).map(footprint).filter(w=>w>0);
   const room=host.clientWidth-num(style.paddingLeft)-num(style.paddingRight)-siblings.reduce((sum,w)=>sum+w,0)-gap*siblings.length-3;
-  if(room<30)return;
+  if(room<30){strip.hidden=true;return;}
   strip.hidden=false;
   // Measuring actual rendered widths (not breakpoints) accounts for translated
   // labels, changed instruments, transport state and notch safe-area padding.

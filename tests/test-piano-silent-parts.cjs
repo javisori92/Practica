@@ -37,7 +37,7 @@ assert.equal(ctx.compatibility(piece([piano]),'piano'),'');
 // on a silent part, and the original library preview has no practice-only
 // projection. The WebKit UI regression exercises these paths on a real file.
 assert.match(html,/practicePiano&&o\.format==='musicxml'&&track\?\.pianoHand/);
-const preview=read('async function preview(', 'let motion=');
+const preview=read('async function printableSource(', 'let motion=');
 assert.match(preview,/writtenPageSource\(piece,part,o\)/);
 assert.match(preview,/rawNative=src\.pageSourceKind==='native'/);
 assert(preview.includes('E.load(src.format,pedalReading.bytes.slice())'));

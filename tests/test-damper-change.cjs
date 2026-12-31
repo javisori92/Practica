@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('node:assert/strict'),A=require('../dist/piano-accompaniment.js');
+const controls=A.pedalControllers([{start:0,end:1,midiSafe:true},{start:1,end:2,midiSafe:true}],0,2,true);
+assert.deepEqual(controls.map(c=>c.value),[127,0,127,0]);
+assert.ok(controls[1].at>1&&controls[2].at>controls[1].at&&controls[2].at<1.025);
+const clock={secAt:t=>t*.5,pulseAt:b=>({unit:1,count:4,index:Math.floor(b)%4,start:Math.floor(b),next:Math.floor(b)+1})};
+const events=[0,1].flatMap(i=>[48,52,55].map(midi=>({note:{midi:midi+i*2,beat:i,duration:1,hand:'left'},on:i*.5,end:i*.5+.46,keyEnd:i*.5+.46,gain:1})));
+const wet=A.harmonicPlan(events,{clock,endBeat:2});
+assert.ok(wet.events.some(e=>e.end<=.5&&e.end+e.damperBridge>.51));
+assert.ok(wet.events.filter(e=>e.on>=.5).every(e=>!e.damperBridge));

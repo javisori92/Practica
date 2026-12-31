@@ -12,5 +12,5 @@ assert.equal(x(.5),71.25);assert.equal(x(1),122.5);assert.equal(x(2),225);assert
 let prev=0;for(let b=0;b<16;b+=.01){const now=x(b);assert(now>=prev-1e-6,'cursor regressed at '+b);prev=now;}
 assert(Math.abs(x(4-1e-5)-x(4))<.01);assert(Math.abs(x(12-1e-5)-x(12))<.01);
 ctx.lastOpen[1]=1;assert.equal(x(1),200,'explicit left selection retains existing cursor behavior');ctx.lastOpen[1]=0;
-ctx.document.body.dataset.flow='lesson';assert.equal(x(1),200,'practice unchanged');
-console.log('Player cursor: sustained upper notes ignore accompaniment attacks, real rests follow left hand, tail and seams continuous, other modes unchanged.');
+ctx.document.body.dataset.flow='lesson';assert.equal(x(1),122.5,'practice follows the same upper staff');
+console.log('Player cursor: sustained upper notes ignore accompaniment attacks, real rests follow left hand, tail and seams continuous, practice aligned.');

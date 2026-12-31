@@ -153,7 +153,7 @@ function mount(app){
   if(mandatory)focusNext=list.querySelector('button')||add;
  }
  function refreshTrigger(){
-  const active=actives();userButton.textContent=active?'Usuarios · '+active.name:'Usuarios';
+  const active=actives();userButton.textContent=active?'Usuario: '+active.name:'Usuarios';
   userButton.title=active?'Usuario en uso: '+active.name:'Configurar un usuario';
  }
  function open(){

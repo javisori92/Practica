@@ -1,3 +1,7 @@
+## 1.1.237
+
+- Lectura y seguimiento más estables, cifrado y letra en copias para imprimir, metrónomo vectorial, pausa de Arcade y renovación del pedal al enlazar compases.
+
 ## 1.1.236
 
 - Análisis armónico con índices y recorridos ordenados. Un límite de decodificación por contexto protege los conjuntos. Revisión de precisión, pedal y acompañamiento.
