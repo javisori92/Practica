@@ -32,11 +32,14 @@ function boot(){
    const morePanel=panel(more,'sheetMoreActions','Más opciones');
    const editData=by('sheetEditMetadata'),deleteScore=by('sheetDeleteScore');
    const addHeading=text=>{const h=document.createElement('h3');h.textContent=text;morePanel.append(h);};
+   if(by('sheetArrange'))morePanel.append(by('sheetArrange'));
    morePanel.append(editData);
    if(by('sheetVoiceNotice'))morePanel.append(by('sheetVoiceNotice'));
    if(by('sheetEditCompact'))morePanel.append(by('sheetEditCompact'));
    if(by('sheetLinkArcade'))morePanel.append(by('sheetLinkArcade'));
-   addHeading('Compartir y exportar');morePanel.append(print);
+   addHeading('Compartir y exportar');
+   for(const id of ['sheetCRow','sheetLyricsRow'])if(by(id))morePanel.append(by(id));
+   morePanel.append(print);
    if(by('sheetPdf'))morePanel.append(by('sheetPdf'));if(by('sheetExportParc'))morePanel.append(by('sheetExportParc'));if(originalActions)morePanel.append(originalActions);
    const partTools=document.createElement('div');partTools.className='sheet-part-tools';if(parts)partTools.append(parts);morePanel.append(partTools);
    const nav=document.createElement('div');nav.className='reading-tools';nav.setAttribute('aria-label','Vista de lectura');

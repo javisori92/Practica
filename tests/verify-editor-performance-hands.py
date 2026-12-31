@@ -12,6 +12,7 @@ with sync_playwright() as pw:
  p.goto(f'http://127.0.0.1:{server.server_port}/');p.set_default_timeout(12000)
  p.locator('input[name=name]').fill('QA Chords');p.locator('select[name=instrument]').select_option('piano');p.get_by_role('button',name='Crear usuario').click()
  if p.locator('#pianoSoundWelcomeKeep').is_visible():p.locator('#pianoSoundWelcomeKeep').click()
+ p.wait_for_function("typeof window.PracticaEditorReady==='function'")
  p.evaluate("window.PracticaEditorReady()")
  p.wait_for_function('window.PracticaEditorWorkspace&&window.PulsoPianoEditor')
  p.evaluate("""async ()=>{

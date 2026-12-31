@@ -25,30 +25,34 @@ with sync_playwright() as pw:
   toolbar=pg.locator('#sheetViewer .sheet-actions')
   geometry=pg.evaluate("""()=>{let v=document.getElementById('sheetViewer').getBoundingClientRect();return [...document.querySelectorAll('.sheet-actions > button:not([hidden])')].map(b=>{let r=b.getBoundingClientRect();return {id:b.id,x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,within:r.left>=v.left-1&&r.right<=v.right+1}})}""")
   print('toolbar',w,h,geometry,flush=True)
-  assert len(geometry) in [5,6] and all(x['w']>=44 and x['h']>=44 and x['within'] for x in geometry)
+  assert len(geometry) in [4,5,6] and all(x['w']>=44 and x['h']>=44 and x['within'] for x in geometry)
   assert max(x['y'] for x in geometry)-min(x['y'] for x in geometry)<3
   labels=pg.evaluate("""()=>[...document.querySelectorAll('.sheet-actions > button:not([hidden]) span')].map(e=>({label:e.textContent,scroll:e.scrollWidth,width:e.clientWidth}))""")
   assert all(t['scroll']<=t['width']+1 for t in labels),labels
   pg.screenshot(path='/tmp/sheet-toolbar-'+str(w)+'x'+str(h)+'.png')
   # all primary actions operable, menus close on Escape with visible focus.
-  pg.locator('#sheetEditMenu').click();assert pg.locator('#sheetEditActions').is_visible();
+  pg.locator('#sheetMoreMenu').click();assert pg.locator('#sheetMoreActions').is_visible();
   if w==390:pg.screenshot(path='/tmp/sheet-toolbar-phone-edit.png')
   pg.keyboard.press('Escape')
-  assert not pg.locator('#sheetEditActions').is_visible() and viewer.is_visible()
-  assert pg.evaluate("document.activeElement.id")=='sheetEditMenu'
-  pg.locator('#sheetEditMenu').click();pg.locator('#sheetEditMetadata').click()
+  assert not pg.locator('#sheetMoreActions').is_visible() and viewer.is_visible()
+  assert pg.evaluate("document.activeElement.id")=='sheetMoreMenu'
+  pg.locator('#sheetMoreMenu').click();pg.locator('#sheetEditMetadata').click()
   pg.locator('#scoreMetadataDialog').wait_for();pg.locator('#scoreMetadataDialog button[value=cancel]').click();assert viewer.is_visible()
-  pg.locator('#sheetShareMenu').click();pg.locator('#sheetExportVideo').click()
+  pg.locator('#sheetMoreMenu').click();pg.locator('#sheetC').check()
+  pg.wait_for_function("!document.getElementById('sheetPdf').hidden",timeout=30000)
+  with pg.expect_download(timeout=30000) as pdf:pg.locator('#sheetPdf').click()
+  assert pdf.value.path().read_bytes().startswith(b'%PDF-')
+  pg.locator('#sheetMoreMenu').click();pg.locator('#sheetExportVideo').click()
   pg.locator('#videoExportDialog').wait_for();assert pg.locator('#videoExportPiece').inner_text().startswith('QA Lectura')
   pg.locator('#videoExportClose').click();assert viewer.is_visible()
-  pg.locator('#sheetShareMenu').click()
+  pg.locator('#sheetMoreMenu').click()
   with pg.expect_download(timeout=20000) as dl:pg.get_by_role('button',name='Exportar original',exact=True).click()
   assert dl.value.suggested_filename.endswith(('.xml','.musicxml')),dl.value.suggested_filename
-  pg.locator('#sheetShareMenu').click()
+  pg.locator('#sheetMoreMenu').click()
   with pg.expect_download(timeout=20000) as dl:pg.get_by_role('button',name='Exportar lección',exact=True).click()
   assert dl.value.suggested_filename.endswith('.practica-libro')
   pg.evaluate("()=>{window.qaPrintStacks=[];window.qaPrinted=0;window.print=()=>{window.qaPrinted++;window.qaPrintStacks.push(new Error().stack)}}")
-  if not pg.locator('#sheetPrint').is_visible():pg.locator('#sheetShareMenu').click()
+  if not pg.locator('#sheetPrint').is_visible():pg.locator('#sheetMoreMenu').click()
   pg.locator('#sheetPrint').click();pg.wait_for_timeout(100);assert pg.evaluate('window.qaPrinted')==1,pg.evaluate('window.qaPrintStacks')
   pg.locator('#sheetMoreMenu').click();assert pg.locator('#sheetMoreActions').is_visible()
   assert pg.locator('#sheetDeleteScore').is_visible()
@@ -82,15 +86,16 @@ with sync_playwright() as pw:
   if w==1366:
    pg.locator('#navHome').click();pg.locator('#homePage [data-page=library]').click()
    pg.locator('#pieces [data-piece]').filter(has_text='QA Lectura').click();viewer.wait_for()
-   pg.locator('#sheetEditMenu').click();pg.locator('#scanEditSaved').wait_for(timeout=20000);pg.locator('#scanEditSaved').click()
+   pg.locator('#scanEditSaved').wait_for(timeout=20000);pg.locator('#scanEditSaved').click()
    editor=pg.locator('dialog.pse-piano-dialog[open]');editor.wait_for(timeout=20000)
    editor.get_by_role('button',name='Cerrar editor',exact=True).click();editor.wait_for(state='hidden')
+   viewer.wait_for();viewer.locator('.sheet-close').click();viewer.wait_for(state='hidden')
    pg.locator('#pieces [data-piece]').filter(has_not_text='QA Lectura').first.click();viewer.wait_for()
-   pg.locator('#sheetEditMenu').click();assert not pg.locator('#scanEditSaved').is_visible()
+   pg.locator('#sheetMoreMenu').click();assert not pg.locator('#scanEditSaved').is_visible()
    pg.keyboard.press('Escape');pg.locator('#sheetMoreMenu').click();assert not pg.locator('#sheetDeleteScore').is_visible()
    pg.keyboard.press('Escape')
    pg.evaluate("()=>document.documentElement.dataset.appearance='dark'")
-   pg.locator('#sheetShareMenu').click();pg.screenshot(path='/tmp/sheet-toolbar-desktop-dark.png');pg.keyboard.press('Escape')
+   pg.locator('#sheetMoreMenu').click();pg.screenshot(path='/tmp/sheet-toolbar-desktop-dark.png');pg.keyboard.press('Escape')
   assert not errors,errors
   print('PASS',w,h,flush=True)
   pg.close()

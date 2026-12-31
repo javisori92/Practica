@@ -12,6 +12,7 @@ with sync_playwright() as pw:
  p.goto(f'http://127.0.0.1:{server.server_port}/');p.set_default_timeout(12000)
  p.locator('input[name=name]').fill('QA Chords');p.locator('select[name=instrument]').select_option('piano');p.get_by_role('button',name='Crear usuario').click()
  if p.locator('#pianoSoundWelcomeKeep').is_visible():p.locator('#pianoSoundWelcomeKeep').click()
+ p.wait_for_function("typeof window.PracticaEditorReady==='function'")
  p.evaluate("window.PracticaEditorReady()")
  p.wait_for_function('window.PracticaEditorWorkspace&&window.PulsoPianoEditor')
  import base64
@@ -27,6 +28,7 @@ with sync_playwright() as pw:
  if(engrave.readChord(model.measure(0),0)!=='Am7/G')throw Error('Harmony');
  let draft=a.serialize(model);
  const data=await PulsoEngrave.exportDraft(a.fillScoreRests(draft),'mscz');
+ window.qaExport=data;
  const style=new TextDecoder().decode(await PulsoImport.nativeStyle(new Uint8Array(await data.arrayBuffer())));
  if(!style.includes('<composerFontSize>10</composerFontSize>')||!style.includes('<pageWidth>8.19882</pageWidth>'))throw Error('MSS');
  const native=new TextDecoder().decode(await PulsoImport.nativeScoreXml(new Uint8Array(await data.arrayBuffer()),'test.mscz'));
@@ -51,4 +53,25 @@ with sync_playwright() as pw:
   d.locator('button[title="Ampliar partitura"]').click()
   d.locator('.pse-notation-primary button[title="Restablecer zoom"]').click()
  assert not errors,errors
+ d.get_by_role('button',name='Cerrar editor',exact=True).click();d.wait_for(state='hidden')
+ original=p.evaluate("""async ()=>{
+  const file=new File([qaExport],'original.mscz');
+  const opened=await PulsoScanBridge.openEditable(file);
+  await PracticaEditorWorkspace.open({...opened,preferBars:true,onSave:async()=>{},onExportNative:({xml})=>PulsoEngrave.exportDraft(xml,'mscz')});
+  return btoa(new Uint8Array(await file.arrayBuffer()).reduce((s,c)=>s+String.fromCharCode(c),''));
+ }""")
+ for edited in (False,True):
+  d.locator('.pse-file-menu').first.click()
+  if edited:p.locator('.pse-local-panel[open] input').first.fill('Edición QA')
+  save=p.get_by_role('button',name='MuseScore (.mscz)',exact=True)
+  if not save.is_visible():p.locator('.pse-local-panel[open] summary').last.click()
+  with p.expect_download(timeout=30000) as ev:save.click()
+  content=ev.value.path().read_bytes()
+  assert content.startswith(b'PK') and (content!=base64.b64decode(original))==edited
+  if edited:
+   from zipfile import ZipFile
+   with ZipFile(ev.value.path()) as archive:
+    assert 'Edición QA' in archive.read('score.mscx').decode()
+ assert not errors,errors
+ print('PASS byte-exact clean export, regenerated MSCZ after title change')
  b.close()

@@ -24,7 +24,7 @@ with sync_playwright() as pw:
   def hook(route):
    r=route.fetch();s=r.text();marker='window.PulsoEngrave={';assert marker in s;route.fulfill(response=r,body=s.replace(marker,probe+marker,1))
   pg.route(lambda a:a.rstrip('/')==sys.argv[1].rstrip('/'),hook)
-  pg.goto(sys.argv[1],wait_until='domcontentloaded');pg.locator('input[name=name]').fill('QA movimiento');pg.locator('select[name=instrument]').select_option('piano');pg.get_by_role('button',name='Crear usuario').click()
+  pg.goto(sys.argv[1],wait_until='domcontentloaded');pg.locator('input[name=name]').fill('QA movimiento');pg.locator('select[name=instrument]').select_option('piano');pg.get_by_role('button',name='Crear usuario').click();pg.wait_for_load_state('load');pg.wait_for_function("typeof window.PracticaEditorReady==='function'")
   if pg.locator('#pianoSoundWelcomeKeep').is_visible():pg.locator('#pianoSoundWelcomeKeep').click()
   pg.locator('#homePage [data-page="library"]').click();pg.locator('#files').set_input_files({'name':'QA movimiento continuo.musicxml','mimeType':'application/xml','buffer':fixture().encode()});pg.locator('#scoreMetadataDialog').wait_for(timeout=45000);pg.locator('#scoreMetadataSave').click();pg.locator('#sheetViewer').wait_for();pg.locator('#sheetListen').click();pg.locator('#playerPlay').wait_for()
   if pg.locator('#engraved').evaluate('e=>e.hidden'):pg.locator('#studioView').click()

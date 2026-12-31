@@ -1,3 +1,8 @@
+## 1.1.245
+
+- Adaptar partitura para piano y voz con cuatro niveles, inversiones, arpegios y silencios comunes. Se abre una copia editable y se conserva la obra original.
+- Exportación directa del MSCZ sin editar en el editor de piano. Se conservan las exclusiones de pedal automático al adaptar y se abre la exportación de vídeo al primer toque.
+
 ## 1.1.244
 
 - Arcade: aplica la calibración táctil guardada solamente cuando está activada; conserva el reloj de sonido y los criterios de ataque, duración y racha.
