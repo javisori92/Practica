@@ -81,7 +81,7 @@ assert.equal(c.scoringRevision({input:'mic',mode:'pulse',timingDifficulty:'exper
 assert.equal(c.scoringRevision({input:'mic',mode:'pulse',timingDifficulty:'balanced',inst:'oboe'}),16);
 // Call the real settings synchronization function with a DOM fixture, not a
 // separate implementation: verify that mic labels do not advertise piano thresholds.
-const setting={options:[{},{},{}]},panel={},hint={};c.$=id=>({timingDifficulty:setting,timingDifficultyPanel:panel,timingDifficultyHint:hint})[id];c.safeGet=()=>c.selected;c.flowMode='recital';c.level='pulse';c.session=c.hearing=c.introAwaiting=c.preparingIntroStart=null;c.instrumentId='piano';
+c.freeBackingActive=()=>false;const setting={options:[{},{},{}]},panel={},hint={};c.$=id=>({timingDifficulty:setting,timingDifficultyPanel:panel,timingDifficultyHint:hint})[id];c.safeGet=()=>c.selected;c.flowMode='recital';c.level='pulse';c.session=c.hearing=c.introAwaiting=c.preparingIntroStart=null;c.instrumentId='piano';
 vm.runInNewContext(read('function syncTimingDifficulty(){','function syncTempo(){'),c);
 for(const input of ['touch','midi','mic'])for(const [selected,percent] of [['flexible',25],['balanced',50],['expert',75]]){
  c.input=input;c.selected=selected;c.syncTimingDifficulty();

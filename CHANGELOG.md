@@ -1,3 +1,7 @@
+## 1.1.236
+
+- Análisis armónico con índices y recorridos ordenados. Un límite de decodificación por contexto protege los conjuntos. Revisión de precisión, pedal y acompañamiento.
+
 ## 1.1.235
 
 - Perfiles Fiel, Natural y Concierto en Sonido, con ajustes de expresividad, resonancia y rubato. El análisis de volumen se distingue por perfil.

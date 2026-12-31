@@ -10,7 +10,7 @@ const env={clearInterval,setTimeout,clearTimeout,console,$:get,notes:[{midi:60,b
  syncPianoReading(){},requestAnimationFrame(){},silence:n=>silenced.push(...n),resetRollEffects(){},updateTransport(){},getAudio:()=>audio,now:()=>clock,ensureAnim(){},
  PulsoTimbres:{prepareScore:()=>wait(),engineFor:()=>'compatible',current:'piano',pianoBank:'msbasic',wait:()=>wait(),analysisReady:async()=>true,preload:async()=>true,activeBank:()=> 'msbasic',estimateTone:(_a,n)=>n},normalizationKey:()=> 'qa-guide',PracticaOutput:{preparePerformance:async()=>null,performancePlan:()=>null},prepareFixedAudio(){},scoreAllowsLift:()=>false,playTone:(m,t,d)=>{const n={m,t,d};events.push(n);return n},
  syncHarmonyControls(){},stopHarmonyPreview(){},audibleNow:()=>clock,window:{PracticaTiming:{outputTime:()=>clock}},playerPlaybackSource:async(p,n)=>n};
-const c=vm.createContext(Object.assign(env,{navigator:{},allPlayer:()=>false,part:0,lessonClock:()=>({bpm:120}),PracticaAccompaniment:require("../dist/piano-accompaniment.js")}));
+const c=vm.createContext(Object.assign(env,{freeBackingActive:()=>false,navigator:{},allPlayer:()=>false,part:0,lessonClock:()=>({bpm:120}),PracticaAccompaniment:require("../dist/piano-accompaniment.js")}));
 const scripts=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]);
 vm.runInContext(scripts.find(s=>s.includes("root.PulsoPlayback=Object.freeze")),c);
 vm.runInContext(read('function playbackPosition(','function soundingNotes(')+read('function withRoleMix(','function percussionRoleVolume('),c);

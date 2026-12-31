@@ -24,7 +24,19 @@ with sync_playwright() as pw:
   await t.preload(b,events.map(e=>({midi:e.note.midi,timbre:'piano',expression:e})));
   for(let i=0;i<80&&t.qualityStats(b).find(x=>x.layers.length===3)?.decoded<33;i++)await new Promise(r=>setTimeout(r,50));
   if(roots.some(midi=>distinct(b,midi)!==3)||keys.some(id=>t.activeBank(b,id)!=='msbasic'))throw Error('Lost sample');
-  return [t.qualityStats(a)[0].decoded,t.qualityStats(b).reduce((sum,x)=>sum+x.bytes,0)];
+  // Four requests across different banks should share one decoder budget.
+  const proto=BaseAudioContext.prototype,decode=proto.decodeAudioData;
+  let active=0,peak=0,total=0;
+  proto.decodeAudioData=function(...args){
+    total++;peak=Math.max(peak,++active);
+    return decode.apply(this,args).finally(()=>active--);
+  };
+  const batch=keys.slice(1).flatMap(timbre=>[48,55,62,69].flatMap(midi=>[64,100].map(sampleVelocity=>({midi,timbre,expression:{sampleVelocity}}))));
+  await t.preload(b,batch);
+  for(let i=0;i<120&&active;i++)await new Promise(r=>setTimeout(r,50));
+  proto.decodeAudioData=decode;
+  if(total<5||active||peak>4)throw Error(JSON.stringify({total,active,peak}));
+  return [t.qualityStats(a)[0].decoded,t.qualityStats(b).reduce((sum,x)=>sum+x.bytes,0),peak,total];
  }""")
  assert result[0]==15 and result[1]<=80*1024*1024,result
- print('PASS 15 distinct piano samples, six simultaneous banks, PCM bytes',result[1])
+ print('PASS 15 distinct piano samples, six simultaneous banks, PCM bytes',result[1],'peak concurrent decoders',result[2],'of',result[3])

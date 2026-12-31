@@ -49,10 +49,20 @@
  const EPS=1e-6,maskFor=(root,shape)=>shape.reduce((m,x)=>m|(1<<((root+x)%12)),0);
  const shapes=[['major',[0,4,7]],['minor',[0,3,7]],['diminished',[0,3,6]],['augmented',[0,4,8]],['sus2',[0,2,7]],['sus4',[0,5,7]],['dominant7',[0,4,7,10]],['major7',[0,4,7,11]],['minor7',[0,3,7,10]],['halfDiminished7',[0,3,6,10]],['diminished7',[0,3,6,9]]];
  const CHORDS=Array.from({length:12},(_,root)=>shapes.map(([kind,shape])=>({root,kind,mask:maskFor(root,shape)}))).flat();
- const pc=n=>1<<(n%12),compatible=mask=>CHORDS.some(c=>(c.mask&mask)===mask);
+ // All chord masks fit in twelve bits. Index the vocabulary once and
+ // mark its subsets instead of scanning every chord for every attack.
+ const byMask=new Map(),subsets=new Uint8Array(4096);
+ for(const c of CHORDS){
+  const bucket=byMask.get(c.mask);if(bucket)bucket.push(c);else byMask.set(c.mask,[c]);
+  for(let m=c.mask;m;m=(m-1)&c.mask)subsets[m]=1;
+ }
+ subsets[0]=1;
+ const pc=n=>1<<(n%12),compatible=mask=>!!subsets[mask];
  function chord(mask,bass){
-  const c=CHORDS.filter(x=>x.mask===mask);if(c.length===1)return c[0];
-  const rooted=c.filter(x=>x.root===bass%12);return rooted.length===1?rooted[0]:null;
+  const entries=byMask.get(mask);if(!entries)return null;
+  if(entries.length===1)return entries[0];
+  let hit=null;for(const c of entries)if(c.root===bass%12){if(hit)return null;hit=c;}
+  return hit;
  }
  function authoredExpression(note){
   const e=note?.expr||{},p=note?.playback||{};
@@ -131,13 +141,13 @@
  const voiceRank=(n,ranks)=>Number.isFinite(n.voiceRank)?n.voiceRank:ranks.get(n.voiceKey)||1;
  function metricAndVoices(events,{clock,shapeDynamics=true}={}){
   const out=events.map(e=>({...e}));if(!shapeDynamics)return out;
-  const ranks=voiceRanks(out);
+  const ranks=voiceRanks(out),power=globalThis.PracticaOutput?.get?.().phraseAmount??1;
   for(const e of out){const n=e.note||{},x=n.expr||{},p=n.playback||{};
    // Explicit local accents/velocity instructions and MIDI performances
    // are authoritative. Ordinary dynamics/hairpins remain the base level.
    if(measured(n)||x.accent||x.strongAccent||p.accidentalDynamic||p.noteDynamic||p.quickDecay)continue;
    const rank=voiceRank(n,ranks);
-   const voiceScale=rank>1?.87:1,scale=voiceScale*metricAccent(clock,n.beat);
+   const voiceScale=rank>1?.87:1,scale=1+(voiceScale*metricAccent(clock,n.beat)-1)*power;
    e.velocityScale=(e.velocityScale??1)*scale;const gain=Math.pow(scale,1.45);
    if(Number.isFinite(e.gain))e.gain*=gain;
    if(Number.isFinite(e.endGain))e.endGain*=gain;
@@ -286,14 +296,15 @@
  // on a new bar rather than letting an identical mask merge across it.
  function fallbackBassWindows(sorted,actualBass,bassTest,clock,endBeat,established){
   if(!actualBass.length)return [];
-  const edges=edgesFor(clock,endBeat),out=[];let cursor=0,active=[],leftCur=0,left=[];
+  const edges=edgesFor(clock,endBeat),out=[];let cursor=0,active=[],leftCur=0,left=[],confirmed=0;
   const maskOf=rows=>rows.reduce((m,e)=>m|pc(e.note.midi),0),classes=mask=>mask.toString(2).replace(/0/g,'').length;
   for(let i=0;i<edges.length-1;i++){
    const a=edges[i],b=edges[i+1],length=b-a;
    while(cursor<sorted.length&&sorted[cursor].note.beat<b-EPS)active.push(sorted[cursor++]);
    while(leftCur<actualBass.length&&actualBass[leftCur].note.beat<b-EPS)left.push(actualBass[leftCur++]);
    active=active.filter(e=>e.note.beat+e.note.duration>a+EPS);left=left.filter(e=>e.note.beat+e.note.duration>a+EPS);
-   if(!left.length||!active.some(e=>!bassTest(e))||established.some(s=>s.startBeat<=a+EPS&&s.endBeat>a+EPS))continue;
+   while(confirmed<established.length&&established[confirmed].endBeat<=a+EPS)confirmed++;
+   if(!left.length||!active.some(e=>!bassTest(e))||established[confirmed]?.startBeat<=a+EPS)continue;
    const overlap=(e,lo,hi)=>Math.max(0,Math.min(hi,e.note.beat+e.note.duration)-Math.max(lo,e.note.beat));
    const tryWindow=(lo,hi)=>{
     if(hi-lo<EPS)return;
@@ -401,16 +412,29 @@
   // Preserve genuine LH chord changes already established by the original
   // detector. Pattern windows only fill missing or compatible regions.
   const combined=subtractSpans(segments,patterns.map(s=>[s.startBeat,s.endBeat]),clock);
+  let firstPossible=0;
   for(const p of patterns){
-   const conflicting=segments.some(s=>s.startBeat<p.endBeat-EPS&&s.endBeat>p.startBeat+EPS&&s.mask!==p.mask);
-   if(conflicting){combined.push(...subtractSpans([p],segments.map(s=>[s.startBeat,s.endBeat]),clock));combined.push(...segments.filter(s=>s.startBeat<p.endBeat-EPS&&s.endBeat>p.startBeat+EPS).map(s=>({...s,startBeat:Math.max(s.startBeat,p.startBeat),endBeat:Math.min(s.endBeat,p.endBeat)})));}
+   while(firstPossible<segments.length&&segments[firstPossible].endBeat<=p.startBeat+EPS)firstPossible++;
+   let last=firstPossible;
+   while(last<segments.length&&segments[last].startBeat<p.endBeat-EPS)last++;
+   const nearby=segments.slice(firstPossible,last);
+   const conflicting=nearby.some(s=>s.startBeat<p.endBeat-EPS&&s.endBeat>p.startBeat+EPS&&s.mask!==p.mask);
+   if(conflicting){combined.push(...subtractSpans([p],nearby.map(s=>[s.startBeat,s.endBeat]),clock));combined.push(...nearby.filter(s=>s.startBeat<p.endBeat-EPS&&s.endBeat>p.startBeat+EPS).map(s=>({...s,startBeat:Math.max(s.startBeat,p.startBeat),endBeat:Math.min(s.endBeat,p.endBeat)})));}
    else combined.push(p);
   }
   const orderedSpans=combined.sort((a,b)=>a.startBeat-b.startBeat),resolvedSpans=[];
   for(const s of orderedSpans){const prev=resolvedSpans.at(-1);if(prev&&prev.mask===s.mask&&!!prev.jointPattern===!!s.jointPattern&&Math.abs(prev.endBeat-s.startBeat)<=EPS&&!s.jointPattern)prev.endBeat=s.endBeat;else resolvedSpans.push(s);}
   const fallback=fallbackBassWindows(sorted,actualBass,bassTest,clock,endBeat,resolvedSpans);
   const all=[...subtractSpans(resolvedSpans,fallback.map(s=>[s.startBeat,s.endBeat]),clock),...fallback].sort((a,b)=>a.startBeat-b.startBeat),metricEdges=edgesFor(clock,endBeat),splitSpans=[];
-  for(const s of all){const cuts=[s.startBeat,...metricEdges.filter(a=>a>s.startBeat+EPS&&a<s.endBeat-EPS),s.endBeat];for(let i=0;i<cuts.length-1;i++)splitSpans.push({...s,startBeat:cuts[i],endBeat:cuts[i+1]});}
+  let edgeIndex=0;
+  for(const s of all){
+   while(edgeIndex<metricEdges.length&&metricEdges[edgeIndex]<=s.startBeat+EPS)edgeIndex++;
+   let startBeat=s.startBeat;
+   for(let j=edgeIndex;j<metricEdges.length&&metricEdges[j]<s.endBeat-EPS;j++){
+    splitSpans.push({...s,startBeat,endBeat:metricEdges[j]});startBeat=metricEdges[j];
+   }
+   splitSpans.push({...s,startBeat});
+  }
   const metricSpans=restBoundedSpans(splitSpans,sorted,clock,endBeat);
   let cursor=0,active=[];
   for(const seg of metricSpans){
@@ -453,7 +477,12 @@
   if(options.autoPedal===false||!policy(options.enabled).expressive||prefs.expressionProfile==='faithful')return done;
   const amount=prefs.resonanceAmount??1;
   if(!amount||!done.events.length)return done;
-  const held=new Float64Array(128),rows=done.events.slice().sort((a,b)=>a.on-b.on||a.note.midi-b.note.midi);
+  const held=new Float64Array(128);
+  let rows=done.events;
+  for(let i=1;i<rows.length;i++){
+   const a=rows[i-1],b=rows[i];
+   if(a.on>b.on||a.on===b.on&&a.note.midi>b.note.midi){rows=rows.slice().sort((x,y)=>x.on-y.on||x.note.midi-y.note.midi);break;}
+  }
   let filters=0,at=-1,lastBass=-1,pressure=0;
   for(const e of rows){
    const n=e.note,m=n.midi;
@@ -542,7 +571,7 @@
  }
  // Phase 1: a deterministic, playback-only phrasing layer. No score note,
  // attack, key-off, pedal, tempo, or scoring clock is edited here.
- const PHRASE_VERSION='phrase-3';
+ const PHRASE_VERSION='phrase-4';
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),mod12=n=>(n%12+12)%12;
  const dynamicLevels=[19,25,35,49,63,79,96,111,120,126];
  const dynamicNames=['pppp','ppp','pp','p','mp','mf','f','ff','fff','ffff'];

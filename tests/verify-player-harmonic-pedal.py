@@ -23,6 +23,7 @@ with sync_playwright() as pw:
   pg=b.new_page(viewport={'width':w,'height':h},device_scale_factor=1,has_touch=True,is_mobile=True)
   errors=[];pg.on('pageerror',lambda e: errors.append(str(e)))
   pg.goto(sys.argv[1],wait_until='domcontentloaded');pg.locator('input[name=name]').fill('QA armonía');pg.locator('select[name=instrument]').select_option('piano');pg.get_by_role('button',name='Crear usuario').click()
+  pg.locator('#pianoSoundWelcomeKeep').click()
   def import_player(title,pedal=False,marked=False):
    pg.locator('#homePage [data-page="library"]').click()
    pg.locator('#files').set_input_files({'name':title+'.musicxml','mimeType':'application/xml','buffer':fixture(title,pedal,marked).encode()})
@@ -37,19 +38,23 @@ with sync_playwright() as pw:
    pg.evaluate('qaPlayback=[]');pg.locator('#playerPlay').click();pg.wait_for_function('qaPlayback.length>=32',timeout=15000)
    pg.wait_for_function("document.querySelector('#playerPlay').getAttribute('aria-label')==='Reproducir'",timeout=15000)
    return pg.evaluate('qaPlayback.slice(0,32)')
+  # Isolate articulation and pedal. Shared rubato is tested independently.
+  pg.evaluate('PracticaOutput.commit({rubatoAmount:0})')
   wet=play()
   pg.locator('#playerOptions').click();control.uncheck();pg.locator('#playerOptionsDone').click();dry=play()
   assert [x['midi'] for x in wet]==[x['midi'] for x in dry] and len(wet)==32,(wet,dry)
   for a,z in zip(wet,dry):
    assert abs(a['event']['on']-z['event']['on'])<1e-8
-   assert abs(a['event']['keyEnd']-z['event']['keyEnd'])<1e-8
+   assert a['event']['note']['duration']==z['event']['note']['duration']
+   gap=a['event']['keyEnd']-z['event']['keyEnd']
+   assert abs(gap)<1e-8 or (a['event'].get('motifBoundary') and abs(gap-.0025)<1e-8) or (a['event'].get('autoLegato') and abs(gap-.02)<1e-8),gap
    if a['midi']>=72: assert a['event']['end']>=z['event']['end']-1e-8
   assert any(a['midi']<60 and a['event']['end']>z['event']['end']+.1 for a,z in zip(wet,dry)),(wet,dry)
   assert all(a['event']['end']<=1.00001 for a in wet if a['midi']==59 and a['event']['on']<1),wet
-  print(f'PASS {w}×{h}: Reproductor wet/dry exact 32 notes, attacks and key lengths; left-hand pedal and smooth joint treble; same-bass chord change, control opt-out',flush=True)
+  print(f'PASS {w}×{h}: Reproductor wet/dry exact 32 notes, attacks, written durations and legato; left-hand pedal and smooth joint treble; same-bass chord change, control opt-out',flush=True)
   pg.locator('#exitFocus').click();pg.locator('#homeBrand').click()
   import_player('QA pedal escrito',True,True)
-  pg.locator('#playerOptions').click();assert control.is_disabled() and not control.is_checked()
+  pg.locator('#playerOptions').click();assert control.is_enabled() and not control.is_checked()
   assert 'pedal original' in pg.locator('#playerExpressiveHint').inner_text()
   pg.locator('#playerOptionsDone').click()
   assert not errors,errors

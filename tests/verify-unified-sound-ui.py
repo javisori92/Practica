@@ -19,7 +19,7 @@ with sync_playwright() as pw:
   p=browser.new_page(viewport={'width':w,'height':h},service_workers='block',has_touch=w<1100,color_scheme='dark' if w in (390,768) else 'light')
   errs=[];p.on('pageerror',lambda e:errs.append(str(e)))
   p.set_default_timeout(10000);p.goto(f'http://127.0.0.1:{server.server_port}/');p.locator('input[name=name]').fill('QA Sound');p.locator('select[name=instrument]').select_option('piano');p.get_by_role('button',name='Crear usuario').click()
-  if p.locator('#pianoSoundWelcomeKeep').is_visible():p.locator('#pianoSoundWelcomeKeep').click()
+  p.locator('#pianoSoundWelcomeKeep').click()
   p.wait_for_function('window.PracticaEditorWorkspace&&window.PracticaVoiceTrack')
   def open_sound():
    p.locator('#micSettingsOpen').click();p.locator('#settingsTab-sound').click();p.locator('#soundNormalizationIntensity').scroll_into_view_if_needed()
