@@ -1,3 +1,7 @@
+## 1.1.235
+
+- Perfiles Fiel, Natural y Concierto en Sonido, con ajustes de expresividad, resonancia y rubato. El análisis de volumen se distingue por perfil.
+
 ## 1.1.234
 
 - Ataques y finales por instrumento, vibrato progresivo en notas largas y decaimiento de guitarra con las propias muestras. Se respetan los eventos MIDI interpretados.

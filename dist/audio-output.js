@@ -4,9 +4,21 @@
 const LEGACY_KEY='practica.device.audio.v1',KEY='practica.device.audio.v2',ANALYSIS_KEY='practica.audio.analysis.v1',DEFAULT=75,MAX=100,TARGET=Math.pow(10,-16/20),TRUE_PEAK=Math.pow(10,-1/20),CEILING=Math.pow(10,-1.5/20),KNEE=.60,EMERGENCY=.62,PCM_CEILING=TRUE_PEAK*Math.pow(10,-.1/20),MAX_BOOST=Math.pow(10,12/20);
 const TARGETS=Object.freeze({soft:-18,balanced:-16,high:-14}),targetFor=intensity=>TARGETS[intensity]??TARGETS.balanced;
 const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
+function profileDefaults(profile,nav=root.navigator){
+ const compact=nav?.deviceMemory<=2||nav?.hardwareConcurrency<=2||nav?.connection?.saveData===true;
+ if(profile==='concert')return compact?{phraseAmount:1.15,resonanceAmount:1,rubatoAmount:1.1}:
+  {phraseAmount:1.3,resonanceAmount:1.4,rubatoAmount:1.2};
+ return {phraseAmount:1,resonanceAmount:1,rubatoAmount:1};
+}
 const normalize=v=>{
+ const profile=v?.expressive===false||v?.expressionProfile==='faithful'?'faithful':v?.expressionProfile==='concert'?'concert':'natural';
+ const defaults=profileDefaults(profile);
+ const amount=k=>Number.isFinite(v?.[k])?clamp(v[k],0,1.5):defaults[k];
  const n=typeof v?.volume==='number'&&Number.isFinite(v.volume)?Math.round(v.volume):DEFAULT;
- return {volume:clamp(n,0,MAX),automatic:v?.automatic!==false,ignoreSilent:v?.ignoreSilent===true,intensity:Object.prototype.hasOwnProperty.call(TARGETS,v?.intensity)?v.intensity:'balanced',rememberAnalysis:v?.rememberAnalysis!==false,expressive:v?.expressive!==false,pedalMode:['automatic','written','off'].includes(v?.pedalMode)?v.pedalMode:'automatic'};
+ return {volume:clamp(n,0,MAX),automatic:v?.automatic!==false,ignoreSilent:v?.ignoreSilent===true,intensity:Object.prototype.hasOwnProperty.call(TARGETS,v?.intensity)?v.intensity:'balanced',rememberAnalysis:v?.rememberAnalysis!==false,expressive:profile!=='faithful',
+  expressionProfile:profile,lastExpression:profile==='concert'||profile==='faithful'&&(v?.lastExpression==='concert'||v?.expressionProfile==='concert')?'concert':'natural',
+  phraseAmount:amount('phraseAmount'),resonanceAmount:amount('resonanceAmount'),rubatoAmount:amount('rubatoAmount'),
+  pedalMode:['automatic','written','off'].includes(v?.pedalMode)?v.pedalMode:'automatic'};
 };
 function migrate(v){return normalize({...v,volume:typeof v?.volume==='number'&&Number.isFinite(v.volume)?v.volume/2:DEFAULT})}
 const baseGain=v=>2*v.volume/MAX; // preserves previous acoustic level on migration
@@ -116,8 +128,8 @@ function create({storage,navigator:nav,schedule=root.setInterval?.bind(root),uns
  // Keep measured song analyses only; live sample envelopes may differ after
  // browser restart or when a decoded bank is unavailable and are session-local.
  const measured=new Map();try{const old=JSON.parse(storage?.getItem(ANALYSIS_KEY)||'[]');if(Array.isArray(old))for(const item of old.slice(-32))if(Array.isArray(item)&&typeof item[0]==='string'&&Number.isFinite(item[1]?.truePeak)&&item[1].method==='measured')measured.set(...item);}catch{}
- function recallPreflight(key){const id='preflight-v1:'+key;if(!active.rememberAnalysis||!key||!measured.has(id))return null;const result=measured.get(id);measured.delete(id);measured.set(id,result);return result;}
- function rememberPreflight(key,analysis){if(active.rememberAnalysis&&key&&analysis?.method==='measured'){const id='preflight-v1:'+key;measured.set(id,analysis);while(measured.size>32)measured.delete(measured.keys().next().value);try{storage?.setItem(ANALYSIS_KEY,JSON.stringify([...measured]))}catch{}}return analysis;}
+ function recallPreflight(key){const id='preflight-v2:'+soundKey()+':'+key;if(!active.rememberAnalysis||!key||!measured.has(id))return null;const result=measured.get(id);measured.delete(id);measured.set(id,result);return result;}
+ function rememberPreflight(key,analysis){if(active.rememberAnalysis&&key&&analysis?.method==='measured'){const id='preflight-v2:'+soundKey()+':'+key;measured.set(id,analysis);while(measured.size>32)measured.delete(measured.keys().next().value);try{storage?.setItem(ANALYSIS_KEY,JSON.stringify([...measured]))}catch{}}return analysis;}
  function cachePCM(buffer,rate,key=null){const data=buffer?.getChannelData?Array.from({length:buffer.numberOfChannels},(_,ch)=>buffer.getChannelData(ch)):[buffer];const sig=data.map(x=>{const step=Math.max(1,Math.floor(x.length/256)),v=[];for(let i=0;i<x.length;i+=step){for(let j=0;j<4&&i+j<x.length;j++)v.push(Math.round(x[i+j]*32768));}return [x.length,v];});const id=key==null?null:'pcm-v1:'+key+'|'+(buffer?.sampleRate||rate)+'|'+fingerprint(sig);if(active.rememberAnalysis&&id&&measured.has(id)){const result=measured.get(id);measured.delete(id);measured.set(id,result);return result;}const result=analyzePCM(buffer,rate);if(active.rememberAnalysis&&id){measured.set(id,result);while(measured.size>32)measured.delete(measured.keys().next().value);try{storage?.setItem(ANALYSIS_KEY,JSON.stringify([...measured]))}catch{}}return result;}
  function clearAnalysis(){measured.clear();try{if(storage?.removeItem)storage.removeItem(ANALYSIS_KEY);else storage?.setItem(ANALYSIS_KEY,'[]')}catch{}for(const bus of buses.values())bus.plans.clear();}
  const buses=new Map();
@@ -223,7 +235,7 @@ function create({storage,navigator:nav,schedule=root.setInterval?.bind(root),uns
    gain.gain.value=gainFor(bus);buses.set(ctx,bus);startMeter(ctx);return input;
   }catch{try{input?.disconnect();gain?.disconnect();limiter?.disconnect();guard?.disconnect()}catch{}return ctx.destination}
  }
- function planKey(key){return key==null?null:key+'|'+active.intensity;}
+ function planKey(key){return key==null?null:key+'|'+active.intensity+'|'+soundKey();}
  function planPreflight(analysis,intensity){const plan=pcmPlan(analysis,{intensity}),safe=Math.min(plan.gain,analysis.truePeak?KNEE/analysis.truePeak:1);return Object.freeze({...plan,method:'preflight',gain:safe,factor:safe/baseGain({volume:DEFAULT})});}
  function preparePerformance(ctx,events,{key=null,reserve=0,allowBoost=false,replace=false}={}){
   if(!ctx)return null;output(ctx);const bus=buses.get(ctx);if(!bus)return null;const id=planKey(key);
@@ -239,15 +251,21 @@ function create({storage,navigator:nav,schedule=root.setInterval?.bind(root),uns
   if(delay>0&&root.setTimeout)root.setTimeout(reset,delay);else reset();
  }
  function performancePlan(ctx,key){return active.rememberAnalysis?buses.get(ctx)?.plans.get(planKey(key))||null:null;}
- function preview(value){const next=normalize({...active,...value}),changed=next.volume!==active.volume||next.automatic!==active.automatic||next.intensity!==active.intensity;const intensityChanged=next.intensity!==active.intensity;active=next;if(intensityChanged)for(const bus of buses.values()){const plan=bus.plan;if(plan?.method==='measured')bus.plan=pcmPlan(plan,active);else if(plan?.method==='preflight')bus.plan=planPreflight(plan,active.intensity);else if(plan?.method==='estimated')bus.plan=planEstimate(plan,{intensity:active.intensity,allowBoost:plan.allowBoost===true});if(bus.plan)bus.factor=bus.plan.factor;}if(changed)refresh();applySession();return {...active}}
+ function merge(base,value){
+  const next={...base,...value};
+  if(value?.expressive===true&&next.expressionProfile==='faithful')next.expressionProfile=base.lastExpression||'natural';
+  return normalize(next);
+ }
+ function soundKey(){return [active.expressionProfile,active.phraseAmount,active.resonanceAmount,active.rubatoAmount,active.pedalMode].join('/');}
+ function preview(value){const next=merge(active,value),changed=next.volume!==active.volume||next.automatic!==active.automatic||next.intensity!==active.intensity;const intensityChanged=next.intensity!==active.intensity;active=next;if(intensityChanged)for(const bus of buses.values()){const plan=bus.plan;if(plan?.method==='measured')bus.plan=pcmPlan(plan,active);else if(plan?.method==='preflight')bus.plan=planPreflight(plan,active.intensity);else if(plan?.method==='estimated')bus.plan=planEstimate(plan,{intensity:active.intensity,allowBoost:plan.allowBoost===true});if(bus.plan)bus.factor=bus.plan.factor;}if(changed)refresh();applySession();return {...active}}
  function commit(value){
-  const next=normalize({...saved,...value});
+  const next=merge(saved,value);
   try{if(!storage)return false;storage.setItem(KEY,JSON.stringify(next));}catch{return false}
   saved=next;preview(next);if(!next.rememberAnalysis)clearAnalysis();return true;
  }
  function restore(){preview(saved)}
  if(saved.ignoreSilent)applySession();
- return Object.freeze({get:()=>({...saved}),preview,commit,restore,output,meter,sample,beginCapture,applySession,supportsSilent,preparePerformance,livePerformance,performancePlan,preparePCM,prepareMeasuredPerformance,cachePCM,recallPreflight,rememberPreflight,clearAnalysis});
+ return Object.freeze({get:()=>({...saved}),profileDefaults:p=>profileDefaults(p,nav),preview,commit,restore,output,meter,sample,beginCapture,applySession,supportsSilent,preparePerformance,livePerformance,performancePlan,preparePCM,prepareMeasuredPerformance,cachePCM,recallPreflight,rememberPreflight,clearAnalysis});
 }
 let storage;try{storage=root.localStorage}catch{}
 const device=create({storage,navigator:root.navigator});

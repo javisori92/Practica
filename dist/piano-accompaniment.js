@@ -9,7 +9,7 @@
  // authored articulation and dynamics remain in the base playback plan.
  function policy(enabled=true){
   const p=globalThis.PracticaOutput?.get?.()||{};
-  return {expressive:enabled!==false&&p.expressive!==false,pedalMode:['automatic','written','off'].includes(p.pedalMode)?p.pedalMode:'automatic',infer:enabled!==false};
+  return {expressive:enabled!==false&&p.expressive!==false,pedalMode:p.expressionProfile==='faithful'&&p.pedalMode!=='off'?'written':['automatic','written','off'].includes(p.pedalMode)?p.pedalMode:'automatic',infer:enabled!==false};
  }
  const pianoTimbre=id=>/^(?:piano|(?:bank-\d+-)?gm-[0-5])$/.test(String(id||''));
  function prepare(tracks,start=0,end=Infinity){

@@ -27,12 +27,22 @@ with sync_playwright() as pw:
    info=p.evaluate("""()=>{const s=document.querySelector('.settings-panes'),d=document.querySelector('#micSettingsDialog'),save=document.querySelector('#micSettingsSave').getBoundingClientRect(),r=d.getBoundingClientRect();return [s.scrollWidth<=s.clientWidth+2,d.scrollWidth<=d.clientWidth+2,save.top>=r.top&&save.bottom<=r.bottom+1]}""")
    assert all(info),info
   open_sound();fit()
-  assert p.locator('#masterVolumeAuto').is_checked();assert p.locator('#soundRememberAnalysis').is_checked();assert p.locator('#soundExpression').is_checked();assert p.locator('#soundNormalizationIntensity').input_value()=='balanced';assert p.locator('#soundPedalMode').input_value()=='automatic'
-  p.locator('#masterVolumeAuto').uncheck();assert p.locator('#soundNormalizationIntensity').is_disabled();p.locator('#masterVolumeAuto').check();p.locator('#soundNormalizationIntensity').select_option('high');p.locator('#soundRememberAnalysis').uncheck();p.locator('#soundExpression').uncheck();p.locator('#soundPedalMode').select_option('written');fit()
-  p.locator('#micSettingsCancel').click();open_sound();assert p.locator('#soundNormalizationIntensity').input_value()=='balanced';assert p.locator('#soundExpression').is_checked()
-  p.locator('#soundNormalizationIntensity').select_option('soft');p.locator('#soundRememberAnalysis').uncheck();p.locator('#soundExpression').uncheck();p.locator('#soundPedalMode').select_option('off');p.locator('#micSettingsSave').click();p.wait_for_function("!document.querySelector('#micSettingsDialog').open")
-  p.reload(wait_until='domcontentloaded');open_sound();assert p.locator('#soundNormalizationIntensity').input_value()=='soft';assert not p.locator('#soundRememberAnalysis').is_checked();assert not p.locator('#soundExpression').is_checked();assert p.locator('#soundPedalMode').input_value()=='off';p.locator('#micSettingsCancel').click()
+  assert p.locator('#masterVolumeAuto').is_checked();assert p.locator('#soundRememberAnalysis').is_checked();assert p.locator('#toneNatural').is_checked();assert p.locator('#soundNormalizationIntensity').input_value()=='balanced';assert p.locator('#soundPedalMode').input_value()=='automatic'
+  p.locator('#masterVolumeAuto').uncheck();assert p.locator('#soundNormalizationIntensity').is_disabled();p.locator('#masterVolumeAuto').check();p.locator('#soundNormalizationIntensity').select_option('high');p.locator('#soundRememberAnalysis').uncheck();p.locator('#toneFaithful').check();p.locator('#soundPedalMode').select_option('written');fit()
+  p.locator('#micSettingsCancel').click();open_sound();assert p.locator('#soundNormalizationIntensity').input_value()=='balanced';assert p.locator('#toneNatural').is_checked()
+  p.locator('#soundNormalizationIntensity').select_option('soft');p.locator('#soundRememberAnalysis').uncheck();p.locator('#toneFaithful').check();p.locator('#soundPedalMode').select_option('off');p.locator('#micSettingsSave').click();p.wait_for_function("!document.querySelector('#micSettingsDialog').open")
+  p.reload(wait_until='domcontentloaded');open_sound();assert p.locator('#soundNormalizationIntensity').input_value()=='soft';assert not p.locator('#soundRememberAnalysis').is_checked();assert not p.locator('#toneNatural').is_checked();assert p.locator('#soundPedalMode').input_value()=='off';p.locator('#micSettingsCancel').click()
   assert p.evaluate("[qaSound.get('expressiveAccompaniment',true),qaSound.get('playerExpressive',true)]")==[False,False];assert p.evaluate("qaSound.set('playerExpressive',true)");assert p.evaluate("qaSound.get('expressiveAccompaniment',false)")
+  open_sound()
+  p.locator('#toneConcert').check();p.locator('#toneDetails summary').click()
+  assert int(p.locator('#phraseAmount').input_value())>100
+  p.locator('#rubatoAmount').press('Home');assert p.locator('#rubatoAmountValue').inner_text()=='0 %'
+  p.locator('#toneReset').click();assert int(p.locator('#rubatoAmount').input_value())>=100
+  p.locator('#rubatoAmount').press('Home');fit()
+  p.locator('#micSettingsSave').click();p.wait_for_function("!document.querySelector('#micSettingsDialog').open")
+  p.reload(wait_until='domcontentloaded');open_sound()
+  assert p.locator('#toneConcert').is_checked() and p.locator('#rubatoAmount').input_value()=='0'
+  p.locator('#micSettingsCancel').click();p.evaluate('window.PracticaEditorReady?.()')
   # The editor is opened with a complete original one-bar two-track exercise.
   p.evaluate('async x=>{window.ed=await PracticaEditorWorkspace.open({xml:x,onSave:async v=>{window.saved=v}})}',xml)
   p.locator('.pse-open-mix').click();p.locator('.sm-output-level').wait_for();meter=p.get_by_role('meter',name='Pico de salida general');assert meter.is_visible();assert meter.get_attribute('aria-valuetext')=='Sin señal'
