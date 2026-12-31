@@ -102,7 +102,7 @@ function mergeNative(oldDoc,freshDoc){
 // Compatibility copy of a native MSCZ. Preserve every other compressed
 // entry verbatim, including score_style.mss, manifest, and embedded assets.
 // Only a single, unambiguous .mscx member is rewritten (stored, with CRC).
-function replaceNativeZip(bytes,xml){
+function replaceNativeZip(bytes,xml,member=null){
  const src=bytes instanceof Uint8Array?new Uint8Array(bytes.buffer,bytes.byteOffset,bytes.byteLength):new Uint8Array(bytes),data=xml instanceof Uint8Array?new Uint8Array(xml.buffer,xml.byteOffset,xml.byteLength):new Uint8Array(xml),v=new DataView(src.buffer,src.byteOffset,src.byteLength),u16=i=>v.getUint16(i,true),u32=i=>v.getUint32(i,true);
  if(src.length<22||data.length>12*1024*1024)return null;
  let end=-1;for(let i=src.length-22;i>=Math.max(0,src.length-65557);i--)if(u32(i)===0x06054b50&&i+22+u16(i+20)===src.length){end=i;break;}
@@ -115,7 +115,7 @@ function replaceNativeZip(bytes,xml){
   if(pos+len>end||local+30>off||u32(local)!==0x04034b50||u16(pos+34)||u32(pos+20)===0xffffffff||u32(pos+24)===0xffffffff)return null;
   const name=new TextDecoder().decode(src.slice(pos+46,pos+46+u16(pos+28)));rows.push({pos,len,local,name});pos+=len;
  }
- if(pos!==end)return null;const matches=rows.filter(r=>/\.mscx$/i.test(r.name));if(matches.length!==1)return null;
+ if(pos!==end)return null;const matches=rows.filter(r=>member?r.name===member:/\.mscx$/i.test(r.name));if(matches.length!==1)return null;
  const target=matches[0],local=target.local,headerLen=30+u16(local+26)+u16(local+28),flags=u16(local+6);if(flags&1||local+headerLen>off)return null;
  let crc=0xffffffff;for(const byte of data){crc^=byte;for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}crc=(crc^0xffffffff)>>>0;
  const set16=(b,i,q)=>new DataView(b.buffer,b.byteOffset,b.byteLength).setUint16(i,q,true),set32=(b,i,q)=>new DataView(b.buffer,b.byteOffset,b.byteLength).setUint32(i,q,true);

@@ -7,7 +7,7 @@ assert.match(xml,/<part-name>Piano<\/part-name>/);assert.match(xml,/<staves>2<\/
 assert.match(xml,/<clef number="1"><sign>G<\/sign><line>2<\/line><\/clef>/);assert.match(xml,/<clef number="2"><sign>F<\/sign><line>4<\/line><\/clef>/);
 assert.match(xml,/<fifths>-3<\/fifths><mode>minor<\/mode>/);assert.match(xml,/<beats>6<\/beats><beat-type>8<\/beat-type>/);assert.match(xml,/<sound tempo="72"\/>/);
 assert.equal((xml.match(/<measure number=/g)||[]).length,3);assert.equal((xml.match(/<forward><duration>1440<\/duration><\/forward>/g)||[]).length,3);
-assert.doesNotMatch(xml,/<pitch>|<note>|<rest>/);assert.throws(()=>files.blankPiano({measures:65}));assert.throws(()=>files.blankPiano({bpm:0}));assert.throws(()=>files.blankPiano({key:'8:major'}));assert.throws(()=>files.blankPiano({meter:'5/3'}));
+assert.doesNotMatch(xml,/<pitch>|<note>|<rest>/);assert.throws(()=>files.blankPiano({measures:201}));assert.throws(()=>files.blankPiano({bpm:0}));assert.throws(()=>files.blankPiano({key:'8:major'}));assert.throws(()=>files.blankPiano({meter:'5/3'}));
 assert.equal(files.stem('a/b:*'), 'a-b--');assert.equal(files.titleFromFile('Example.mscz'),'Example');assert.equal(files.applePicker({userAgent:'iPhone'}),true);assert.equal(files.applePicker({platform:'MacIntel',maxTouchPoints:5}),true);assert.equal(files.applePicker({platform:'Win32'}),false);
 (async()=>{
  let actual,closed=0,picked=0;

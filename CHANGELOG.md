@@ -1,3 +1,7 @@
+## 1.1.239
+
+- Páginas y sistemas editables con zoom, orden instrumental, texto de tempo, calderones, cifrados y formato de impresión de piano.
+
 ## 1.1.238
 
 - Selección por rectángulo, manos de interpretación, edición independiente de intervalos, grupos irregulares directos, plicas, voces y ligaduras al pegar.

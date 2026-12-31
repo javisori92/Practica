@@ -717,3 +717,14 @@ html[data-appearance=dark] .pse-dialog{--ref-middle-c-row:#51462f;--ref-middle-c
 .pse-dialog.pse-192 .pse-roll-primary :is(.pse-roll-hands button,.pse-divide){display:inline-flex;align-items:center;justify-content:center;gap:2px;padding:3px;min-width:36px;width:auto;height:36px;flex-shrink:0}
 .pse-dialog.pse-192 .pse-roll-hands button[aria-pressed=true],.pse-dialog .pse-written-voice[aria-pressed=true]{background:#473ca9;color:white}
 .pse-dialog.pse-192 .pse-divide{font-size:18px}
+
+.pse-dialog .pse-native-staff:has(.pse-page-stack){background:#e8e9f1;display:block;touch-action:pan-x pan-y;overflow:auto}
+.pse-dialog .pse-native-staff[hidden]{display:none!important}
+.pse-page-stack{width:max-content;margin:auto;display:grid;gap:14px;padding:4px}
+.pse-native-staff .pse-page-stack>svg{display:block;background:white;max-width:none;box-shadow:0 2px 6px #16163822}
+.pse-notation-primary :is(.pse-layout-mode,.pse-page-nav){height:34px;background:#fff;color:#302954;padding:0 6px;border:1px solid #d5d4e4;border-radius:8px;flex:none;max-width:139px}
+.pse-notation-primary .pse-page-nav[hidden]{display:none}
+#scoreFilesFormation .score-formation-row .score-sort{min-width:32px;padding:4px;height:36px}
+#scoreFilesFormation .score-formation-row select{min-width:0;flex:1}
+#scoreFilesFormation .score-formation-row:only-child .score-sort{display:none}
+#scoreFilesFormation .score-formation-row:first-child .score-sort:nth-last-child(2),#scoreFilesFormation .score-formation-row:last-child .score-sort:last-child{opacity:.35}

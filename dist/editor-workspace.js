@@ -77,7 +77,7 @@ function draftTempi(xml,plan,visit=null){
     if(visit){
      if(Number.isFinite(value)&&value>0&&beat>=0&&beat<plan.end){
       const explicit=Number.isFinite(written)&&written>0;
-      visit({node:n,index:i,beat,bpm:value,explicit,rate:explicit?Number(txt(metro,'per-minute')):value,unit:explicit?txt(metro,'beat-unit'):'quarter',dots:explicit?kids(metro,'beat-unit-dot').length:0});
+      visit({node:n,tempoText:n.querySelector("direction-type > words")?.textContent||"",index:i,beat,bpm:value,explicit,rate:explicit?Number(txt(metro,'per-minute')):value,unit:explicit?txt(metro,'beat-unit'):'quarter',dots:explicit?kids(metro,'beat-unit-dot').length:0});
      }
     }else if(Number.isFinite(value)&&value>0&&beat>=0&&beat<plan.end&&!marks.some(t=>closeTime(t.beat,beat)&&closeTime(t.value,value)))marks.push({beat,value});
    }
@@ -95,6 +95,49 @@ async function readDraft(xml){
   const tempi=draftTempi(xml,plan);
   return {title:txt(child(r,'work'),'work-title')||txt(r,'movement-title')||'Partitura',tracks:[],layoutInfo:[],bpm:tempi.findLast(t=>closeTime(t.beat,0))?.value||120,meter:plan.rows[0].beats,tempi,meters:plan.rows.map(r=>({beat:r.at,value:r.beats})),notation:{measureStarts:plan.rows.map(r=>r.at),end:plan.end,beats:[]},warnings:[],emptyDraft:true};
  }
+}
+// Stable part IDs keep the mix, guide, selected staff and MIDI channels intact.
+function placeInstrument(doc,id,step=null){
+ const root=doc.documentElement,list=child(root,'part-list'),items=kids(list,'score-part');
+ const index=items.findIndex(x=>x.getAttribute('id')===id);if(index<0)return;
+ const item=items[index],other=items.filter(x=>x!==item);
+ const info=x=>{
+  const channel=Number(x.querySelector('midi-channel')?.textContent),p=Number(x.querySelector('midi-program')?.textContent);
+  const label=((x.querySelector('instrument-name')?.textContent||'')+' '+(child(x,'part-name')?.textContent||'')).toLowerCase();
+  const voice=/vocal|cantante|voz|soprano|bar[ií]tono|tenor|contralto|choir|cor[oa]|voice/.test(label)&&!/sax|tromb|flaut|clarin/.test(label)||[53,54,55].includes(p);
+  return {p,label,voice,drum:channel===10||/bater[ií]a|percu|drum/.test(label),strings:p>=41&&p<=49&&p!==47&&p!==48};
+ };
+ const profiles=items.map(info),vocal=profiles.some(x=>x.voice)&&profiles.every(x=>x.voice||x.p<=8||x.p>=17&&x.p<=24);
+ const band=!profiles.some(x=>x.strings)&&profiles.some(x=>x.p>=65&&x.p<=68);
+ const rank=x=>{
+  const {p,label,voice,drum}=info(x);
+  if(drum)return 330;
+  if(voice)return (vocal?0:450)+(/soprano/.test(label)?0:/alto/.test(label)?1:/tenor/.test(label)?2:3);
+  if(band&&p===73)return 5;
+  const winds=[73,74,75,76,77,78,79,80,69,70,72,71,65,66,67,68],brass=band?[57,60,61,58,59]:[61,57,60,58,59];
+  if(winds.includes(p))return 100+winds.indexOf(p);
+  if(brass.includes(p))return 200+brass.indexOf(p);
+  if(p===48)return 300;
+  if(p>=9&&p<=16)return 320;
+  if(p===47)return 350;
+  if(p>=1&&p<=24)return 360+p;
+  if(p>=25&&p<=40)return 400+p;
+  if(p>=41&&p<=52)return 500+p;
+  return 490;
+ };
+ let to=step===null?other.findIndex(x=>rank(x)>rank(item)):index+step;
+ if(step===null&&to<0)to=other.length;
+ if(to<0||to>other.length||to===index)return;
+ const before=other[to],part=x=>kids(root,'part').find(y=>x&&y.getAttribute('id')===x.getAttribute('id'));
+ const src=part(item),dest=part(before);
+ if(!src)throw Error('No se encuentra la pista.');
+ if(child(list,'part-group')){
+  if(step===null)return;
+  const path=x=>{const open=new Set();for(const n of list.children){if(n===x)break;if(n.localName==='part-group')open[n.getAttribute('type')==='start'?'add':'delete'](n.getAttribute('number')||'1');}return [...open].join(',');};
+  const neighbor=items[to];if(path(item)!==path(neighbor))throw Error('Elige una posición dentro del grupo instrumental.');
+  if(step>0)list.insertBefore(item,neighbor.nextSibling);else list.insertBefore(item,neighbor);
+ }else list.insertBefore(item,before||null);
+ root.insertBefore(src,dest||null);
 }
 function addTrack(xml,instrument,timing){
  const cfg=TRACK_INSTRUMENTS.find(i=>i.id===instrument);if(!cfg)throw Error('Elige un instrumento disponible.');
@@ -132,7 +175,7 @@ function addTrack(xml,instrument,timing){
   if(row.partial){const fw=addNode(m,'forward');addNode(fw,'duration',ticks);}
   else for(let staff=1;staff<=cfg.staves;staff++){if(staff>1)addNode(addNode(m,'backup'),'duration',ticks);const n=addNode(m,'note'),rest=addNode(n,'rest');rest.setAttribute('measure','yes');addNode(n,'duration',ticks);addNode(n,'voice',staff);addNode(n,'type','whole');addNode(n,'staff',staff);}
  }
- const result=serialize(d),partXML=project(result,id);
+ placeInstrument(d,id);const result=serialize(d),partXML=project(result,id);
  // Validate the new part through the actual editor before losing the draft.
  root.PulsoPianoEditor?.parse(partXML,{mono:cfg.staves===1});
  return {xml:result,id,name:cfg.name};
@@ -591,13 +634,13 @@ async function open(options={}){
     const visible=found.find(t=>t.explicit)||found[0];
     for(const t of found){
      if(t.explicit||t===visible){
-      api.applyTempo({node:t.node.parentNode,expected:1,tempoMarks:[{at:0,node:t.node}]},edit.rate,0,edit.unit,edit.dots);
+      api.applyTempo({node:t.node.parentNode,expected:1,tempoMarks:[{at:0,node:t.node}]},edit.rate,0,edit.unit,edit.dots,t===visible?edit.tempoText:undefined);
      }else (t.node.localName==='sound'?t.node:child(t.node,'sound')).setAttribute('tempo',String(edit.bpm));
     }
     next=serialize(d);
    }else{
     const part=api.parse(local,api.editorMode(local));
-    api.applyTempo(part.measure(edit.index),edit.rate,edit.tick,edit.unit,edit.dots);
+    api.applyTempo(part.measure(edit.index),edit.rate,edit.tick,edit.unit,edit.dots,edit.tempoText);
     next=merge(xml,selection,api.serialize(part));
    }
    const projected=project(next,selection);
@@ -650,7 +693,7 @@ async function open(options={}){
    const context={id,trackMix,trackClipboard,projectTrack:v=>currentProjection(v),
     saveMix:()=>{const next=root.PracticaSongMix.write(xml,trackMix);if(next!==xml){remember();xml=next;dirty=true;checkpointDocument(current?.snapshot(),true);}},
     transfer,rename,unmappedDrums:enabled=>(parsed.playbackOnlyTracks||[]).some(t=>t.percussion&&enabled.has(t.xmlPart)&&t.notes.some(n=>!Number.isInteger(n.midi))),partNames:currentParts, name:currentParts().find(p=>p.id===id)?.name,rows:trackRows,playback:rollPlayback,playbackXml:local=>merge(xml,id,local),isTrackVisible:v=>v===selection||rollTracks.has(v),toggleTrack:toggleRollTrack,setTracks:setRollTracks,allTracksVisible:()=>rollTrackIds().every(v=>v===selection||rollTracks.has(v)),dirty:()=>dirty,checkpoint:checkpointDocument,discardDraft:()=>draftHandle?.clear(),canUndo:()=>undo.length>0,canRedo:()=>redo.length>0,
-    setTitle:v=>{if(v.trim()){name.value=v.trim();dirty=true;}},canExportNative:!!options.onExportNative,canExportHtml:!!options.onExportHtml,exportDocument:exportDocumentDirect,selectTrack:(v,m,staff)=>switchPart(v,m,{staff,fromOverview:true}).catch(e=>current?.message(e.message,true)),addTrack:addInstrumentDirect,removeTrack:removeInstrumentDirect,duplicateTrack:duplicateInstrumentDirect,editInstrument:editInstrumentDirect,exercise:options.onSave?exerciseDirect:null,practice:options.practice,saveAs:options.onSave?saveAsDirect:null,unfoldCopy:options.onSave?unfoldCopyDirect:null,revision:()=>xml,navigationState:currentNavigation,navigationEdit:editNavigationDirect,notationEdit:editNotationDirect,tempoMarks,tempoEdit:editTempoDirect,signatureEdit:editSignatureDirect,addMeasure:addMeasureDirect,hasMeasureClipboard:()=>!!measureClipboard,measureOps:async (m,range,directKind)=>{if(busy||transitioning)return;busy=true;const host=current?.element;if(host)host.dataset.saving='true';try{await commitCurrent();measure=m;busy=false;if(host)delete host.dataset.saving;openMeasureOps(range,directKind);}catch(e){current?.message(e.message,true);}finally{busy=false;if(host)delete host.dataset.saving;}},undo:()=>swapDirect(undo,redo),redo:()=>swapDirect(redo,undo),arcade:arcadeDirect};
+    setTitle:v=>{if(v.trim()){name.value=v.trim();dirty=true;}},canExportNative:!!options.onExportNative,canExportHtml:!!options.onExportHtml,exportDocument:exportDocumentDirect,selectTrack:(v,m,staff)=>switchPart(v,m,{staff,fromOverview:true}).catch(e=>current?.message(e.message,true)),addTrack:addInstrumentDirect,removeTrack:removeInstrumentDirect,duplicateTrack:duplicateInstrumentDirect,editInstrument:editInstrumentDirect,moveTrack:moveInstrumentDirect,exercise:options.onSave?exerciseDirect:null,practice:options.practice,saveAs:options.onSave?saveAsDirect:null,unfoldCopy:options.onSave?unfoldCopyDirect:null,revision:()=>xml,navigationState:currentNavigation,navigationEdit:editNavigationDirect,notationEdit:editNotationDirect,tempoMarks,tempoEdit:editTempoDirect,signatureEdit:editSignatureDirect,addMeasure:addMeasureDirect,hasMeasureClipboard:()=>!!measureClipboard,measureOps:async (m,range,directKind)=>{if(busy||transitioning)return;busy=true;const host=current?.element;if(host)host.dataset.saving='true';try{await commitCurrent();measure=m;busy=false;if(host)delete host.dataset.saving;openMeasureOps(range,directKind);}catch(e){current?.message(e.message,true);}finally{busy=false;if(host)delete host.dataset.saving;}},undo:()=>swapDirect(undo,redo),redo:()=>swapDirect(redo,undo),arcade:arcadeDirect};
    current=api.open({xml:part,...mode,tempoChoices:options.tempoChoices||[],partDraft:true,partLabel:context.name,initialMeasure:measure,recoveryRecord:!viewState&&options.recoveryRecord?.track===id?options.recoveryRecord:null,initialStaff:staff,durationPreference:viewState||options.durationPreference,initialTitle:name.value,commonMeterTempo:true,fixedMeasureCount:true,workspace:context,keepOpenAfterSave:options.keepOpenAfterSave!==false,saveLabel:options.saveLabel||'Guardar copia',onSave:async v=>{if(current?.snapshot().dirty)await refresh(merge(xml,id,v.xml));await saveDocument();},onSaveFile:options.onSaveFile?async()=>{await commitCurrent();return options.onSaveFile({xml:root.PracticaScoreFiles?.finalizePickup?.(xml)||xml,title:name.value});}:undefined,onClose:reason=>{if(current?.element?.isConnected)return;current=null;childOpen=false;closing=true;draftHandle?.detach();dlg.remove();options.onClose?.(reason);}});
    if(viewState){current.restore({...viewState,sameTrack:selection===viewState.track});if(at!==viewState.measure){if(fromOverview)current.seekFromOverview(measure);else current.seek(measure);}}
    if(status.textContent)current.message(status.textContent);
@@ -679,7 +722,7 @@ async function open(options={}){
   }finally{busy=false;if(host)delete host.dataset.saving;}
  }
  async function editNavigationDirect(edit,focus){if(busy||transitioning)throw Error('El editor está ocupado.');await commitCurrent();const api=root.PracticaNavigationEdit;if(!api)throw Error('No se pudo cargar el editor de marcas.');const next=api.edit(xml,edit);const projected=project(next,selection);root.PulsoPianoEditor.editorMode(projected,options.tempoChoices||[]);await refresh(next);current?.replaceMeasurePart(projected,focus);current?.message('Marcas de navegación actualizadas.');}
- async function exportDocumentDirect(type){await commitCurrent();const final=setTitle(root.PulsoPianoEditor.fillScoreRests(root.PracticaScoreFiles?.finalizePickup?.(xml)||xml),name.value.trim()||'Partitura'),title=name.value.trim()||'Partitura';if(type==='html'){await options.onExportHtml?.({xml:final,title});return;}if(type==='mscz'){const data=await options.onExportNative?.({xml:final,title});if(data){const u=URL.createObjectURL(data),a=el('a');a.href=u;a.download=title+'.mscz';a.click();setTimeout(()=>URL.revokeObjectURL(u),20000);}return;}const u=URL.createObjectURL(new Blob([final],{type:'application/vnd.recordare.musicxml+xml'})),a=el('a');a.href=u;a.download=title+'.musicxml';a.click();setTimeout(()=>URL.revokeObjectURL(u),20000);}
+ async function exportDocumentDirect(type){await commitCurrent();const final=setTitle(root.PulsoPianoEditor.fillScoreRests(root.PracticaScoreFiles?.finalizePickup?.(xml)||xml),name.value.trim()||'Partitura'),title=name.value.trim()||'Partitura';if(type==='html'){await options.onExportHtml?.({xml:final,title});return;}if(type==='mscz'){const data=options.originalMscz&&xml===options.xml&&!dirty&&title===options.initialTitle?options.originalMscz:await options.onExportNative?.({xml:final,title});if(data){const u=URL.createObjectURL(data),a=el('a');a.href=u;a.download=title+'.mscz';a.click();setTimeout(()=>URL.revokeObjectURL(u),20000);}return;}const u=URL.createObjectURL(new Blob([final],{type:'application/vnd.recordare.musicxml+xml'})),a=el('a');a.href=u;a.download=title+'.musicxml';a.click();setTimeout(()=>URL.revokeObjectURL(u),20000);}
  async function saveDocument(){if(!options.onSave)throw Error('No hay destino para guardar la obra.');const final=setTitle(root.PulsoPianoEditor.fillScoreRests(root.PracticaScoreFiles?.finalizePickup?.(xml)||xml),name.value.trim()||'Partitura');try{root.PracticaVoiceTrack.readMetadata(final,parsed)}catch{throw Error('Revisa la configuración Arcade antes de guardar: se han editado notas asignadas.');}await options.onSave({xml:final,title:name.value.trim(),piano:true});dirty=false;await draftHandle?.saved();}
  async function exerciseDirect(title,start,end){
   if(busy||transitioning)throw Error('Espera a que termine la edición.');
@@ -718,6 +761,14 @@ async function open(options={}){
   for(const [k,v] of levels)trackMix.set(k,v);
   await switchPart(next.id,measure,{skipCommit:true});current?.message(next.name+' añadida.');}catch(e){current?.message(e.message,true);}}
  async function editInstrumentDirect(target=selection){if(busy||transitioning)return;try{if(target===guidePartId())throw Error('No se puede cambiar el instrumento de la pista Arcade.');const label=currentParts().find(p=>p.id===target)?.name,instrument=await chooseInstrument({editing:true,currentName:label});if(!instrument)return;await commitCurrent();const next=editTrackInstrument(xml,target,instrument),nextParsed=await readDraft(next.xml);try{root.PracticaVoiceTrack.readMetadata(next.xml,nextParsed)}catch{throw Error('El cambio no conserva las asignaciones Arcade. Revisa primero su melodía.');}await refresh(next.xml);await switchPart(target,measure,{skipCommit:true});current?.message('Instrumento cambiado a '+next.name+'.');}catch(e){current?.message(e.message,true);}}
+ async function moveInstrumentDirect(id,step){
+  if(busy||transitioning)return;
+  try{
+   await commitCurrent();const doc=parse(xml);placeInstrument(doc,id,step);
+   const next=serialize(doc);if(next===xml)return;
+   await refresh(next);await switchPart(selection,measure,{skipCommit:true});current?.message('Orden actualizado.');
+  }catch(e){current?.message(e.message,true);}
+ }
  async function addInstrumentDirect(){if(busy||transitioning)return;try{const instrument=await chooseInstrument();if(!instrument)return;await commitCurrent();const next=addTrack(xml,instrument,parsed);await refresh(next.xml);await switchPart(next.id,measure,{skipCommit:true});current?.message(next.name+' añadido.');}catch(e){current?.message(e.message,true);}}
  async function removeInstrumentDirect(target=selection){if(busy||transitioning)return;const rows=currentParts();if(rollTrackIds().length<=1){current?.message('Conserva al menos una pista musical.',true);return;}const label=rows.find(p=>p.id===target)?.name;if(!root.confirm('¿Eliminar la pista «'+label+'»? Podrás deshacerlo.'))return;
   try{await commitCurrent();const d=parse(xml);const p=kids(d.documentElement,'part').find(z=>z.getAttribute('id')===target),sp=kids(child(d.documentElement,'part-list'),'score-part').find(z=>z.getAttribute('id')===target);if(!p||!sp)throw Error('La pista no está disponible.');let cfg=null;try{cfg=root.PracticaVoiceTrack.readMetadata(xml,parsed)}catch{}if(cfg&&parsed.tracks[root.PracticaVoiceTrack.principalIndex(parsed)]?.xmlPart===target)throw Error('La pista está asignada a Arcade. Cambia primero su configuración.');p.remove();sp.remove();await refresh(serialize(d));await switchPart(target===selection?rollTrackIds()[0]:selection,measure,{skipCommit:true});}catch(e){current?.message(e.message,true);}}
