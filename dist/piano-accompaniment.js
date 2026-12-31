@@ -823,7 +823,7 @@
     return;
    }
    const done=!ensemble&&enhance?enhance({clock,endBeat,explicitPedal},plan(inputs,b=>clock.secAt(b),endBeat,offset),enabled):interpret(inputs,{clock,endBeat,offset,plan,enabled,phrasing,harmonyNotes:events,leadNotes:mappedLead,groupOf:()=>({...local,piano:autoPedal,coverageEndBeat:coverageEndBeat??endBeat,writtenHarmony:autoPedal&&!ensemble?writtenHarmony:null,backing:!ensemble,shapeDynamics:true})}).events;
-   for(const e of done){const n=originals.get(e.note);if(!n)continue;mapped.set(n,{...n,duration:Math.max(.001,clock.beatAt(e.end)-n.beat),expression:{gain:e.gain,endGain:e.endGain,sampleVelocity:Number.isFinite(e.note.playback?.velocity)||Number.isFinite(n.velocity)?Math.max(1,Math.min(127,(e.note.playback?.velocity??n.velocity)*(e.velocityScale??1))):undefined,velocityScale:e.velocityScale,release:e.release,legatoIn:e.legatoIn,legatoOut:e.legatoOut,autoLegato:e.autoLegato,quickDecay:e.quickDecay,...(e.pianoTone?{pianoTone:e.pianoTone}:{})}});}
+   for(const e of done){const n=originals.get(e.note);if(!n)continue;mapped.set(n,{...n,duration:Math.max(.001,clock.beatAt(e.end)-n.beat),expression:{gain:e.gain,endGain:e.endGain,sampleVelocity:Number.isFinite(e.note.playback?.velocity)||Number.isFinite(n.velocity)?Math.max(1,Math.min(127,(e.note.playback?.velocity??n.velocity)*(e.velocityScale??1))):undefined,velocityScale:e.velocityScale,release:e.release,legatoIn:e.legatoIn,legatoOut:e.legatoOut,autoLegato:e.autoLegato,quickDecay:e.quickDecay,...(e.pianoTone?{pianoTone:e.pianoTone}:!autoPedal?{scoredTone:e.note.expr||{}}:{})}});}
   }
   apply(piano,{coverageOverride,pedals,explicitPedal});
   // Do not mix unrelated piano parts into a single inferred harmony.

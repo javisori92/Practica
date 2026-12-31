@@ -1,3 +1,7 @@
+## 1.1.234
+
+- Ataques y finales por instrumento, vibrato progresivo en notas largas y decaimiento de guitarra con las propias muestras. Se respetan los eventos MIDI interpretados.
+
 ## 1.1.233
 
 - Balance del acorde según la voz principal. Fraseo de apoyaturas, resoluciones, notas de paso y respuesta, con rubato moderado en sucesiones rápidas.
