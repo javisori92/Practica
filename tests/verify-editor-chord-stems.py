@@ -12,6 +12,7 @@ with sync_playwright() as pw:
  p.goto(f'http://127.0.0.1:{server.server_port}/');p.set_default_timeout(12000)
  p.locator('input[name=name]').fill('QA Chords');p.locator('select[name=instrument]').select_option('piano');p.get_by_role('button',name='Crear usuario').click()
  if p.locator('#pianoSoundWelcomeKeep').is_visible():p.locator('#pianoSoundWelcomeKeep').click()
+ p.evaluate("window.PracticaEditorReady()")
  p.wait_for_function('window.PracticaEditorWorkspace&&window.PulsoPianoEditor')
  results=p.evaluate(r'''async ()=>{
  const a=PulsoPianoEditor,blank=PracticaScoreFiles.blankPiano({measures:2,title:'Synthetic chord QA'}),read=x=>a.parse(x),add=(s,m,midi,at,dur,voice,staff=2)=>{
@@ -70,7 +71,7 @@ with sync_playwright() as pw:
  print('PASS actual resize-to-equal rejoins chord, one undo/redo, unrelated imported separate voices untouched',flush=True)
  created=p.evaluate('qaCreated');older=p.evaluate('qaImported')
  def boot_editor(value):
-  p.goto(f'http://127.0.0.1:{server.server_port}/');p.wait_for_function('window.PracticaEditorWorkspace&&window.PulsoPianoEditor')
+  p.goto(f'http://127.0.0.1:{server.server_port}/');p.evaluate('window.PracticaEditorReady()');p.wait_for_function('window.PracticaEditorWorkspace&&window.PulsoPianoEditor')
   p.evaluate('async x=>{window.qaOpen=await PracticaEditorWorkspace.open({xml:x,initialStaff:2,onSave:async v=>{window.qaSaved=v}})}',value)
   return p.locator('.pse-piano-dialog[open]')
  def groups():

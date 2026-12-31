@@ -1,3 +1,7 @@
+## 1.1.238
+
+- Selección por rectángulo, manos de interpretación, edición independiente de intervalos, grupos irregulares directos, plicas, voces y ligaduras al pegar.
+
 ## 1.1.237
 
 - Lectura y seguimiento más estables, cifrado y letra en copias para imprimir, metrónomo vectorial, pausa de Arcade y renovación del pedal al enlazar compases.

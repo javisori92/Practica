@@ -711,3 +711,9 @@ html[data-appearance=dark] .pse-dialog{--ref-middle-c-row:#51462f;--ref-middle-c
  .pse-tempo-panel .pse-field{gap:2px}
  .pse-tempo-panel .pse-tempo-hint{font-size:12px}
 }
+
+.pse-dialog.pse-192 .pse-roll-primary :is(.pse-roll-hands,.pse-divide)[hidden]{display:none!important}
+.pse-dialog.pse-192 .pse-roll-primary .pse-roll-hands{gap:2px;order:1}
+.pse-dialog.pse-192 .pse-roll-primary :is(.pse-roll-hands button,.pse-divide){display:inline-flex;align-items:center;justify-content:center;gap:2px;padding:3px;min-width:36px;width:auto;height:36px;flex-shrink:0}
+.pse-dialog.pse-192 .pse-roll-hands button[aria-pressed=true],.pse-dialog .pse-written-voice[aria-pressed=true]{background:#473ca9;color:white}
+.pse-dialog.pse-192 .pse-divide{font-size:18px}

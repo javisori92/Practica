@@ -22,7 +22,7 @@ with sync_playwright() as pw:
  p.goto(f'http://127.0.0.1:{server.server_port}/');p.set_default_timeout(12000)
  p.locator('input[name=name]').fill('QA Ties');p.locator('select[name=instrument]').select_option('piano');p.get_by_role('button',name='Crear usuario').click()
  if p.locator('#pianoSoundWelcomeKeep').is_visible():p.locator('#pianoSoundWelcomeKeep').click()
- p.wait_for_function('window.PracticaEditorWorkspace&&window.PulsoPianoEditor')
+ p.evaluate('window.PracticaEditorReady()');p.wait_for_function('window.PracticaEditorWorkspace&&window.PulsoPianoEditor')
  results=p.evaluate('''xml=>{
  const a=PulsoPianoEditor,read=x=>a.parse(x),score=read(xml),m=score.measure(0),e=m.notes[0],t=a.makeTimeline(score);
  const plan=a.crossBarResizePlan(t,m,e,2.5,'right',176),r=a.replaceSustain(score,e,plan,read),next=r.score;
@@ -31,6 +31,9 @@ with sync_playwright() as pw:
  const conflict=a.crossBarResizePlan(a.makeTimeline(next),next.measure(0),c,5,'right',176,ch);
  const play=a.draftPlayback(next).notes?.filter(n=>n.midi===60);
  const details=next.measures.flatMap(m=>m.notes.filter(n=>n.midi===60).map(n=>[m.index,n.at,n.duration,n.ties.sort()]));
+ const dest=read(PracticaScoreFiles.blankPiano({measures:4})),pasted=a.repeatWrittenBatch(dest,[next.measure(1).notes.find(n=>n.midi===60)],read,'data-test',3.5,next);
+ const linked=a.sustainedChains(a.makeTimeline(pasted)).chains.get(pasted.measure(0).notes.find(n=>n.midi===60));
+ if(!linked||Math.abs(linked.end-7)>1e-6)throw Error('Missing tie in pasted sustain');
  const back=a.replaceSustain(next,c,p2,read).score;
  return {details,plan:plan.duration,end:ch.end,play,conflict:conflict.error,other:back.measures.flatMap(m=>m.notes.filter(n=>!n.rest).map(n=>[m.index,n.midi,n.duration,n.ties])),keys:Object.keys(a.draftPlayback(back))};
  }''',xml)
