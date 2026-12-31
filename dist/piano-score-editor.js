@@ -235,10 +235,30 @@ function transposePitchBatch(score,events,delta){
  for(const e of chosen){const p=spelling(e),x=one(e.node,'pitch'),oct=one(x,'octave');put(x,'step',p.step);let a=one(x,'alter');if(p.alter){if(!a){a=make(x,'alter',p.alter);x.insertBefore(a,oct);}else a.textContent=String(p.alter);}else a?.remove();oct.textContent=String(p.octave);one(e.node,'accidental')?.remove();}
  return affected;
 }
-// Double selected pitches in place without moving the original notes or
-// adding time to the voice. Full unambiguous tie chains are copied together.
-function duplicateOctaveBatch(score,events,delta,marker='data-practica-octave-copy'){
- if(![-12,12].includes(delta))throw Error('Elige subir o bajar una octava.');
+// Named intervals retain both their diatonic size and chromatic distance.
+// A diminished second (same sounding pitch) is not an additive chord tone.
+const ADD_INTERVALS=Object.freeze([
+ ['1A','Primera aumentada',1,1],
+ ['2m','Segunda menor',2,1],['2M','Segunda mayor',2,2],['2A','Segunda aumentada',2,3],
+ ['3d','Tercera disminuida',3,2],['3m','Tercera menor',3,3],['3M','Tercera mayor',3,4],['3A','Tercera aumentada',3,5],
+ ['4d','Cuarta disminuida',4,4],['4P','Cuarta justa',4,5],['4A','Cuarta aumentada',4,6],
+ ['5d','Quinta disminuida',5,6],['5P','Quinta justa',5,7],['5A','Quinta aumentada',5,8],
+ ['6d','Sexta disminuida',6,7],['6m','Sexta menor',6,8],['6M','Sexta mayor',6,9],['6A','Sexta aumentada',6,10],
+ ['7d','Séptima disminuida',7,9],['7m','Séptima menor',7,10],['7M','Séptima mayor',7,11],['7A','Séptima aumentada',7,12],
+ ['8d','Octava disminuida',8,11],['8P','Octava justa',8,12],['8A','Octava aumentada',8,13]
+].map(Object.freeze));
+function intervalPitch(p,direction,interval){
+ const size=interval[2],distance=interval[3],index=p.octave*7+STEPS.indexOf(p.step)+direction*(size-1),octave=Math.floor(index/7),stepIndex=((index%7)+7)%7;
+ const midi=midiOf(p)+direction*distance,alter=midi-(octave+1)*12-PCS[stepIndex];
+ if(!int(midi,21,108))throw Error('Alguna nota quedaría fuera de las 88 teclas.');
+ if(!int(octave,0,9)||!int(alter,-2,2))throw Error('El intervalo necesita una alteración superior a doble sostenido o doble bemol. No se ha modificado la partitura.');
+ return {step:STEPS[stepIndex],octave,alter};
+}
+// Add simultaneous chord members without moving or extending original notes.
+// Complete, unambiguous ties are copied as one sustained interval.
+function addIntervalBatch(score,events,direction,intervalId,marker='data-practica-interval-copy'){
+ const interval=ADD_INTERVALS.find(x=>x[0]===intervalId);
+ if(![-1,1].includes(direction)||!interval)throw Error('Elige la dirección y el intervalo.');
  if(score.kind==='mono-roll'&&!score.polyStaff)throw Error('Esta pista es monofónica; no admite notas simultáneas.');
  const chosen=new Set(events.filter(({e})=>!e.rest).map(({e})=>e)),starts=new Map(),ends=new Map(),rows=new Map();
  if(!chosen.size)return new Set();
@@ -249,17 +269,20 @@ function duplicateOctaveBatch(score,events,delta,marker='data-practica-octave-co
  for(const e of chosen){
   const row=rows.get(e);if(!row)throw Error('La selección no pertenece a esta pista.');
   if(e.graceNodes.length||one(e.node,'time-modification')||all(e.node,'notations').some(n=>kids(n).some(z=>['slur','tuplet','glissando','slide','ornaments','technical'].includes(z.localName))))throw Error('Esta selección contiene adornos, grupos irregulares o vínculos que no se duplican automáticamente.');
-  if(!int(e.midi+delta,21,108))throw Error('Alguna nota quedaría fuera de las 88 teclas.');
+  intervalPitch(e.pitch,direction,interval);
   for(const [kind,map,at] of [['start',starts,row.z],['stop',ends,row.a]])if(e.ties.includes(kind)){
    const adjacent=map.get(tieKey(e,at))||[];
    if(adjacent.length!==1)throw Error('La ligadura original es incompleta o ambigua.');
+   const a=intervalPitch(e.pitch,direction,interval),b=intervalPitch(adjacent[0].e.pitch,direction,interval);
+   if(a.step!==b.step||a.octave!==b.octave||a.alter!==b.alter)throw Error('La ligadura original cambia de grafía. Revisa sus notas antes de añadir el intervalo.');
    chosen.add(adjacent[0].e);
   }
  }
- const affected=new Set(),planned=new Set();
+ const affected=new Set(),planned=new Set(),pitches=new Map();
  for(const e of chosen){
-  const {m}=rows.get(e),pitch=e.midi+delta,key=m.index+':'+e.staff+':'+e.voice+':'+e.at+':'+pitch;
-  if(planned.has(key)||m.notes.some(n=>!n.rest&&n.staff===e.staff&&n.voice===e.voice&&n.midi===pitch&&n.at<e.at+e.duration&&n.at+n.duration>e.at))throw Error('Ya existe una nota en esa octava y voz. No se ha modificado la partitura.');
+  const {m}=rows.get(e),spelling=intervalPitch(e.pitch,direction,interval),pitch=midiOf(spelling),key=m.index+':'+e.staff+':'+e.voice+':'+e.at+':'+pitch;
+  pitches.set(e,spelling);
+  if(planned.has(key)||m.notes.some(n=>!n.rest&&n.staff===e.staff&&n.voice===e.voice&&n.midi===pitch&&n.at<e.at+e.duration&&n.at+n.duration>e.at))throw Error('Ya existe una nota en ese intervalo y voz. No se ha modificado la partitura.');
   planned.add(key);affected.add(m.index);
  }
  for(const e of chosen){
@@ -269,11 +292,18 @@ function duplicateOctaveBatch(score,events,delta,marker='data-practica-octave-co
   for(const q of kids(x))if(['accidental','beam','lyric','stem','footnote','level'].includes(q.localName))q.remove();
   for(const nt of all(x,'notations')){for(const child of kids(nt))if(!['tied','articulations','dynamics','fermata'].includes(child.localName))child.remove();if(!nt.children.length)nt.remove();}
   if(!one(x,'chord'))add(x,'chord');
-  put(one(x,'pitch'),'octave',e.pitch.octave+delta/12);
+  const pitch=one(x,'pitch'),spelling=pitches.get(e),oct=one(pitch,'octave');put(pitch,'step',spelling.step);oct.textContent=String(spelling.octave);let alter=one(pitch,'alter');
+  if(spelling.alter){if(!alter){alter=make(pitch,'alter',spelling.alter);pitch.insertBefore(alter,oct);}else alter.textContent=String(spelling.alter);}else alter?.remove();
   for(const node of x.querySelectorAll('[id]'))node.removeAttribute('id');
   x.setAttribute(marker,'1');m.node.insertBefore(x,after);
  }
  return affected;
+}
+// Keep the existing octave API for earlier callers; octave doubling is now
+// one of the explicit additive intervals.
+function duplicateOctaveBatch(score,events,delta,marker='data-practica-octave-copy'){
+ if(![-12,12].includes(delta))throw Error('Elige subir o bajar una octava.');
+ return addIntervalBatch(score,events,Math.sign(delta),'8P',marker);
 }
 function accidentalPlan(m){const out=[],seen=new Map(),notes=m.notes.filter(n=>!n.rest).sort((a,b)=>a.at-b.at||a.index-b.index);for(let i=0;i<notes.length;){const at=notes[i].at,group=[];while(i<notes.length&&notes[i].at===at)group.push(notes[i++]);const by=new Map();for(const n of group){const p=n.pitch,id=n.staff+':'+p.step+':'+p.octave;const a=by.get(id)||[];a.push(n);by.set(id,a);}for(const [id,ns] of by){const p=ns[0].pitch,prev=seen.has(id)?seen.get(id):altOf(m.fifths,p.step),attacks=ns.filter(n=>!n.ties.includes('stop')),conflict=new Set(ns.map(n=>n.pitch.alter)).size>1,shown=new Set();for(const n of ns){const a=n.pitch.alter,needed=attacks.includes(n)&&(conflict||a!==prev)&&!shown.has(a);if(needed)shown.add(a);out.push({n,acc:needed?ACC[a+2]:null});}if(attacks.length)seen.set(id,conflict?null:attacks[0].pitch.alter);}}
  return out;}
@@ -1845,7 +1875,7 @@ function quantizedTake(source,raw,{startBeat,grid,staff,allowMix=false}){
 // Editor-only action glyphs: one consistent, accessible SVG language.
 function editorIcon(control,name,label,{caption='',compact='',iconOnly=false}={}){
  const lucide={"trash":"<path d=\"M10 11v6\" /><path d=\"M14 11v6\" /><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" /><path d=\"M3 6h18\" /><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" />","add":"<path d=\"M5 12h14\" /><path d=\"M12 5v14\" />","undo":"<path d=\"M9 14 4 9l5-5\" /><path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11\" />","redo":"<path d=\"m15 14 5-5-5-5\" /><path d=\"M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13\" />","back":"<path d=\"m15 18-6-6 6-6\" />","next":"<path d=\"m9 18 6-6-6-6\" />","close":"<path d=\"M18 6 6 18\" /><path d=\"m6 6 12 12\" />","record":"<circle cx=\"12\" cy=\"12\" r=\"1\" /><circle cx=\"12\" cy=\"12\" r=\"10\" />","view":"<path d=\"M10 5H3\" /><path d=\"M12 19H3\" /><path d=\"M14 3v4\" /><path d=\"M16 17v4\" /><path d=\"M21 12h-9\" /><path d=\"M21 19h-5\" /><path d=\"M21 5h-7\" /><path d=\"M8 10v4\" /><path d=\"M8 12H3\" />","measure":"<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" /><path d=\"M14 2v5a1 1 0 0 0 1 1h5\" /><path d=\"M9 15h6\" /><path d=\"M12 18v-6\" />","properties":"<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" /><path d=\"M14 2v5a1 1 0 0 0 1 1h5\" /><path d=\"M10 9H8\" /><path d=\"M16 13H8\" /><path d=\"M16 17H8\" />","fit":"<path d=\"M8 3H5a2 2 0 0 0-2 2v3\" /><path d=\"M21 8V5a2 2 0 0 0-2-2h-3\" /><path d=\"M3 16v3a2 2 0 0 0 2 2h3\" /><path d=\"M16 21h3a2 2 0 0 0 2-2v-3\" />","reset":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /><path d=\"M3 3v5h5\" />","export":"<path d=\"M12 15V3\" /><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" /><path d=\"m7 10 5 5 5-5\" />","save":"<path d=\"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\" /><path d=\"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7\" /><path d=\"M7 3v4a1 1 0 0 0 1 1h7\" />"};
- const paths={pencil:['M12 19h9','m16 3 5 5L8 21l-5 1 1-5L16 3z','m13 6 5 5'],add:['M12 5v14','M5 12h14'],undo:['M9 5 4 10l5 5','M4 10h10a5 5 0 0 1 5 5v2'],redo:['m15 5 5 5-5 5','M20 10H10a5 5 0 0 0-5 5v2'],trash:['M4 7h16','M9 7V4h6v3','M6 7l1 13h10l1-13','M10 10v7','M14 10v7'],back:['m15 18-6-6 6-6'],next:['m9 18 6-6-6-6'],close:['m6 6 12 12','M18 6 6 18'],record:['M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z','M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z'],view:['M4 6h16','M4 12h16','M4 18h16','M8 3v6','M16 9v6','M10 15v6'],measure:['M3 4h13v16H3z','M7 4v16','M20 9v6','M17 12h6'],properties:['M4 4h16v16H4z','M8 9h8','M8 13h8','M8 17h4'],fit:['M9 4H4v5','M15 4h5v5','M4 15v5h5','M20 15v5h-5'],reset:['M4 11a8 8 0 1 1 2 6','M4 6v5h5'],export:['M12 3v12','m7 10 5 5 5-5','M5 17v4h14v-4'],save:['M4 4h13l3 3v13H4z','M8 4v6h8V4','M8 20v-6h8v6'],note:['M10 17V4l8-2v12','M10 17a3 2 0 1 1-3-2 3 2 0 0 1 3 2','M18 14a3 2 0 1 1-3-2 3 2 0 0 1 3 2'],rest:['m10 3 5 6-5 4 4 5-4 3'],copy:['M8 3H5a2 2 0 0 0-2 2v12','M8 7h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z'],paste:['M9 5H6a2 2 0 0 0-2 2v14h16V7a2 2 0 0 0-2-2h-3','M9 3h6v4H9z','M8 12h8','M8 16h8'],repeat:['m17 2 4 4-4 4','M3 11V8a2 2 0 0 1 2-2h16','m7 22-4-4 4-4','M21 13v3a2 2 0 0 1-2 2H3'],broom:['m14 11 7-7','m11 10 3 3','M4 13l7-3 3 3-3 7H3z','m6 15 3 3','m3 17 2 2'],cross192:['M6 6l12 12M6 18L18 6'],dots192:['M4 12h1m6 0h1m6 0h1'],transpose192:['M7 20V4L3 8M7 4l4 4M17 4v16l4-4M17 20l-4-4'],audition192:['M4 17v-6a8 8 0 0 1 16 0v6M4 13h4v7H5a1 1 0 0 1-1-1zM20 13h-4v7h3a1 1 0 0 0 1-1z'],hands192:['M3 5h18v14H3zM9 5v14M15 5v14M8 5h2v8H8zM14 5h2v8h-2z'],sliders192:['M3 7h5m5 0h8M3 17h10m5 0h3M8 4h5v6H8zM13 14h5v6h-5z'],grid192:['M4 4h16v16H4zM4 12h16M12 4v16'],eye192:['M2 12Q12 -3 22 12Q12 27 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0'],help192:['M9 9a3 3 0 1 1 5 2q-2 1-2 3M12 17v.1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0'],repeat192:['M3 4h10v10H3zM16 10h5v10H11v-3M15 4h5m-2.5-2.5v5'],range:['M3 8V5h3M18 5h3v3M21 16v3h-3M6 19H3v-3','M8 9v6M12 9v6M16 9v6']};
+ const paths={pencil:['M12 19h9','m16 3 5 5L8 21l-5 1 1-5L16 3z','m13 6 5 5'],add:['M12 5v14','M5 12h14'],undo:['M9 5 4 10l5 5','M4 10h10a5 5 0 0 1 5 5v2'],redo:['m15 5 5 5-5 5','M20 10H10a5 5 0 0 0-5 5v2'],trash:['M4 7h16','M9 7V4h6v3','M6 7l1 13h10l1-13','M10 10v7','M14 10v7'],back:['m15 18-6-6 6-6'],next:['m9 18 6-6-6-6'],close:['m6 6 12 12','M18 6 6 18'],record:['M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z','M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z'],view:['M4 6h16','M4 12h16','M4 18h16','M8 3v6','M16 9v6','M10 15v6'],measure:['M3 4h13v16H3z','M7 4v16','M20 9v6','M17 12h6'],properties:['M4 4h16v16H4z','M8 9h8','M8 13h8','M8 17h4'],fit:['M9 4H4v5','M15 4h5v5','M4 15v5h5','M20 15v5h-5'],reset:['M4 11a8 8 0 1 1 2 6','M4 6v5h5'],export:['M12 3v12','m7 10 5 5 5-5','M5 17v4h14v-4'],save:['M4 4h13l3 3v13H4z','M8 4v6h8V4','M8 20v-6h8v6'],note:['M10 17V4l8-2v12','M10 17a3 2 0 1 1-3-2 3 2 0 0 1 3 2','M18 14a3 2 0 1 1-3-2 3 2 0 0 1 3 2'],rest:['m10 3 5 6-5 4 4 5-4 3'],copy:['M8 3H5a2 2 0 0 0-2 2v12','M8 7h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z'],paste:['M9 5H6a2 2 0 0 0-2 2v14h16V7a2 2 0 0 0-2-2h-3','M9 3h6v4H9z','M8 12h8','M8 16h8'],repeat:['m17 2 4 4-4 4','M3 11V8a2 2 0 0 1 2-2h16','m7 22-4-4 4-4','M21 13v3a2 2 0 0 1-2 2H3'],broom:['m14 11 7-7','m11 10 3 3','M4 13l7-3 3 3-3 7H3z','m6 15 3 3','m3 17 2 2'],cross192:['M6 6l12 12M6 18L18 6'],dots192:['M4 12h1m6 0h1m6 0h1'],transpose192:['M7 20V4L3 8M7 4l4 4M17 4v16l4-4M17 20l-4-4'],interval192:['M4 7h9M4 17h9M18 7v10M15 12h6'],audition192:['M4 17v-6a8 8 0 0 1 16 0v6M4 13h4v7H5a1 1 0 0 1-1-1zM20 13h-4v7h3a1 1 0 0 0 1-1z'],hands192:['M3 5h18v14H3zM9 5v14M15 5v14M8 5h2v8H8zM14 5h2v8h-2z'],sliders192:['M3 7h5m5 0h8M3 17h10m5 0h3M8 4h5v6H8zM13 14h5v6h-5z'],grid192:['M4 4h16v16H4zM4 12h16M12 4v16'],eye192:['M2 12Q12 -3 22 12Q12 27 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0'],help192:['M9 9a3 3 0 1 1 5 2q-2 1-2 3M12 17v.1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0'],repeat192:['M3 4h10v10H3zM16 10h5v10H11v-3M15 4h5m-2.5-2.5v5'],range:['M3 8V5h3M18 5h3v3M21 16v3h-3M6 19H3v-3','M8 9v6M12 9v6M16 9v6']};
  control.classList.add('pse-icon-action');if(iconOnly)control.classList.add('pse-icon-only');control.setAttribute('aria-label',label);control.title=label;
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','2');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
  if(lucide[name])svg.innerHTML=lucide[name];else for(const d of paths[name]||paths.properties){const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',d);svg.append(path);}
@@ -2541,11 +2571,12 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
   if(serialize(score)!==before){if(multi){selection=keys;selected=-1;render(true);}listen(first.e,first.m.index,delta);}
   grid.focus({preventScroll:true});
  }
- function duplicateSelectionOctave(delta){
+ function addSelectionInterval(direction,id){
+  const interval=ADD_INTERVALS.find(x=>x[0]===id);if(!interval||![-1,1].includes(direction))return;const delta=interval[3]*direction;
   const events=selectedEvents().filter(({e})=>!e.rest);if(!events.length)return;
-  const before=serialize(score),marker='data-practica-octave-copy';let created=null,last=null;
-  mutate(()=>{const affected=duplicateOctaveBatch(score,events,delta,marker);const next=reparse(serialize(score));for(const i of affected)fixAccidentals(next,i);created=new Set();for(const m of next.measures)for(const e of m.notes)if(e.node.hasAttribute(marker)){e.node.removeAttribute(marker);created.add(m.index+':'+e.index);last={measure:m.index,index:e.index};}score=next;return last;},{});
-  if(created?.size&&serialize(score)!==before){if(created.size>1){multi=true;retainedSelection=false;selection=created;selected=-1;selectionButton.setAttribute('aria-pressed','true');grid.classList.add('pse-roll-select-active');render(true);}setStatus(created.size+' notas duplicadas '+(delta>0?'una octava arriba.':'una octava abajo.'));listen(events[0].e,events[0].m.index,delta);}
+  const before=serialize(score),marker='data-practica-interval-copy';let created=null,last=null;
+  mutate(()=>{const affected=addIntervalBatch(score,events,direction,id,marker);const next=reparse(serialize(score));for(const i of affected)fixAccidentals(next,i);created=new Set();for(const m of next.measures)for(const e of m.notes)if(e.node.hasAttribute(marker)){e.node.removeAttribute(marker);created.add(m.index+':'+e.index);last={measure:m.index,index:e.index};}score=next;return last;},{});
+  if(created?.size&&serialize(score)!==before){if(created.size>1){multi=true;retainedSelection=false;selection=created;selected=-1;selectionButton.setAttribute('aria-pressed','true');grid.classList.add('pse-roll-select-active');render(true);}setStatus(created.size+' '+(created.size===1?'nota añadida':'notas añadidas')+' · '+interval[1].toLowerCase()+' '+(direction>0?'ascendente.':'descendente.')); listen(events[0].e,events[0].m.index,delta);}
   grid.focus({preventScroll:true});
  }
  function selectWholeTrack(){
@@ -4106,17 +4137,25 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
  writing.append(n('p','Para cambiar la subdivisión, amplía o reduce el piano roll. La rejilla se adapta al zoom.','pse-copy'));
  help.append(n('p','Espacio · reproducir o pausar. R · repetir. F · encuadrar. Mayús + clic · ampliar selección. Ctrl o ⌘ + A · pista completa. Ctrl o ⌘ + S · guardar. Esc · volver.','pse-copy'));
  function transposePanel(){
-  const p=editorPanel('Transponer'),events=selectedEvents().filter(x=>!x.e.rest);if(!events.length)return;
+  const p=editorPanel('Transportar'),events=selectedEvents().filter(x=>!x.e.rest);if(!events.length)return;
   const previewPitch=n('output'),amount=n('input','','',{type:'range',min:-24,max:24,step:1,value:0,'aria-label':'Semitonos'});
   const refresh=()=>{const delta=Number(amount.value);previewPitch.textContent=(delta>0?'+':'')+delta+' semitonos';};
   amount.oninput=refresh;refresh();p.body.append(previewPitch,amount);
   const audition=button('Escuchar resultado',()=>listen(events[0].e,events[0].m.index,+amount.value));
-  p.body.append(audition);p.action('Aplicar intervalo',()=>{if(+amount.value)transposeSelection(+amount.value);});
+  p.body.append(audition);p.action('Transportar selección',()=>{if(+amount.value)transposeSelection(+amount.value);});
   for(const [label,d] of [['Subir un semitono',1],['Bajar un semitono',-1],['Subir una octava',12],['Bajar una octava',-12]])p.action(label,()=>transposeSelection(d));
-  if(!mono||polyStaff)for(const d of [12,-12])p.action('Duplicar una octava '+(d>0?'arriba':'abajo'),()=>duplicateSelectionOctave(d));
   p.show();
  }
- const transposeBtn=tool('transpose192','Transponer',transposePanel,'Transponer','pse-transpose');
+ function intervalPanel(){
+  if(mono&&!polyStaff||!selectedEvents().some(x=>!x.e.rest))return;
+  const p=editorPanel('Añadir intervalo'),dir=n('div','','pse-interval-direction',{'role':'group','aria-label':'Dirección del intervalo'}),caption=n('p','Elige la dirección para añadir notas sin cambiar las originales.','pse-copy'),choices=n('div','','pse-interval-list');
+  let direction=0;choices.hidden=true;choices.setAttribute('role','group');choices.setAttribute('aria-label','Intervalos musicales');
+  const select=value=>{direction=value;up.setAttribute('aria-pressed',String(value===1));down.setAttribute('aria-pressed',String(value===-1));choices.hidden=false;caption.textContent=value>0?'Añadir por encima de las notas seleccionadas.':'Añadir por debajo de las notas seleccionadas.';};
+  const up=button('↑ Ascendente',()=>select(1)),down=button('↓ Descendente',()=>select(-1));up.setAttribute('aria-pressed','false');down.setAttribute('aria-pressed','false');dir.append(up,down);p.body.append(caption,dir);
+  for(const [id,name] of ADD_INTERVALS){p.action(name,()=>addSelectionInterval(direction,id));choices.append(p.body.lastElementChild);}
+  p.body.append(choices);p.show();
+ }
+ const transposeBtn=tool('transpose192','Transportar',transposePanel,'Transportar','pse-transpose'),intervalBtn=tool('interval192','Añadir intervalo',intervalPanel,'Añadir intervalo','pse-add-interval');
  const hearBtn=tool('audition192','Escuchar selección',()=>auditionSelection(),'Escuchar','pse-audition');
  const handBtn=tool('hands192','Manos y selección',()=>{
   const p=editorPanel('Manos y selección');
@@ -4156,8 +4195,8 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
    p.action(d[3],()=>mutate(()=>relocate(m,e,e.at,ticks),{keepSelection:true}));}
   p.show();
  });
- const inspectorTranspose=button('Transponer…',transposePanel);
- sideBody.append(velocityEdit,dynamics,durationBtn,inspectorTranspose,noteActions,transfers);
+ const inspectorTranspose=button('Transportar…',transposePanel),inspectorInterval=button('Añadir intervalo…',intervalPanel);
+ sideBody.append(velocityEdit,dynamics,durationBtn,inspectorTranspose,inspectorInterval,noteActions,transfers);
  side.addEventListener('toggle',()=>showInspector.setAttribute('aria-pressed',String(side.open)));
  showInspector.remove();primary.insertBefore(gridBtn,editButtons);primary.insertBefore(handBtn,editButtons);primary.insertBefore(handNav,editButtons);
  const divideBtn=button('⅓',()=>{const p=editorPanel('Grupos irregulares');
@@ -4168,7 +4207,7 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
  p.action('Elegir las notas y silencios…',()=>{goTools('Escritura');tupletBox.open=true;tupletBox.scrollIntoView({block:'nearest'});});p.show();},'pse-divide');
  divideBtn.title='Grupos irregulares';divideBtn.setAttribute('aria-label',divideBtn.title);primary.insertBefore(divideBtn,editButtons);primary.insertBefore(lastRepeat,editButtons);
  primary.insertBefore(closeSel,editButtons);
- editButtons.replaceChildren(copyButton,cutButton,pasteButton,contextRepeat,transposeBtn,hearBtn,showInspector,deleteBtn,undoBtn,redoBtn);
+ editButtons.replaceChildren(copyButton,cutButton,pasteButton,contextRepeat,transposeBtn,intervalBtn,hearBtn,showInspector,deleteBtn,undoBtn,redoBtn);
  editorIcon(contextRepeat,'repeat192','Repetir nota, acorde o selección',{caption:'Repetir'});
  const staffInspect=tool('sliders192','Inspector de selección',()=>{side.open=!side.open;},'Inspector');
  if(!reviewMode)noteTools.append(staffInspect);
@@ -4284,12 +4323,12 @@ function open({xml,onSave,recoveryRecord,practice,onSaveFile,onExportNative,onEx
   addDirect.hidden=picked;selectionButton.hidden=false;
   cutButton.hidden=copyButton.hidden=!hasNotes&&!event;deleteBtn.hidden=!event&&!hasNotes;
   pasteButton.hidden=!clipboard.length;
-  transposeBtn.hidden=hearBtn.hidden=showInspector.hidden=!picked;
+  transposeBtn.hidden=hearBtn.hidden=showInspector.hidden=!picked;intervalBtn.hidden=!picked||mono&&!polyStaff;
   showInspector.setAttribute('aria-pressed',String(side.open));
   if(!picked){side.open=false;return;}
   const ev=selectedEvents().filter(x=>!x.e.rest);
   if(!ev.length){side.open=false;return;}
-  inspectorTranspose.hidden=viewMode==="bars";
+  inspectorTranspose.hidden=viewMode==="bars";inspectorInterval.hidden=viewMode==="bars"||mono&&!polyStaff;
   const value=velocityValue(ev[0].e);
   intensityLabel.textContent='Intensidad · '+(ev.some(x=>velocityValue(x.e)!==value)?'varios valores':value);
   velocityInput.value=value;durationBtn.hidden=ev.length!==1||!!ev[0].e.lock;
@@ -4547,6 +4586,6 @@ function openFourHands(options={}){
  actions.append(button('Guardar MusicXML completo',()=>saveAll(false)));if(options.onExportNative)actions.append(button('MuseScore (.mscz)',async()=>{if(busy)return;try{busy=true;const t=title.value.trim()||'Piano a cuatro manos',data=await options.onExportNative({xml:fourDocumentXML(model,t),title:t});if(data)download(data,t,'.mscz','application/octet-stream');}catch(e){status.textContent=e.message;}finally{busy=false;}}));actions.append(button('Cerrar',requestClose));
  panel.append(heading,intro,label,choices,status,actions);dlg.append(panel);document.body.append(dlg);dlg.addEventListener('cancel',e=>{e.preventDefault();requestClose()});render();dlg.showModal();return {element:dlg,close:requestClose};
 }
-const api={repeatWrittenBatch,assignVoices,barHand,separatePitch,flipStems,fillScoreRests,editorMode,mountMeasurePanel,measureOperationPanel,copyMeasureRange,editMeasureRange,editorIcon,candidate,monoCandidate,fourHandsCandidate,parseFourHands,fourPartProjection,mergeFourPart,fourDocumentXML,openFourHands,parse,serialize,open,draftPlayback,automaticPedalSpans,setAutomaticPedalDisabled,hasDraftExpression,enrichDraftExpression,realizeDraftExpression,writtenPedalSpans,setWrittenPedal,midiCapture,monoAcousticCapture,monoTranspose,midiSpans,recordingPulses,quantizedTake,rollGridCell,gridVoiceChoices,crossDrawPlan,voiceCanAdd,clefAt,spellMidi,spellingOptions,midiOf,keys,altOf,accidentalPlan,fixAccidentals,applyClef,applyKey,applyTempo,createdScore,normalizeChordGroups,joinAtDestination,NOTATION_DYNAMICS,applyArticulation,applySlur,applyDynamic,applyHairpin,applyNoteHairpin,notationRemovalMarks,removeNotationMark,writtenBoundaryMarks,editWrittenBoundary,tempoMarkLabel,preferredTempoMark,applyMeter,applyPitch,duplicateOctaveBatch,relocate,addNote,deleteNote,deleteNoteBatch,appendMeasure,makeTimeline,overviewNoteSpans,timelinePosition,timelineGuides,moveAcross,gridQuantum,rollEditPlan,sustainedChains,crossBarResizePlan,replaceSustain,handTransfer,normalizeEditingDivisions,tupletSpec,addTuplet,convertTuplet,tupletGridQuantum,rollIsTap,rollTapPair,rollPinchStart,rollPinchPlan,rollAnchor};
+const api={repeatWrittenBatch,assignVoices,barHand,separatePitch,flipStems,fillScoreRests,editorMode,mountMeasurePanel,measureOperationPanel,copyMeasureRange,editMeasureRange,editorIcon,candidate,monoCandidate,fourHandsCandidate,parseFourHands,fourPartProjection,mergeFourPart,fourDocumentXML,openFourHands,parse,serialize,open,draftPlayback,automaticPedalSpans,setAutomaticPedalDisabled,hasDraftExpression,enrichDraftExpression,realizeDraftExpression,writtenPedalSpans,setWrittenPedal,midiCapture,monoAcousticCapture,monoTranspose,midiSpans,recordingPulses,quantizedTake,rollGridCell,gridVoiceChoices,crossDrawPlan,voiceCanAdd,clefAt,spellMidi,spellingOptions,midiOf,keys,altOf,accidentalPlan,fixAccidentals,applyClef,applyKey,applyTempo,createdScore,normalizeChordGroups,joinAtDestination,NOTATION_DYNAMICS,applyArticulation,applySlur,applyDynamic,applyHairpin,applyNoteHairpin,notationRemovalMarks,removeNotationMark,writtenBoundaryMarks,editWrittenBoundary,tempoMarkLabel,preferredTempoMark,applyMeter,applyPitch,duplicateOctaveBatch,addIntervalBatch,ADD_INTERVALS,relocate,addNote,deleteNote,deleteNoteBatch,appendMeasure,makeTimeline,overviewNoteSpans,timelinePosition,timelineGuides,moveAcross,gridQuantum,rollEditPlan,sustainedChains,crossBarResizePlan,replaceSustain,handTransfer,normalizeEditingDivisions,tupletSpec,addTuplet,convertTuplet,tupletGridQuantum,rollIsTap,rollTapPair,rollPinchStart,rollPinchPlan,rollAnchor};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PulsoPianoEditor=api;
 })(typeof window!=='undefined'?window:globalThis);

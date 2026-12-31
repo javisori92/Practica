@@ -1,3 +1,7 @@
+## 1.1.241
+
+- Editor: «Transportar» desplaza la selección existente. «Añadir intervalo» crea notas simultáneas arriba o abajo con nombres y escritura diatónica correctos; la octava pasa al nuevo menú y se conservan las notas y manos originales.
+
 ## 1.1.240
 
 - Pedal interpretativo compartido en editor, práctica, reproductores y Arcade; visualización diferenciada y exclusiones por compás conservando la notación y las indicaciones escritas.

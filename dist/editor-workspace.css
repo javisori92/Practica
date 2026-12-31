@@ -733,3 +733,12 @@ html[data-appearance=dark] .pse-dialog{--ref-middle-c-row:#51462f;--ref-middle-c
 .pse-piano-dialog .pse-pedal-auto.pse-pedal-selected .pse-pedal-bar{fill-opacity:.48;stroke-width:2}
 .pse-piano-dialog .pse-pedal-off .pse-pedal-bar{fill:none;stroke:#8796a2;stroke-dasharray:2 4;stroke-width:1;cursor:pointer}
 .pse-piano-dialog .pse-pedal-off.pse-pedal-selected .pse-pedal-bar{stroke:#d69b33;stroke-width:2}
+
+/* Additive intervals use the same local panel and toolbar styling. */
+.pse-local-panel .pse-interval-direction{display:flex;gap:8px}
+.pse-local-panel .pse-interval-direction .pse-button{flex:1 1 0;min-width:0;text-align:center;padding:8px 4px}
+.pse-local-panel .pse-interval-direction .pse-button[aria-pressed=true]{background:var(--ref-selected,#dcecff);color:var(--ref-ink,#192945);box-shadow:inset 0 0 0 1px var(--ref-accent,#3478ed)}
+.pse-local-panel .pse-interval-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.pse-local-panel .pse-interval-list[hidden]{display:none!important}
+.pse-local-panel .pse-interval-list .pse-button{height:auto;min-height:44px;white-space:normal;line-height:1.2;margin:0;text-align:left}
+html[data-appearance=dark] .pse-local-panel .pse-interval-direction .pse-button[aria-pressed=true]{background:#263957;color:#eef3ff;box-shadow:inset 0 0 0 1px #77a6f1}
