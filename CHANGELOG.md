@@ -1,3 +1,9 @@
+## 1.1.246
+
+- Al exportar o guardar una edición compatible, Práctica actualiza una copia del MSCZ de MuseScore 4. Puede conservar los identificadores, la maquetación y los recursos originales al corregir alturas, plicas, cifrados existentes, títulos, indicaciones de tempo y saltos.
+- Si la edición cambia la estructura o no se puede asociar con seguridad, se regenera el MSCZ al exportarlo y se intenta recuperar el estilo original. Conviene comprobar la paginación.
+- Las partituras nuevas usan una plantilla de estilo local sin música. El editor permite descargar directamente el PDF desde el menú de exportación.
+
 ## 1.1.245
 
 - Adaptar partitura para piano y voz con cuatro niveles, inversiones, arpegios y silencios comunes. Se abre una copia editable y se conserva la obra original.

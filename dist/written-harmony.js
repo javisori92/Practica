@@ -138,7 +138,18 @@ function mergeNative(oldDoc,freshDoc){
 // Compatibility copy of a native MSCZ. Preserve every other compressed
 // entry verbatim, including score_style.mss, manifest, and embedded assets.
 // Only a single, unambiguous .mscx member is rewritten (stored, with CRC).
-function replaceNativeZip(bytes,xml,member=null){
+async function compressNativeZip(bytes,xml,member=null){
+ let packed=null;
+ if(xml.length>1024&&typeof CompressionStream==='function'){
+  try{
+   const stream=new Blob([xml]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+   const compressed=new Uint8Array(await new Response(stream).arrayBuffer());
+   if(compressed.length<xml.length)packed=compressed;
+  }catch{} // Older browsers can still write an uncompressed ZIP member.
+ }
+ return replaceNativeZip(bytes,xml,member,packed);
+}
+function replaceNativeZip(bytes,xml,member=null,packed=null){
  const src=bytes instanceof Uint8Array?new Uint8Array(bytes.buffer,bytes.byteOffset,bytes.byteLength):new Uint8Array(bytes),data=xml instanceof Uint8Array?new Uint8Array(xml.buffer,xml.byteOffset,xml.byteLength):new Uint8Array(xml),v=new DataView(src.buffer,src.byteOffset,src.byteLength),u16=i=>v.getUint16(i,true),u32=i=>v.getUint32(i,true);
  if(src.length<22||data.length>12*1024*1024)return null;
  let end=-1;for(let i=src.length-22;i>=Math.max(0,src.length-65557);i--)if(u32(i)===0x06054b50&&i+22+u16(i+20)===src.length){end=i;break;}
@@ -154,14 +165,15 @@ function replaceNativeZip(bytes,xml,member=null){
  if(pos!==end)return null;const matches=rows.filter(r=>member?r.name===member:/\.mscx$/i.test(r.name));if(matches.length!==1)return null;
  const target=matches[0],local=target.local,headerLen=30+u16(local+26)+u16(local+28),flags=u16(local+6);if(flags&1||local+headerLen>off)return null;
  let crc=0xffffffff;for(const byte of data){crc^=byte;for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}crc=(crc^0xffffffff)>>>0;
+ const payload=packed||data,method=packed?8:0;
  const set16=(b,i,q)=>new DataView(b.buffer,b.byteOffset,b.byteLength).setUint16(i,q,true),set32=(b,i,q)=>new DataView(b.buffer,b.byteOffset,b.byteLength).setUint32(i,q,true);
  const sorted=rows.slice().sort((a,b)=>a.local-b.local),chunks=[src.slice(0,sorted[0].local)];let length=chunks[0].length;
  for(let i=0;i<sorted.length;i++){const r=sorted[i],next=sorted[i+1]?.local??off;if(next<=r.local||next>off||r.local+30+u16(r.local+26)+u16(r.local+28)+u32(r.pos+20)>next)return null;r.newLocal=length;
-  if(r===target){const h=src.slice(local,local+headerLen);set16(h,6,flags&~8);set16(h,8,0);set32(h,14,crc);set32(h,18,data.length);set32(h,22,data.length);chunks.push(h,data);length+=h.length+data.length;}
+  if(r===target){const h=src.slice(local,local+headerLen);if(packed)set16(h,4,Math.max(20,u16(local+4)));set16(h,6,flags&~8);set16(h,8,method);set32(h,14,crc);set32(h,18,payload.length);set32(h,22,data.length);chunks.push(h,payload);length+=h.length+payload.length;}
   else{const chunk=src.slice(r.local,next);chunks.push(chunk);length+=chunk.length;}
  }
  const centralOffset=length;
- for(const r of rows){const c=src.slice(r.pos,r.pos+r.len);set32(c,42,r.newLocal);if(r===target){set16(c,8,u16(r.pos+8)&~8);set16(c,10,0);set32(c,16,crc);set32(c,20,data.length);set32(c,24,data.length);}chunks.push(c);length+=c.length;}
+ for(const r of rows){const c=src.slice(r.pos,r.pos+r.len);set32(c,42,r.newLocal);if(r===target){if(packed)set16(c,6,Math.max(20,u16(r.pos+6)));set16(c,8,u16(r.pos+8)&~8);set16(c,10,method);set32(c,16,crc);set32(c,20,payload.length);set32(c,24,data.length);}chunks.push(c);length+=c.length;}
  const trailer=src.slice(end);set32(trailer,12,length-centralOffset);set32(trailer,16,centralOffset);chunks.push(trailer);length+=trailer.length;
  if(length>24*1024*1024)return null;const out=new Uint8Array(length);let i=0;for(const c of chunks){out.set(c,i);i+=c.length;}return out;
 }
@@ -240,5 +252,5 @@ function generate({chords,starts,end,sounding,melody,meters=[],meter=[4,4],style
  }
  return out.sort((a,b)=>a.beat-b.beat||a.midi-b.midi);
 }
-return Object.freeze({PEDAL_OFF,suppressedRanges,expandRanges,stripAutoPedal,mods,labels,chord,blankPlaceholder,flattenNative,flattenNativeKeys,mergeNativeKeys,mergeNative,replaceNativeZip,read,expand,voicing,generate,prefs,setting});
+return Object.freeze({PEDAL_OFF,suppressedRanges,expandRanges,stripAutoPedal,mods,labels,chord,blankPlaceholder,flattenNative,flattenNativeKeys,mergeNativeKeys,mergeNative,replaceNativeZip,compressNativeZip,read,expand,voicing,generate,prefs,setting});
 });

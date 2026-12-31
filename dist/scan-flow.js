@@ -125,7 +125,7 @@
   const onSave=async (value)=>{
    let result;const content=typeof value==='string'?value:value?.xml;
    if(!content)throw Error('No se recibió la partitura revisada.');
-   if(edited||value?.piano||value?.monoRoll){if(!bridge.saveEdited)throw Error('No se puede guardar una edición en esta versión.');result=await bridge.saveEdited(content,value.title,value.saveAs?{}:editorSession);}else await bridge.save(content,scanInst);saved=true;editorReturn=false;reset();return result;
+   if(edited||value?.piano||value?.monoRoll){if(!bridge.saveEdited)throw Error('No se puede guardar una edición en esta versión.');result=await bridge.saveEdited(content,value.title,value.saveAs?{}:editorSession,value.nativeCopy);}else await bridge.save(content,scanInst);saved=true;editorReturn=false;reset();return result;
   };
   await (edited?window.PracticaEditorWorkspace:(window.PracticaEditorWorkspace||window.PulsoEditor)).open({xml,originalMscz,practice:bridge.practiceEdited?p=>{nextPractice=p}:null,pages:files,warnings,forceReview:files.length>0,initialTitle,preferBars,tempoChoices,keepOpenAfterSave:edited,recoveryContext:edited?{editorSession}:undefined,onSave,onSaveFile:({xml,title})=>window.PracticaScoreFiles.saveAs(xml,{title}),onExportNative:({xml})=>bridge.exportDraft(xml,'mscz'),onExportHtml:({xml})=>exportAs(xml,'html'),
    onClose:()=>{if(nextPractice){bridge.practiceEdited(nextPractice);return;}if(edited&&typeof returnTo==='function'){returnTo();return;}if(edited&&pieceId){bridge.reopenSheet?.(pieceId);return;}if(editorReturn&&!saved&&!dialog.open)dialog.showModal();else if(!saved)reset();}

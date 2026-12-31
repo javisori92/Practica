@@ -119,9 +119,23 @@ function fromTemplate(source,plan){
  }
  return xml(doc);
 }
+// Fetch the notation-free default only for new scores. The service worker
+// stores it with the release. Custom MSCZ dimensions take precedence.
+let defaultStyle;
+async function loadDefaultStyle(){
+ if(!defaultStyle)defaultStyle=fetch('score-default.mss?v=1.1.246').then(async response=>{
+  if(!response.ok)throw Error('Estilo no disponible.');
+  const raw=new Uint8Array(await response.arrayBuffer());
+  if(!parse(new TextDecoder().decode(raw)).querySelector('museScore > Style > spatium'))throw Error('Estilo no válido.');
+  return raw;
+ }).catch(()=>{defaultStyle=null;return null;});
+ return defaultStyle;
+}
 async function formatArchive(data,source){
  if(!source.includes('practica-created-score-v1'))return data;
- const api=root.PracticaWrittenHarmony,raw=await root.PulsoImport.nativeStyle(data);
+ const api=root.PracticaWrittenHarmony,base=await loadDefaultStyle();
+ if(base&&api&&!source.includes('practica-page-metrics-v1'))return await api.compressNativeZip(data,base,'score_style.mss')||data;
+ const raw=base||await root.PulsoImport.nativeStyle(data);
  if(!raw||!api)return data;
  const doc=parse(new TextDecoder().decode(raw)),style=one(doc.documentElement,'Style');
  if(!style)throw Error('El archivo nativo no contiene un estilo válido.');
@@ -129,7 +143,7 @@ async function formatArchive(data,source){
  for(const [key,value] of Object.entries(metrics)){
   const input=pref[key];(one(style,key)||put(style,key)).textContent=key!=='composerFontSize'&&Number.isFinite(input)&&input>=0&&input<200?input:value;
  }
- const out=api.replaceNativeZip(data,new TextEncoder().encode(xml(doc)),'score_style.mss');
+ const out=await api.compressNativeZip(data,new TextEncoder().encode(xml(doc)),'score_style.mss');
  if(!out)throw Error('No se pudo guardar la maquetación de la partitura.');
  return out;
 }

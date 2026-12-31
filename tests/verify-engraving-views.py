@@ -33,6 +33,10 @@ with sync_playwright() as pw:
  if(!style.includes('<composerFontSize>10</composerFontSize>')||!style.includes('<pageWidth>8.19882</pageWidth>'))throw Error('MSS');
  const native=new TextDecoder().decode(await PulsoImport.nativeScoreXml(new Uint8Array(await data.arrayBuffer()),'test.mscz'));
  if(native.includes('vspacerFixed'))throw Error('Vertical spacer');
+ const expected=await (await fetch('score-default.mss')).text();
+ if(style!==expected||/<Score>/.test(expected))throw Error('Incomplete default style');
+ const pdf=await PulsoEngrave.exportDraft(draft,'pdf');
+ if(!((await pdf.slice(0,5).text())==='%PDF-'))throw Error('Invalid editor PDF');
  const orch=PracticaEditorWorkspace.addTrack(draft,'flute');
  const doc=new DOMParser().parseFromString(orch.xml,'application/xml');
  if(doc.querySelector('part').id!==orch.id||doc.querySelector('score-part').id!==orch.id)throw Error('Part order');
@@ -73,5 +77,5 @@ with sync_playwright() as pw:
    with ZipFile(ev.value.path()) as archive:
     assert 'Edición QA' in archive.read('score.mscx').decode()
  assert not errors,errors
- print('PASS byte-exact clean export, regenerated MSCZ after title change')
+ print('PASS byte-exact clean export, native title change')
  b.close()
