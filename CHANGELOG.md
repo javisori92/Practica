@@ -1,3 +1,7 @@
+## 1.1.230
+
+- El reproductor simple prepara las intensidades reales que necesita la obra. Los conjuntos recuperan capas dinámicas bajo demanda sin bloquear el inicio ni sacrificar la muestra base de cada instrumento.
+
 ## 1.1.229
 
 - Práctica conserva la fuente rítmica escrita en las adaptaciones a instrumentos monofónicos, incluso al doblar octavas. Las figuras, silencios, tresillos, puntillos, barras de unión y ligaduras de unión de la voz seleccionada no se regeneran. Las reducciones de piano separan las voces escritas de la mano elegida. MIDI mantiene ataques y duraciones; no contiene una notación gráfica original.

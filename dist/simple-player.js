@@ -83,7 +83,7 @@ let writes=Promise.resolve();
 async function audioKey(api,song,model){
  try{
   if(!globalThis.caches||!globalThis.crypto?.subtle||!model.analysisKey)return;
-  const bytes=new TextEncoder().encode(JSON.stringify([api.user,song,model,window.PracticaOutput.get()]));
+  const bytes=new TextEncoder().encode(JSON.stringify(['sound-230',api.user,song,model,window.PracticaOutput.get()]));
   const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
   return new URL('audio-cache/'+Array.from(hash,x=>x.toString(16).padStart(2,'0')).join(''),document.baseURI).href;
  }catch{} // Private browsing or a non-serializable source: render normally.
@@ -185,8 +185,11 @@ async function render(model,valid,budget){
  if(budget&&(duration>budget.seconds||frames*channels*2+44>budget.bytes||
     budget.rate&&budget.rate!==rate||budget.channels&&budget.channels!==channels))return;
  const a=new Context(channels,frames,rate);bank.fallbackContext(a);
- await bank.prepareScore(a,[...instruments],{ensemble:true});if(!valid())return;
  const events=engine.interpret(notes,{clock,endBeat:end,plan:PulsoPlayback.plan,phrasing:true,leadNotes:lead,groupOf:n=>groups.get(n.expressionGroup)}).events;
+ const prepared=await bank.prepareRender?.(a,events,valid);
+ if(!valid())return;
+ if(!prepared)await bank.prepareScore(a,[...instruments],{ensemble:true});
+ if(!valid())return;
  for(const event of events){
    const n=event.note,m=n.midi;
    if(m<0||m>127||n.playback?.songGain===0)continue;
