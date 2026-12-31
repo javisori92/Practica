@@ -7,7 +7,7 @@
  else root.PracticaRubato=api;
 })(typeof globalThis==='undefined'?this:globalThis,function(root){
  'use strict';
- const VERSION='rubato-1',EPS=1e-8,MAX_STRETCH=.034,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+ const VERSION='rubato-2',EPS=1e-8,MAX_STRETCH=.034,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
  const finite=Number.isFinite;
  const measured=n=>!!(n.playback?.measuredVelocity||n.playback?.measuredTiming||n.playback?.humanTiming||n.measuredVelocity);
  function mechanical(rows){
@@ -116,7 +116,12 @@
   const rise=clamp((contour(b+.8)-contour(b-.8))/4,-1,1);
   const arch=Math.cos(2*Math.PI*phase);
   const cadence=clamp((phase-.64)/.36,0,1);
-  const signal=.38*arch-.40*rise-.16*tension+.28*cadence*cadence;
+  // Let a written breath settle. Scale back in fast runs to protect
+  // subdivision, without moving any one voice against the shared clock.
+  const gap=next?next.beat-n.beat-n.duration:0;
+  const breath=gap>=.25?clamp(1-Math.abs(b-n.beat-n.duration)/.55,0,1)*Math.min(1,gap):0;
+  const density=next?clamp((.55-(next.beat-n.beat))/.4,0,1):0;
+  const signal=(.38*arch-.40*rise-.16*tension+.28*cadence*cadence+.15*breath)*(1-.32*density);
   // Smooth through phrase boundaries and do not alter silent spans.
   const edge=Math.min(.55,(z-a)/5),fade=x=>{const t=clamp(x/Math.max(.05,edge),0,1);return t*t*(3-2*t);};
   // Keep the cadence itself audible; gentle taper only over the final ~.2 beat.
@@ -167,7 +172,9 @@
   if(max<.08)return clock;
   // Scale rather than truncate, preserving the zero-weighted-mean integral:
   // acceleration borrows exactly the time returned by the surrounding ease.
-  const amount=MAX_STRETCH/Math.max(1,max);
+  const power=clamp(globalThis.PracticaOutput?.get?.().rubatoAmount??1,0,1.5);
+  if(power===0)return clock;
+  const amount=MAX_STRETCH*power/Math.max(1,max*power);
   times[0]=t0;
   for(let i=0;i<=count;i++){
    rates[i]=base*(1+values[i]*amount);

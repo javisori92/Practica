@@ -644,9 +644,21 @@
     if(k===line.length-1&&boundary(stop)>=1.2)v=Math.min(v,-.55);
     values.push(clamp(v,-1,1));
    }
+   // Neighbouring notes matter after smoothing. A leap resolving by step
+   // gets a small lean, while a weak passing note stays behind its arrival.
+   const inflection=new Float32Array(line.length);
+   for(let j=1;j+1<line.length;j++){
+    const prev=line[j-1],n=line[j],next=line[j+1];
+    if(n.beat-prev.beat>prev.duration+.06||next.beat-n.beat>n.duration+.06||protectedPhrase(n))continue;
+    const into=n.midi-prev.midi,away=next.midi-n.midi;
+    if(!into||!away||Math.abs(away)>2)continue;
+    if(Math.abs(into)>=3&&into*away<0){inflection[j]+=.16;inflection[j+1]-=.12;}
+    else if(Math.abs(into)<=2&&into*away>0&&n.duration<=.5&&n.duration<=next.duration)inflection[j]-=.115;
+   }
    // One gently smoothed curve controls melody and a smaller accompanying
    // response. Keep simultaneous chord notes coherent.
-   for(let k=0;k<line.length;k++){const n=line[k],value=(values[k]*3+(values[k-1]??values[k])+(values[k+1]??values[k]))/5;points.push({beat:n.beat,value});shape.set(n,value);}
+   for(let k=0;k<line.length;k++){const n=line[k],response=length>=4?.07*Math.sin(2*Math.PI*(n.beat-a)/(b-a)):0;
+    const value=clamp((values[k]*3+(values[k-1]??values[k])+(values[k+1]??values[k]))/5+inflection[k]+response,-1,1);points.push({beat:n.beat,value});shape.set(n,value);}
    phrases.push({start:a,end:b,bars:length,pickup:!!pickup});start=stop;
   }
   if(!points.length)return {phrases,points,shape};
@@ -709,15 +721,41 @@
   return out;
  }
 
+ // Redistribute a small velocity margin within a chord. The selected
+ // melody can sit in the middle, so never assume that the top note wins.
+ function chordBalance(events,leadNotes){
+  const out=new Map(),groups=new Map(),lead=new Set(leadNotes||[]);
+  for(const e of events){
+   const n=e.note;if(n.percussion||measured(n))continue;
+   let g=groups.get(n.beat);if(!g)groups.set(n.beat,g=[]);
+   g.push(n);
+  }
+  for(const g of groups.values()){
+   if(g.length<3)continue;
+   let top=g[0],low=top;
+   for(const n of g){if(n.midi>top.midi)top=n;if(n.midi<low.midi)low=n;}
+   const solo=g.find(n=>lead.has(n))||(!lead.size?top:null);
+   const inner=solo&&solo!==low?g.length-2:g.length-1;
+   for(const n of g){
+    if(protectedPhrase(n)||n.expr?.staccato||n.expr?.staccatissimo)continue;
+    out.set(n,n===solo?.32:n===low?.09:-(solo?.41:.09)/inner);
+   }
+  }
+  return out;
+ }
  function phrasePass(events,{clock,endBeat,sourceNotes=events.map(e=>e.note),bass=leftHand,harmonyNotes=sourceNotes,leadNotes=null,enabled=true}={}){
   if(!policy(enabled).expressive||!events.length)return events;
   const recorded=sourceNotes.some(measured);
   if(recorded&&!mechanicalMidi(sourceNotes))return events;
   if(!recorded)events=rhythmicMotifLegato(events,{clock});
   const analysis=phraseAnalysis(sourceNotes,clock,endBeat,{bass,harmonyNotes,leadNotes});
-  if(!analysis.shape.size)return events;
+  const balance=recorded?new Map():chordBalance(events,leadNotes);
+  if(!analysis.shape.size&&!balance.size)return events;
+  const amount=globalThis.PracticaOutput?.get?.().phraseAmount??1;
   return events.map(e=>{
-   const n=e.note,p=n.playback||{},x=n.expr||{},v=analysis.shape.get(n);
+   const n=e.note,p=n.playback||{},x=n.expr||{},shape=analysis.shape.get(n),weight=balance.get(n);
+   if(!Number.isFinite(shape)&&!Number.isFinite(weight))return e;
+   const v=clamp(((shape??0)+(weight??0))*amount,-1.25,1.25);
    if(!Number.isFinite(v)||protectedPhrase(n)||n.percussion)return e;
    const base=globalThis.PulsoPlayback?.velocity?.(n)??p.velocity??dynamicLevels[dynamicNames.indexOf(x.dyn)]??88;
    // Existing MIDI velocity or dynamic center is authoritative; only a

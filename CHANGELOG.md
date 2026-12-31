@@ -1,3 +1,7 @@
+## 1.1.233
+
+- Balance del acorde según la voz principal. Fraseo de apoyaturas, resoluciones, notas de paso y respuesta, con rubato moderado en sucesiones rápidas.
+
 ## 1.1.232
 
 - Resonancia selectiva del piano, decaimiento según el registro y la posición del CC64, liberación progresiva y control de acumulación de graves en el pedal automático.

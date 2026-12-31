@@ -83,7 +83,7 @@ let writes=Promise.resolve();
 async function audioKey(api,song,model){
  try{
   if(!globalThis.caches||!globalThis.crypto?.subtle||!model.analysisKey)return;
-  const bytes=new TextEncoder().encode(JSON.stringify(['sound-232',api.user,song,model,window.PracticaOutput.get()]));
+  const bytes=new TextEncoder().encode(JSON.stringify(['sound-233',api.user,song,model,window.PracticaOutput.get()]));
   const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
   return new URL('audio-cache/'+Array.from(hash,x=>x.toString(16).padStart(2,'0')).join(''),document.baseURI).href;
  }catch{} // Private browsing or a non-serializable source: render normally.

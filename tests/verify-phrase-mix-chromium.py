@@ -24,7 +24,7 @@ with sync_playwright() as pw:
   assert abs(ratios[0]-10**(-3.5/20))<.003 and abs(ratios[1]-.88)<.003 and abs(ratios[2]-10**(-3.5/20))<.003,ratios
   assert q[1]['estimate']['segments'][0]['peak']<q[0]['estimate']['segments'][0]['peak']
   print(f'PASS {w}×{h}: real sample signal ratios melody/gap/melody {ratios}; normalization estimates mixed gain',flush=True)
-  pg.evaluate("""()=>{const T=PulsoTimbres;window.qaRole=[];window.PulsoTimbres={...T,play(...args){if(args[4]==='guide')qaRole.push({midi:args[1],mix:args[6]?.mixEnvelope||null,originalGain:args[6]?.gain});return T.play(...args);}};const O=PracticaOutput;window.qaPlan=[];window.PracticaOutput={...O,preparePerformance(...args){const p=O.preparePerformance(...args);qaPlan.push(p);return p;}}}""")
+  pg.evaluate("""()=>{const T=PulsoTimbres;window.qaRole=[];window.PulsoTimbres={...T,play(...args){if(args[4]==='guide')qaRole.push({midi:args[1],mix:args[6]?.mixEnvelope||null,originalGain:args[6]?.gain});return T.play(...args);}};const O=PracticaOutput;window.qaPlan=[];window.PracticaOutput={...O,prepareMeasuredPerformance(...args){const p=O.prepareMeasuredPerformance(...args);qaPlan.push(p);return p;},preparePerformance(...args){const p=O.preparePerformance(...args);qaPlan.push(p);return p;}}}""")
   pg.locator('#homePage [data-page="library"]').click();pg.locator('#files').set_input_files({'name':'QA-mix.musicxml','mimeType':'application/xml','buffer':xml.encode()})
   pg.locator('#scoreMetadataDialog').wait_for(timeout=30000);pg.locator('#scoreMetadataSave').click();pg.locator('#sheetViewer').wait_for(timeout=30000);pg.locator('#sheetListen').click();pg.locator('#playerPlay').wait_for(timeout=30000)
   pg.locator('#playerPlay').click();pg.wait_for_function('qaRole.length>=6',timeout=20000)
