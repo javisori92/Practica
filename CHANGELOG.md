@@ -1,3 +1,7 @@
+## 1.1.231
+
+- Bucles calibrados para 302 muestras de viento, cuerda y órgano. Menos eventos de volumen en el motor completo y espacio reservado a las notas.
+
 ## 1.1.230
 
 - El reproductor simple prepara las intensidades reales que necesita la obra. Los conjuntos recuperan capas dinámicas bajo demanda sin bloquear el inicio ni sacrificar la muestra base de cada instrumento.

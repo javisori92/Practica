@@ -59,7 +59,7 @@ class PracticaFluidProcessor extends AudioWorkletProcessor{
    }catch(error){this.port.postMessage({type:'primeFailed',token:x.token});}
    return;
   }
-  if(x.type==='play'&&this.events.length<MAX_QUEUE){const on=Math.max(currentFrame,Math.round(x.time*sampleRate));this.events.push({...x,frame:on,order:++this.stamp});if(!x.hold)this.events.push({type:'off',id:x.id,frame:on+Math.max(1,Math.round(x.duration*sampleRate)),order:++this.stamp});for(const v of x.gainCurve||[]){if(this.events.length>=MAX_QUEUE)break;this.events.push({type:'gain',id:x.id,gain:v.gain,frame:on+Math.max(1,Math.round(v.at*sampleRate)),order:++this.stamp});}}
+  if(x.type==='play'&&this.events.length<MAX_QUEUE){const on=Math.max(currentFrame,Math.round(x.time*sampleRate));this.events.push({...x,frame:on,order:++this.stamp});if(!x.hold)this.events.push({type:'off',id:x.id,frame:on+Math.max(1,Math.round(x.duration*sampleRate)),order:++this.stamp});for(const v of x.gainCurve||[]){if(this.events.length>=MAX_QUEUE-CHANNELS*2)break;this.events.push({type:'gain',id:x.id,gain:v.gain,frame:on+Math.max(1,Math.round(v.at*sampleRate)),order:++this.stamp});}}
   else if(x.type==='stop'||x.type==='release'){const frame=Math.max(currentFrame,Math.round(x.time*sampleRate));
    const pending=this.events.find(e=>e.id===x.id&&e.type==='play');
    this.events=this.events.filter(e=>e.id!==x.id||e.frame<frame);

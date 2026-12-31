@@ -54,7 +54,7 @@ async function prepare(context,output=root.PracticaOutput?.output?.(context)||co
  state={ready:false,node:null,master:null,output,error:'',cancelled:false,cancelWait:null};states.set(context,state);
  state.promise=(async()=>{
   try{
-   const bytes=await bank(onProgress);if(state.cancelled)return false;await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/fluidsynth-2.4.6.js',document.baseURI));if(state.cancelled)return false;await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/processor.js?v=1.1.209',document.baseURI));if(state.cancelled)return false;
+   const bytes=await bank(onProgress);if(state.cancelled)return false;await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/fluidsynth-2.4.6.js',document.baseURI));if(state.cancelled)return false;await context.audioWorklet.addModule(new URL('sounds/msbasic-engine/processor.js?v=1.1.231',document.baseURI));if(state.cancelled)return false;
    const node=new AudioWorkletNode(context,'practica-fluid',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]});state.node=node;context.addEventListener?.('statechange',()=>{if(context.state==='closed'){state.ready=false;try{node.port.postMessage({type:'close'});node.disconnect();state.master?.disconnect();}catch{}if(states.get(context)===state)states.delete(context);}});
    // Connect now so Safari can process the worklet. Later play() connects to
    // the app's active fixed-gain/limiter output, not the hardware directly.
@@ -185,7 +185,21 @@ function play(context,{program=0,bank=0,note,time,duration,velocity=79,hold=fals
  const s=states.get(context);if(!s?.ready||!s.presets.has(bank+':'+program)||!Number.isFinite(note)||!output)return null;
  if(!route(s,output))return null;
  const serial=++id,t=Math.max(context.currentTime,Number(time)||context.currentTime),data={type:'play',id:serial,program,bank,note:clamp(Math.round(note),0,127),time:t,duration:Math.max(.003,Number(duration)||.1),velocity:clamp(Math.round(velocity),1,127),hold:!!hold,gain:clamp(Number(gain)||0,.0001,2),cents:clamp(Number(cents)||0,-100,100)};
- if(Array.isArray(mixEnvelope)&&mixEnvelope.length&&root.PracticaAccompaniment?.mixValue){const mv=root.PracticaAccompaniment.mixValue,offset=Math.max(0,Number(mixOffset)||0),end=offset+data.duration;data.gain*=clamp(mv(mixEnvelope,offset),0,2);data.gainCurve=[];const baseGain=clamp(Number(gain)||0,.0001,2);for(let at=.025;at<=data.duration+1e-8&&data.gainCurve.length<400;at+=.025){data.gainCurve.push({at,gain:baseGain*clamp(mv(mixEnvelope,Math.min(end,offset+at)),0,2)});}}
+ if(Array.isArray(mixEnvelope)&&mixEnvelope.length&&root.PracticaAccompaniment?.mixValue){
+  const mv=root.PracticaAccompaniment.mixValue,offset=Math.max(0,Number(mixOffset)||0),baseGain=data.gain;
+  data.gain*=clamp(mv(mixEnvelope,offset),0,2);
+  data.gainCurve=[];
+  // The worklet can only distinguish 7-bit CC7 values. Keep the attack and
+  // bound CPU work independently of how many changes survive quantisation.
+  const cc=g=>Math.min(127,Math.round(100*Math.sqrt(g)));
+  let last=Math.max(1,cc(data.gain));
+  const tail=Math.min(data.duration, mixEnvelope[mixEnvelope.length-1].at-offset);
+  const steps=Math.min(400,Math.ceil(tail/.025));
+  for(let i=1;i<=steps;i++){
+   const at=Math.min(tail,i*Math.max(.025,tail/400)),g=baseGain*clamp(mv(mixEnvelope,offset+at),0,2),next=cc(g);
+   if(next!==last){data.gainCurve.push({at,gain:g});last=next;}
+  }
+ }
  s.node.port.postMessage(data);let stopped=false,released=false,finished=false,timer=0;const o={stop:null,onended:null};const finish=()=>{if(finished)return;finished=true;clearTimeout(timer);try{o.onended?.()}catch{}};const stop=(when)=>{if(stopped||released&&Number.isFinite(when)&&when>context.currentTime)return;stopped=true;s.node.port.postMessage({type:'stop',id:serial,time:Math.max(context.currentTime,Number(when)||0)});clearTimeout(timer);timer=setTimeout(finish,Math.max(0,((Number(when)||context.currentTime)-context.currentTime)*1000)+20);};o.stop=stop;if(!hold)timer=setTimeout(finish,Math.max(0,(t-context.currentTime+data.duration+1.5)*1000));
  const release=(_value,when)=>{if(stopped||released)return;released=true;s.node.port.postMessage({type:'release',id:serial,time:Math.max(context.currentTime,Number(when)||0)});clearTimeout(timer);timer=setTimeout(finish,1600);};
  return {o,v:{gain:{cancelScheduledValues(){},setTargetAtTime:release}}};
